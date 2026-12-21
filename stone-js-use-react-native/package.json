@@ -67,7 +67,7 @@
   "dependencies": {
     "@stone-js/use-react-core": "workspace:*",
     "@stone-js/use-view": "workspace:*",
-    "cross-spawn": "^7.0.6"
+    "cross-spawn": "^7.1.1"
   },
   "peerDependencies": {
     "@stone-js/browser-core": "workspace:*",
