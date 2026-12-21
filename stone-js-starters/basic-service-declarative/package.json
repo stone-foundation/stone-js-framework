@@ -29,8 +29,8 @@
     "@stone-js/http-core": "^0.8.19",
     "@stone-js/testing": "^0.8.19",
     "@types/node": "^24.0.7",
-    "@vitest/coverage-v8": "^3.0.9",
-    "vitest": "^3.0.9"
+    "@vitest/coverage-v8": "^4.1.12",
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "glob": "^15.0.9"

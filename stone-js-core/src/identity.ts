@@ -18,7 +18,7 @@ import { isPlainObject } from '@stone-js/config'
  * @returns The base64 form.
  */
 export const toBase64 = (value: string): string => {
-  /* v8 ignore next 3 */ // The btoa branch cannot run under the Node test runtime.
+  /* v8 ignore next 3 -- @preserve */ // The btoa branch cannot run under the Node test runtime.
   return typeof Buffer !== 'undefined'
     ? Buffer.from(value, 'utf-8').toString('base64')
     : btoa(String.fromCodePoint(...new TextEncoder().encode(value)))

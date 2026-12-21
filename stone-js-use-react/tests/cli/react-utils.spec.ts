@@ -168,6 +168,22 @@ describe('runPreviewServer', () => {
   })
 })
 
+describe('runDevServer, quietly', () => {
+  it('starts the dev server without printing URLs or binding shortcuts when the project turned that off', async () => {
+    const listen = vi.fn()
+    const printUrls = vi.fn()
+    const bindCLIShortcuts = vi.fn()
+    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts } as any)
+    vi.mocked(getStoneBuilderConfig).mockResolvedValue({ server: { printUrls: false }, browser: {} } as any)
+
+    await runDevServer()
+
+    expect(listen).toHaveBeenCalled()
+    expect(printUrls).not.toHaveBeenCalled()
+    expect(bindCLIShortcuts).not.toHaveBeenCalled()
+  })
+})
+
 describe('generateDeclarativeLazyPages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -227,6 +243,14 @@ describe('generateDeclarativeLazyPages', () => {
     expect(result.adapterErrorPages.default.lazy).toBe(true)
   })
 
+  it('finds nothing to make lazy in a module that declares nothing', () => {
+    vi.mocked(getMetadata).mockReturnValue(undefined)
+
+    const result = generateDeclarativeLazyPages(class {}, 'some/path', 'Nothing')
+
+    expect(result).toEqual({ definitions: [], layouts: {}, errorPages: {}, adapterErrorPages: {} })
+  })
+
   it('returns page definition', () => {
     vi.mocked(getMetadata)
       .mockReturnValueOnce({ handler: {} })
@@ -240,6 +264,30 @@ describe('generateDeclarativeLazyPages', () => {
 describe('generateImperativeLazyPages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('finds nothing to make lazy in a module that declares no view', () => {
+    const result = generateImperativeLazyPages({ stone: {} } as any, 'lazy/path', 'Nothing')
+
+    expect(result).toEqual({ definitions: [], layouts: {}, errorPages: {}, adapterErrorPages: {} })
+  })
+
+  it('skips an entry that is empty instead of making it lazy', () => {
+    const layouts: any = generateImperativeLazyPages({ stone: { useReact: { layouts: { gone: null, kept: { a: 1 } } } } } as any, 'p', 'K')
+    const errorPages: any = generateImperativeLazyPages({ stone: { useReact: { errorPages: { gone: null, kept: { a: 1 } } } } } as any, 'p', 'K')
+    const adapterErrorPages: any = generateImperativeLazyPages({ stone: { useReact: { adapterErrorPages: { gone: null, kept: { a: 1 } } } } } as any, 'p', 'K')
+
+    expect(Object.keys(layouts.layouts)).toEqual(['kept'])
+    expect(Object.keys(errorPages.errorPages)).toEqual(['kept'])
+    expect(Object.keys(adapterErrorPages.adapterErrorPages)).toEqual(['kept'])
+  })
+
+  it('skips a route definition that is empty, and a router with no definitions', () => {
+    const withGap: any = generateImperativeLazyPages({ stone: { router: { definitions: [null, { handler: {} }] } } } as any, 'p', 'K')
+    const withoutAny: any = generateImperativeLazyPages({ stone: { router: { definitions: [] } } } as any, 'p', 'K')
+
+    expect(withGap.definitions).toHaveLength(1)
+    expect(withoutAny.definitions).toHaveLength(0)
   })
 
   it('handles layout modules', () => {

@@ -64,6 +64,23 @@ describe('CanRouteMiddleware: abilities', () => {
 
     await expect(middleware.handle(event, next)).rejects.toThrow(AuthorizationError)
   })
+
+  it('names what was refused whether the subject is a string, a class, an instance or something else', async () => {
+    // `String(subject)` on a class or an instance reads `[object Object]`, which says nothing about what
+    // the caller was refused.
+    class Post {}
+    const middleware = new CanRouteMiddleware({ blueprint: blueprint() })
+    const refusedFor = async (subject: unknown): Promise<string> => {
+      const event = makeEvent({ ability: denyAll, authz: { action: 'delete', subject } })
+      return await middleware.handle(event, next).then(() => '', (error: Error) => error.message)
+    }
+
+    expect(await refusedFor('Post')).toBe('Not allowed to delete Post.')
+    expect(await refusedFor(Post)).toBe('Not allowed to delete Post.')
+    expect(await refusedFor(new Post())).toBe('Not allowed to delete Post.')
+    expect(await refusedFor(42)).toBe('Not allowed to delete 42.')
+    expect(await refusedFor(null)).toBe('Not allowed to delete null.')
+  })
 })
 
 describe('CanRouteMiddleware: policies', () => {
