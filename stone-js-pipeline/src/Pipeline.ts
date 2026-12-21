@@ -41,13 +41,13 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
   private isSync: boolean = false
 
   /** The default priority for the pipes in the pipeline */
-  private _defaultPriority: number
+  private _defaultPriority: number = 10
 
   /** The raw pipes registered via `through`/`pipe`, normalized and sorted at execution time. */
-  private rawPipes: Array<MixedPipe<T, R, Args>>
+  private rawPipes: Array<MixedPipe<T, R, Args>> = []
 
   /** The sorted metadata pipes that will be executed (computed at `then` time). */
-  private sortedMetaPipes: Array<MetaPipe<T, R, Args>>
+  private sortedMetaPipes: Array<MetaPipe<T, R, Args>> = []
 
   /** The pipeline hooks */
   private readonly hooks: PipelineHook<T, R, Args>
@@ -71,9 +71,6 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param options - Optional Pipeline options.
    */
   protected constructor (options?: PipelineOptions<T, R, Args>) {
-    this.rawPipes = []
-    this.sortedMetaPipes = []
-    this._defaultPriority = 10
     this.resolver = options?.resolver
     this.hooks = options?.hooks ?? {} as any
   }
