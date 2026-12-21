@@ -95,6 +95,9 @@ describe('NodeHttpAdapter', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    // Since Vitest 4 `restoreAllMocks` only restores spies. A test that overrode the interfaces must
+    // not leak into the next one, and `mockReset` brings a `vi.fn(impl)` back to its `impl`.
+    vi.mocked(networkInterfaces).mockReset()
     // A shutdown test schedules a timer that exits the process; a leaked one would kill the runner.
     vi.useRealTimers()
     process.removeAllListeners('SIGINT')

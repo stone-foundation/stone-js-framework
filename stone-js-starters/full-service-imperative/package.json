@@ -42,11 +42,11 @@
     "@stone-js/testing": "^0.8.19",
     "@types/jsonwebtoken": "^9.0.8",
     "@types/node": "^24.0.3",
-    "@vitest/coverage-v8": "^3.0.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "drizzle-kit": "^0.31.1",
-    "vitest": "^3.0.9"
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "glob": "^13.0.0"
+    "glob": "^15.0.9"
   }
 }

@@ -1,4 +1,7 @@
 import { z } from 'zod'
+// Zod 3 as it shipped, still published inside the Zod 4 package: the real implementation, so an
+// application that has not moved yet is checked against the library and not against a stand-in.
+import { z as z3 } from 'zod/v3'
 import { ContractChecker } from '../src/ContractChecker'
 
 const checker = ContractChecker.create()
@@ -64,5 +67,25 @@ describe('reading a schema, whatever dialect wrote it', () => {
     const asyncSchema = { '~standard': { validate: async () => ({ value: {} }) } }
 
     expect(() => checker.check(asyncSchema, {})).toThrow(/validates asynchronously/)
+  })
+})
+
+describe.each([
+  ['Zod 4', () => z.object({ id: z.number(), tags: z.array(z.string()) })],
+  ['Zod 3', () => z3.object({ id: z3.number(), tags: z3.array(z3.string()) })]
+])('a real %s schema, which this module never imports', (_line, build) => {
+  it('projects what the contract names and drops the rest', () => {
+    // The projection is the parsed value, so a field the schema does not name never leaves.
+    expect(checker.check(build(), { id: 1, tags: ['a'], passwordHash: 'x' }))
+      .toEqual({ success: true, value: { id: 1, tags: ['a'] } })
+  })
+
+  it('reports where it failed, in the shape this module defines', () => {
+    // The message text is Zod's own and differs between the two lines, so the path is what holds.
+    const result = checker.check(build(), { id: 'one', tags: [2] })
+
+    expect(result.success).toBe(false)
+    expect(result.issues?.map((issue) => issue.path)).toEqual([['id'], ['tags', 0]])
+    expect(result.issues?.every((issue) => issue.message.length > 0)).toBe(true)
   })
 })

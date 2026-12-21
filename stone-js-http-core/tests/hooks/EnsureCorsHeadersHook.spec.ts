@@ -12,7 +12,7 @@ class MockedHandleCorsMiddleware {
 
 vi.mock('../../src/middleware/HandleCorsMiddleware', () => {
   return {
-    HandleCorsMiddleware: vi.fn().mockImplementation(() => {
+    HandleCorsMiddleware: vi.fn().mockImplementation(function () {
       return new MockedHandleCorsMiddleware()
     })
   }

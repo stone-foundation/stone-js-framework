@@ -63,7 +63,7 @@ export const uriRegex = (options: RegexPatternOptions, flags: string = 'i'): Reg
   flags = options.strict === true ? '' : flags
   const counter = { value: 0 }
   const domainConstraint = getDomainConstraints(options)
-  /* v8 ignore next -- `buildDomainPattern` always yields a string for a parsed domain (suffix is mandatory); the `?? ''` is a type guard. */
+  /* v8 ignore next -- `buildDomainPattern` always yields a string for a parsed domain (suffix is mandatory); the `?? ''` is a type guard. @preserve */
   const domain = domainConstraint === undefined ? '' : (buildDomainPattern(domainConstraint, nextGroupName(domainConstraint, counter)) ?? '')
   const strictTrailingSlash = options.path.endsWith('/') ? '/' : ''
   const trailingSlash = options.strict === true ? strictTrailingSlash : '/?'
@@ -117,7 +117,7 @@ export const domainRegex = (options: RegexPatternOptions, flags: string = 'i'): 
     return undefined
   }
   const constraint = getDomainConstraints(options)
-  /* v8 ignore next 2 -- with `options.domain` defined, `getDomainConstraints` always returns a constraint and `buildDomainPattern` always a string; both guards are unreachable in practice. */
+  /* v8 ignore next 2 -- with `options.domain` defined, `getDomainConstraints` always returns a constraint and `buildDomainPattern` always a string; both guards are unreachable in practice. @preserve */
   const pattern = constraint === undefined ? undefined : buildDomainPattern(constraint, nextGroupName(constraint, { value: 0 }))
   return pattern !== undefined ? new RegExp(`^${pattern}$`, flags) : undefined
 }

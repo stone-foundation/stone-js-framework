@@ -1,6 +1,6 @@
 import fsExtra from 'fs-extra'
 import { join } from 'node:path'
-import simpleGit from 'simple-git'
+import { simpleGit } from 'simple-git'
 import { CliError } from '../errors/CliError'
 import { execFileSync } from 'node:child_process'
 import { MetaPipe, NextPipe } from '@stone-js/pipeline'

@@ -74,6 +74,26 @@ describe('StoneLink', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
+  it('still navigates in-app for a link that targets its own window', () => {
+    const { getByRole } = renderWithContext(
+      <StoneLink to='/home' target='_self'>Home</StoneLink>
+    )
+
+    fireEvent.click(getByRole('link'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/home')
+  })
+
+  it('leaves a link that targets another window to the browser', () => {
+    const { getByRole } = renderWithContext(
+      <StoneLink to='/home' target='_blank'>Home</StoneLink>
+    )
+
+    fireEvent.click(getByRole('link'))
+
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
   it('calls router.generate when to is an object', () => {
     const routeObj = { name: 'user', params: { id: '1' } }
 
