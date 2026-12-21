@@ -45,11 +45,13 @@ const ACCEPTED = {
     'GHSA-x6jw-m9v5-85vh': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
     'GHSA-g4wm-2vf7-vfgr': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
     'GHSA-858h-whjf-mvg5': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
-    // Both come from the Expo command line, a development tool that reads the application's own
-    // configuration, and neither has a release inside the Expo SDK the starter targets. Retire them
+    // These come from the Expo command line, a development tool that reads the application's own
+    // configuration, and none has a release inside the Expo SDK the starter targets. Retire them
     // when the SDK moves to a version that no longer depends on them.
     'GHSA-mrhx-c7xc-m3w5': 'zod 3 inside @expo/cli, which has no fixed release in Expo SDK 57',
-    'GHSA-rwwr-mcmf-whxp': 'plist 3 inside @expo/config-plugins (simple-plist), which has no fixed release in Expo SDK 57'
+    'GHSA-rwwr-mcmf-whxp': 'plist 3 inside @expo/config-plugins (simple-plist), which has no fixed release in Expo SDK 57',
+    'GHSA-g3hv-75wg-m249': 'minimatch 10 inside @expo/fingerprint, whose latest release still depends on ^10',
+    'GHSA-c859-jr93-m5j4': 'minimatch 10 inside @expo/fingerprint, whose latest release still depends on ^10'
   }
 }
 
