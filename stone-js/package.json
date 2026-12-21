@@ -43,7 +43,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "cross-spawn": "^7.1.1",
+    "cross-spawn": "^8.0.0",
     "@stone-js/cli": "workspace:*"
   },
   "devDependencies": {
