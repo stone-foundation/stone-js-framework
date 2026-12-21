@@ -24,7 +24,7 @@
     "@stone-js/node-http-adapter": "^0.8.19",
     "@stone-js/router": "^0.8.19",
     "@stone-js/validation": "^0.8.19",
-    "zod": "^3.23.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^7.25.9",

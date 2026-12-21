@@ -1,3 +1,7 @@
+import { z } from 'zod'
+// Zod 3 as it shipped, still published inside the Zod 4 package: the real implementation, so an
+// application that has not moved yet is checked against the library and not against a stand-in.
+import { z as z3 } from 'zod/v3'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createIntrospectionTools } from '../src/introspection'
@@ -99,6 +103,24 @@ describe('published tool arguments', () => {
     })
 
     expect(calls[0]).toMatchObject({ title: 'It breaks', body: 'Steps to reproduce…', labels: ['bug'] })
+
+    await client.close()
+  })
+
+  it.each([
+    ['Zod 4', { text: z.string(), times: z.number().optional() }],
+    ['Zod 3', { text: z3.string(), times: z3.number().optional() }]
+  ])('an application tool declared with a %s shape receives its arguments', async (_line, inputSchema) => {
+    // The shape is the application's, written with whichever Zod it has, and the client must still be
+    // told what to send: a tool that publishes nothing is advertised as taking nothing.
+    const client = await connect([{ name: 'echo', description: 'Echo.', inputSchema, handler: (args: Record<string, unknown>) => args }])
+
+    const advertised: any = (await client.listTools()).tools.find((tool) => tool.name === 'echo')?.inputSchema
+    const result = await client.callTool({ name: 'echo', arguments: { text: 'hi', times: 2 } })
+
+    expect(advertised.properties).toHaveProperty('text')
+    expect(advertised.required).toEqual(['text'])
+    expect(JSON.parse(textOf(result))).toEqual({ text: 'hi', times: 2 })
 
     await client.close()
   })

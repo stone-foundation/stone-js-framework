@@ -63,8 +63,8 @@
     "@stone-js/cli": "workspace:*"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^3.25.76"
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
