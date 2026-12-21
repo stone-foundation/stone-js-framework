@@ -36,6 +36,14 @@ const rank = { low: 1, moderate: 2, high: 3, critical: 4 }
  * advisory is no longer found, which is how it tells you.
  */
 const ACCEPTED = {
+  '.': {
+    // TypeDoc 0.28, the latest release, matches its entry points with minimatch 10 and calls
+    // `matchOne`, which minimatch 11 removed: raising minimatch breaks `build-api` on the website,
+    // which tried it. The patterns it matches are the repository's own. Retire these when TypeDoc
+    // ships a release that works with minimatch 11.
+    'GHSA-g3hv-75wg-m249': 'minimatch 10 inside typedoc 0.28, which needs matchOne, removed in minimatch 11',
+    'GHSA-c859-jr93-m5j4': 'minimatch 10 inside typedoc 0.28, which needs matchOne, removed in minimatch 11'
+  },
   'stone-js-starters/monorepo-declarative': {
     // The starter installs @stone-js/cli from npm, so it carries the simple-git 3 that the published
     // 0.8.19 depends on. The fix is in the repository (simple-git 4) and reaches this lockfile with
