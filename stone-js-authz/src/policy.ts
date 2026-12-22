@@ -22,10 +22,9 @@ import { IncomingEvent } from '@stone-js/core'
  * }
  * ```
  *
- * A policy runs as route middleware, before the router has bound the route's parameters, so
- * `event.get('id')` and `event.getParam('id')` have nothing to read yet and throw
- * (`Event is not bound`). Ask the router: `findParam(event, 'id')` finds the route, binds it and
- * answers, once per event.
+ * A policy runs as route middleware, before the router hands the event to the handler. To read a
+ * route parameter, ask the router: `findParam(event, 'id')` finds the route and answers from any
+ * layer, whether or not the router has dispatched the route yet.
  *
  * That is the case an ability alone cannot express: "may update **this** post" needs the post. An
  * ability answers what a role may do; a policy answers what this caller may do to this record.
