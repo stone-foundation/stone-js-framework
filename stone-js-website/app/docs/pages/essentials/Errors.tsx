@@ -23,13 +23,12 @@ import { defineErrorHandler } from '@stone-js/core'
 const TaskNotFoundHandler = () => (error, event) =>
   jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
 
-export const errorHandlers = [
-  // The options say what kind of module this is: isFactory for a function that builds the handler
-  // (as here), isClass for a class, nothing for a plain (error, event) => response function.
-  // Leave the flag out of a factory and nothing fails: the factory is called as if it were the
-  // handler, and the function it returns becomes the response.
-  defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })
-]
+// The options say what kind of module this is: isFactory for a function that builds the handler
+// (as here), isClass for a class, nothing for a plain (error, event) => response function.
+// Leave the flag out of a factory and nothing fails: the factory is called as if it were the
+// handler, and the function it returns becomes the response.
+// One export is one module: export each handler on its own, never inside an array.
+export const taskNotFoundHandler = defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })
 `
 
 /**
@@ -77,7 +76,7 @@ export class Errors implements IPage<ReactIncomingEvent> {
         <Code file='app/Tasks.ts'>{`import { NotFoundError } from '@stone-js/http-core'
 
 show (event: IncomingHttpEvent) {
-  const task = this.tasks.find(event.get('id'))
+  const task = this.tasks.find(event.getParam('id'))
   if (task === undefined) throw new NotFoundError('Task not found')  // -> 404
   return task
 }`}</Code>
