@@ -163,6 +163,30 @@ async data (task: Task) {
         <Code file='app/Application.ts'>{`@Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
 export class Application {}`}</Code>
 
+        <H3>The query asks, the body is data</H3>
+        <p>
+          A caller asks for a shape in the <strong>query string</strong>: <code>?fields=</code> for a
+          sparse fieldset, <code>?include=</code> for a relation, <code>?view=</code> for a fragment,
+          or the names you configured under <code>stone.resources.params</code>. Those parameters are
+          read from the query and from nothing else. The body of a request is data, never a request
+          for a shape: a field of the body that happens to be called <code>fields</code>,
+          {' '}<code>include</code> or <code>view</code> is only a field, so a resource may be written
+          for a model that has such a column.
+        </p>
+        <Code file='app/TasksController.ts'>{`@Put('/:id', { resource: TaskResource })
+update (event: IncomingHttpEvent): Task {
+  return this.tasks.update(event.getParam('id'), event.getBody())   // the body may carry a 'fields' or a 'view' column
+}
+
+// PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
+// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }`}</Code>
+        <p>
+          What a resource receives as its context follows the same rule: <code>context.fields</code>,
+          {' '}<code>context.include</code> and <code>context.fragment</code> are what the caller put in
+          the query string, so a <code>schema(context)</code> or a <code>data(model, context)</code>
+          can take them as the caller's own request.
+        </p>
+
         <H2>Using it directly</H2>
         <p>
           Every projection is asynchronous, because completing a model may reach a service and pretending
@@ -171,6 +195,11 @@ export class Application {}`}</Code>
         <Code file='app/Tasks.ts'>{`const one = await taskResource.item(task)
 const many = await taskResource.collection(tasks)
 const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }`}</Code>
+        <p>
+          This is also the way to project where no router is in play (a single handler, a command, a
+          message): the declarations of the next section are read by the router, so without one nothing
+          projects on your behalf, and an unprojected answer is the whole model.
+        </p>
 
         <H2>Declaring it instead of calling it</H2>
         <p>
@@ -183,10 +212,10 @@ list (): Task[] {
   return this.tasks.list()        // the model, whole; the route decides what leaves
 }
 
-@Returns(TaskResource)            // the same thing, with no route to hang it on
+@Returns(TaskResource)            // the same thing, declared on the handler instead of on the route
 handle (): Task[] { … }`}</Code>
         <p>
-          Sparse fieldsets still work from the request (<code>?fields=id,title</code>), and a resource
+          Sparse fieldsets still work from the query string (<code>?fields=id,title</code>), and a resource
           registered by name is referred to as a string, so a route imports nothing:
         </p>
         <Code file='app/resources/TaskResource.ts'>{`@ApiResource('task')
@@ -196,7 +225,7 @@ export class TaskResource { … }
         <Callout kind='note' title='Input is checked before output is shaped'>
           Validation runs at priority 5 and this at 4, so a request is rejected before a response is
           ever projected. The two modules do not know about each other: each owns its own key on the
-          route, which is also why either works without the router at all.
+          route.
         </Callout>
 
         <H3>The API</H3>
@@ -208,7 +237,7 @@ export class TaskResource { … }
           { name: 'when / whenIncluded', type: 'conditional', desc: 'Drop a field unless a condition holds, or unless the caller asked for the relation.' }
         ]} />
         <Callout kind='note' title='What the context carries'>
-          <code>fields</code> and <code>include</code> from the request, the <code>fragment</code> the
+          <code>fields</code> and <code>include</code> from the query string, the <code>fragment</code> the
           caller selected, and the authenticated <code>principal</code>, because deciding what a caller
           may see is the most common reason two callers get different shapes, and a resource that cannot
           see who is asking has to be told by the handler.

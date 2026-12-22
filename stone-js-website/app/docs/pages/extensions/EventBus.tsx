@@ -10,7 +10,7 @@ const DECL = `
 import { StoneApp } from '@stone-js/core'
 import { EventBus } from '@stone-js/event-bus'
 
-@EventBus({ driver: 'eventbridge', source: 'my.app' })
+@EventBus({ name: 'cloud', driver: 'eventbridge', source: 'my.app' })
 @StoneApp({ name: 'orders' })
 export class Application {}
 `
@@ -77,11 +77,54 @@ npm i @aws-sdk/client-eventbridge   # only for the EventBridge driver`}</Code>
         />
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
         <Code file='app/OrderService.ts'>{`export class OrderService {
-  constructor (private readonly eventBus) {}
+  constructor ({ eventBus }) { this.eventBus = eventBus }   // the container hands its services in one object
 
   async ship (order) {
     // reaches in-process listeners AND the cloud bus, same code, monolith or distributed
     await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'cloud'] })
+  }
+}`}</Code>
+        <p>
+          The name of the connection is the name of the target: the decorator above calls it
+          <code> cloud</code>, so <code>targets: ['local', 'cloud']</code> names two connections that
+          exist. A target no connection answers to is a failure like any other, see below.
+        </p>
+
+        <H3>When a target refuses</H3>
+        <p>
+          <code>emit</code> waits for every target, in order, and <strong>every target is
+          attempted</strong>: a target that fails never keeps the next ones from receiving the event.
+          Once all have been tried, <code>emit</code> rejects, with the target's own error when one
+          failed, or with an <code>AggregateError</code> (one error per failed target, in target
+          order) when several did.
+        </p>
+        <p>
+          The cloud target can refuse without the call failing. EventBridge answers
+          <code> PutEvents</code> with HTTP 200 even when it refuses an entry (throttling, a malformed
+          entry): the verdict is in the body, in <code>FailedEntryCount</code>. The driver reads it,
+          and <code>emit</code> rejects with an <code>EventBusError</code> whose <code>code</code> is
+          the entry's <code>ErrorCode</code> and whose <code>metadata</code> carries
+          <code> ErrorCode</code>, <code>ErrorMessage</code> and the response <code>Entries</code>.
+          An empty or missing reply is still read as a success. An event that was never published is
+          therefore never mistaken for one that was, and a caller that cares handles the rejection:
+        </p>
+        <Code file='app/OrderService.ts'>{`import { EventBusError } from '@stone-js/event-bus'
+
+async ship (order) {
+  try {
+    await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['cloud', 'local'] })
+  } catch (error) {
+    // One target failed: its own error. Several: an AggregateError, in target order.
+    const failures = error instanceof AggregateError ? error.errors : [error]
+
+    for (const failure of failures) {
+      if (failure instanceof EventBusError) {
+        // failure.code is the EventBridge ErrorCode, for instance 'ThrottlingException';
+        // failure.metadata carries ErrorCode, ErrorMessage and the Entries of the reply.
+      }
+    }
+
+    throw error   // 'local' listeners have heard the event all the same
   }
 }`}</Code>
 
@@ -117,7 +160,7 @@ export class Orders {
           <code> extractor</code> for any bus shape.
         </p>
         <Code file='app/Application.ts'>{`@BusListener({ extractor: (event) => {
-  const raw = event.get('metadata', {})
+  const raw = event.metadata
   return { key: raw.type, payload: raw.data }
 }})`}</Code>
 
@@ -134,7 +177,21 @@ export class Orders {
           { name: 'eventbridge', type: 'AWS SDK', desc: 'PutEvents (Source / DetailType / Detail); rules fan out to consumer functions.' }
         ]} />
 
+        <H3>EventBridge connection options</H3>
+        <PropsTable nameHeader='option' rows={[
+          { name: 'source', type: 'string', default: "'stone.app'", desc: <>The <code>Source</code> of each entry. An <code>emit</code> overrides it for one call with <code>{'{ source }'}</code>.</> },
+          { name: 'busName', type: 'string', default: "'default'", desc: <>The event bus the entries are put on (<code>EventBusName</code>).</> },
+          { name: 'region', type: 'string', desc: 'Passed to the client the driver builds. Unused when you hand it a client.' },
+          { name: 'client', type: 'EventBridgeClient', desc: <>A client you already built. Without one, the driver builds its own the first time it emits and keeps it: once per connection, however many events it publishes.</> }
+        ]} />
+        <p>
+          The <code>DetailType</code> of an entry is the event name, unless one call says otherwise
+          with <code>{'{ detailType }'}</code>. The event payload travels as the <code>Detail</code>,
+          as JSON.
+        </p>
+
         <SeeAlso links={[
+          { title: 'Testing', path: '/docs/extensions/testing' },
           { title: 'Queue', path: '/docs/extensions/queue' },
           { title: 'Realtime', path: '/docs/extensions/realtime' },
           { title: 'AWS API Gateway WebSocket adapter', path: '/docs/adapters/aws-apigw-ws' },

@@ -155,6 +155,14 @@ export class Application {}`}</Code>
         </p>
         <Code file='app/TasksController.ts'>{`const user = event.getUser<User>()   // the authenticated principal, or undefined`}</Code>
 
+        <H3>In an agent call</H3>
+        <p>
+          When a route is exposed as a tool, the agent&apos;s call is made by the caller who made the
+          request to the MCP endpoint: its bearer authenticates the route, <code>requireAuth()</code>{' '}
+          refuses an anonymous caller, and <code>event.getUser()</code> reads the principal inside the
+          tool, exactly as over HTTP. See the MCP server page.
+        </p>
+
         <Callout kind='note' title='Stateless by design'>
           Nothing here touches a session table. The token is verified on each request, which is what
           lets auth run unchanged on serverless and edge runtimes. Configure issuers and keys through
@@ -163,6 +171,7 @@ export class Application {}`}</Code>
 
         <SeeAlso links={[
           { title: 'Authorization', path: '/docs/extensions/authorization' },
+          { title: 'MCP server', path: '/docs/extensions/mcp-server' },
           { title: 'Route middleware', path: '/docs/routing/middleware' },
           { title: 'Cookies', path: '/docs/essentials/cookies' }
         ]} />

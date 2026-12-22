@@ -33,6 +33,33 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesy
 }))
 `
 
+const CLIENT_DECL = `
+import { S3Client } from '@aws-sdk/client-s3'
+import { StoneApp } from '@stone-js/core'
+import { CloudFile } from '@stone-js/cloud-file'
+
+const s3 = new S3Client({ region: 'eu-west-3', maxAttempts: 5 })   // yours: built once, tuned, shared
+
+@CloudFile({ driver: 's3', bucket: 'uploads', client: s3 })
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const CLIENT_IMP = `
+import { S3Client } from '@aws-sdk/client-s3'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { cloudFileBlueprint } from '@stone-js/cloud-file'
+
+const s3 = new S3Client({ region: 'eu-west-3', maxAttempts: 5 })   // yours: built once, tuned, shared
+
+export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+  default: 's3',
+  disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
+}))
+`
+
 /**
  * Extensions: Cloud File (storage).
  */
@@ -90,7 +117,7 @@ npm i @azure/storage-blob                                # Azure Blob`}</Code>
           <code> storage</code>.
         </p>
         <Code file='app/UploadService.ts'>{`export class UploadService {
-  constructor (private readonly fileSystem) {}          // the default disk
+  constructor ({ fileSystem }) { this.fileSystem = fileSystem }   // the default disk
 
   async save (path, bytes) {
     await this.fileSystem.put(path, bytes)              // same API on local, S3, R2, ...
@@ -108,7 +135,7 @@ npm i @azure/storage-blob                                # Azure Blob`}</Code>
 
 @EventHandler('/uploads')
 export class UploadController {
-  constructor (private readonly fileSystem) {}
+  constructor ({ fileSystem }) { this.fileSystem = fileSystem }
 
   @Post('/sign')
   async sign (event) {
@@ -132,6 +159,31 @@ export class UploadController {
           { name: 'azure', type: '@azure/storage-blob', desc: 'Azure Blob Storage. SAS upload/download URLs (needs accountName + accountKey).' },
           { name: 'local', type: 'built-in', desc: 'From @stone-js/filesystem; the default disk. No signed URLs.' }
         ]} />
+
+        <H3>Use a client you already built</H3>
+        <p>
+          By default a driver imports its SDK on first use and builds its own client from the options
+          of the disk. An application that already holds a client (built once at start, tuned with its
+          own retries or tracing, or running where the SDK is already loaded, as on AWS Lambda) hands
+          it over as <code>client</code>, and the driver builds none.
+        </p>
+        <CodeTabs file='app/Application.ts' decl={CLIENT_DECL} imp={CLIENT_IMP} />
+        <PropsTable nameHeader='driver' rows={[
+          { name: 's3', type: 'S3Client', desc: <>From <code>@aws-sdk/client-s3</code>. Without a client: built from <code>region</code>, <code>endpoint</code>, <code>forcePathStyle</code> and <code>credentials</code>.</> },
+          { name: 'gcs', type: 'Storage', desc: <>From <code>@google-cloud/storage</code>. Without a client: built from <code>projectId</code>, <code>keyFilename</code> and <code>credentials</code>.</> },
+          { name: 'azure', type: 'BlobServiceClient', desc: <>From <code>@azure/storage-blob</code>. Without a client: built from <code>connectionString</code>, or from <code>accountName</code> and <code>accountKey</code>.</> }
+        ]} />
+        <p>
+          <strong>A client you supply is left entirely alone.</strong> The driver never reconfigures it
+          and never closes it: whoever opened it closes it. The options that only existed to build a
+          client (<code>credentials</code>, <code>connectionString</code>...) are not used. What it
+          spares you depends on the SDK:
+        </p>
+        <ul>
+          <li><strong>GCS</strong>: the driver never imports <code>@google-cloud/storage</code>.</li>
+          <li><strong>S3</strong>: the driver still loads <code>@aws-sdk/client-s3</code> for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client.</li>
+          <li><strong>Azure</strong>: reading and writing never import <code>@azure/storage-blob</code>. Signed URLs still need <code>accountName</code> and <code>accountKey</code> on the disk, since the SDK does not hand a client's key back.</li>
+        </ul>
 
         <Callout kind='note' title='S3-compatible in one line'>
           Point the S3 driver at any S3-compatible endpoint with <code>endpoint</code> (and

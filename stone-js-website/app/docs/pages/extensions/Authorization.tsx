@@ -13,7 +13,7 @@ import { authorize } from '@stone-js/authz'
 @EventHandler('/tasks')
 export class TaskController {
   @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
-  remove (event) { return this.tasks.remove(event.get('id')) }
+  remove (event) { return this.tasks.remove(event.getParam('id')) }
 }
 `
 
@@ -25,6 +25,26 @@ export const routes = defineRoutes([
   [defineEventHandler(TaskController, 'remove'),
     { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')] }]
 ])
+`
+
+const ABILITY_DECL = `
+import { Authz } from '@stone-js/authz'
+import { StoneApp } from '@stone-js/core'
+import { abilityFor } from './abilities'
+
+@Authz({ resolveAbility: abilityFor })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+`
+
+const ABILITY_IMP = `
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { authzBlueprint } from '@stone-js/authz'
+import { abilityFor } from './abilities'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.authz.resolveAbility', abilityFor))
 `
 
 /**
@@ -97,12 +117,18 @@ export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])`
         <Code file='app/abilities.ts'>{`import { defineAbility } from '@stone-js/authz'
 
 export const abilityFor = (user) => defineAbility((can, cannot) => {
-  can('read', 'Task')                              // RBAC: anyone reads
-  can('update', 'Task', { ownerId: user.id })      // ABAC: only your own
-  can('update', 'Task', ['title', 'done'])         // field-level: only these fields
-  if (user.role === 'admin') can('manage', 'Task') // 'manage' = every action
-  cannot('delete', 'Task', { locked: true })       // an explicit exception
+  can('read', 'Task')                                              // RBAC: anyone reads
+  can('update', 'Task', ['title', 'done'], { ownerId: user?.id })  // ABAC + field-level: your own, these fields
+  if (user?.role === 'admin') can('manage', 'Task')                // 'manage' = every action
+  cannot('delete', 'Task', { locked: true })                       // an explicit exception
 })`}</Code>
+        <p>
+          That function is how an ability gets built for the caller of each request. Hand it over with
+          {' '}<code>resolveAbility</code>: it receives the principal, what <code>event.getUser()</code>{' '}
+          answers, which is <code>undefined</code> for an anonymous caller (hence the
+          {' '}<code>user?.</code> above), and answers the ability. Without one, nobody may do anything.
+        </p>
+        <CodeTabs file='app/Application.ts' decl={ABILITY_DECL} imp={ABILITY_IMP} />
 
         <H3>RBAC, ABAC, fields, aliases</H3>
         <PropsTable nameHeader='Capability' rows={[
@@ -122,10 +148,10 @@ export const abilityFor = (user) => defineAbility((can, cannot) => {
         </p>
         <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
         <Code file='app/Tasks.ts'>{`update (event: IncomingHttpEvent) {
-  const task = this.tasks.find(event.get('id'))
+  const task = this.tasks.find(event.getParam('id'))
   // Check against a concrete instance (ABAC) with subject() typing.
-  this.authorizer.authorize(event.get('user'), 'update', subject('Task', task))
-  return this.tasks.update(task, event.get('body'))
+  this.authorizer.authorize(event.getUser(), 'update', subject('Task', task))
+  return this.tasks.update(task, event.getBody())
 }`}</Code>
 
         <H3>Group policies, composed</H3>
@@ -162,13 +188,27 @@ export class AdminController {
         </p>
         <Code file='app/policies/PostPolicy.ts'>{`@Policy('post.update')
 export class PostPolicy implements IPolicy<IncomingHttpEvent> {
-  constructor ({ posts }) { this.posts = posts }        // resolved, like any service
+  constructor ({ posts, router }) {                     // resolved, like any service
+    this.posts = posts
+    this.router = router
+  }
 
   async authorize (event: IncomingHttpEvent): Promise<boolean> {
-    const post = await this.posts.find(event.get('id'))
+    const post = await this.posts.find(await this.router.findParam(event, 'id'))
     return post.authorId === event.getUser<Actor>()?.id
   }
-}`}</Code>
+}
+
+// and on a route: @Put('/posts/:id', { authz: 'post.update' })`}</Code>
+        <p>
+          A policy runs as route middleware, before the router hands the event to the handler, and
+          the route parameter it needs is the one the router knows: ask the router for it.
+          {' '}<code>router.findParam(event, 'id')</code> finds the route of the event and answers from
+          any layer, whether or not the router has dispatched the route yet. It answers what the URL
+          carried and looks nothing up. With a model binding (<code>/accounts/:account@id</code>) a
+          policy reads the raw <code>'42'</code>, the lookup runs once, after the policies, and the
+          handler receives the model through <code>event.getParam('account')</code>.
+        </p>
         <p>
           The type parameter is what makes <code>implements</code> usable at all: without it, narrowing
           the parameter is rejected under a strict configuration and the clause has to be dropped. It

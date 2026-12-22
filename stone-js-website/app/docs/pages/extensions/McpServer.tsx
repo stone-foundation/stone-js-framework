@@ -155,20 +155,63 @@ class NotesController {
         <Code file='the chain'>{`tools/call  ->  a real request to the route
                 ->  rate limit -> auth -> authz -> validation -> handler`}</Code>
         <p>
-          The caller's headers travel with it, so the bearer an agent was given is the bearer the
-          route authenticates. Nothing here carries a permission model of its own: a second set of
-          rules would be a second thing to keep in step with the first.
+          The call is made by the caller who made the request to <code>/mcp</code>. It carries that
+          caller's headers and cookies, so the bearer an agent was given is the bearer the route
+          authenticates, and it carries what the kernel had already established about the caller
+          before any tool was named: who they are, what they may do, their locale. A route that
+          requires a signed-in caller serves a valid one and refuses an anonymous one, and a policy
+          that refuses by identity (a suspended account whose token is still valid) refuses through
+          {' '}<code>/mcp</code> exactly as it does over HTTP. Nothing here carries a permission model
+          of its own: a second set of rules would be a second thing to keep in step with the first.
         </p>
         <Callout kind='important' title='A failed tool is a result, not a broken exchange'>
           <p>
-            A refused authorization answers a tool result marked <code>isError</code>, with the
-            reason in words. The agent reads it, explains it, and tries something else. A protocol
-            error would end the conversation over something entirely recoverable.
+            A refused call answers a tool result marked <code>isError</code>, with the reason in
+            words. The agent reads it, explains it, and tries something else. A protocol error would
+            end the conversation over something entirely recoverable.
+          </p>
+        </Callout>
+        <Code file='what an agent reads when a route refuses it'>{`create-note, no token           ->  isError: "Authentication required."
+delete-note, a plain member     ->  isError: "The policy 'admin-only' denied this request."
+create-note, an empty title     ->  isError: "The given data failed validation."
+ping, over its rate limit       ->  isError: "Too many requests."
+delete-note, an admin           ->  { "deleted": "7" }`}</Code>
+        <p>
+          The one protocol error is a tool that does not exist, or that was left out of the list: the
+          agent asked for something it was never offered, and the answer is
+          {' '}<code>Unknown tool</code>.
+        </p>
+
+        <H2>What a caller can list, and what it can call</H2>
+        <p>
+          Two questions, answered in two different places. What a caller can <strong>call</strong> is
+          decided by the route behind each tool, as above. What a caller can <strong>list</strong> is
+          not decided by anyone: <code>tools/list</code> answers the same catalogue to every caller
+          that reaches the endpoint.
+        </p>
+        <Callout kind='important' title='The catalogue is not filtered by who asks'>
+          <p>
+            Every route that declared <code>mcp</code> is listed, with its name, its description and
+            its input schema, whatever the caller may do with it. Measured on an application with a
+            public tool, a tool that needs a signed-in caller and a tool reserved to administrators:
+            an anonymous caller and a plain member both received all three, the administrators' tool
+            included. Calling it was refused, but its existence, its description and the shape of its
+            arguments were not.
+          </p>
+          <p>
+            Until that changes, treat the list as readable by everyone who reaches <code>/mcp</code>.
+            Protect the endpoint so that only callers you know reach it (below: an anonymous caller is
+            then refused with a <code>401</code> before any message is read), and declare{' '}
+            <code>mcp</code> only on routes whose existence you accept to show to those callers.
           </p>
         </Callout>
 
         <H2>Protecting the endpoint</H2>
-        <p>The endpoint is a route, so it is guarded like one.</p>
+        <p>
+          The endpoint is a route, so it is guarded like one. With <code>auth: true</code> an anonymous
+          caller is answered <code>401</code> and never reaches the list or a tool; a signed-in caller
+          still receives the whole catalogue, as above.
+        </p>
         <Code file='app/AppConfig.ts'>{`blueprint.set('stone.mcp.route', {
   auth: true,
   rateLimit: { max: 60, window: 60, by: 'user' }
@@ -182,7 +225,7 @@ class NotesController {
           { name: 'instructions', type: 'string', desc: 'Handed to the agent once, alongside the tool list. Where to say what the API is for.' },
           { name: 'requireDescription', type: 'boolean', default: 'false', desc: 'Leave out a tool that has no description, instead of exposing it with a warning.' },
           { name: 'route', type: 'object', desc: 'Anything to put on the endpoint route: auth, authz, rateLimit, middleware.' },
-          { name: 'filter', type: 'function', desc: 'The last word on which tools are exposed, for what a declaration cannot know: an environment, a flag, a caller.' }
+          { name: 'filter', type: '(tool, route) => boolean', desc: 'The last word on which tools are exposed, for what a declaration cannot know: an environment, a flag. It receives the tool and its route, never the caller. A tool it refuses is left out of the list and cannot be called either: the agent is answered Unknown tool.' }
         ]} />
 
         <H2>Why there is no stream</H2>

@@ -179,11 +179,13 @@ cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/`}</Code>
 
         <Callout kind='future' title='Serving your domain to agents'>
           <code>@stone-js/mcp-dev</code> serves the agent that <em>builds</em> your app. Exposing your
-          running domain to agents as tools (over MCP’s web transport) is a separate, upcoming
-          capability, not a bespoke adapter: the same domain, one more context.
+          running domain to agents as tools is <code>@stone-js/mcp</code>, a separate module: the
+          routes you choose become tools an agent calls through the chain that already protects them,
+          over MCP’s web transport. The same domain, one more context.
         </Callout>
 
         <SeeAlso links={[
+          { title: 'MCP server', path: '/docs/extensions/mcp-server' },
           { title: 'Agent-native patterns', path: '/docs/frontier/agent-native' },
           { title: 'Agents context', path: '/docs/contexts/agents' }
         ]} />
