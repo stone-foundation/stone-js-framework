@@ -307,9 +307,18 @@ export const GenerateReactServerFileMiddleware = async (
     'utf-8'
   )
 
-  content = `import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
+  // Where the static files are is a fact about the build, not about where the server is started
+  // from, so it is written into the entry: the directory this very file ends up in, which is the
+  // client output (`index.html`, `assets/`) next to it. `import.meta.url` is read when the server
+  // starts, so the value follows `dist/` wherever it is copied to (an image, another machine) and
+  // never depends on the working directory. `setIf`, so an application's own
+  // `stone.http.files.rootDir` still wins. The aliased imports cannot collide with the entry's own.
+  content = `import { dirname as __stoneDirname } from 'node:path';
+import { fileURLToPath as __stoneFileURLToPath } from 'node:url';
+import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
     '// %blueprint%',
-    'blueprint.setIf(\'stone.useReact.htmlTemplateContent\', indexHtmlTemplate);'
+    `blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);
+    blueprint.setIf('stone.http.files.rootDir', __stoneDirname(__stoneFileURLToPath(import.meta.url)));`
   )
 
   outputFileSync(buildPath(filename), content, 'utf-8')

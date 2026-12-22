@@ -433,6 +433,10 @@ describe('GenerateReactServerFileMiddleware', () => {
     expect(serverPath).toContain('server.ts')
     expect(serverContent).toContain('import { indexHtmlTemplate }')
     expect(serverContent).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent'")
+    // The static root is the directory of the built entry, read when the server starts, and only a default.
+    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', __stoneDirname(__stoneFileURLToPath(import.meta.url)))")
+    expect(serverContent).toContain("import { dirname as __stoneDirname } from 'node:path'")
+    expect(serverContent).toContain("import { fileURLToPath as __stoneFileURLToPath } from 'node:url'")
     expect(serverContent).not.toContain('%pattern%')
     expect(serverContent).not.toContain('%printUrls%')
   })
@@ -465,5 +469,8 @@ describe('GenerateReactServerFileMiddleware', () => {
 
     const [, serverContent] = (outputFileSync as any).mock.calls[1]
     expect(serverContent).toContain('indexHtmlTemplate')
+    // No blueprint marker in a hand-written entry, so nothing is injected into it: it serves no static
+    // files until it sets `stone.http.files.rootDir`, rather than the working directory.
+    expect(serverContent).not.toContain("blueprint.setIf('stone.http.files.rootDir'")
   })
 })
