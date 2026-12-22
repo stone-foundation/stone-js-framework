@@ -5,6 +5,7 @@ import { LogChannel } from '../src/channels/LogChannel'
 import { SmtpChannel } from '../src/channels/SmtpChannel'
 import { InAppChannel } from '../src/channels/InAppChannel'
 import { Notifications } from '../src/decorators/Notifications'
+import { NoticeRegistry } from '../src/NoticeRegistry'
 import { NotificationManager } from '../src/NotificationManager'
 import { DeliverNotification } from '../src/jobs/DeliverNotification'
 import { NotificationChannel } from '../src/decorators/NotificationChannel'
@@ -43,6 +44,21 @@ describe('activating the module', () => {
     ])
   })
 
+  it('contributes the notifier and the delivery job as services, so both are bound before any provider registers', () => {
+    // The queue builds its job handlers when its provider registers, and the job asks for the notifier:
+    // neither can wait for this module's own provider. Proved end to end in application.spec.ts.
+    @Notifications()
+    class Application {}
+
+    const expected = [
+      { module: Notifier, isClass: true, alias: ['notifier'] },
+      { module: DeliverNotification, isClass: true, alias: [DELIVERY_JOB] }
+    ]
+
+    expect(getBlueprint(Application)?.stone?.services).toEqual(expected)
+    expect(notificationsBlueprint.stone.services).toEqual(expected)
+  })
+
   it('carries the decorator options into the config bucket', () => {
     @Notifications({ default: ['smtp'], queue: 'mail' })
     class Application {}
@@ -72,13 +88,13 @@ describe('activating the module', () => {
 describe('wiring the channels up', () => {
   afterEach(() => { NotificationManager.setInstance(undefined) })
 
-  it('binds the notifier and the registry, and publishes the registry', () => {
+  it('binds the registry of notices, and publishes the channels', () => {
     const container = makeContainer({})
 
     new NotificationServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(NotificationManager, expect.any(NotificationManager))
-    expect(container.alias).toHaveBeenCalledWith(Notifier, ['notifier'])
+    expect(container.alias).toHaveBeenCalledWith(NoticeRegistry, ['notices'])
     expect(NotificationManager.getInstance()).toBe(managerOf(container))
   })
 

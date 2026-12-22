@@ -1,3 +1,4 @@
+import { Notifier } from '../Notifier'
 import { DELIVERY_JOB } from '../constants'
 import { NotificationsConfig } from '../declarations'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
@@ -27,6 +28,10 @@ export interface NotificationsBlueprint extends StoneBlueprint {
  * on the queue package. An application with no queue simply never has a worker to read it, and
  * delivery happens in the request instead.
  *
+ * The queue builds its handlers when its provider registers, so what the job asks for must be bound
+ * before any provider runs, whichever is listed first. That is what `stone.services` is: the job is a
+ * service, and so is the notifier its constructor asks for.
+ *
  * @example
  * ```ts
  * import { defineConfig, defineStoneApp } from '@stone-js/core'
@@ -46,6 +51,10 @@ export const notificationsBlueprint: NotificationsBlueprint = {
     notifications: {},
     providers: [
       NotificationServiceProvider
+    ],
+    services: [
+      { module: Notifier, isClass: true, alias: ['notifier'] },
+      { module: DeliverNotification, isClass: true, alias: [DELIVERY_JOB] }
     ],
     blueprint: {
       middleware: [
