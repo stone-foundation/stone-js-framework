@@ -84,7 +84,9 @@ export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])`}
           verify tokens minted by an external identity provider. Read secrets from the environment,
           never hard-code them.
         </p>
-        <Code file='app/configurations/AuthConfiguration.ts'>{`import { getString } from '@stone-js/env'
+        <CodeTabs
+          file='app/configurations/AuthConfiguration.ts'
+          decl={`import { getString } from '@stone-js/env'
 import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
 
 @Configuration()
@@ -94,15 +96,73 @@ export class AuthConfiguration implements IConfiguration {
       .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
       .set('stone.auth.issuer', 'https://your-issuer.example')
       .set('stone.auth.audience', 'your-api')
-      .set('stone.auth.ttl', '1h')
+      .set('stone.auth.expiresIn', '1h')
   }
-}`}</Code>
-        <Callout kind='important' title='Provide exactly one verification strategy'>
-          A shared <code>secret</code> (HMAC), an asymmetric <code>publicKey</code> (RS/ES), and/or a
+}`}
+          imp={`import { getString } from '@stone-js/env'
+import { defineConfig } from '@stone-js/core'
+
+export const AuthConfiguration = defineConfig((blueprint) => {
+  blueprint
+    .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
+    .set('stone.auth.issuer', 'https://your-issuer.example')
+    .set('stone.auth.audience', 'your-api')
+    .set('stone.auth.expiresIn', '1h')
+})`}
+        />
+        <Callout kind='important' title='Provide one verification strategy'>
+          A shared <code>secret</code> (HMAC), an asymmetric <code>publicKey</code> (RS/ES), or a
           remote <code>jwksUri</code>. For third-party OAuth/OIDC, point <code>jwksUri</code> at the
           provider's JWKS endpoint and set <code>issuer</code>/<code>audience</code> to match the
-          tokens you accept.
+          tokens you accept. If several are set, the first of <code>jwksUri</code>,{' '}
+          <code>secret</code> and <code>publicKey</code>, in that order, is the one that verifies.
         </Callout>
+
+        <H3>Signing tokens yourself</H3>
+        <p>
+          Verifying never needs a private key. <code>privateKey</code> is for an application that
+          mints its own tokens: a PKCS8 PEM that <code>sign()</code> signs with, paired with the{' '}
+          <code>publicKey</code> that verifies. It is not set by default, and a shared{' '}
+          <code>secret</code> signs too, so when both are set the secret is what signs. With neither,
+          <code>sign()</code> throws an <code>AuthConfigError</code> saying so.
+        </p>
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { Auth } from '@stone-js/auth'
+import { getString } from '@stone-js/env'
+import { StoneApp } from '@stone-js/core'
+
+@Auth({
+  algorithm: 'RS256',
+  privateKey: getString('JWT_PRIVATE_KEY'),   // signs the tokens this application mints
+  publicKey: getString('JWT_PUBLIC_KEY')      // verifies the tokens it receives
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}`}
+          imp={`import { getString } from '@stone-js/env'
+import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.algorithm', 'RS256')
+  blueprint.set('stone.auth.privateKey', getString('JWT_PRIVATE_KEY'))   // signs the tokens this application mints
+  blueprint.set('stone.auth.publicKey', getString('JWT_PUBLIC_KEY'))     // verifies the tokens it receives
+})`}
+        />
+        <PropsTable rows={[
+          { name: 'secret', type: 'string', desc: 'A shared HMAC secret: verifies, and signs.' },
+          { name: 'publicKey', type: 'PEM (SPKI)', desc: 'Verifies tokens signed with the matching private key.' },
+          { name: 'privateKey', type: 'PEM (PKCS8)', desc: 'Signs the tokens your application mints. Never used to verify.' },
+          { name: 'jwksUri', type: 'string', desc: "The provider's JWKS endpoint: verifies tokens minted by an external identity provider." },
+          { name: 'issuer / audience', type: 'string', desc: 'Checked on every token, and stamped on the ones you sign.' },
+          { name: 'algorithm', type: 'string', default: "'HS256'", desc: "The signing algorithm. A publicKey verifies as 'RS256' unless you say otherwise." },
+          { name: 'algorithms', type: 'string[]', desc: 'The algorithms a token may declare to be accepted.' },
+          { name: 'expiresIn', type: 'string | number', default: "'1h'", desc: 'How long a token you sign lives.' },
+          { name: 'clockTolerance', type: 'string | number', desc: 'Leeway when checking expiry, for clocks that disagree.' },
+          { name: 'resolveUser', type: '(claims) => user', default: 'the claims', desc: 'Turns verified claims into the principal your code reads.' }
+        ]} />
 
         <H2>Identity at the boundary</H2>
         <Principle
@@ -130,12 +190,41 @@ export class AuthConfiguration implements IConfiguration {
           { name: 'requireScopes(...scopes)', type: '(...string) => middleware', desc: 'Require every listed OAuth scope; 401 when anonymous, 403 when a scope is missing.' }
         ]} />
 
+        <p>
+          A route can also say what it requires, with <code>auth: true</code> for a signed-in caller
+          or <code>auth: 'tasks:write'</code> for a scope, and a handler can say it with{' '}
+          <code>@Protect()</code> or <code>@Protect('tasks:write')</code>. The refusals are the same{' '}
+          <code>401</code> and <code>403</code>. These declarations are read by a router middleware:
+          without a router, they are recorded and nothing else happens, so the handler is reached by
+          anyone.
+        </p>
+
         <H3>Reading the principal</H3>
-        <Code file='app/Tasks.ts'>{`@Get('/mine', { middleware: [requireAuth()] })
-mine (event: IncomingHttpEvent) {
-  const user = event.getUser()           // the authenticated principal
-  return this.tasks.ownedBy(user.id)
-}`}</Code>
+        <CodeTabs
+          file='app/Tasks.ts'
+          decl={`import { EventHandler, Get } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/mine', { middleware: [requireAuth()] })
+  mine (event: IncomingHttpEvent) {
+    const user = event.getUser()           // the authenticated principal
+    return this.tasks.ownedBy(user.id)
+  }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const mine = ({ tasks }) => (event: IncomingHttpEvent) => {
+  const user = event.getUser()             // the authenticated principal
+  return tasks.ownedBy(user.id)
+}
+
+export const routes = defineRoutes([
+  [mine, { path: '/tasks/mine', method: 'GET', isFactory: true, middleware: [requireAuth()] }]
+])`}
+        />
 
         <H3>Turning a token into your own principal</H3>
         <p>
@@ -144,10 +233,25 @@ mine (event: IncomingHttpEvent) {
           whatever your code should see, and the same <code>requireAuth</code> /
           {' '}<code>requireScopes</code> guards work on top of it unchanged.
         </p>
-        <Code file='app/Application.ts'>{`@Auth({
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { Auth } from '@stone-js/auth'
+import { StoneApp } from '@stone-js/core'
+
+@Auth({
   resolveUser: async (claims) => await users.findById(claims.sub)   // awaited: a store lookup
 })
-export class Application {}`}</Code>
+@StoneApp({ name: 'my-app' })
+export class Application {}`}
+          imp={`import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.resolveUser', async (claims) => await users.findById(claims.sub))   // awaited: a store lookup
+})`}
+        />
         <p>
           The principal is then read with <code>event.getUser()</code>. Not
           {' '}<code>event.get('user')</code>: it travels through a resolver rather than as metadata, so

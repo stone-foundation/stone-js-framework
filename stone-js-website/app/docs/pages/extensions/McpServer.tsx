@@ -19,29 +19,38 @@ export class Application {}
 
 const IMP = `
 import { mcpBlueprint } from '@stone-js/mcp'
+import { routerBlueprint } from '@stone-js/router'
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 
 // Enable the module on the manifest, exactly where the decorator sits
-export const App = defineStoneApp({ name: 'app' }, [mcpBlueprint])
+export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, mcpBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.mcp', {
-  instructions: 'Tools for managing notes. Read before you write.',
-  route: { auth: true }
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.mcp', { instructions: 'Tools for managing notes. Read before you write.' })
+})
 `
 
 const TOOL_DECL = `
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/')
 export class NotesController {
   @Post('/notes', { mcp: 'create-note' })
-  create (event: IncomingHttpEvent) { /* ... */ }
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
 }
 `
 
 const TOOL_IMP = `
-export const NotesController = defineEventHandler({}, {
-  create: definePost('/notes', { mcp: 'create-note' })
-})
+import { defineRoutes } from '@stone-js/router'
+
+class NotesController {
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
+}
+
+export const notesRoutes = defineRoutes([
+  [NotesController, { path: '/notes', method: 'POST', action: 'create', isClass: true, mcp: 'create-note' }]
+])
 `
 
 /**
@@ -95,26 +104,75 @@ npm i @stone-js/openapi   # optional, to derive tool arguments from your schemas
         <H2>Declare a tool</H2>
         <CodeTabs file='app/NotesController.ts' decl={TOOL_DECL} imp={TOOL_IMP} />
         <p>The long form states what the short form would otherwise derive:</p>
-        <Code file='app/NotesController.ts'>{`@Post('/notes', {
-  mcp: {
-    name: 'create-note',
-    description: 'Create a note for the signed-in user.',
-    annotations: { destructiveHint: false }
-  }
-})`}</Code>
+        <CodeTabs
+          file='app/NotesController.ts'
+          decl={`import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/')
+export class NotesController {
+  @Post('/notes', {
+    mcp: {
+      name: 'create-note',
+      description: 'Create a note for the signed-in user.',
+      annotations: { destructiveHint: false }
+    }
+  })
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+class NotesController {
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
+}
+
+export const notesRoutes = defineRoutes([
+  [NotesController, {
+    path: '/notes',
+    method: 'POST',
+    action: 'create',
+    isClass: true,
+    mcp: {
+      name: 'create-note',
+      description: 'Create a note for the signed-in user.',
+      annotations: { destructiveHint: false }
+    }
+  }]
+])`}
+        />
 
         <H3>On the handler instead</H3>
         <p>
           The same shape as <code>@Validate</code> and <code>@Returns</code>, for an application that
           writes its declarations on the method.
         </p>
-        <Code file='app/NotesController.ts'>{`import { Tool } from '@stone-js/mcp'
+        <CodeTabs
+          file='app/NotesController.ts'
+          decl={`import { Tool } from '@stone-js/mcp'
+import { EventHandler, Post } from '@stone-js/router'
 
-class NotesController {
+@EventHandler('/')
+export class NotesController {
   @Tool({ name: 'create-note', description: 'Create a note for the signed-in user.' })
   @Post('/notes')
-  create (event: IncomingHttpEvent) { /* ... */ }
-}`}</Code>
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+class NotesController {
+  create (event: IncomingHttpEvent) { return { created: event.getBody() } }
+}
+
+// an imperative route says it on the route, where a decorator would say it on the handler
+export const notesRoutes = defineRoutes([
+  [NotesController, {
+    path: '/notes',
+    method: 'POST',
+    action: 'create',
+    isClass: true,
+    mcp: { name: 'create-note', description: 'Create a note for the signed-in user.' }
+  }]
+])`}
+        />
         <p>
           Both are read. The route wins when both are present, because with a router in play a route
           is the single description of itself.
@@ -212,10 +270,29 @@ delete-note, an admin           ->  { "deleted": "7" }`}</Code>
           caller is answered <code>401</code> and never reaches the list or a tool; a signed-in caller
           still receives the whole catalogue, as above.
         </p>
-        <Code file='app/AppConfig.ts'>{`blueprint.set('stone.mcp.route', {
-  auth: true,
-  rateLimit: { max: 60, window: 60, by: 'user' }
-})`}</Code>
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { Mcp } from '@stone-js/mcp'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+@Mcp({ route: { auth: true, rateLimit: { max: 60, window: 60, by: 'user' } } })
+@Routing()
+@StoneApp({ name: 'app' })
+export class Application {}`}
+          imp={`import { mcpBlueprint } from '@stone-js/mcp'
+import { routerBlueprint } from '@stone-js/router'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, mcpBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.mcp.route', {
+    auth: true,
+    rateLimit: { max: 60, window: 60, by: 'user' }
+  })
+})`}
+        />
 
         <H2>Configuration</H2>
         <PropsTable rows={[

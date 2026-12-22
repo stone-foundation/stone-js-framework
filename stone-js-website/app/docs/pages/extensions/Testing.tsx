@@ -1,10 +1,90 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, Aphorism, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/extensions/testing'
+
+const PRUNE_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+import { PruneCommand } from '../app/commands/Prune'
+
+@NodeConsole()
+@StoneApp({ name: 'tasks-cli' })
+class ConsoleApp {}
+
+// A fake for the service the command calls, recording what it is asked
+const pruned: number[] = []
+const bindings = { tasks: { prune: (days: number) => { pruned.push(days); return 3 } } }
+
+// A slice of the application: the console context and the command, with a fake for the service
+const app = await createTestApp({ modules: [ConsoleApp, PruneCommand], bindings })
+
+await app.send(makeIncomingEvent({ _task: 'tasks:prune', days: 14 }))
+expect(pruned).toEqual([14])
+`
+
+const PRUNE_IMP = `
+import { defineStoneApp } from '@stone-js/core'
+import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+import { pruneCommand } from '../app/commands/Prune'
+
+const ConsoleApp = defineStoneApp({ name: 'tasks-cli' }, [nodeConsoleAdapterBlueprint])
+
+// A fake for the service the command calls, recording what it is asked
+const pruned: number[] = []
+const bindings = { tasks: { prune: (days: number) => { pruned.push(days); return 3 } } }
+
+// A slice of the application: the console context and the command, with a fake for the service
+const app = await createTestApp({ modules: [ConsoleApp, pruneCommand], bindings })
+
+await app.send(makeIncomingEvent({ _task: 'tasks:prune', days: 14 }))
+expect(pruned).toEqual([14])
+`
+
+const BUS_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { BusHandler, BusListener, OnBusEvent } from '@stone-js/event-bus'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+
+@BusListener()
+@StoneApp({ name: 'consumer' })
+class Consumer {}
+
+@BusHandler()
+class Orders {
+  @OnBusEvent('order.shipped')
+  onShipped (payload: { id: number }) { return { shipped: payload.id } }
+}
+
+const app = await createTestApp({ modules: [Consumer, Orders] })
+
+const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
+expect(res.json()).toEqual({ shipped: 7 })
+`
+
+const BUS_IMP = `
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineKeyRoute, keyRoutingBlueprint } from '@stone-js/router'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+
+const Consumer = defineStoneApp({ name: 'consumer' }, [keyRoutingBlueprint])
+
+const onShipped = (payload: { id: number }) => ({ shipped: payload.id })
+
+const ConsumerConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [defineKeyRoute('order.shipped', onShipped)])
+})
+
+const app = await createTestApp({ modules: [Consumer, ConsumerConfig] })
+
+const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
+expect(res.json()).toEqual({ shipped: 7 })
+`
 
 /**
  * Extensions: testing.
@@ -160,7 +240,7 @@ export default defineConfig({
           { name: 'makeIncomingBrowserEvent(opts)', type: '(opts) => event', desc: 'From /browser. Build the event a browser or native app receives: { url, metadata }. Keeps your own scheme, so myapp://tasks/42 reaches the route a phone reaches.' },
           { name: 'response.statusCode', type: 'number', desc: 'The response status.' },
           { name: 'response.json()', type: '<T>() => T', desc: 'The body as data: parsed when the payload is a JSON string.' },
-          { name: 'response.html() / text()', type: '() => string', desc: 'The body as text, for a rendered page or the output of a command.' },
+          { name: 'response.html() / text()', type: '() => string', desc: 'The body as text: a rendered page, or what the handler of a command returned. What a command prints through commandOutput is not part of the response.' },
           { name: 'makeIncomingEvent(metadata)', type: '(metadata) => event', desc: 'Build a generic event whose metadata is what you pass: the raw cause an adapter keeps, such as a command (_task and its arguments) or a message from a bus (detail-type, detail).' }
         ]} />
 
@@ -184,6 +264,13 @@ export default defineConfig({
           {' '}<code>_task</code>, so an event that carries only a <code>name</code> reaches no command.
         </p>
         <p>
+          The response of a command is what its <code>handle</code> returned: <code>text()</code> is
+          {' '}<code>undefined</code> for a command that only prints, because what goes through
+          {' '}<code>commandOutput</code> is written to the console, not returned. Assert on what the
+          command does instead: the example below swaps the service it calls for a fake that records
+          its arguments, and checks that the <code>days</code> of the event reached it.
+        </p>
+        <p>
           An application that <em>renders</em> needs its own: a browser and a phone receive an
           <code> IncomingBrowserEvent</code>, and the React renderer keys its hydration snapshot on
           that event's identity. Name the platform, send the event that platform delivers, and a
@@ -197,42 +284,13 @@ const app = await createTestApp({ platform: REACT_NATIVE_PLATFORM })
 const response = await app.send(makeIncomingBrowserEvent({ url: 'myapp://tasks/42' }))
 
 expect(response.statusCode).toBe(200)`}</Code>
-        <Code file='tests/prune.test.ts'>{`import { StoneApp } from '@stone-js/core'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
-import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
-
-@NodeConsole()
-@StoneApp({ name: 'tasks-cli' })
-class ConsoleApp {}
-
-// A slice of the application: the console context and the command, with a fake for the service
-const app = await createTestApp({ modules: [ConsoleApp, PruneCommand], bindings: { tasks } })
-
-const res = await app.send(makeIncomingEvent({ _task: 'tasks:prune', days: 30 }))
-expect(res.text()).toContain('Pruned')`}</Code>
+        <CodeTabs file='tests/prune.test.ts' decl={PRUNE_DECL} imp={PRUNE_IMP} />
         <p>
           A message from a bus is routed by a key that its adapter reads from the raw event. The
           listener of the Event Bus page keys on <code>detail-type</code>, the property EventBridge
           puts the event name in, and hands its handler the <code>detail</code> as the payload:
         </p>
-        <Code file='tests/orders.test.ts'>{`import { StoneApp } from '@stone-js/core'
-import { BusHandler, BusListener, OnBusEvent } from '@stone-js/event-bus'
-import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
-
-@BusListener()
-@StoneApp({ name: 'consumer' })
-class Consumer {}
-
-@BusHandler()
-class Orders {
-  @OnBusEvent('order.shipped')
-  onShipped (payload) { return { shipped: payload.id } }
-}
-
-const app = await createTestApp({ modules: [Consumer, Orders] })
-
-const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
-expect(res.json()).toEqual({ shipped: 7 })`}</Code>
+        <CodeTabs file='tests/orders.test.ts' decl={BUS_DECL} imp={BUS_IMP} />
 
         <Callout kind='note' title='The rule, not the aspiration'>
           Across the framework, every fixed bug earns a behavioural test, and each module carries its

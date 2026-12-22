@@ -138,13 +138,33 @@ if (!result.success) setErrors(result.error.issues)`}</Code>
           before the handler runs, and publishes each <strong>parsed</strong> source in the event's
           metadata under a predictable name.
         </p>
-        <Code file='app/TasksController.ts'>{`@Post('/tasks', { validation: CreateTaskSchema })   // one schema means the body
-create (event: IncomingHttpEvent): Task {
+        <CodeTabs
+          file='app/TasksController.ts'
+          decl={`import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/')
+export class TasksController {
+  @Post('/tasks', { validation: CreateTaskSchema })   // one schema means the body
+  create (event: IncomingHttpEvent): Task {
+    // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
+    // how an application validates one thing and uses another.
+    const task = event.get<CreateTask>('validatedBody')
+    return this.tasks.create(task)
+  }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event: IncomingHttpEvent): Task => {
   // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
   // how an application validates one thing and uses another.
   const task = event.get<CreateTask>('validatedBody')
-  return this.tasks.create(task)
-}`}</Code>
+  return tasks.create(task)
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true, validation: CreateTaskSchema }]   // one schema means the body
+])`}
+        />
         <p>
           <code>validatedBody</code>, <code>validatedQuery</code>, <code>validatedParams</code>: the
           name follows the source, so a handler needs no import and nothing to remember.
@@ -158,11 +178,29 @@ create (event: IncomingHttpEvent): Task {
           {' '}<code>@Validate</code> is refused before it runs, and the parsed query is published as
           {' '}<code>validatedQuery</code>.
         </p>
-        <Code file='app/TasksController.ts'>{`@Get('/')
-@Validate({ query: z.object({ page: z.coerce.number().default(1) }) })
-list (event: IncomingHttpEvent): Task[] {
-  return this.tasks.page(event.get<{ page: number }>('validatedQuery').page)
-}`}</Code>
+        <CodeTabs
+          file='app/TasksController.ts'
+          decl={`import { Validate } from '@stone-js/validation'
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/')
+export class TasksController {
+  @Get('/')
+  @Validate({ query: z.object({ page: z.coerce.number().default(1) }) })
+  list (event: IncomingHttpEvent): Task[] {
+    return this.tasks.page(event.get<{ page: number }>('validatedQuery').page)
+  }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+const list = ({ tasks }) => (event: IncomingHttpEvent): Task[] =>
+  tasks.page(event.get<{ page: number }>('validatedQuery').page)
+
+export const routes = defineRoutes([
+  // a function handler says it on the route
+  [list, { path: '/', method: 'GET', isFactory: true, validation: { query: z.object({ page: z.coerce.number().default(1) }) } }]
+])`}
+        />
         <p>
           Where no router is in play (a single-handler service, a CLI command, a message handler)
           nothing reads that declaration: <code>@Validate</code> has no effect there and the handler is
@@ -182,7 +220,9 @@ list (event: IncomingHttpEvent): Task[] {
           Register it once and refer to it by name from anywhere: the route stops importing schemas,
           and a shared query filter is declared in exactly one place.
         </p>
-        <Code file='app/schemas/ListQuerySchema.ts'>{`@ValidationSchema('listQuery')
+        <CodeTabs
+          file='app/schemas/ListQuerySchema.ts'
+          decl={`@ValidationSchema('listQuery')
 export class ListQuerySchema implements IValidationSchema {
   constructor ({ i18n }) { this.i18n = i18n }
 
@@ -191,7 +231,21 @@ export class ListQuerySchema implements IValidationSchema {
   }
 }
 
-// Anywhere: @Get('/tasks', { validation: 'listQuery' }) or @Validate('listQuery')`}</Code>
+// Anywhere: @Get('/tasks', { validation: 'listQuery' }) or @Validate('listQuery')`}
+          imp={`export class ListQuerySchema implements IValidationSchema {
+  constructor ({ i18n }) { this.i18n = i18n }
+
+  rules () {
+    return { query: z.object({ page: z.coerce.number().default(1) }) }
+  }
+}
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.validation.schemas', { listQuery: ListQuerySchema })   // registered by hand, resolved like any class
+})
+
+// Anywhere: [list, { path: '/tasks', method: 'GET', isFactory: true, validation: 'listQuery' }]`}
+        />
         <Callout kind='note' title='Why rules() and not messages()'>
           A schema declares its rules, and its messages come from the schema library it already uses.
           One method keeps the contract discoverable: <code>@stone-js/openapi</code> reads

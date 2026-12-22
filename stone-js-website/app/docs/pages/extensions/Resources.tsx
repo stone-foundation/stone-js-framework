@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
@@ -49,7 +49,13 @@ export class Resources implements IPage<ReactIncomingEvent> {
             </p>
           }
         />
-        <Code file='app/resources/TaskResource.ts'>{`import { ApiResource, Resource } from '@stone-js/resources'
+        <p>
+          Both paradigms declare exactly the same things, because neither may do something the other
+          cannot:
+        </p>
+        <CodeTabs
+          file='app/resources/TaskResource.ts'
+          decl={`import { ApiResource, Resource } from '@stone-js/resources'
 import { z } from 'zod'
 
 @ApiResource('task')
@@ -62,14 +68,48 @@ export class TaskResource extends Resource<Task> {
       // no ownerId, no internal flags: the schema is the contract, in both directions.
     })
   }
-}`}</Code>
+}`}
+          imp={`import { defineResource } from '@stone-js/resources'
+import { z } from 'zod'
+
+export const taskResource = defineResource<Task>({
+  schema: z.object({
+    id: z.number(),
+    title: z.string(),
+    done: z.boolean()
+    // no ownerId, no internal flags: the schema is the contract, in both directions.
+  })
+})`}
+        />
+
+        <H3>A schema, a function, or an asynchronous one</H3>
         <p>
-          The imperative form declares exactly the same things, because neither paradigm may do
-          something the other cannot:
+          <code>schema</code> is the schema itself, or a function that answers it, and that function may
+          be asynchronous. The projection waits for it either way. The OpenAPI contract does not: it is
+          derived without waiting, so what it can read depends on the form.
         </p>
-        <Code file='app/resources/task.ts'>{`export const taskResource = defineResource<Task>({
-  schema: z.object({ id: z.number(), title: z.string(), done: z.boolean() })
-})`}</Code>
+        <PropsTable nameHeader='Form' rows={[
+          { name: 'schema: taskSchema', type: 'documented', desc: 'A schema given to defineResource as a value. Projected, and published as the response.' },
+          { name: 'schema () { return taskSchema }', type: 'documented', desc: 'A method, or a function given to defineResource, that returns the schema itself: the same.' },
+          { name: 'async schema () { … }', type: 'projected, not documented', desc: 'The response is still shaped and held against its contract, but the document carries no payload for the endpoint, and a warning names the route.' }
+        ]} />
+        <p>
+          The same goes for <code>fragments()</code>: written asynchronously, the response is still
+          documented but the parameter that selects a fragment is not. When the contract matters, return
+          the schema from the function, or hand it over as a value.
+        </p>
+        <CodeTabs
+          file='app/resources/AccountResource.ts'
+          decl={`@ApiResource('account')
+export class AccountResource extends Resource<Account> {
+  async schema () {
+    return await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
+  }
+}`}
+          imp={`export const accountResource = defineResource<Account>({
+  schema: async () => await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
+})`}
+        />
 
         <H3>Completing the model first</H3>
         <p>
@@ -102,8 +142,23 @@ async data (task: Task) {
           publish the wrapper as if it were the thing. Name your envelope once and the payload inside it
           is what gets shaped, with counts and cursors left exactly as they were.
         </p>
-        <Code file='stone.config.mjs'>{`blueprint.set('stone.resources.envelope', { payload: 'items' })
-// or several words, if your API has more than one: { payload: ['items', 'data'] }`}</Code>
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { Resources } from '@stone-js/resources'
+import { StoneApp } from '@stone-js/core'
+
+@Resources({ envelope: { payload: 'items' } })   // or several words: { payload: ['items', 'data'] }
+@StoneApp({ name: 'my-app' })
+export class Application {}`}
+          imp={`import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { resourcesBlueprint } from '@stone-js/resources'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [resourcesBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.envelope', { payload: 'items' })   // or several words: { payload: ['items', 'data'] }
+})`}
+        />
         <Callout kind='note' title='Undeclared by default, and deliberately'>
           Guessing which key holds the payload would quietly mangle a model that happens to have a
           field by that name. Without a declaration an envelope is treated as a model, and the contract
@@ -160,8 +215,24 @@ async data (task: Task) {
           The parameter names are configuration, not convention: an API that already answers
           {' '}<code>?only=</code> keeps its vocabulary:
         </p>
-        <Code file='app/Application.ts'>{`@Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
-export class Application {}`}</Code>
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { Resources } from '@stone-js/resources'
+import { StoneApp } from '@stone-js/core'
+
+@Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
+@StoneApp({ name: 'my-app' })
+export class Application {}`}
+          imp={`import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { resourcesBlueprint } from '@stone-js/resources'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [resourcesBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.params', { fragment: 'only' })
+  blueprint.set('stone.resources.onViolation', 'throw')
+})`}
+        />
 
         <H3>The query asks, the body is data</H3>
         <p>
@@ -173,13 +244,32 @@ export class Application {}`}</Code>
           {' '}<code>include</code> or <code>view</code> is only a field, so a resource may be written
           for a model that has such a column.
         </p>
-        <Code file='app/TasksController.ts'>{`@Put('/:id', { resource: TaskResource })
-update (event: IncomingHttpEvent): Task {
-  return this.tasks.update(event.getParam('id'), event.getBody())   // the body may carry a 'fields' or a 'view' column
+        <CodeTabs
+          file='app/TasksController.ts'
+          decl={`import { EventHandler, Put } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TasksController {
+  @Put('/:id', { resource: TaskResource })
+  update (event: IncomingHttpEvent): Task {
+    return this.tasks.update(event.getParam('id'), event.getBody())   // the body may carry a 'fields' or a 'view' column
+  }
 }
 
 // PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
-// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }`}</Code>
+// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+const update = ({ tasks }) => (event: IncomingHttpEvent): Task =>
+  tasks.update(event.getParam('id'), event.getBody())   // the body may carry a 'fields' or a 'view' column
+
+export const routes = defineRoutes([
+  [update, { path: '/tasks/:id', method: 'PUT', isFactory: true, resource: taskResource }]
+])
+
+// PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
+// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }`}
+        />
         <p>
           What a resource receives as its context follows the same rule: <code>context.fields</code>,
           {' '}<code>context.include</code> and <code>context.fragment</code> are what the caller put in
@@ -207,21 +297,56 @@ const page = await taskResource.response(tasks, {}, { total: 120 })   // { data,
           projection out of the business logic. The middleware applies it to whatever the handler
           returned, so the handler goes back to answering the question it was asked.
         </p>
-        <Code file='app/TasksController.ts'>{`@Get('/', { resource: TaskResource })
-list (): Task[] {
-  return this.tasks.list()        // the model, whole; the route decides what leaves
-}
+        <CodeTabs
+          file='app/TasksController.ts'
+          decl={`import { EventHandler, Get } from '@stone-js/router'
 
-@Returns(TaskResource)            // the same thing, declared on the handler instead of on the route
-handle (): Task[] { … }`}</Code>
+@EventHandler('/tasks')
+export class TasksController {
+  @Get('/', { resource: TaskResource })
+  list (): Task[] {
+    return this.tasks.list()        // the model, whole; the route decides what leaves
+  }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+const list = ({ tasks }) => (): Task[] =>
+  tasks.list()                      // the model, whole; the route decides what leaves
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', isFactory: true, resource: taskResource }]
+])`}
+        />
+        <p>
+          A declarative application may say it on the handler instead of on the route, with
+          {' '}<code>@Returns(TaskResource)</code>: the same declaration, read by the same middleware.
+        </p>
         <p>
           Sparse fieldsets still work from the query string (<code>?fields=id,title</code>), and a resource
           registered by name is referred to as a string, so a route imports nothing:
         </p>
-        <Code file='app/resources/TaskResource.ts'>{`@ApiResource('task')
-export class TaskResource { … }
+        <CodeTabs
+          file='app/Tasks.ts'
+          decl={`@ApiResource('task')                       // registered as 'task'
+export class TaskResource extends Resource<Task> {
+  schema () { return taskSchema }
+}
 
-// @Get('/', { resource: 'task' })`}</Code>
+@EventHandler('/tasks')
+export class TasksController {
+  @Get('/', { resource: 'task' })            // by name: the route imports nothing
+  list (): Task[] {
+    return this.tasks.list()
+  }
+}`}
+          imp={`export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.registry', { task: taskResource })   // registered as 'task'
+})
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', isFactory: true, resource: 'task' }]   // by name: the route imports nothing
+])`}
+        />
         <Callout kind='note' title='Input is checked before output is shaped'>
           Validation runs at priority 5 and this at 4, so a request is rejected before a response is
           ever projected. The two modules do not know about each other: each owns its own key on the

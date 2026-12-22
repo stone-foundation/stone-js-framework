@@ -44,6 +44,7 @@ export class Mcp implements IPage<ReactIncomingEvent> {
           Configure it where the build is configured, if you want to:
         </p>
         <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
+import { myOwnTool } from './tools/myOwnTool.mjs'
 
 export default defineBuilderConfig({
   mcpDev: {
@@ -71,9 +72,11 @@ export default defineBuilderConfig({
 
         <Callout kind='tip' title='Logs on stderr, protocol on stdout'>
           Every tool call is logged to <strong>stderr</strong> so you can watch the agent think, while
-          stdout stays reserved for the JSON-RPC protocol. That single detail is what breaks most
-          hand-rolled stdio MCP servers; here it is handled for you. To read those logs live, run
-          <code>npx stone mcp</code> in a terminal: useful for debugging, never required.
+          stdout carries the JSON-RPC protocol. One caveat, measured: the CLI prints its banner on
+          stdout before the server starts, so a client reads a few lines that are not JSON-RPC first.
+          The reference MCP client reports those lines as parse errors, then connects and works. To
+          read the logs live, run <code>npx stone mcp</code> in a terminal: useful for debugging,
+          never required.
         </Callout>
 
         <Callout kind='note' title='npx, or install the CLI globally'>
@@ -152,19 +155,33 @@ export default defineBuilderConfig({
 
         <H2>Your own tools</H2>
         <p>
-          Add project-specific tools. They run in-process and receive their arguments directly. Set the
-          server name, instructions, or the GitHub report tools under <code>stone.mcpDev</code>.
+          Add project-specific tools where the build is configured, in the <code>mcpDev</code> key of
+          {' '}<code>stone.config.mjs</code>. They run in-process, inside the <code>stone mcp</code>{' '}
+          process, and sit next to the framework's own tools. The same key sets the server name, its
+          version and its <code>instructions</code>, and a <code>report</code> of{' '}
+          <code>{'{ token, repo }'}</code> adds the GitHub tools that open a bug or a feature request
+          from the dev loop (<code>stone_report_bug</code> and <code>stone_request_feature</code>).
         </p>
-        <Code file='app/Application.ts'>{`import { McpDev } from '@stone-js/mcp-dev'
+        <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
 
-@McpDev({
-  name: 'my-app-dev',
-  tools: [
-    { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
-  ]
-})
-@StoneApp({ name: 'my-app' })
-export class Application {}`}</Code>
+const readSchema = () => 'CREATE TABLE tasks (id integer, title text)'
+
+export default defineBuilderConfig({
+  mcpDev: {
+    name: 'my-app-dev',
+    version: '1.2.3',
+    instructions: 'Dev tools for my-app.',
+    tools: [
+      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
+    ]
+  }
+})`}</Code>
+        <p>
+          There is no decorator and nothing to import from <code>@stone-js/mcp-dev</code> in{' '}
+          <code>app/</code>: the package is configured by the build, which is also what keeps it out
+          of a production artifact. <code>npx stone mcp --name other</code> overrides the server name
+          for one run, and <code>--quiet</code> silences the stderr log.
+        </p>
 
         <H2>Agent Skills</H2>
         <p>

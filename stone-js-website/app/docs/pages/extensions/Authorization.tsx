@@ -44,7 +44,9 @@ import { abilityFor } from './abilities'
 
 export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.authz.resolveAbility', abilityFor))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.authz.resolveAbility', abilityFor)
+})
 `
 
 /**
@@ -154,17 +156,41 @@ export const abilityFor = (user) => defineAbility((can, cannot) => {
   return this.tasks.update(task, event.getBody())
 }`}</Code>
 
+        <p>
+          A route can also say it declaratively: <code>authz: 'post.update'</code> on the route names
+          a policy, and <code>@Can('delete', 'Task')</code> on the handler names an ability. These
+          declarations are read by a router middleware: without a router, <code>@Can</code> is
+          recorded and nothing else happens, so the handler is reached whatever the caller may do.
+        </p>
+
         <H3>Group policies, composed</H3>
         <p>
           A gate on a group holds for every child, on top of the child's own. Declare the parent's
           policy on the handler and the child's on the route: the request passes both, parent first,
           because the group encloses its routes, exactly the order group middleware runs in.
         </p>
-        <Code file='app/AdminController.ts'>{`@EventHandler('/', { authz: 'policy.parent' })
+        <CodeTabs
+          file='app/AdminController.ts'
+          decl={`import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/', { authz: 'policy.parent' })
 export class AdminController {
   @Get('/name', { authz: 'platform.operate' })
-  name () { … }        // enforced: policy.parent, then platform.operate
-}`}</Code>
+  name () { return 'name' }        // enforced: policy.parent, then platform.operate
+}`}
+          imp={`import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+const name = () => 'name'
+
+export const routes = defineRoutes([{
+  path: '/',
+  authz: 'policy.parent',
+  children: [
+    // enforced: policy.parent, then platform.operate
+    { path: '/name', method: 'GET', authz: 'platform.operate', handler: defineEventHandler(name) }
+  ]
+}])`}
+        />
         <p>
           <code>authz</code> also takes an array outright, so a route composes its own chain:
           {' '}<code>{"authz: ['policy.parent', 'platform.operate']"}</code>. A chain is a conjunction:
@@ -186,7 +212,9 @@ export class AdminController {
           both the event and whatever loads the record. It says which event it reads, and the container
           builds it like any other class:
         </p>
-        <Code file='app/policies/PostPolicy.ts'>{`@Policy('post.update')
+        <CodeTabs
+          file='app/policies/PostPolicy.ts'
+          decl={`@Policy('post.update')
 export class PostPolicy implements IPolicy<IncomingHttpEvent> {
   constructor ({ posts, router }) {                     // resolved, like any service
     this.posts = posts
@@ -199,7 +227,25 @@ export class PostPolicy implements IPolicy<IncomingHttpEvent> {
   }
 }
 
-// and on a route: @Put('/posts/:id', { authz: 'post.update' })`}</Code>
+// and on a route: @Put('/posts/:id', { authz: 'post.update' })`}
+          imp={`export class PostPolicy implements IPolicy<IncomingHttpEvent> {
+  constructor ({ posts, router }) {                     // resolved, like any service
+    this.posts = posts
+    this.router = router
+  }
+
+  async authorize (event: IncomingHttpEvent): Promise<boolean> {
+    const post = await this.posts.find(await this.router.findParam(event, 'id'))
+    return post.authorId === event.getUser<Actor>()?.id
+  }
+}
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.authz.policies', { 'post.update': PostPolicy })   // registered by hand, resolved like any class
+})
+
+// and on a route: [update, { path: '/posts/:id', method: 'PUT', isFactory: true, authz: 'post.update' }]`}
+        />
         <p>
           A policy runs as route middleware, before the router hands the event to the handler, and
           the route parameter it needs is the one the router knows: ask the router for it.
