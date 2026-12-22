@@ -33,7 +33,7 @@ const Secret = defineConfig((blueprint: any) => blueprint.set('stone.auth.secret
 
 /** A route guarded by whatever `authz` names, and a handler that says it was reached. */
 const guarded = (authz: unknown): unknown => defineRoutes([
-  [() => ({ reached: true }), { path: '/posts/:id', method: 'PATCH', name: 'posts.update', authz }]
+  [() => ({ reached: true }), { path: '/posts/:id', method: 'PATCH', name: 'posts.update', authz: authz as never }]
 ])
 
 /** What one caller is answered for one request, on an application made of these modules. */
