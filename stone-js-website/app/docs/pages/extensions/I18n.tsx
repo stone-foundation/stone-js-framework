@@ -1,10 +1,31 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/extensions/i18n'
+
+const APP_DECL = `
+import { I18n } from '@stone-js/i18n'
+import { StoneApp } from '@stone-js/core'
+
+@I18n({ locales: ['en', 'fr'], fallbackLocale: 'en' })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+`
+
+const APP_IMP = `
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { i18nBlueprint } from '@stone-js/i18n'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [i18nBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.i18n.locales', ['en', 'fr'])
+  blueprint.set('stone.i18n.fallbackLocale', 'en')
+})
+`
 
 const LAYOUT = `app/i18n/
   en/
@@ -26,21 +47,37 @@ const DEEP_LAYOUT = `app/
         fr/invoice.json
     crm/contacts/i18n/fr/contact.json`
 
-const CUSTOM_LAYOUT = `// Catalogs named \`locales/\` instead of \`i18n/\`, anywhere under \`src\`
+const CUSTOM_LAYOUT = `import { defineBuilderConfig } from '@stone-js/cli'
+import { i18nCliPlugin } from '@stone-js/i18n/cli'
+
+// Catalogs named \`locales/\` instead of \`i18n/\`, anywhere under \`src\`
 export default defineBuilderConfig({ plugins: [i18nCliPlugin({ root: 'src', dirname: 'locales' })] })
 
-// Full control, for a layout no convention describes
-export default defineBuilderConfig({ plugins: [i18nCliPlugin({ pattern: 'packages/*/translations/*/*.json' })] })`
+// Or, full control for a layout no convention describes (use one form or the other):
+// export default defineBuilderConfig({ plugins: [i18nCliPlugin({ pattern: 'packages/*/translations/*/*.json' })] })`
 
-const PLUGIN = `import { i18nCliPlugin } from '@stone-js/i18n/cli'
+const PLUGIN = `import { defineBuilderConfig } from '@stone-js/cli'
+import { i18nCliPlugin } from '@stone-js/i18n/cli'
 
-// stone.config.mjs
 export default defineBuilderConfig({ plugins: [i18nCliPlugin()] })`
 
 const LAZY = `// Lazy is the default. To bundle every locale eagerly instead:
 export default defineBuilderConfig({ plugins: [i18nCliPlugin({ lazy: false })] })`
 
-const MANUAL = `import { defineConfig } from '@stone-js/core'
+const MANUAL_DECL = `
+import { I18n, loadTranslations } from '@stone-js/i18n'
+import { StoneApp } from '@stone-js/core'
+
+@I18n({
+  locales: ['en', 'fr'],
+  resources: loadTranslations(import.meta.glob('/app/i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+`
+
+const MANUAL_IMP = `
+import { defineConfig } from '@stone-js/core'
 import { loadTranslations } from '@stone-js/i18n'
 
 export const AppConfig = defineConfig((blueprint) => {
@@ -49,30 +86,58 @@ export const AppConfig = defineConfig((blueprint) => {
     'stone.i18n.resources',
     loadTranslations(import.meta.glob('/app/i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
   )
-})`
+})
+`
 
-const USAGE = `import { translatorFor } from '@stone-js/i18n'
+const USAGE_DECL = `
+import { translatorFor } from '@stone-js/i18n'
 import { EventHandler, Get } from '@stone-js/router'
 
 @EventHandler('/greet')
 export class GreetController {
   @Get('/')
   greet (event) {
-    const t = translatorFor(event)              // bound to the request locale, concurrency-safe
+    const t = translatorFor(event)    // bound to the request locale, concurrency-safe
     return {
-      message: t.t('hello', { name: 'Ada' }),   // "Bonjour Ada !" for a fr request
-      items: t.t('items', { ns: 'cart', count: 3 }), // ICU pluralization
-      price: t.currency(19.9, 'EUR'),           // "19,90 €"
-      reach: t.compact(1_500_000)               // "1,5 M"
+      message: t.t('hello', { ns: 'common', name: 'Ada' }),  // "Bonjour Ada !" for a fr request
+      items: t.t('items', { ns: 'cart', count: 3 }),         // ICU pluralization
+      price: t.currency(19.9, 'EUR'),                        // "19,90 €"
+      reach: t.compact(1_500_000)                            // "1,5 M"
     }
   }
-}`
+}
+`
 
-const FRONTEND = `// A locale switcher in the browser
-await i18n.setLocale('fr')                      // re-renders in French
+const USAGE_IMP = `
+import { translatorFor } from '@stone-js/i18n'
+import { defineRoutes } from '@stone-js/router'
+
+const greet = (event) => {
+  const t = translatorFor(event)  // bound to the request locale, concurrency-safe
+  return {
+    message: t.t('hello', { ns: 'common', name: 'Ada' }),  // "Bonjour Ada !" for a fr request
+    items: t.t('items', { ns: 'cart', count: 3 }),         // ICU pluralization
+    price: t.currency(19.9, 'EUR'),                        // "19,90 €"
+    reach: t.compact(1_500_000)                            // "1,5 M"
+  }
+}
+
+export const routes = defineRoutes([[greet, { path: '/greet', method: 'GET' }]])
+`
+
+const FRONTEND = `import { I18nManager } from '@stone-js/i18n'
+
+// A locale switcher in the browser
+const i18n = I18nManager.getInstance()
+await i18n.loadLocale('fr')                     // fetch the catalog first: lazy loading is the default
+await i18n.setLocale('fr')                      // now every t() answers in French
 document.documentElement.dir = i18n.dir()       // 'ltr' | 'rtl' for the <html> element`
 
-const CONFIG = `export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.i18n', {
+const CONFIG_DECL = `
+import { I18n } from '@stone-js/i18n'
+import { StoneApp } from '@stone-js/core'
+
+@I18n({
   locale: 'en',                    // active locale
   locales: ['en', 'fr', 'ar'],     // negotiated set (fr-CA -> fr)
   fallbackLocale: 'en',            // used for missing keys
@@ -80,7 +145,25 @@ const CONFIG = `export const AppConfig = defineConfig((blueprint) => blueprint.s
   timeZone: 'America/New_York',    // default for date formatting, per-call overridable
   param: 'lang',                   // resolve the locale from a :lang route param
   onMissingKey: (key, locale, ns) => console.warn('missing', locale, ns, key)
-}))`
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+`
+
+const CONFIG_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+// One key at a time: setting the whole stone.i18n bucket would drop the catalogs the build injected
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.i18n.locale', 'en')                 // active locale
+  blueprint.set('stone.i18n.locales', ['en', 'fr', 'ar'])  // negotiated set (fr-CA -> fr)
+  blueprint.set('stone.i18n.fallbackLocale', 'en')         // used for missing keys
+  blueprint.set('stone.i18n.defaultNamespace', 'translation')
+  blueprint.set('stone.i18n.timeZone', 'America/New_York') // default for date formatting, per-call overridable
+  blueprint.set('stone.i18n.param', 'lang')                // resolve the locale from a :lang route param
+  blueprint.set('stone.i18n.onMissingKey', (key, locale, ns) => console.warn('missing', locale, ns, key))
+})
+`
 
 /**
  * Extensions: internationalization (i18n).
@@ -114,21 +197,7 @@ export class I18n implements IPage<ReactIncomingEvent> {
           resolves the request locale, and lets the build discover your catalogs on its own.
           Everything below is optional.
         </p>
-        <Code file='app/Application.ts'>{`import { I18n } from '@stone-js/i18n'
-import { StoneApp } from '@stone-js/core'
-
-@I18n({ locales: ['en', 'fr'], fallbackLocale: 'en' })
-@StoneApp({ name: 'my-app' })
-export class Application {}`}</Code>
-        <p>
-          The imperative equivalent hands the blueprint to <code>defineStoneApp</code>, exactly where
-          the decorator form lists it.
-        </p>
-        <Code file='app/Application.ts'>{`import { defineStoneApp } from '@stone-js/core'
-import { i18nBlueprint } from '@stone-js/i18n'
-
-export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlueprint])`}</Code>
-
+        <CodeTabs file='app/Application.ts' decl={APP_DECL} imp={APP_IMP} />
         <Callout kind='important' title='The scan declares your locales, so negotiation just works'>
           <p>
             The build does not only collect the catalogs; it declares which locales exist. That matters
@@ -245,7 +314,7 @@ export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlue
           service, prefer the plugin: it emits static imports rather than <code>import.meta.glob</code>,
           which only Vite understands.
         </p>
-        <Code file='app/AppConfig.ts' lang='ts'>{MANUAL}</Code>
+        <CodeTabs file='app/Application.ts' decl={MANUAL_DECL} imp={MANUAL_IMP} />
 
         <H2>Per-request locale</H2>
         <p>
@@ -268,7 +337,7 @@ export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlue
           (never mutates shared state, so it is safe under concurrency). Or inject the service
           (<code>constructor (&#123; i18n &#125;)</code>) and bind a locale with <code>i18n.forLocale(locale)</code>.
         </p>
-        <Code file='app/GreetController.ts' lang='ts'>{USAGE}</Code>
+        <CodeTabs file='app/GreetController.ts' decl={USAGE_DECL} imp={USAGE_IMP} />
         <p>Formatting is native <code>Intl</code>, locale-aware:</p>
         <PropsTable nameHeader='Helper' rows={[
           { name: 't(key, opts)', type: 'string', desc: 'Interpolation, ICU pluralization (count), namespaces, per-call locale.' },
@@ -281,15 +350,17 @@ export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlue
 
         <H2>On the frontend</H2>
         <p>
-          The same API runs in the browser. Switch the active locale in one call, and set the document
-          direction from <code>dir()</code>. For React components, <code>i18n.raw</code> exposes the
+          The same API runs in the browser. Switch the active locale with <code>setLocale</code>, after
+          {' '}<code>loadLocale</code> has fetched its catalog (lazy loading is the default, and{' '}
+          <code>setLocale</code> alone does not fetch it), and set the document direction from{' '}
+          <code>dir()</code>. For React components, <code>i18n.raw</code> exposes the
           underlying i18next instance, so you can wire <code>react-i18next</code> directly if you want.
         </p>
         <Code file='app/LocaleSwitcher.tsx' lang='ts'>{FRONTEND}</Code>
 
         <H2>Configure</H2>
         <p>Everything is optional, under <code>stone.i18n.*</code>:</p>
-        <Code file='app/AppConfig.ts' lang='ts'>{CONFIG}</Code>
+        <CodeTabs file='app/AppConfig.ts' decl={CONFIG_DECL} imp={CONFIG_IMP} />
 
         <Callout kind='future' title='One layer, every runtime'>
           The exact same i18n code runs on Node, in a serverless function, in the browser SPA and in SSR.
