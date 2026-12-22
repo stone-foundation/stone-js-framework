@@ -12,7 +12,7 @@ describe('Factory', () => {
   beforeEach(() => {
     container = Container.create()
     resolverMock = vi.fn().mockReturnValue('resolvedValue')
-    factory = new Factory(resolverMock)
+    factory = new Factory(resolverMock as any)
   })
 
   it('should create a new instance each time resolve is called', () => {

@@ -233,9 +233,9 @@ describe('IncomingHttpEvent', () => {
   describe('fingerprint', () => {
     const at = (url: string): IncomingHttpEvent => IncomingHttpEvent.create({
       url: new URL(url, 'http://localhost'),
-      method: 'GET',
+      method: HttpMethods.GET,
       source: { rawEvent: {}, platform: 'test', rawContext: {} }
-    })
+    } as IncomingHttpEventOptions)
 
     it('is the core\'s url fingerprint, so a browser event cannot disagree with it', () => {
       // Pinned to the shared formula rather than restated here. The two used to be written twice and
@@ -258,7 +258,7 @@ describe('IncomingHttpEvent', () => {
     it('narrows further when asked for the full form', () => {
       const subject = IncomingHttpEvent.create({
         url: new URL('http://localhost/x'),
-        method: 'GET',
+        method: HttpMethods.GET,
         ip: '1.2.3.4',
         headers: { 'user-agent': 'ua' },
         source: { rawEvent: {}, platform: 'test', rawContext: {} }

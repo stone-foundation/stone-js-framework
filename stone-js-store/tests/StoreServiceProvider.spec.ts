@@ -14,7 +14,7 @@ const makeContainer = (stores: any[], snapshot?: Record<string, unknown>): any =
     bindings,
     has: (key: string) => key === 'snapshot' && snapshot !== undefined,
     make: (key: string) => {
-      if (key === 'blueprint') return { get: (_k: string, f: unknown) => ({ stores }) ?? f }
+      if (key === 'blueprint') return { get: (_k: string, _f: unknown) => ({ stores }) }
       if (key === 'snapshot') return { get: (k: string, f: unknown) => (snapshot as any)?.[k] ?? f }
       return bindings[key]?.build()
     },

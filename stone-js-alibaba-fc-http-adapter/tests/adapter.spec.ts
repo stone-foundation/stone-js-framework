@@ -63,7 +63,7 @@ describe('AlibabaFcHttpAdapter', () => {
     const req = fcRequest()
     const listener = vi.spyOn(adapter, 'eventListener').mockResolvedValue(resp)
 
-    const handler = await adapter.run<(req: AlibabaFcHttpRequest, resp: AlibabaFcHttpResponse, ctx?: any) => Promise<void>>()
+    const handler = await adapter.run() as (req: AlibabaFcHttpRequest, resp: AlibabaFcHttpResponse, ctx?: any) => Promise<void>
     await handler(req, resp, { requestId: 'abc' })
 
     expect(listener).toHaveBeenCalledWith(req, resp, { requestId: 'abc' })
@@ -113,7 +113,7 @@ describe('AlibabaFcHttpAdapter builders', () => {
     vi.spyOn(adapter, 'resolveEventHandler').mockReturnValue({})
     vi.spyOn(adapter, 'executeEventHandlerHooks').mockResolvedValue(undefined)
     vi.spyOn(adapter, 'sendEventThroughDestination').mockRejectedValue(new Error('pipeline failed'))
-    vi.spyOn(adapter, 'handleError').mockImplementation(async (_error: Error, context: any) => context.rawResponseBuilder.add('status', 502))
+    vi.spyOn(adapter, 'handleError').mockImplementation(async (_error: unknown, context: any) => context.rawResponseBuilder.add('status', 502))
 
     const result = await adapter.eventListener(fcRequest(), resp, {})
 
