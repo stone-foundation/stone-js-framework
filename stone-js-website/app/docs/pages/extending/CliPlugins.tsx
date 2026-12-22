@@ -112,9 +112,7 @@ export class CliPlugins implements IPage<ReactIncomingEvent> {
           then add it to the app with <code>addModule</code>. Its exports are collected like any
           other app module, so a generated <code>defineConfig(...)</code> reaches the built app.
         </p>
-        <Code file='src/cli.ts'>{`import { defineConfig } from '@stone-js/core'
-
-export function acmeCliPlugin (options = {}) {
+        <Code file='src/cli.ts'>{`export function acmeCliPlugin (options = {}) {
   return {
     name: '@acme/stone-acme',
     description: 'Generates the Acme config at build time.',
@@ -125,7 +123,9 @@ export function acmeCliPlugin (options = {}) {
       // Generate a module the app will bundle...
       ctx.writeFile('plugins/acme.mjs', [
         "import { defineConfig } from '@stone-js/core'",
-        'export const acme = defineConfig({ stone: { acme: ' + JSON.stringify(settings) + ' } })'
+        'export const acme = defineConfig((blueprint) => {',
+        "  blueprint.set('stone.acme', " + JSON.stringify(settings) + ')',
+        '})'
       ].join('\\n'))
 
       // ...and hand it to the built app.
@@ -136,6 +136,14 @@ export function acmeCliPlugin (options = {}) {
 
 // A ready-to-use default export, so the package can be auto-discovered.
 export default acmeCliPlugin()`}</Code>
+        <p>
+          A configuration is a function of the Blueprint, so that is what the generated module
+          exports: <code>defineConfig((blueprint) =&gt; ...)</code>. An object passed
+          to <code>defineConfig</code> is not read as configuration. A module that exports a plain
+          blueprint fragment, <code>{'{ stone: { acme: { ... } } }'}</code>, reaches the app as well, which
+          is the shape the i18n plugin generates. Either way the app reads the value
+          as <code>stone.acme.greeting</code>.
+        </p>
 
         <H2>Two ways to load a plugin</H2>
         <p>
@@ -174,6 +182,15 @@ export default defineBuilderConfig({
           plugin is announced on every build, so a build never silently executes code you cannot see.
           Opt out entirely with <code>autoDiscoverPlugins: false</code>.
         </Callout>
+        <p>
+          The two paths do not fail the same way, on purpose. A plugin you list in{' '}
+          <code>stone.config</code> is part of a file you wrote: if that file cannot be loaded, because
+          the plugin&apos;s package is missing or its import throws, the command stops
+          with <code>Cannot load ./stone.config.mjs</code> and the reason, with the
+          status <code>1</code>. An auto-discovered plugin is an extra you did not ask for by name: if
+          its module does not load, it is skipped without a word and the build carries on, so a broken
+          dependency never stops a build that does not need it.
+        </p>
 
         <H2>How contributions reach the app</H2>
         <p>

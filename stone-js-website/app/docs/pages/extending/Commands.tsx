@@ -7,49 +7,61 @@ import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '.
 const PATH = '/docs/extending/commands'
 
 const DECL = `
-import { Command } from '@stone-js/node-cli-adapter'
+import { readFileSync } from 'node:fs'
+import { IncomingEvent, OutgoingResponse } from '@stone-js/core'
+import { Command, CommandOutput } from '@stone-js/node-cli-adapter'
 
 @Command({
   name: 'tasks:import',
   alias: 'import',
   args: ['<file>', '[--dry-run]'],
-  description: 'Import tasks from a CSV file.'
+  desc: 'Import tasks from a text file, one title per line.'
 })
 export class ImportCommand {
-  constructor ({ tasks, logger }: { tasks: TaskService, logger: ILogger }) {
-    this.tasks = tasks; this.logger = logger
+  private readonly commandOutput: CommandOutput
+
+  constructor ({ commandOutput }: { commandOutput: CommandOutput }) {
+    this.commandOutput = commandOutput
   }
 
-  async handle (event: NodeCliEvent) {
-    const file = event.get<string>('file')            // positional <file>
+  handle (event: IncomingEvent): OutgoingResponse {
+    const file = event.get<string>('file', '')           // positional <file>
     const dryRun = event.get<boolean>('dry-run', false)  // flag
-    const rows = await readCsv(file)
-    if (dryRun) return \`Would import \${rows.length} tasks\`
-    rows.forEach((r) => this.tasks.add(r.title))
-    this.logger.info('imported', { count: rows.length })
-    return \`Imported \${rows.length} tasks\`
+    const titles = readFileSync(file, 'utf-8').split('\\n').filter(Boolean)
+
+    this.commandOutput.info(dryRun ? \`Would import \${titles.length} tasks\` : \`Imported \${titles.length} tasks\`)
+
+    // The status code of the response is the exit status of the process.
+    return OutgoingResponse.create({ statusCode: titles.length > 0 ? 0 : 2 })
   }
 }
 `
 
 const IMP = `
+import { readFileSync } from 'node:fs'
+import { OutgoingResponse } from '@stone-js/core'
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
-const ImportCommand = ({ tasks }) => ({
-  handle: async (event) => {
-    const rows = await readCsv(event.get('file'))
-    rows.forEach((r) => tasks.add(r.title))
-    return \`Imported \${rows.length} tasks\`
+const ImportCommand = ({ commandOutput }) => ({
+  handle: (event) => {
+    const dryRun = event.get('dry-run', false)
+    const titles = readFileSync(event.get('file', ''), 'utf-8').split('\\n').filter(Boolean)
+
+    commandOutput.info(dryRun ? \`Would import \${titles.length} tasks\` : \`Imported \${titles.length} tasks\`)
+
+    // The status code of the response is the exit status of the process.
+    return OutgoingResponse.create({ statusCode: titles.length > 0 ? 0 : 2 })
   }
 })
 
-export const commands = [
-  defineCommand(ImportCommand, {
-    name: 'tasks:import',
-    args: ['<file>', '[--dry-run]'],
-    description: 'Import tasks from a CSV file.'
-  }, true)
-]
+// One export per command: an array of commands is not collected.
+export const importCommand = defineCommand(ImportCommand, {
+  name: 'tasks:import',
+  alias: 'import',
+  args: ['<file>', '[--dry-run]'],
+  desc: 'Import tasks from a text file, one title per line.',
+  isFactory: true
+})
 `
 
 /**
@@ -94,7 +106,7 @@ export class Commands implements IPage<ReactIncomingEvent> {
           { name: '<file>', type: 'required positional', desc: 'A required argument; the command errors without it.' },
           { name: '[file]', type: 'optional positional', desc: 'An optional argument.' },
           { name: '[--dry-run]', type: 'boolean flag', desc: 'A flag, read as a boolean.' },
-          { name: '[--limit=<n>]', type: 'valued flag', desc: 'A flag that carries a value.' }
+          { name: '[--limit=<n>]', type: 'valued flag', desc: 'A flag that carries a value. --limit=5 arrives as the number 5.' }
         ]} />
 
         <H3>Command options</H3>
@@ -102,17 +114,33 @@ export class Commands implements IPage<ReactIncomingEvent> {
           { name: 'name', type: 'string', required: true, desc: 'The command name, e.g. "tasks:import".' },
           { name: 'alias', type: 'string | string[]', desc: 'Alternative name(s).' },
           { name: 'args', type: 'string | string[]', desc: 'Declared arguments and flags.' },
-          { name: 'description', type: 'string', desc: 'Shown in help output.' }
+          { name: 'desc', type: 'string', desc: 'Shown in help output, next to the command. The key is desc, not description: a description is ignored.' }
         ]} />
 
-        <H2>Output</H2>
+        <H2>Output and exit status</H2>
         <p>
-          Return a string (or structured data) and the adapter writes it out; throw a domain error and
-          it is reported with a non-zero exit, mapped the same way HTTP errors are. Use the injected
-          logger for progress, the return value for the result.
+          A command prints through the <code>commandOutput</code> service, which the container hands to
+          its constructor: <code>info</code>, <code>warn</code>, <code>error</code>, <code>succeed</code>,{' '}
+          <code>show</code>, <code>table</code> and the rest of <code>CommandOutput</code>. What
+          <code> handle</code> returns is not printed. It decides how the process ends:
         </p>
-        <Code file='terminal' lang='bash'>{`node app tasks:import ./seed.csv --dry-run
-node app import ./seed.csv          # via the alias`}</Code>
+        <PropsTable nameHeader='Handler' rows={[
+          { name: 'returns, whatever it returns', type: 'exit 0', desc: 'The command succeeded. A returned string is not printed.' },
+          { name: 'returns an OutgoingResponse with a statusCode', type: 'exit n', desc: 'The status code is the exit status. In the example, an empty file gives 2.' },
+          { name: 'throws', type: 'exit 1', desc: 'The error is printed, with its message, and the process ends with 1.' },
+          { name: 'a required argument is missing', type: 'exit 1', desc: 'The usage of the command is printed, with "Not enough non-option arguments".' },
+          { name: 'no command matches', type: 'exit 127', desc: 'The list of commands is printed. 127 is the status a shell reports for a command it does not find.' }
+        ]} />
+        <p>
+          The same statuses reach you through <code>stone tasks:import</code>, which runs your
+          command and ends with the status it ended with. The{' '}
+          <a href='/docs/reference/cli#exit-status'>exit status of the CLI itself</a> is a separate
+          question, covered in the CLI reference.
+        </p>
+        <Code file='terminal' lang='bash'>{`stone tasks:import seed.txt --dry-run    # ℹ Would import 2 tasks      (exit 0)
+stone import seed.txt                    # the alias                   (exit 0)
+stone tasks:import empty.txt             # a status of 2 from the handler
+stone tasks:import                       # the usage, "Not enough non-option arguments" (exit 1)`}</Code>
 
         <Callout kind='note' title='Commands share everything'>
           A command handler is an event handler: same container, same services, same validation and

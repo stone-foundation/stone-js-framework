@@ -1,10 +1,34 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/start/troubleshooting'
+
+const ADAPTER_DECL = `
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { IncomingEvent, IEventHandler, StoneApp } from '@stone-js/core'
+
+@NodeHttp({ default: true })   // the adapter: without one, nothing runs the application
+@StoneApp({ name: 'tasks' })
+export class Application implements IEventHandler<IncomingEvent> {
+  handle (): string {
+    return 'hello'
+  }
+}
+`
+
+const ADAPTER_IMP = `
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
+import { NODE_HTTP_PLATFORM, nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const Application = defineStoneApp(
+  (event: IncomingEvent) => 'hello',
+  { adapter: { platform: NODE_HTTP_PLATFORM } },   // the adapter, and its blueprint below
+  [nodeHttpAdapterBlueprint]
+)
+`
 
 /**
  * Start: troubleshooting & FAQ.
@@ -133,8 +157,13 @@ JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trus
           build time. If a newly added handler, page or command is not picked up, the codegen cache is
           stale. Clear it and rebuild:
         </p>
-        <Code file='terminal' lang='bash'>{`stone cache clear      # drop the .stone codegen cache
-npm run dev            # or: npm run build`}</Code>
+        <Code file='terminal' lang='bash'>{`stone cache-clear      # empty .stone/, the generated entries and cache (alias: stone cc)
+npm run dev             # or: npm run build`}</Code>
+        <p>
+          The command is <code>cache-clear</code>, with a hyphen. <code>stone cache clear</code> is not
+          one: the CLI takes it for one of your own commands, finds none and prints its help, ending
+          with <code>127</code>.
+        </p>
         <p>
           Commit nothing from <code>.stone/</code> or <code>dist/</code>: both are generated.
         </p>
@@ -158,6 +187,25 @@ npm run dev            # or: npm run build`}</Code>
           <code> 200</code> over HTTP, an exit code on the CLI.
         </p>
 
+        <H2>"No adapter resolver provided"</H2>
+        <p>
+          <code>IntegrationError: No adapter resolver provided</code> means the application started and
+          found nothing to run it on: no adapter reached the Blueprint. The build does not catch it.
+          <code> stone build</code> ends with <code>0</code>, and the error appears when the artifact
+          runs. Under <code>stone dev</code> it shows as <code>Server exited (code 1). Waiting for
+          changes to restart…</code>, and the next edit starts the server again.
+        </p>
+        <PropsTable nameHeader='Cause' rows={[
+          { name: 'The application declares no adapter', type: 'most common', desc: 'A @StoneApp class, or a defineStoneApp, with no adapter decorator and no adapter blueprint. Add the one for the context you run in, as below.' },
+          { name: 'The file that declares it is not loaded', type: '', desc: 'The build loads what is under app/. An application kept in src/, or anywhere else, is never read, and what it declares never happens. Move it under app/.' }
+        ]} />
+        <CodeTabs file='app/Application.ts' decl={ADAPTER_DECL} imp={ADAPTER_IMP} />
+        <p>
+          In a React application, <a href='/docs/routing#growing-a-single-file-app'>Growing a
+          single-file app</a> covers where the application&apos;s declarations have to live when views
+          are lazy.
+        </p>
+
         <H2>A route 404s unexpectedly</H2>
         <p>
           A missed match is a not-found the error handler maps to <code>404</code>, never a crash. Check
@@ -176,7 +224,7 @@ npm run dev            # or: npm run build`}</Code>
         <PropsTable nameHeader='Cause' rows={[
           { name: 'A configuration replaced the bucket', type: 'most common', desc: "blueprint.set('stone.i18n', { … }) overwrites what the build injected. Set keys one at a time: stone.i18n.locale." },
           { name: 'The scan found nothing', type: '', desc: 'Catalogs must sit at <root>/**/i18n/<locale>/<namespace>.json. The build line says how many it found.' },
-          { name: 'The build plugin did not run', type: '', desc: '@stone-js/i18n must be a direct dependency of the app being built, and stone.builder.autoDiscover must not be false.' },
+          { name: 'The build plugin did not run', type: '', desc: '@stone-js/i18n must be a direct dependency of the app being built, and stone.builder.autoDiscoverPlugins must not be false.' },
           { name: 'Locales are unknown', type: 'wrong language', desc: 'Negotiation is skipped when the list is empty, so every caller gets the fallback. The build declares it; check the line it prints.' }
         ]} />
 
