@@ -64,6 +64,61 @@ export const importCommand = defineCommand(ImportCommand, {
 })
 `
 
+const STOP_DECL = `
+import { Command, CommandOutput } from '@stone-js/node-cli-adapter'
+
+@Command({ name: 'tasks:watch', desc: 'Keep checking for new files until stopped.' })
+export class WatchCommand {
+  private readonly commandOutput: CommandOutput
+
+  constructor ({ commandOutput }: { commandOutput: CommandOutput }) {
+    this.commandOutput = commandOutput
+  }
+
+  handle (): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setInterval(() => this.commandOutput.info('Checking for new files'), 1000)
+
+      // Ctrl+C sends SIGINT, a supervisor or kill sends SIGTERM: stop on both.
+      const stop = (): void => {
+        clearInterval(timer)
+        this.commandOutput.info('Stopped')
+        resolve()
+      }
+
+      process.once('SIGINT', stop)
+      process.once('SIGTERM', stop)
+    })
+  }
+}
+`
+
+const STOP_IMP = `
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const WatchCommand = ({ commandOutput }) => ({
+  handle: () => new Promise((resolve) => {
+    const timer = setInterval(() => commandOutput.info('Checking for new files'), 1000)
+
+    // Ctrl+C sends SIGINT, a supervisor or kill sends SIGTERM: stop on both.
+    const stop = () => {
+      clearInterval(timer)
+      commandOutput.info('Stopped')
+      resolve()
+    }
+
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  })
+})
+
+export const watchCommand = defineCommand(WatchCommand, {
+  name: 'tasks:watch',
+  desc: 'Keep checking for new files until stopped.',
+  isFactory: true
+})
+`
+
 /**
  * Extending: create CLI commands (in depth).
  */
@@ -141,6 +196,34 @@ export class Commands implements IPage<ReactIncomingEvent> {
 stone import seed.txt                    # the alias                   (exit 0)
 stone tasks:import empty.txt             # a status of 2 from the handler
 stone tasks:import                       # the usage, "Not enough non-option arguments" (exit 1)`}</Code>
+
+        <H2>When someone stops a command</H2>
+        <p>
+          <code>stone tasks:import</code> builds your application when its sources changed, then runs
+          your command in a child process that shares the terminal. A signal (Ctrl+C, or
+          <code> kill</code> from a script or a supervisor) is answered by <code>stone</code>, the
+          parent, and what it does is measured, not assumed:
+        </p>
+        <PropsTable nameHeader='Signal sent to stone' rows={[
+          { name: 'SIGINT (Ctrl+C)', type: 'exit 130', desc: 'The CLI leaves at once with 130, and asks your command to stop with SIGTERM.' },
+          { name: 'SIGTERM', type: 'exit 143', desc: 'The CLI leaves at once with 143, and asks your command to stop with SIGTERM.' }
+        ]} />
+        <p>
+          The CLI does not wait for your command to finish. A command that cleans up when it is asked
+          to stop does so after the shell already has its prompt back, and its output arrives after
+          that. A command with no handler of its own is simply ended by the signal. In a terminal,
+          Ctrl+C is sent to the whole foreground group, so your command receives <code>SIGINT</code>{' '}
+          itself, at the same moment: a command that listens for <code>SIGTERM</code> only is ended by
+          that <code>SIGINT</code> before it can clean up. Listen for both.
+        </p>
+        <CodeTabs file='app/commands/Watch.ts' decl={STOP_DECL} imp={STOP_IMP} />
+        <p>
+          <code>stone dev</code>, <code>stone preview</code>, <code>stone test --watch</code> and
+          <code> stone typings --watch</code> behave differently, because they are the CLI&apos;s own
+          long-running commands: they stop what they started, wait until it is gone and end with
+          <code> 0</code>. The table is in the{' '}
+          <a href='/docs/reference/cli#exit-status'>CLI reference</a>.
+        </p>
 
         <Callout kind='note' title='Commands share everything'>
           A command handler is an event handler: same container, same services, same validation and

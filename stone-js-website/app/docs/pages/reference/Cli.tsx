@@ -24,7 +24,7 @@ const FLAGS = [
   { flag: '--rendering, -r', on: 'serve, build', desc: 'Pick the rendering mode for this run: csr or ssr on serve, and ssg as well on build.' },
   { flag: '--lazy, -l', on: 'build', desc: <>Load pages, error pages and layouts on demand, one chunk per view. This is the default, so the flag you will reach for is <code>--no-lazy</code>, which builds one eager bundle for this run. See <a href='/docs/reference/config'>the configuration reference</a>.</> },
   { flag: '--imperative, -i', on: 'serve, build', desc: 'Treat the application as written with define* modules instead of decorators. Deduced from the sources when omitted.' },
-  { flag: '--language, -lang', on: 'serve, build', desc: 'Language of the project: javascript or typescript. Deduced from the files under app/ when omitted.' },
+  { flag: '--language, --lang', on: 'serve, build', desc: 'Language of the project: javascript or typescript. Deduced from the files under app/ when omitted.' },
   { flag: '--target, -t', on: 'preview', desc: 'Which built target to preview: server or react.' },
   { flag: '--platform', on: 'serve, build (native)', desc: 'Which platform to bundle for: ios or android. Omit it and Expo decides.' },
   { flag: '--watch, -w', on: 'test', desc: 'Re-run tests when files change.' },
@@ -48,6 +48,7 @@ const EXIT_CASES = [
   { cmd: 'stone test', case: 'a test fails', status: '1, with “Tests failed (exit code 1)”' },
   { cmd: 'stone test', case: 'SIGINT or SIGTERM arrives during a one-off run', status: '130 or 143' },
   { cmd: 'stone test --watch', case: 'SIGINT or SIGTERM', status: '0, the runner is stopped first' },
+  { cmd: 'stone typings --watch', case: 'SIGINT or SIGTERM', status: '0, the checker is stopped first' },
   { cmd: 'stone dev', case: 'the first build fails (a backend project)', status: '1, no server is launched' },
   { cmd: 'stone dev', case: 'Ctrl+C or SIGTERM', status: '0, the server it launched is stopped first, nothing is left running' },
   { cmd: 'stone dev', case: 'a backend server is killed by SIGKILL', status: 'the CLI keeps running: “Server was killed by SIGKILL. Waiting for changes to restart…”' },
@@ -55,7 +56,8 @@ const EXIT_CASES = [
   { cmd: 'stone preview', case: 'Ctrl+C or SIGTERM', status: '0, the server is stopped first' },
   { cmd: 'any command', case: 'stone.config.mjs or stone.config.js exists and cannot be loaded', status: '1, with “Cannot load ./stone.config.mjs: the reason”' },
   { cmd: 'stone build', case: 'rollup.config.mjs or rollup.config.js exists and cannot be loaded', status: '1, with “Cannot load rollup.config.mjs: the reason”' },
-  { cmd: 'stone <custom>', case: 'your command returns a response with a status code, or throws', status: 'that status code; 1 when it throws' }
+  { cmd: 'stone <custom>', case: 'your command returns a response with a status code, or throws', status: 'that status code; 1 when it throws' },
+  { cmd: 'stone <custom>', case: 'SIGINT or SIGTERM arrives while your command runs', status: <>130 or 143, at once: the CLI does not wait for your command to finish stopping, see <a href='/docs/extending/commands#when-someone-stops-a-command'>Create CLI commands</a></> }
 ]
 
 /**

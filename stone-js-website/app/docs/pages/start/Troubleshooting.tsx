@@ -59,11 +59,14 @@ export class Troubleshooting implements IPage<ReactIncomingEvent> {
           <code> reflect-metadata</code>. Almost every problem here comes from one rule:
         </p>
         <Callout kind='important' title='Every transformer in the project must emit 2023-11'>
-          <code>experimentalDecorators: true</code> is a <strong>compiler</strong> setting you cannot
-          avoid today (see below), but it also tells <strong>esbuild</strong> to emit the
-          <em> legacy</em> form. So any decorated class imported under an esbuild-based tool (Vitest,
-          Vite) throws <code>SetupError: This decorator can only be applied to class methods</code>.
-          Babel with <code>version: 2023-11</code> is what keeps the runtime correct.
+          <code>experimentalDecorators: true</code> is a <strong>compiler</strong> setting that a
+          TypeScript project using method decorators cannot avoid today (see below), but it also tells
+          <strong> esbuild</strong> to emit the <em>legacy</em> form. So any decorated class imported
+          under an esbuild-based tool (Vitest, Vite) throws
+          <code> SetupError: This decorator can only be applied to class methods</code>, or
+          <code> Class decorators must be used with the 2023-11 decorators proposal</code> when the
+          decorator is on a class. Babel with <code>version: 2023-11</code> is what keeps the runtime
+          correct, and a JavaScript project has no type checker to appease.
         </Callout>
         <p>
           <strong>Why the flag is required.</strong> The published method-decorator signatures are
@@ -146,7 +149,8 @@ export default defineConfig({
         <Code file='node' lang='js'>{`Reflect.ownKeys(MyClass[Symbol.metadata] ?? {})   // the real keys
 JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trust it`}</Code>
         <Callout kind='important' title='Node version'>
-          Stone.js targets <code>Node &gt;= 20.11</code> and is <strong>ESM-only</strong>. On an older
+          The Stone.js CLI requires <code>Node &gt;= 20.11</code> (the <code>engines</code> of
+          <code> @stone-js/cli</code>) and Stone.js is <strong>ESM-only</strong>. On an older
           Node, or with <code>"type": "commonjs"</code>, decorators and <code>Symbol.metadata</code>
           will not behave. Check with <code>node -v</code> and keep <code>"type": "module"</code>.
         </Callout>
@@ -161,8 +165,11 @@ JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trus
 npm run dev             # or: npm run build`}</Code>
         <p>
           The command is <code>cache-clear</code>, with a hyphen. <code>stone cache clear</code> is not
-          one: the CLI takes it for one of your own commands, finds none and prints its help, ending
-          with <code>127</code>.
+          one: the CLI takes it for one of your own commands. In a project that enables the command
+          adapter (<code>@NodeConsole()</code>) it finds none and prints its help, ending with
+          <code> 127</code>. In a project that does not, nothing answers: the output stops at
+          <code> Building application...</code> and the process keeps running until you press Ctrl+C
+          (it then ends with <code>130</code>).
         </p>
         <p>
           Commit nothing from <code>.stone/</code> or <code>dist/</code>: both are generated.
@@ -251,7 +258,7 @@ npm run dev             # or: npm run build`}</Code>
           <code>@AwsLambdaHttp</code>, <code>@Mcp</code>…). The runtime that receives the request
           collapses the choice; the domain is written once.
         </p>
-        <H3>TypeScript or JavaScript?</H3>
+        <H3>JavaScript or TypeScript?</H3>
         <p>
           Both. The JavaScript variants keep stage-3 decorators and strip types; there is no second
           source to maintain.

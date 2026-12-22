@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { Code, CodeGroup } from '../components/Code'
 import { siblings } from '../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, Pager } from '../components/content'
 
 const PATH = '/docs/start/install'
@@ -130,9 +130,13 @@ assets/         styles and static files
 stone.config.mjs  build and rendering config`}</Code>
 
         <Callout kind='note' title='Decorators, the modern way'>
-          Stone.js uses TC39 stage-3 decorators with Symbol.metadata, not the legacy
-          experimentalDecorators. The scaffold configures this for you. If you wire a project by
-          hand, do not enable experimentalDecorators.
+          Stone.js runs TC39 stage-3 decorators with Symbol.metadata, compiled with the 2023-11
+          proposal. The scaffold also sets <code>experimentalDecorators: true</code> in
+          <code> tsconfig.json</code>. That flag only tells the type checker which decorator shape to
+          expect: without it TypeScript rejects method decorators such as <code>@Get</code>
+          (<code>TS1241</code>). It does not change what runs. Keep what the scaffold wrote; if you
+          wire a project by hand, <StoneLink to='/docs/start/troubleshooting'>Troubleshooting</StoneLink> has
+          the details, including the one runner setting that must differ.
         </Callout>
 
         <Callout kind='future' title='You have not chosen a runtime'>
