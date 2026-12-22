@@ -11,8 +11,11 @@ import {
   nodeModulesPath,
   DEFAULT_APP_MODULES_PATTERN
 } from '../src/utils'
-import { isAbsolute, join } from 'node:path'
-import { writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import { isAbsolute, join, relative } from 'node:path'
+import { writeFileSync, rmSync, mkdtempSync } from 'node:fs'
 
 describe('Path Utilities', () => {
   it('should resolve basePath correctly', () => {
@@ -53,6 +56,118 @@ describe('Path Utilities', () => {
   it('should return undefined for missing import', async () => {
     const result = await importModule('non-existent-module.js')
     expect(result).toBeUndefined()
+  })
+})
+
+describe('importModule', () => {
+  // Real files, imported by a real loader: a mock of `import()` could not tell "the file is not
+  // there" from "the file is there and broken", which is exactly the difference under test.
+  let dir: string
+  const at = (name: string): string => relative(process.cwd(), join(dir, name))
+  const write = (name: string, source: string): string => {
+    writeFileSync(join(dir, name), source)
+    return at(name)
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'stone-import-module-'))
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('imports a module that exists', async () => {
+    const path = write('config.mjs', 'export const answer = 42')
+
+    expect(await importModule<{ answer: number }>(path)).toMatchObject({ answer: 42 })
+  })
+
+  it('returns undefined when the module is not there', async () => {
+    expect(await importModule(at('absent.mjs'))).toBeUndefined()
+  })
+
+  it('reports a module that does not parse', async () => {
+    const path = write('broken.mjs', 'export const = ;')
+
+    await expect(importModule(path)).rejects.toThrow('Unexpected token')
+  })
+
+  it('reports a module that throws while it is evaluated', async () => {
+    const path = write('throws.mjs', 'throw new Error("stone-config-exploded")')
+
+    await expect(importModule(path)).rejects.toThrow('stone-config-exploded')
+  })
+
+  it('reports a module that imports something missing, naming what is missing', async () => {
+    // Node answers this one with the same ERR_MODULE_NOT_FOUND code as a missing file: only the
+    // path tells them apart.
+    const path = write('imports-absent.mjs', 'import "./absent-dependency.mjs"\nexport const answer = 1')
+
+    await expect(importModule(path)).rejects.toThrow('absent-dependency.mjs')
+  })
+
+  it('reports a module whose dependency does not parse', async () => {
+    write('dependency.mjs', 'export const = ;')
+    const path = write('imports-broken.mjs', 'import "./dependency.mjs"')
+
+    await expect(importModule(path)).rejects.toThrow('Unexpected token')
+  })
+})
+
+describe('importModule under the Node loader', () => {
+  // Vitest loads modules through its own transform, which neither raises Node's error classes nor
+  // reads a file URL the way Node does. What Node itself does with these paths is what a command
+  // line tool gets, so they are run by Node, against the built package.
+  let dir: string
+  const builtPackage = pathToFileURL(join(process.cwd(), 'dist', 'index.js')).href
+
+  const importedByNode = (name: string): { status: 'imported' | 'undefined' | 'threw', error?: string, code?: string, message?: string, answer?: number } => {
+    const script = `
+      import { importModule } from ${JSON.stringify(builtPackage)}
+      try {
+        const module = await importModule(${JSON.stringify(name)})
+        console.log(JSON.stringify(module === undefined ? { status: 'undefined' } : { status: 'imported', answer: module.answer }))
+      } catch (error) {
+        console.log(JSON.stringify({ status: 'threw', error: error.constructor.name, code: error.code, message: error.message }))
+      }
+    `
+    return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: dir, encoding: 'utf8' }))
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'stone-import-module-node-'))
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('raises a SyntaxError for a module that does not parse', () => {
+    writeFileSync(join(dir, 'broken.mjs'), 'export const = ;')
+
+    expect(importedByNode('broken.mjs')).toMatchObject({ status: 'threw', error: 'SyntaxError' })
+  })
+
+  it('raises ERR_MODULE_NOT_FOUND naming the import that is missing, for a module that exists', () => {
+    writeFileSync(join(dir, 'imports-absent.mjs'), 'import "./absent-dependency.mjs"')
+
+    expect(importedByNode('imports-absent.mjs')).toMatchObject({
+      status: 'threw',
+      code: 'ERR_MODULE_NOT_FOUND',
+      message: expect.stringContaining('absent-dependency.mjs')
+    })
+  })
+
+  it('is silent only about a module that is not there', () => {
+    expect(importedByNode('absent.mjs')).toEqual({ status: 'undefined' })
+  })
+
+  it('imports a module whose path has characters a URL would read as syntax', () => {
+    // `#` and `?` start a fragment or a query when a path is spliced into a URL as text.
+    writeFileSync(join(dir, 'what? #1 & 100%.mjs'), 'export const answer = 42')
+
+    expect(importedByNode('what? #1 & 100%.mjs')).toEqual({ status: 'imported', answer: 42 })
   })
 })
 
