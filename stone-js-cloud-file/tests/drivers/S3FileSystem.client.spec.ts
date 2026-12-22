@@ -194,7 +194,14 @@ describe('S3FileSystem without a client', () => {
     await disk.put('b.txt', 'y')
 
     expect(h.constructed).toHaveBeenCalledTimes(1)
-    expect(h.constructed).toHaveBeenCalledWith({ region: 'eu-west-3', endpoint: 'http://localhost:9000', forcePathStyle: true, credentials })
+    // `WHEN_REQUIRED`: the client the driver builds must sign upload URLs that carry no checksum.
+    expect(h.constructed).toHaveBeenCalledWith({
+      region: 'eu-west-3',
+      endpoint: 'http://localhost:9000',
+      forcePathStyle: true,
+      credentials,
+      requestChecksumCalculation: 'WHEN_REQUIRED'
+    })
     expect(h.ownSend).toHaveBeenCalledTimes(2)
     expect(h.ownSend.mock.calls[0][0]).toBeInstanceOf(PutObjectCommand)
   })
