@@ -105,6 +105,8 @@ export interface CommandOptions {
   alias?: string | string[]
   args?: string | string[]
   desc?: string
+  /** The command owns standard output (a protocol), so the CLI does not print its banner there. */
+  reservesStdout?: boolean
   options?: (yargs: IArgv) => IArgv
 }
 
