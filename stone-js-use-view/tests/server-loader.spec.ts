@@ -109,7 +109,43 @@ describe('runServerLoader — client-only', () => {
   })
 })
 
+describe('runServerLoader: on the client', () => {
+  it.each(['server-first', 'server-only'] as const)('a %s loader reached by SPA navigation runs in the browser', async (policy) => {
+    // The data normally arrived through the snapshot. Reaching the loader on the client means the user
+    // navigated here, so the browser has to do the fetch itself.
+    const d = defineServerLoader(async () => 'navigated-data', { policy })
+
+    const outcome = await runServerLoader(d, ctx({ isServer: false, isClient: true }))
+
+    expect(outcome).toEqual({ status: 'server-loaded', data: 'navigated-data', snapshot: false, clientFetch: false })
+  })
+})
+
 describe('createServerLoaderContext', () => {
+  it('finds no token without a cookie name or a header, and defaults to the global fetch', () => {
+    const c = createServerLoaderContext({ event: {}, isServer: false })
+
+    expect(c.token).toBeUndefined()
+    expect(c.cookies).toEqual({})
+    expect(c.isClient).toBe(true)
+    expect(c.fetch).toBe(globalThis.fetch)
+  })
+
+  it('prefers the cookie over the header, and uses the fetch it was given', () => {
+    const fetcher = vi.fn() as any
+    const c = createServerLoaderContext({
+      event: {},
+      isServer: true,
+      cookies: { session: 'from-cookie' },
+      tokenCookieName: 'session',
+      authorization: 'Bearer from-header',
+      fetch: fetcher
+    })
+
+    expect(c.token).toBe('from-cookie')
+    expect(c.fetch).toBe(fetcher)
+  })
+
   it('resolves the token from a cookie by name', () => {
     const c = createServerLoaderContext({
       event: {},

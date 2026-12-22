@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { escapeHtml, sanitizeAttrName, serializeHead, replacePlaceholder } from '../src/head'
+import { escapeHtml, sanitizeAttrName, serializeHead, serializeAttributes, replacePlaceholder } from '../src/head'
 
 describe('escapeHtml', () => {
   it('escapes the five HTML-sensitive characters', () => {
@@ -48,6 +48,45 @@ describe('serializeHead', () => {
     const html = serializeHead({ metas: [{ '"><script>': 'x', name: 'ok', content: 'v' }] })
     expect(html).not.toContain('<script>')
     expect(html).toContain('name="ok"')
+  })
+})
+
+describe('serializeHead, the shapes a head can take', () => {
+  it('applies the title template to the title, and leaves a lone title or template alone', () => {
+    expect(serializeHead({ title: 'Blog', titleTemplate: '%s | Stone.js' })).toBe('<title>Blog | Stone.js</title>')
+    expect(serializeHead({ title: 'Blog' })).toBe('<title>Blog</title>')
+    expect(serializeHead({ titleTemplate: '%s | Stone.js' })).toBe('')
+  })
+
+  it('writes a tag with no attribute at all as a bare tag', () => {
+    const html = serializeHead({ metas: [{} as any], scripts: [{}] })
+
+    expect(html).toBe('<meta>\n<script></script>')
+  })
+
+  it('reads an inline script or style with nothing in it as empty text', () => {
+    const html = serializeHead({ scripts: [{ content: undefined as any }], styles: [{ content: null as any }] })
+
+    expect(html).toBe('<style></style>\n<script></script>')
+  })
+
+  it('serializes a base element with its target', () => {
+    expect(serializeHead({ base: { href: '/app/', target: '_blank' } })).toBe('<base href="/app/" target="_blank">')
+  })
+})
+
+describe('serializeAttributes', () => {
+  it('writes nothing when there is nothing to write', () => {
+    expect(serializeAttributes(undefined)).toBe('')
+    expect(serializeAttributes({})).toBe('')
+  })
+
+  it('drops a name that sanitizes to nothing, and escapes every value', () => {
+    expect(serializeAttributes({ '"><': 'x', lang: 'fr', 'data-q': 'a"b' })).toBe(' lang="fr" data-q="a&quot;b"')
+  })
+
+  it('writes nothing at all when every name sanitizes to nothing', () => {
+    expect(serializeAttributes({ '"><': 'x' })).toBe('')
   })
 })
 

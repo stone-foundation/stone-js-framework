@@ -35,6 +35,7 @@
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
-    "typedoc": "^0.28.20"
+    "typedoc": "^0.28.20",
+    "typescript": "^5.9.3"
   }
 }

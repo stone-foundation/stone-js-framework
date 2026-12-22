@@ -1,3 +1,4 @@
+import { OutgoingHttpResponse } from '@stone-js/http-core'
 import { ALIBABA_FC_HTTP_PLATFORM } from '../src/constants'
 import { AlibabaFcHttpRequest } from '../src/declarations'
 import { AlibabaFcHttpErrorHandler } from '../src/AlibabaFcHttpErrorHandler'
@@ -94,6 +95,13 @@ describe('SetAlibabaFcHttpResponseResolverMiddleware', () => {
     const next = vi.fn(async () => blueprint)
     await SetAlibabaFcHttpResponseResolverMiddleware({ blueprint } as any, next as any)
     expect(blueprint.set).toHaveBeenCalledWith('stone.kernel.responseResolver', expect.any(Function))
+
+    // The installed resolver is what the kernel calls to turn a handler's return value into a response.
+    const [, resolver] = blueprint.set.mock.calls[0]
+    const response = resolver({ statusCode: 201, content: 'created' })
+    expect(response).toBeInstanceOf(OutgoingHttpResponse)
+    expect(response.statusCode).toBe(201)
+    expect(response.content).toBe('created')
   })
 
   it('does nothing for another platform', async () => {

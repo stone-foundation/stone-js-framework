@@ -1,4 +1,7 @@
 import { z } from 'zod'
+// Zod 3 as it shipped, still published inside the Zod 4 package: the real implementation, so an
+// application that has not moved yet is checked against the library and not against a stand-in.
+import { z as z3 } from 'zod/v3'
 import { McpHandler } from '../src/McpHandler'
 import { Tool } from '../src/decorators/Tool'
 import { TOOL_KEY } from '../src/decorators/constants'
@@ -162,6 +165,28 @@ describe('what the rest of the application already declared', () => {
     }])
 
     const schemas = { createNote: z.object({ title: z.string(), pinned: z.boolean().optional() }) }
+    const result = await ask(handlerOn(router, { schemas }), { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const schema = result.result.tools[0].inputSchema
+
+    expect(schema.type).toBe('object')
+    expect(Object.keys(schema.properties)).toEqual(['title', 'pinned'])
+    expect(schema.required).toEqual(['title'])
+  })
+
+  it('takes them just as well from a schema written with Zod 3', async () => {
+    // The conversion is `@stone-js/openapi`'s, and it has two ways in: a schema that describes itself
+    // (Zod 4) and one read through the external converter (Zod 3). An application on either line must
+    // get an input schema, not an unconstrained one.
+    const router = await realRouter([{
+      path: '/notes',
+      method: 'POST',
+      name: 'notes.create',
+      mcp: { name: 'create-note', description: 'Create a note.' },
+      validation: 'createNote',
+      handler: () => ({})
+    }])
+
+    const schemas = { createNote: z3.object({ title: z3.string(), pinned: z3.boolean().optional() }) }
     const result = await ask(handlerOn(router, { schemas }), { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     const schema = result.result.tools[0].inputSchema
 

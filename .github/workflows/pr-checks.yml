@@ -31,8 +31,11 @@ jobs:
           # `changeset-release` and `dependabot` are bot-owned namespaces: neither tool lets you
           # choose the branch name, so requiring <type>/<slug> of them would fail every one of their
           # pull requests forever. Their titles still go through commitlint below, which is what
-          # actually lands on main.
-          if ! printf '%s' "$name" | grep -qE '^(changeset-release|dependabot|feat|fix|chore|docs|refactor|perf|test|build|ci|style|revert)/[a-z0-9][a-z0-9._/-]*$'; then
+          # actually lands on main. That includes the case: Dependabot names a branch after the
+          # package, so `SonarSource/sonarqube-scan-action` puts capitals in it, and a lowercase-only
+          # rule rejected the pull request for something nobody can choose. Only the human
+          # namespaces are held to lowercase.
+          if ! printf '%s' "$name" | grep -qE '^(changeset-release|dependabot)/.+$|^(feat|fix|chore|docs|refactor|perf|test|build|ci|style|revert)/[a-z0-9][a-z0-9._/-]*$'; then
             echo "::error::Branch '$name' must be <type>/<slug> (types: feat, fix, chore, docs, refactor, perf, test, build, ci, style, revert), e.g. feat/mcp-dev."
             exit 1
           fi
