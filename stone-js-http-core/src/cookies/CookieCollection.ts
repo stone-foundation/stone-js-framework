@@ -5,6 +5,16 @@ import { CookieError } from '../errors/CookieError'
 import { isCookieValueSerialized, isCookieValueSigned, isSignableCookieSecret, unsignCookieValue } from './utils'
 
 /**
+ * The options that were actually given: an option set to `undefined` is the same as no option.
+ *
+ * @param options - Cookie options.
+ * @returns The options without the undefined ones.
+ */
+const given = (options: CookieOptions): CookieOptions => {
+  return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined))
+}
+
+/**
  * Class representing a collection of Cookies.
  */
 export class CookieCollection {
@@ -198,13 +208,17 @@ export class CookieCollection {
   }
 
   /**
-   * Set options for all cookies in the collection.
+   * Set the default options of the collection, and apply them to every cookie in it.
    *
-   * @param options - Cookie options.
+   * A default only fills in what a cookie was not given: the option a cookie carries, from the call
+   * that added it (or from `clearCookie`, which expires it with `maxAge: -1`), always wins. An option
+   * left `undefined` counts as not given, so it cannot switch a default such as `secure` off.
+   *
+   * @param options - The default cookie options.
    */
   setOptions (options: CookieOptions): this {
     this.options = options
-    this.cookies.forEach((cookie, name) => this.cookies.set(name, cookie.cloneWith(cookie.value, options)))
+    this.cookies.forEach((cookie, name) => this.cookies.set(name, Cookie.create(name, cookie.value, { ...options, ...given(cookie.options) })))
     return this
   }
 
