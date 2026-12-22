@@ -1,4 +1,5 @@
 import { NoticeDeclaration, NotificationsConfig } from '../declarations'
+import { NotificationConfigurationError } from '../errors/NotificationError'
 import { BlueprintContext, ClassType, IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /** The shape a resolved notifier answers, duck-typed so this file imports no service. */
@@ -24,9 +25,17 @@ interface NotifierLike {
  * its handlers when its provider registers, and `notifier` is a service too, so it is bound by then
  * whichever provider is listed first.
  *
+ * **An event reaches one notice.** The key router keeps one handler per key and the last one
+ * registered replaces the others, so two notices naming the same event used to boot and let only the
+ * second one run, without a word. That is a mistake in the configuration, and it is refused here,
+ * at startup, with the event and both notices named. Telling several people, or through several
+ * channels, is one notice: `recipients(event)` can answer several people, and `notify` a body per
+ * channel.
+ *
  * @param context - The blueprint context.
  * @param next - The next blueprint middleware.
  * @returns The blueprint.
+ * @throws {NotificationConfigurationError} When two different notices name the same event.
  */
 export const NoticeSubscriptionsMiddleware = async (
   context: BlueprintContext<IBlueprint>,
@@ -37,6 +46,8 @@ export const NoticeSubscriptionsMiddleware = async (
   const subscribed = (options.notices ?? []).filter((notice) => typeof notice.on === 'string')
 
   if (subscribed.length === 0) { return blueprint }
+
+  refuseSharedEvents(subscribed)
 
   const subscriptions = subscribed.map((notice) => ({ notice, module: subscriptionTo(notice) }))
 
@@ -54,6 +65,51 @@ export const NoticeSubscriptionsMiddleware = async (
   })))
 
   return blueprint
+}
+
+/**
+ * Refuse an event that two different notices name.
+ *
+ * The same notice declared twice, for instance by its decorator and again by configuration, is one
+ * notice and is let through: what is refused is two notices competing for one key.
+ *
+ * @param notices - The notices that named an event.
+ * @throws {NotificationConfigurationError} Naming the event and every notice that claims it.
+ */
+function refuseSharedEvents (notices: NoticeDeclaration[]): void {
+  const byEvent = new Map<string, NoticeDeclaration[]>()
+
+  for (const notice of notices) {
+    const claiming = byEvent.get(notice.on as string) ?? []
+    const known = claiming.some((other) => other.name === notice.name && other.module === notice.module)
+
+    byEvent.set(notice.on as string, known ? claiming : [...claiming, notice])
+  }
+
+  for (const [event, claiming] of byEvent) {
+    if (claiming.length < 2) { continue }
+
+    throw new NotificationConfigurationError(
+      `${claiming.length} notices react to the event '${event}': ${claiming.map(describe).join(', ')}. ` +
+      'An event reaches one notice: the key router keeps one handler per key, so the last one registered ' +
+      'would replace the others and the others would never run. To tell several people, or to use ' +
+      'several channels, say it in one notice: `recipients(event)` can answer several people and ' +
+      '`notify(event, { recipient })` a body per channel. Otherwise give each notice its own event.'
+    )
+  }
+}
+
+/**
+ * How a notice is named in an error: by its name, and by its class when it has one.
+ *
+ * @param notice - What was declared.
+ * @returns A short description.
+ */
+function describe (notice: NoticeDeclaration): string {
+  const module = notice.module
+  const className = typeof module === 'function' && module.name.length > 0 ? ` (${module.name})` : ''
+
+  return `'${notice.name}'${className}`
 }
 
 /**

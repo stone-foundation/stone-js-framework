@@ -104,6 +104,19 @@ describe('two notices for one event', () => {
       .rejects.toThrow(/ConsentNeeded.*ConsentAudit|ConsentAudit.*ConsentNeeded/s)
   })
 
+  it('are named by their name alone when one of them has no class, and a third is named too', async () => {
+    const declared = defineConfig((blueprint: IBlueprint) => {
+      blueprint.add('stone.notifications.notices', [
+        defineNotice({ recipients: () => 'g1', notify: () => 'inline' }, { name: 'consent.inline', on: GUARDIAN_INVITED }, false),
+        defineNotice(ConsentEverywhere, { name: 'consent.everywhere', on: GUARDIAN_INVITED })
+      ])
+    })
+
+    const boot = createTestApp({ modules: [application, ConsentNeeded, configure, declared], envFile: false })
+
+    await expect(boot).rejects.toThrow(/3 notices react to the event 'identity\.guardian\.invited\.v1': 'consent\.needed' \(ConsentNeeded\), 'consent\.inline', 'consent\.everywhere' \(ConsentEverywhere\)\./)
+  })
+
   it('do not stop two notices that react to two different events', async () => {
     const other = defineConfig((blueprint: IBlueprint) => {
       blueprint.add('stone.notifications.notices', [
