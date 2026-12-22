@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/key-routing'
@@ -88,14 +88,14 @@ export const App = defineStoneApp(
   [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
 )
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRouting', {
+export const AppConfig = defineConfig((blueprint) => {
   // The raw event of the platform is event.metadata. Here it looks like { type, data }.
-  extractor: (event) => {
+  blueprint.set('stone.keyRouting.extractor', (event) => {
     const raw = event.metadata
     return { key: raw.type, payload: raw.data }
-  },
-  strict: true
-}))
+  })
+  blueprint.set('stone.keyRouting.strict', true)
+})
 `
 
 /**
@@ -166,6 +166,13 @@ export class KeyRouting implements IPage<ReactIncomingEvent> {
           <li><strong>Any other shape</strong>: pass a full <code>extractor</code>, which returns the key and the payload.</li>
         </ul>
         <CodeTabs file='app/Application.ts' decl={EXTRACTOR_DECL} imp={EXTRACTOR_IMP} />
+        <Callout kind='important' title='Set each key on its own'>
+          Write <code>stone.keyRouting.extractor</code> and <code>stone.keyRouting.strict</code> one
+          by one, as above. <code>blueprint.set('stone.keyRouting', {'{ ... }'})</code> replaces
+          everything under <code>stone.keyRouting</code>, the handlers you registered included:
+          every key then finds no handler, and with <code>strict</code> every invocation fails. See{' '}
+          <StoneLink to='/docs/essentials/configuration'>Configuration</StoneLink>.
+        </Callout>
         <Callout kind='important' title='The raw event is event.metadata'>
           Read it as <code>event.metadata</code>. <code>event.get('metadata')</code> is not the same
           thing: <code>get(key)</code> reads a path <em>inside</em> the metadata, so that is

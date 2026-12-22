@@ -134,17 +134,23 @@ export class Overview implements IPage<ReactIncomingEvent> {
           application's own declarations (the application itself, its adapters, the React view
           engine, configuration and providers) belong in a file without JSX, and <code>.tsx</code> is
           for views. In a JavaScript project the split is <code>.js</code> and <code>.jsx</code>. The
-          reason is code splitting: once the router is in, views are cut into chunks that load on
-          demand, while the application has to be there at startup, and a file without JSX always is.
+          reason is code splitting: views are cut into chunks that load on demand (lazy views, which
+          are on by default), while the application has to be there at startup, and a file without
+          JSX always is.
         </Callout>
         <p>
           This is a recommended layout, not a hard rule, and the build backs it up in part
           (<a href='https://github.com/stone-foundation/stone-js-framework/issues/125' target='_blank' rel='noopener noreferrer'>#125</a>).
-          The CLI turns lazy views on by itself as soon as your code uses the router; from then on, a
-          view file that still holds the application declaration gives you the result below, which
-          depends on how you declared it:
+          Lazy views are on by default (<code>lazy</code> is <code>true</code>), whether or not your
+          code uses the router. A view file that still holds the application declaration then gives
+          you the result below, which depends on how you declared it:
         </p>
         <CodeTabs file='terminal' lang='text' decl={GROW_BUILD_DECL} imp={GROW_BUILD_IMP} />
+        <p>
+          The first line of that message says <em>detected from router usage</em>. That wording is
+          the CLI's and it is out of date: nothing is detected, the default applies, and the same
+          build of a single-file application without a router prints it too.
+        </p>
         <p>
           <code>stone dev</code> loads everything under <code>app/</code>, so it never shows the
           problem: only <code>stone build</code> does. If you would rather keep a single file, set

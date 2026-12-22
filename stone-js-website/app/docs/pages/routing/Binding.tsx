@@ -39,7 +39,7 @@ const RESOLVER = `// app/bindings.ts
 // A resolver receives the parameter's name, its raw value, and the container.
 export const bindTask = (key, value, container) => container.resolve('tasks').find(value)
 
-// A task that does not exist: find() answers undefined, and the router answers 404.
+// A task that does not exist: find() answers undefined, and a required parameter answers 404.
 // Then, in the route options:  bindings: { id: bindTask }`
 
 const MODEL = `// app/Task.ts
@@ -106,7 +106,7 @@ export class Binding implements IPage<ReactIncomingEvent> {
         <H2>What a resolver can answer</H2>
         <ul>
           <li><strong>The model</strong>: the handler receives it. A resolver can be asynchronous.</li>
-          <li><strong><code>undefined</code> or <code>null</code></strong>: there is no such model, and the router answers 404. Return nothing for a missing entity rather than throwing.</li>
+          <li><strong><code>undefined</code> or <code>null</code></strong>: there is no such model. For a required parameter, the router answers 404 and the handler is not called: return nothing for a missing entity rather than throwing. An optional parameter (<code>:id?</code>) is not an error: the handler is called with <code>undefined</code> (or the parameter's default), even when the URL carried a value that matched no model, so it decides what a missing model means.</li>
           <li><strong>A thrown error</strong>: it ends the request with its own status. An HTTP error such as <code>NotFoundError</code> or <code>ForbiddenError</code> from <code>@stone-js/http-core</code> keeps its 404 or 403. A plain <code>RuntimeError</code> is a 500, not a 404.</li>
           <li><strong>An optional parameter the URL did not carry</strong>: the resolver is still called, with <code>undefined</code> as the value.</li>
         </ul>
