@@ -1,5 +1,6 @@
 import { Config } from '@stone-js/config'
 import { Container } from '@stone-js/service-container'
+import { Notifier } from '../../src/Notifier'
 import { NotificationManager } from '../../src/NotificationManager'
 import { NotificationServiceProvider } from '../../src/NotificationServiceProvider'
 import { type Channel, type Recipient, type RenderedNotification } from '../../src/declarations'
@@ -13,7 +14,7 @@ const modules: SnippetModules = {
 /**
  * The "Tell someone something" snippet, run as written: it is read from the README itself, compiled the
  * way the build compiles it, and resolved by the real container, which hands a class that asks for
- * `notifier` the notifier the real provider bound. The channel is one the application declares, which
+ * `notifier` the real notifier, bound the way the module's blueprint binds it. The channel is one the application declares, which
  * records what reaches it instead of reaching a person: the one thing that cannot run here.
  */
 describe('README: Tell someone something', () => {
@@ -27,7 +28,7 @@ describe('README: Tell someone something', () => {
     const recorder: Channel = { name: 'recorder', send: async (message, recipient) => { sent.push({ message, recipient }); return { status: 'sent' } } }
 
     const container = Container.create()
-    container.instance('blueprint', Config.create({
+    const blueprint = Config.create({
       stone: {
         notifications: {
           default: ['recorder'],
@@ -36,8 +37,12 @@ describe('README: Tell someone something', () => {
           templates: { 'guardianship.consent_needed': 'Consent is needed for {{child}}.' }
         }
       }
-    }))
+    })
+    container.instance('blueprint', blueprint)
     new NotificationServiceProvider(container as any).register()
+    // The notifier is a service the module's blueprint declares (the container binds it before any
+    // provider): a bare container has no blueprint to declare it, so the test binds it the same way.
+    container.singletonIf(Notifier, () => new Notifier({ blueprint, container: container as any })).alias(Notifier, ['notifier'])
 
     await container.resolve<any>(GuardianshipService).invite('g1', 'Ana')
 
