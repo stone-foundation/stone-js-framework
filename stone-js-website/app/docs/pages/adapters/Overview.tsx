@@ -1,9 +1,38 @@
 import { JSX } from 'react'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Aphorism, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/adapters'
+
+const PIN_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@NodeHttp()
+@AwsLambdaHttp()
+@Routing()
+@StoneApp({
+  name: 'tasks',
+  adapter: { platform: NODE_HTTP_PLATFORM }   // stone.adapter.platform: run on Node, wherever this starts
+})
+export class Application {}
+`
+
+const PIN_IMP = `
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks', adapter: { platform: NODE_HTTP_PLATFORM } },   // stone.adapter.platform
+  [routerBlueprint, nodeHttpAdapterBlueprint, awsLambdaHttpAdapterBlueprint]
+)
+`
 
 /**
  * Adapters: overview and catalog.
@@ -64,21 +93,33 @@ export class Overview implements IPage<ReactIncomingEvent> {
         <H2>How the adapter is selected</H2>
         <p>
           When several adapters are stacked, Stone.js resolves exactly one at run time, when the app
-          runs, not when you build or deploy. The order is:
+          runs, not when you build or deploy. A single adapter is the one. With several, the first of
+          these that matches wins:
         </p>
         <ol>
-          <li>the <strong>current adapter</strong>, if an <code>adapterAlias</code> names one (set per environment, so a platform can pin its own);</li>
-          <li>otherwise the adapter marked <code>default: true</code>;</li>
-          <li>otherwise the single adapter present.</li>
+          <li>the adapter marked <code>current: true</code>;</li>
+          <li>the adapter whose <code>alias</code> is the one the app pins, <code>stone.adapter.alias</code>;</li>
+          <li>the adapter whose <code>platform</code> is the one the app pins, <code>stone.adapter.platform</code>;</li>
+          <li>the adapter marked <code>default: true</code>.</li>
         </ol>
         <p>
-          So the same artifact, with Node and Lambda stacked, collapses onto Node when you run it
-          locally and onto Lambda when it runs there, decided freshly at run time on each host.
+          Most apps never mark or pin anything: the adapters mark themselves. The Node HTTP adapter
+          becomes the default when no stacked adapter is, and a cloud adapter becomes the default when
+          it finds the environment variable its platform sets (<code>AWS_LAMBDA_FUNCTION_NAME</code> on
+          Lambda). So the same artifact, with Node and Lambda stacked, collapses onto Node when you run
+          it locally and onto Lambda when it runs there, decided freshly at run time on each host.
         </p>
-        <Callout kind='note' title='Mark a default when you stack'>
-          With one adapter, nothing to set. With several, give one <code>default: true</code> (or set
-          <code> adapterAlias</code> per environment) so the selection is unambiguous where no platform
-          pins its own.
+        <p>
+          To choose by hand, pin the adapter from the manifest. The <code>adapter</code> option of the
+          app is <code>stone.adapter</code>, and the <code>platform</code> and <code>alias</code> it
+          carries are read before the selection, so a pin wins over the environment.
+        </p>
+        <CodeTabs file='app/Application.ts' decl={PIN_DECL} imp={PIN_IMP} />
+        <Callout kind='note' title='Mark a default, or pin, when you need to'>
+          With one adapter, nothing to set. With several, the self-marking above is usually enough. When
+          it is not, give one adapter <code>default: true</code>, or pin one as shown, so the selection
+          is unambiguous. The option is named <code>adapter</code>: a key called
+          {' '}<code>adapterAlias</code> on the manifest is not read.
         </Callout>
 
         <Callout kind='future' title='Not listed? Write it'>
