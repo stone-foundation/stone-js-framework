@@ -8,9 +8,10 @@ import { IncomingEvent, OutgoingResponse, FunctionalMiddleware, NextMiddleware }
  * Attach it to any route's `middleware` — declarative
  * (`@Post('/users', { middleware: [validate({ name: NameSchema })] })`) or imperative
  * (route definition `middleware: [validate({ ... })]`). On failure it throws a
- * `ValidationError` (map it to `422` + problem+json in your HTTP error handler); on success the
- * handler runs untouched. The same schema works on the frontend via the `Validator` service —
- * one schema, both sides.
+ * `ValidationError`, which an HTTP application answers with `422` by default (add an error handler
+ * for `ValidationError` to change the format, for instance a problem+json body with the field
+ * errors); on success the handler runs untouched. The same schema works on the frontend via the
+ * `Validator` service: one schema, both sides.
  *
  * @param rules - The validation rules (event key → schema).
  * @returns A functional middleware.
