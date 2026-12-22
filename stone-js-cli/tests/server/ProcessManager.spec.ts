@@ -14,9 +14,10 @@ class FakeChild extends EventEmitter {
   killed = false
   kill = vi.fn((_signal?: string) => { this.killed = true; return true })
 
-  simulateExit (code: number | null = 0): void {
+  simulateExit (code: number | null = 0, signal: string | null = null): void {
     this.exitCode = code
-    this.emit('exit', code)
+    this.signalCode = signal
+    this.emit('exit', code, signal)
   }
 }
 
@@ -60,7 +61,19 @@ describe('ProcessManager', () => {
     pm.start()
     child.simulateExit(3)
 
-    expect(onExit).toHaveBeenCalledWith(3)
+    expect(onExit).toHaveBeenCalledWith(3, null)
+  })
+
+  it('tells onExit which signal ended the child, since a signal leaves no exit code', () => {
+    const child = new FakeChild()
+    spawnMock.mockReturnValue(child)
+    const onExit = vi.fn()
+
+    const pm = ProcessManager.create({ command: 'node', args: [], onExit })
+    pm.start()
+    child.simulateExit(null, 'SIGKILL')
+
+    expect(onExit).toHaveBeenCalledWith(null, 'SIGKILL')
   })
 
   it('restart waits for the old child to exit before spawning a new one', async () => {

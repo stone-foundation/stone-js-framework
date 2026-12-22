@@ -14,8 +14,13 @@ export interface ProcessManagerOptions {
   cwd?: string
   /** Milliseconds to wait for a graceful exit before force-killing. Default 5000. */
   killTimeout?: number
-  /** Called when the supervised child exits on its own (not during a managed restart/stop). */
-  onExit?: (code: number | null) => void
+  /**
+   * Called when the supervised child exits on its own (not during a managed restart/stop).
+   *
+   * A child that a signal ended has no exit code: `code` is `null` and `signal` says which signal it
+   * was, which is the only way to tell a server that was stopped from one that was killed.
+   */
+  onExit?: (code: number | null, signal: NodeJS.Signals | null) => void
 }
 
 /**
@@ -65,8 +70,8 @@ export class ProcessManager {
     if (this.stopped) { return }
     this.bindSignals()
     this.child = spawn(this.options.command, this.options.args, { stdio: 'inherit', cwd: this.options.cwd })
-    this.child.on('exit', (code) => {
-      if (!this.restarting && !this.stopped) { this.options.onExit?.(code) }
+    this.child.on('exit', (code, signal) => {
+      if (!this.restarting && !this.stopped) { this.options.onExit?.(code, signal ?? null) }
     })
   }
 
