@@ -1,13 +1,14 @@
 import { JSX } from 'react'
 import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/essentials/errors'
 
 const DECL = `
 import { ErrorHandler } from '@stone-js/core'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
 
 @ErrorHandler({ error: 'TaskNotFoundError' })
 export class TaskNotFoundHandler {
@@ -19,6 +20,7 @@ export class TaskNotFoundHandler {
 
 const IMP = `
 import { defineErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
 
 const TaskNotFoundHandler = () => (error, event) =>
   jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
@@ -87,6 +89,11 @@ show (event: IncomingHttpEvent) {
           error and the event and returns whatever the response should be.
         </p>
         <CodeTabs file='app/errors.ts' decl={DECL} imp={IMP} />
+        <p>
+          A handler owns the whole answer: what it returns is the response. A plain object answers{' '}
+          <strong>200</strong>, an error included, so give the status yourself, as{' '}
+          <code>jsonHttpResponse(body, 404)</code> does above.
+        </p>
 
         <H3>Status from the error</H3>
         <p>
@@ -101,6 +108,14 @@ show (event: IncomingHttpEvent) {
           { name: 'MethodNotAllowedError', type: '405', desc: 'The route exists, not for that method.' },
           { name: 'HttpError', type: 'any 4xx or 5xx', desc: 'new HttpError(message, statusCode, headers?): any other status.' }
         ]} />
+        <p>
+          The router raises two errors of its own, each with the status it stands for:{' '}
+          <code>RouteNotFoundError</code> (<strong>404</strong>) when no route matches, and{' '}
+          <code>MethodNotAllowedError</code> (<strong>405</strong>) when the path exists under another
+          method. Register an <code>@ErrorHandler</code> for either name to answer differently; on a
+          React context, an error page registered for the name does the same (see{' '}
+          <StoneLink to='/docs/frontend/error-pages'>Error pages</StoneLink>).
+        </p>
         <p>
           Your own errors can carry one too: any error with a numeric <code>statusCode</code> from 400
           to 599 answers with it (<code>class TaskNotFound extends RuntimeError {'{'} statusCode = 404 {'}'}</code>).
