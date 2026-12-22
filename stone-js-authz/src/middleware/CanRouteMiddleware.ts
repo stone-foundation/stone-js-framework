@@ -80,8 +80,15 @@ export class CanRouteMiddleware {
     // then the child's, because that is the order the group composed them in and the outer gate is
     // the one that must not be reachable past. The first denial answers, and later gates never run,
     // for the same reason a guard runs before a transform.
+    //
+    // A chain is also a set. The router composes a group with its children once for every time the
+    // key was declared composable, and the module's blueprint is merged once for every `@Policy`
+    // class (and once more beside `@Authz` or `authzBlueprint`), arrays concatenating on the way:
+    // N declarations composed the group's gate N times. A gate is a question about the event, so
+    // asking it twice cannot change the answer, and neither can naming the same policy on the group
+    // and on a route inside it. Each gate runs once, at the place it first appeared.
     if (Array.isArray(declared)) {
-      for (const gate of declared) {
+      for (const gate of new Set(declared)) {
         await this.enforce(event, gate)
       }
       return
