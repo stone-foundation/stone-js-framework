@@ -410,8 +410,8 @@ describe('stone-js-validation-and-errors', () => {
     const parsing = { safeParse: (value: any) => value?.age > 0 ? { success: true, data: value } : { success: false, error: { issues: [{ message: 'age must be positive', path: ['age'] }] } } }
     const Application = defineStoneApp({ name: 'engines' }, [routerBlueprint, nodeHttpAdapterBlueprint, validationBlueprint])
     const routes = defineRoutes([
-      [() => 'ok', { path: '/standard', method: 'POST', validation: standard }],
-      [() => 'ok', { path: '/parsing', method: 'POST', validation: parsing }]
+      [() => 'ok', { path: '/standard', method: 'POST', validation: standard as never }],
+      [() => 'ok', { path: '/parsing', method: 'POST', validation: parsing as never }]
     ])
     const app = await createTestApp({ envFile: false, modules: [Application, routes] as any })
     const status = async (url: string, body: Record<string, unknown>): Promise<number> => ((await app.send(makeIncomingHttpEvent({ method: 'POST', url, body }))) as any).statusCode
