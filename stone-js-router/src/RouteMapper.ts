@@ -92,14 +92,34 @@ export class RouteMapper<
     definitions: Array<RouteDefinition<IncomingEventType, OutgoingResponseType>>
   ): Array<Route<IncomingEventType, OutgoingResponseType>> {
     return this
-      .flattenDefinitions(definitions)
-      .map((definition) =>
+      .listRouteOptions(definitions)
+      .map((options) =>
         Route
-          .create<IncomingEventType, OutgoingResponseType>(this.toRouteOptions(definition))
+          .create<IncomingEventType, OutgoingResponseType>(options)
           .setMatchers(this.options.matchers)
           .setDispatchers(this.options.dispatchers)
           .setResolver(this.options.dependencyResolver)
       )
+  }
+
+  /**
+   * Lists the options every route is built with, without building the routes.
+   *
+   * It is what `toRoutes` builds them from, so what it lists is exactly what the router will hold:
+   * groups merged into their routes, every method, path, protocol and domain a definition names
+   * given its own route, the automatic `HEAD` route of each `GET`. It lets a question about the whole
+   * set of routes be answered at startup, without compiling a route.
+   *
+   * @param definitions - An array of route definitions.
+   * @returns The options of every route, in the order the router adds them.
+   * @throws {RouterError} If a definition is not a valid route.
+   */
+  listRouteOptions (
+    definitions: Array<RouteDefinition<IncomingEventType, OutgoingResponseType>>
+  ): Array<RouteOptions<IncomingEventType, OutgoingResponseType>> {
+    return this
+      .flattenDefinitions(definitions)
+      .map((definition) => this.toRouteOptions(definition))
   }
 
   /**

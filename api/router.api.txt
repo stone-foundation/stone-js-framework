@@ -81,6 +81,7 @@ function  GuardedRouteOptionsMiddleware
 function  hostMatcher
 function  methodMatcher
 function  protocolMatcher
+function  refuseDuplicateRoutes
 function  RouteDefinitionsMiddleware
 function  SetRouterEventHandlerMiddleware
 function  uriMatcher

@@ -6,6 +6,19 @@ import { RouteNotFoundError } from './errors/RouteNotFoundError'
 import { MethodNotAllowedError } from './errors/MethodNotAllowedError'
 
 /**
+ * What the collection reads of a route to tell it from another: any route's options fit.
+ */
+interface DeclaredRoute {
+  path?: unknown
+  name?: unknown
+  method?: unknown
+  domain?: unknown
+  handler?: unknown
+  redirect?: unknown
+  isInternalHeader?: unknown
+}
+
+/**
  * Manages a collection of `Route` instances.
  *
  * @template IncomingEventType - The type of incoming HTTP events.
@@ -172,19 +185,55 @@ export class RouteCollection<
     }
   }
 
+  /**
+   * What makes two routes the same route: their method and their path, whatever else they say.
+   *
+   * It is the key of the collection, and what the startup check compares, so the two cannot disagree.
+   *
+   * @param options - The route, or the options it is built with.
+   * @returns The key, for example `GET./tasks`.
+   */
+  static keyOf (options: { method?: unknown, path?: unknown }): string {
+    return `${String(options.method)}.${String(options.path)}`
+  }
+
+  /**
+   * Whether a route that comes after another one under the same key is a mistake.
+   *
+   * It is, unless one of the two is the `HEAD` route derived from a `GET`, which an explicit route
+   * may always supersede.
+   *
+   * @param existing - The route already held under the key, if any.
+   * @param route - The route that comes after it.
+   * @returns `true` when the two cannot both be held.
+   */
+  static isDuplicate (existing: DeclaredRoute | undefined, route: DeclaredRoute): boolean {
+    return existing !== undefined && existing.isInternalHeader !== true && route.isInternalHeader !== true
+  }
+
+  /**
+   * Says which two routes collide, so a duplicate is found by reading the message.
+   *
+   * @param key - The key both routes share.
+   * @param existing - The route that was there first.
+   * @param route - The route that came second.
+   * @returns The message, in one line.
+   */
+  static duplicateMessage (key: string, existing: DeclaredRoute, route: DeclaredRoute): string {
+    return `Duplicate route detected for "${key}". Two routes cannot share the same method and path: ` +
+      `${describeRoute(existing)} and ${describeRoute(route)} both answer ${String(route.method)} ${String(route.path)}. ` +
+      'Declare it once, or give one of them another method or path.'
+  }
+
   private addToCollections (route: Route<IncomingEventType, OutgoingResponseType>): void {
-    const key = `${String(route.getOption('method'))}.${String(route.getOption('path'))}`
+    const key = RouteCollection.keyOf({ method: route.getOption('method'), path: route.getOption('path') })
     const existing = this.routes.get(key)
 
     // Fail fast on a genuine duplicate (same method + path) instead of silently
     // overwriting it, which was near-impossible to debug. The auto-derived HEAD
     // route (`isInternalHeader`) may always be superseded by an explicit one.
-    if (
-      existing !== undefined &&
-      existing.getOption<boolean>('isInternalHeader') !== true &&
-      route.getOption<boolean>('isInternalHeader') !== true
-    ) {
-      throw new RouterError(`Duplicate route detected for "${key}". Two routes cannot share the same method and path.`)
+    if (existing !== undefined && RouteCollection.isDuplicate(declaredBy(existing), declaredBy(route))) {
+      throw new RouterError(RouteCollection.duplicateMessage(key, declaredBy(existing), declaredBy(route)))
     }
 
     this.routes.set(key, route)
@@ -271,5 +320,56 @@ export class RouteCollection<
       `Method ${String(event.method)} is not supported for ${String(event.decodedPathname)}. Supported methods: ${allow}.`,
       { metadata: { allowedMethods: methods } }
     )
+  }
+}
+
+/**
+ * A route as the person who declared it would point at it: its name and what handles it.
+ *
+ * @param options - The options the route is built with.
+ * @returns For example `route "tasks.list" (TasksController@list)`.
+ */
+function describeRoute (options: DeclaredRoute): string {
+  const name = typeof options.name === 'string' && options.name !== '' ? `route "${options.name}"` : 'an unnamed route'
+  const domain = typeof options.domain === 'string' && options.domain !== '' ? ` on ${options.domain}` : ''
+
+  return `${name}${domain} (${describeHandler(options)})`
+}
+
+/**
+ * What handles a route: a class and its action, a function, or a redirect.
+ *
+ * @param options - The options the route is built with.
+ * @returns A short description, never empty.
+ */
+function describeHandler (options: DeclaredRoute): string {
+  if (options.redirect !== undefined) { return 'a redirect' }
+
+  // A handler is a function, or the object that carries one (`module`) and the action to call on it.
+  const handler = options.handler as { module?: unknown, action?: unknown } | Function | undefined
+  const module = typeof handler === 'function' ? handler : handler?.module
+  const action = typeof handler === 'function' ? undefined : handler?.action
+
+  if (typeof module !== 'function') { return 'a handler' }
+  if (module.name === '') { return 'an anonymous function' }
+
+  return action === undefined ? module.name : `${module.name}@${String(action)}`
+}
+
+/**
+ * What a route declares, read the way the collection reads every option.
+ *
+ * @param route - The route.
+ * @returns Its method, path, name, domain, handler and redirect, and whether it is a derived `HEAD`.
+ */
+function declaredBy (route: Route<any, any>): DeclaredRoute {
+  return {
+    path: route.getOption('path'),
+    name: route.getOption('name'),
+    method: route.getOption('method'),
+    domain: route.getOption('domain'),
+    handler: route.getOption('handler'),
+    redirect: route.getOption('redirect'),
+    isInternalHeader: route.getOption('isInternalHeader')
   }
 }

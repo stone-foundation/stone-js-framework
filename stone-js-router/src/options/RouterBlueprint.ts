@@ -1,5 +1,6 @@
 import { RouterErrorHandler } from '../RouterErrorHandler'
 import { RouterServiceProvider } from '../RouterServiceProvider'
+import { refuseDuplicateRoutes } from '../hooks/refuseDuplicateRoutes'
 import { ClassDispatcher } from '../dispatchers/ClassDispatcher'
 import { RouterOptions, StoneIncomingEvent } from '../declarations'
 import { CallableDispatcher } from '../dispatchers/CallableDispatcher'
@@ -66,6 +67,11 @@ export const routerBlueprint: RouterBlueprint = {
     providers: [
       RouterServiceProvider
     ],
+    // Once, when the application starts: a route declared twice is known from the definitions, and
+    // would otherwise fail every event, the routes declared once included.
+    lifecycleHooks: {
+      onStart: [refuseDuplicateRoutes]
+    },
     router: {
       rules: {},
       maxDepth: 5,

@@ -78,6 +78,22 @@ describe('RouteMapper', () => {
     expect(Route.create).toHaveBeenCalledWith(expect.objectContaining({ method: HEAD }))
   })
 
+  it('should list the options of its routes, as it builds them, without building a route', () => {
+    const mapper = RouteMapper.create(options)
+    vi.mocked(Route.create).mockClear()
+
+    const listed = mapper.listRouteOptions([{
+      path: '/users',
+      children: [{ path: '/:id', method: GET, name: 'show', handler: { action: 'show' } }]
+    }])
+
+    expect(Route.create).not.toHaveBeenCalled()
+    expect(listed.map(({ method, path, isInternalHeader }) => [method, path, isInternalHeader])).toEqual([
+      [GET, '/api/users/:id', undefined],
+      [HEAD, '/api/users/:id', true]
+    ])
+  })
+
   it('should merge parent and child route definitions correctly', () => {
     const mapper = RouteMapper.create(options)
 
