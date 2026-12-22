@@ -1,6 +1,7 @@
 import { RouterError } from '../src/errors/RouterError'
 import { RouterErrorHandler } from '../src/RouterErrorHandler'
 import { MethodNotAllowedError } from '../src/errors/MethodNotAllowedError'
+import { RouteNotFoundError } from '../src/errors/RouteNotFoundError'
 
 describe('RouterErrorHandler', () => {
   const createLogger = (): any => ({
@@ -94,5 +95,20 @@ describe('RouterErrorHandler', () => {
     expect((await handler.handle(error, htmlEvent)).content).toBe('Internal Server Error')
     expect((await handler.handle(error, textEvent)).content).toBe('Internal Server Error')
     expect((await handler.handle(error, xmlEvent)).content).toBe('Internal Server Error')
+  })
+
+  describe('the status an error declares on itself', () => {
+    // A handler registered for the same error name replaces this one, and has only the error to read.
+    // A custom not-found page is one: it answered 500 for a route nobody declared, because this
+    // handler's table was the only place that knew the answer was 404.
+    it.each([
+      ['RouteNotFoundError', new RouteNotFoundError('No such route'), 404],
+      ['MethodNotAllowedError', new MethodNotAllowedError('Wrong method'), 405]
+    ])('%s carries the status the router answers for it', (_name, error, status) => {
+      const handler = new RouterErrorHandler({ logger: createLogger() })
+
+      expect((error as any).statusCode).toBe(status)
+      expect((handler.handle(error, createEvent('html')) as any).statusCode).toBe((error as any).statusCode)
+    })
   })
 })
