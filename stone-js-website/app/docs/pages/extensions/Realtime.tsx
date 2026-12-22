@@ -84,8 +84,12 @@ npm i ws        # only for the Node client (the browser uses the global WebSocke
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
 
         <H3>Broadcast</H3>
-        <Code file='app/OrderService.ts'>{`export class OrderService {
-  constructor (private readonly realtime) {}          // the default broadcaster
+        <Code file='app/OrderService.ts'>{`import { Broadcaster } from '@stone-js/realtime'
+
+export class OrderService {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }   // the default broadcaster
 
   async ship (order) {
     // every subscriber of the channel receives it, on this node or across the Redis fleet
@@ -100,11 +104,13 @@ npm i ws        # only for the Node client (the browser uses the global WebSocke
           receive <code>(payload, event)</code>; reach the originating connection with
           <code> connectionOf(event)</code>.
         </p>
-        <Code file='app/Chat.ts'>{`import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+        <Code file='app/Chat.ts'>{`import { Broadcaster, RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
 
   @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* greet, authorize… */ }
   @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
@@ -123,8 +129,13 @@ export class Chat {
         </p>
 
         <H3>Presence</H3>
-        <Code file='app/Room.ts'>{`export class Room {
-  constructor (private readonly realtime) {}
+        <Code file='app/Room.ts'>{`import { Broadcaster } from '@stone-js/realtime'
+
+export class Room {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
   async who (channel: string) {
     return await this.realtime.members(channel)   // [{ connectionId, info }]
   }

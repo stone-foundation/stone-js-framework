@@ -78,8 +78,12 @@ npm i ioredis   # only for the Redis connection`}</Code>
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
 
         <H3>Dispatch</H3>
-        <Code file='app/OrderService.ts'>{`export class OrderService {
-  constructor (private readonly queue) {}
+        <Code file='app/OrderService.ts'>{`import { QueueConnection } from '@stone-js/queue'
+
+export class OrderService {
+  private readonly queue: QueueConnection
+
+  constructor ({ queue }: { queue: QueueConnection }) { this.queue = queue }
 
   async checkout (order) {
     // returns immediately; the receipt is sent by a worker
@@ -92,7 +96,10 @@ npm i ioredis   # only for the Redis connection`}</Code>
 
 @JobHandler('send-receipt')
 export class SendReceipt {
-  constructor (private readonly mailer) {}          // dependency-injected
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }   // dependency-injected
+
   async handle (payload: { orderId: string }) {
     await this.mailer.receipt(payload.orderId)
   }
@@ -115,8 +122,13 @@ export class Jobs {
           it; on failure it retries with linear backoff up to <code>maxAttempts</code>, then
           dead-letters.
         </p>
-        <Code file='app/Consumer.ts'>{`export class Consumer {
-  constructor (private readonly worker) {}
+        <Code file='app/Consumer.ts'>{`import { Worker } from '@stone-js/queue'
+
+export class Consumer {
+  private readonly worker: Worker
+
+  constructor ({ worker }: { worker: Worker }) { this.worker = worker }
+
   async start () { await this.worker.run({ queues: ['default'], sleep: 1000 }) }
 }`}</Code>
         <Callout kind='note' title='Serverless needs no worker'>

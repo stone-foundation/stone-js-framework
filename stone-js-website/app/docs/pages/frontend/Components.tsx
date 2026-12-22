@@ -58,6 +58,59 @@ export function TaskRow ({ task }: { task: Task }) {
           <code> const {'{'} href, isCurrent, navigate {'}'} = useLink({'{'} name: 'tasks.show', params: {'{'} id {'}'} {'}'})</code>.
         </Callout>
 
+        <H3>Testing a component that holds a link</H3>
+        <p>
+          <code>StoneLink</code> goes through <code>useLink</code>, which calls <code>useRouter()</code>
+          (the router is <code>container.make('router')</code>) and <code>useRoute()</code>, and reads{' '}
+          <code>route.getOption('name')</code> to know whether the link is the current one. A real
+          container and a real route give it all of that, so the simplest test lets the application
+          build them: boot it with <code>createTestApp</code> and read the page it renders.
+        </p>
+        <Code file='tests/TaskRow.spec.tsx' lang='tsx'>{`import { createTestApp } from '@stone-js/testing'
+import { makeIncomingBrowserEvent } from '@stone-js/testing/browser'
+
+it('links a task to its page, by route name', async () => {
+  const app = await createTestApp()   // the real container, the real router, the real route
+
+  const response = await app.send(makeIncomingBrowserEvent({ url: '/tasks/42' }))
+
+  expect(response.html()).toContain('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
+})`}</Code>
+        <p>
+          A test that builds its own Stone context has to provide what the link asks for: a container
+          that answers <code>router</code>, and a current route that has <code>getOption</code>. A real{' '}
+          <code>Container</code> from <code>@stone-js/service-container</code> already answers{' '}
+          <code>has</code> and <code>make</code> the way the hook asks, so only the router is left to
+          bind. Without it the render throws a <code>ContainerError</code> naming <code>'router'</code>;
+          with a current route that has no <code>getOption</code> it throws{' '}
+          <code>route?.getOption is not a function</code>. With no current route at all the link still
+          renders, it is just never the current one.
+        </p>
+        <Code file='tests/TaskRow.context.spec.tsx' lang='tsx'>{`import { renderToString } from 'react-dom/server'
+import { Container } from '@stone-js/service-container'
+import { StoneContext } from '@stone-js/use-react'
+import { makeIncomingBrowserEvent } from '@stone-js/testing/browser'
+import { TaskRow } from '../app/pages/TaskRow'
+
+const router = {
+  generate: ({ params }: { params: { id: number } }) => \`/tasks/\${params.id}\`,
+  getCurrentRoute: () => ({ params: { id: '42' }, getOption: (key: string) => (key === 'name' ? 'tasks.show' : undefined) }),
+  on: () => {},
+  off: () => {}
+}
+
+it('renders the link of a task', () => {
+  const container = Container.create().instance('router', router)
+
+  const html = renderToString(
+    <StoneContext.Provider value={{ container, data: undefined, event: makeIncomingBrowserEvent({ url: '/tasks/42' }) }}>
+      <TaskRow task={{ id: 42, title: 'Write docs' }} />
+    </StoneContext.Provider>
+  )
+
+  expect(html).toBe('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
+})`}</Code>
+
         <H2>Hooks</H2>
         <p>
           Hooks are how a component reaches the application. They work the same on the server render

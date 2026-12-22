@@ -59,7 +59,9 @@ export const Application = defineStoneReactNativeApp(
 const PAGE = `
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<ReactIncomingEvent> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   // Identical on both platforms. Answering a route is not a platform question.
   async handle (event: ReactIncomingEvent) {

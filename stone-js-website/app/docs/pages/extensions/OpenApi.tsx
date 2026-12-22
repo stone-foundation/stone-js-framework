@@ -58,8 +58,10 @@ export const spec = OpenApiGenerator
         <H3>What is derived, and from where</H3>
         <p>
           Everything a route already says about itself, read from the route <em>and</em> from the
-          handler's own decorators, because both validation and resources work without a router, and a
-          contract that only read route options documented half of such an application.
+          handler's own decorators, because a contract that only read route options would document
+          half of an application written with decorators. Validation and resources are applied by a
+          router middleware: without a router, <code>@Validate()</code> and <code>@Returns()</code> are
+          recorded and nothing else happens, so no input is rejected and no payload is shaped.
         </p>
         <PropsTable nameHeader='Derived' rows={[
           { name: 'Request', type: 'validation', desc: 'From `validation:` on the route or `@Validate()` on the handler.' },

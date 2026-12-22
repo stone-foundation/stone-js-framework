@@ -83,8 +83,12 @@ npm i ioredis   # only for the Redis store`}</Code>
           <code> remember</code> returns the cached value or computes, stores and returns it, and
           concurrent cold calls share one computation (stampede protection).
         </p>
-        <Code file='app/ReportService.ts'>{`export class ReportService {
-  constructor (private readonly cache) {}
+        <Code file='app/ReportService.ts'>{`import { CacheStore } from '@stone-js/cache'
+
+export class ReportService {
+  private readonly cache: CacheStore
+
+  constructor ({ cache }: { cache: CacheStore }) { this.cache = cache }
 
   async monthly (year: number) {
     return await this.cache.remember(

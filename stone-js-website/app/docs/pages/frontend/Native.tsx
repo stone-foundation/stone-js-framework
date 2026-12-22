@@ -13,7 +13,9 @@ import { IPage, Page, PageRenderContext, ReactIncomingEvent } from '@stone-js/us
 
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<ReactIncomingEvent> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   async handle (event: ReactIncomingEvent) {
     return await this.tasks.find(event.get('id'))

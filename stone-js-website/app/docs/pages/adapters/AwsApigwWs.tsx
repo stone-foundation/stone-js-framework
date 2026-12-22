@@ -90,11 +90,13 @@ export class ApiGatewayWsRealtimeProvider {
 
         <H2>Gateways</H2>
         <p>The same gateway API as everywhere else, one method per event:</p>
-        <Code file='app/Chat.ts'>{`import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+        <Code file='app/Chat.ts'>{`import { Broadcaster, RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
 
   @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* … */ }
 

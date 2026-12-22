@@ -66,11 +66,13 @@ export class RealTimeFeatures implements IPage<ReactIncomingEvent> {
           <code> @On*</code> methods react to socket lifecycle and channel events, and the broadcaster
           fans a message out to every subscriber. The connection plumbing is gone.
         </p>
-        <Code file='app/ChatGateway.ts'>{`import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+        <Code file='app/ChatGateway.ts'>{`import { Broadcaster, RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class ChatGateway {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
 
   @OnConnect()
   async onConnect (_payload, event) {
