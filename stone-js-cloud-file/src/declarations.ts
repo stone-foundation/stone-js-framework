@@ -46,6 +46,18 @@ export interface S3DriverOptions extends FileSystemOptions {
   }
   /** Default expiry (seconds) for signed URLs. Defaults to 900 (15 min). */
   signedUrlExpiresIn?: number
+  /**
+   * An S3 client the application already built (an `S3Client` from `@aws-sdk/client-s3`, or anything
+   * that answers `send`), to use instead of building one from these options.
+   *
+   * A client the application supplies is left entirely alone: the driver never reconfigures it and
+   * never closes it, because whoever opened it closes it. With one, `credentials` has nothing left to
+   * configure and is not used; `region`, `endpoint` and `forcePathStyle` still shape the public URL
+   * of `url()`. The driver still loads `@aws-sdk/client-s3` for the command classes a
+   * client is sent, which costs nothing where the application has loaded it to build the client.
+   * Without a `client`, the driver builds its own, exactly as before.
+   */
+  client?: unknown
 }
 
 /**
@@ -62,6 +74,16 @@ export interface GcsDriverOptions extends FileSystemOptions {
   credentials?: { client_email: string, private_key: string }
   /** Default expiry (seconds) for signed URLs. Defaults to 900 (15 min). */
   signedUrlExpiresIn?: number
+  /**
+   * A `Storage` client the application already built (from `@google-cloud/storage`, or anything that
+   * answers `bucket(name)`), to use instead of building one from these options.
+   *
+   * A client the application supplies is left entirely alone: the driver never reconfigures it and
+   * never closes it, because whoever opened it closes it. With one, `projectId`, `keyFilename` and
+   * `credentials` are not used, and `@google-cloud/storage` is never imported by the driver. Without
+   * a `client`, the driver imports the SDK and builds its own, exactly as before.
+   */
+  client?: unknown
 }
 
 /**
@@ -78,6 +100,17 @@ export interface AzureBlobDriverOptions extends FileSystemOptions {
   accountKey?: string
   /** Default expiry (seconds) for signed URLs. Defaults to 900 (15 min). */
   signedUrlExpiresIn?: number
+  /**
+   * A `BlobServiceClient` the application already built (from `@azure/storage-blob`, or anything that
+   * answers `getContainerClient(name)`), to use instead of building one from these options.
+   *
+   * A client the application supplies is left entirely alone: the driver never reconfigures it and
+   * never closes it, because whoever opened it closes it. With one, `connectionString` is not needed
+   * and reading and writing never import `@azure/storage-blob`. Signed URLs are the exception: the
+   * SDK does not hand a client's key back, so they still need `accountName` and `accountKey`, and the
+   * SDK's signing helpers. Without a `client`, the driver builds its own, exactly as before.
+   */
+  client?: unknown
 }
 
 /**
