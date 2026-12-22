@@ -1,4 +1,5 @@
 import { ReactElement } from 'react'
+import { defineViewProvider } from '@stone-js/use-view'
 import { StonePage } from '../src/components/StonePage'
 import { UseReactError } from '../src/errors/UseReactError'
 import { buildAdapterErrorComponent, buildAppComponent, buildLayoutComponent, buildPageComponent, executeHandler, executeHooks, getResponseSnapshot, isClient, isServer, isSSR, mergeHead, resolveComponent, resolveLayoutHead, resolveLazyComponent } from '../src/PageInternals'
@@ -50,6 +51,60 @@ describe('buildAppComponent', () => {
     expect(result.props.children.type({ children: PageComponent })).toBe(Layout({ children: PageComponent }))
     expect(result.props.context).toEqual({ event, container, data })
     expect(result.props.children.props.children.type).toBe(PageComponent)
+  })
+})
+
+describe('buildAppComponent, wrapped by view providers', () => {
+  const containerWith = (providers: unknown): any => ({
+    make: vi.fn().mockReturnValue({ get: vi.fn().mockReturnValue(providers) })
+  })
+  const PageComponent = (): string => 'Page'
+
+  it('wraps the app in every registered provider, the lowest priority outermost', async () => {
+    const Theme = (): string => 'Theme'
+    const Store = (): string => 'Store'
+    const providers = [
+      defineViewProvider(Store, { priority: 20, props: { name: 'store' } }),
+      defineViewProvider(Theme, { priority: 1 })
+    ]
+
+    const result = await buildAppComponent({} as any, containerWith(providers), PageComponent) as ReactElement<any, any>
+
+    expect(result.type).toBe(Theme)
+    expect(result.props.children.type).toBe(Store)
+    expect(result.props.children.props.name).toBe('store')
+    expect(result.props.children.props.children.type).toBe(StonePage)
+  })
+
+  it('builds a provider that was declared as a factory through the container', async () => {
+    const Theme = (): string => 'Theme'
+    const factory = vi.fn(() => Theme)
+    const container = containerWith([defineViewProvider(factory, { isFactory: true })])
+
+    const result = await buildAppComponent({} as any, container, PageComponent) as ReactElement<any, any>
+
+    expect(factory).toHaveBeenCalledWith(container)
+    expect(result.type).toBe(Theme)
+  })
+
+  it('renders the app bare when the registered providers are not a list', async () => {
+    const result = await buildAppComponent({} as any, containerWith({ not: 'a list' }), PageComponent) as ReactElement<any, any>
+
+    expect(result.type).toBe(StonePage)
+  })
+
+  it('renders the app bare when the providers cannot be read at all', async () => {
+    const container: any = {
+      make: vi.fn().mockReturnValue({
+        get: vi.fn((key: string) => {
+          if (key === 'stone.useReact.providers') { throw new Error('blueprint unreadable') }
+        })
+      })
+    }
+
+    const result = await buildAppComponent({} as any, container, PageComponent) as ReactElement<any, any>
+
+    expect(result.type).toBe(StonePage)
   })
 })
 

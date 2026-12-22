@@ -4,9 +4,9 @@ import { AppBuilder } from '../../src/create/AppBuilder'
 import { InitCommand, initCommandOptions } from '../../src/commands/InitCommand'
 
 vi.mock('../../src/create/AppBuilder', () => ({
-  AppBuilder: vi.fn().mockImplementation(() => ({
-    build: vi.fn()
-  }))
+  AppBuilder: vi.fn().mockImplementation(function () {
+    return { build: vi.fn() }
+  })
 }))
 
 describe('InitCommand', () => {
@@ -31,7 +31,7 @@ describe('InitCommand', () => {
   it('should call AppBuilder.build successfully', async () => {
     const builder = vi.mocked(new AppBuilder(context))
     builder.build.mockResolvedValue(undefined)
-    vi.mocked(AppBuilder).mockImplementation(() => builder)
+    vi.mocked(AppBuilder).mockImplementation(function () { return builder })
 
     const cmd = new InitCommand(context)
     await cmd.handle(event)
@@ -45,7 +45,7 @@ describe('InitCommand', () => {
     const builder = vi.mocked(new AppBuilder(context))
     const err = new Error('boom!')
     builder.build.mockRejectedValue(err)
-    vi.mocked(AppBuilder).mockImplementation(() => builder)
+    vi.mocked(AppBuilder).mockImplementation(function () { return builder })
 
     const cmd = new InitCommand(context)
 

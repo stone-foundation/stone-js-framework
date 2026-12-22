@@ -12,7 +12,7 @@ const h = vi.hoisted(() => {
     decrby: vi.fn(),
     scan: vi.fn()
   }
-  const Ctor = vi.fn(() => client)
+  const Ctor = vi.fn(function () { return client })
   return { client, Ctor }
 })
 

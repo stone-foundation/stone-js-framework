@@ -92,9 +92,8 @@ export class I18nManager implements II18n {
       defaultNS,
       ns: collectNamespaces(resources, defaultNS),
       resources: resources as Record<string, Record<string, Translations>>,
-      initImmediate: false,
+      initAsync: false,
       returnNull: false,
-      showSupportNotice: false,
       interpolation: {
         prefix: options.interpolation?.prefix ?? '{{',
         suffix: options.interpolation?.suffix ?? '}}',

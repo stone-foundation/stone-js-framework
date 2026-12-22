@@ -15,7 +15,7 @@ const h = vi.hoisted(() => {
   }
   const fileFn = vi.fn(() => fileMock)
   const getFiles = vi.fn()
-  const Storage = vi.fn(() => ({ bucket: () => ({ file: fileFn, getFiles }) }))
+  const Storage = vi.fn(function () { return { bucket: () => ({ file: fileFn, getFiles }) } })
   return { fileMock, fileFn, getFiles, Storage }
 })
 
