@@ -9,7 +9,8 @@ import {
 import { SetUseReactHooksMiddleware } from '../../middleware/BlueprintMiddleware'
 import { setUseReactAdapterErrorHandler } from '../../middleware/utils'
 import { UseReactServerErrorHandler } from '../UseReactServerErrorHandler'
-import { MetaCompressionMiddleware, MetaStaticFileMiddleware } from '@stone-js/http-core'
+import { MetaCompressionMiddleware } from '@stone-js/http-core'
+import { MetaSSRStaticFileMiddleware } from './SSRStaticFileMiddleware'
 import { SetReactPageLayoutMiddleware, SetReactViewProvidersMiddleware, SetUseReactEventHandlerMiddleware, SetReactKernelErrorPageMiddleware, SetReactRouteDefinitionsMiddleware } from '@stone-js/use-react-core'
 
 /**
@@ -32,7 +33,10 @@ export const SetReactAdapterErrorPageMiddleware = (
 }
 
 /**
- * Blueprint middleware to set StaticFileMiddleware for SSR adapter.
+ * Blueprint middleware to set the static file middleware for SSR adapter.
+ *
+ * It serves the directory the built server lives in (see `SSRStaticFileMiddleware`), never the
+ * working directory.
  *
  * @param context - The configuration context containing modules and blueprint.
  * @param next - The next pipeline function to continue processing.
@@ -47,7 +51,7 @@ export const SetSSRStaticFileMiddleware = async (
   context: BlueprintContext<IBlueprint, ClassType>,
   next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promise<IBlueprint> => {
-  context.blueprint.add('stone.kernel.middleware', [MetaStaticFileMiddleware])
+  context.blueprint.add('stone.kernel.middleware', [MetaSSRStaticFileMiddleware])
 
   return await next(context)
 }

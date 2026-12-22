@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { delimiter, join, resolve as resolvePath } from 'node:path'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 
 /**
  * What a built SSR server does with the files next to it.
@@ -219,4 +219,46 @@ describe('the built SSR server and its static files', () => {
       await server.stop()
     }
   }, 90_000)
+})
+
+describe('a built SSR server whose application sets stone.http.files.rootDir', () => {
+  it('serves that directory, and only that one, wherever it is started', async () => {
+    const project = buildProject((dir) => {
+      const entry = join(dir, 'app/Application.ts')
+      const source = readFileSync(entry, 'utf-8')
+      const configured = source.replace(
+        'logger: { level: LogLevel.INFO }',
+        `logger: { level: LogLevel.INFO }, http: { files: { rootDir: ${JSON.stringify(join(dir, 'uploads'))} } }`
+      )
+
+      expect(configured).not.toBe(source)
+      mkdirSync(join(dir, 'uploads'))
+      writeFileSync(join(dir, 'uploads/hello.txt'), 'served from the directory the application chose')
+      writeFileSync(entry, configured)
+    })
+
+    try {
+      const dist = join(project, 'dist')
+      const [asset] = readdirSync(join(dist, 'assets')).filter((name) => name.endsWith('.js') && !name.startsWith('server-'))
+
+      for (const [entry, cwd] of [['dist/server.mjs', project], ['server.mjs', dist]]) {
+        const server = await startServer(entry, cwd)
+
+        try {
+          const hello = await get(server.base, '/hello.txt')
+
+          expect(hello.status).toBe(200)
+          expect(hello.body.toString('utf-8')).toBe('served from the directory the application chose')
+
+          // The application's directory replaces the default; it does not add to it.
+          expect(isTheFile(await get(server.base, `/assets/${asset}`), join(dist, 'assets', asset))).toBe(false)
+          expect(isTheFile(await get(server.base, '/package.json'), join(project, 'package.json'))).toBe(false)
+        } finally {
+          await server.stop()
+        }
+      }
+    } finally {
+      removeProject(project)
+    }
+  }, 180_000)
 })
