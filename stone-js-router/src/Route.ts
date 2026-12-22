@@ -647,7 +647,7 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     // index: this is immune to extra capture groups a user rule might introduce, and
     // keeps values as raw strings (no destructive numeric coercion of ids like
     // '00123' or values above Number.MAX_SAFE_INTEGER).
-    const groups = event.getUri(this.hasDomain())?.match(this.uriRegex)?.groups ?? {}
+    const groups = this.matchableUri(event)?.match(this.uriRegex)?.groups ?? {}
 
     for (const [i, constraint] of this.uriConstraints.filter(({ param }) => param !== undefined).entries()) {
       let value: unknown = groups[`p${i}`]
@@ -669,6 +669,26 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     return Object
       .entries(this.options.defaults ?? {})
       .reduce((prev, [name, value]) => prev[name] !== undefined ? prev : { ...prev, [name]: value }, params)
+  }
+
+  /**
+   * The text the route's URI regex is matched against to extract parameters.
+   *
+   * The regex is the host (when the route has one) followed by the path, and nothing else: no
+   * scheme, no query, no fragment. A route with a host matches it against the event's `host` and
+   * its decoded path, the same two values `hostMatcher` and `uriMatcher` already decided the match
+   * on, so extraction can no longer disagree with matching. It used to ask the event for
+   * `getUri(true)`, which a real event answers with a full URL (`http://acme.example.com/x`): the
+   * regex never matched it, no host parameter was ever captured, and a required one answered 404 on
+   * the very host it was declared for.
+   *
+   * @param event - The incoming event.
+   * @returns The host and path to match, the path alone for a route without a host, or `undefined`
+   * when the path cannot be decoded.
+   */
+  private matchableUri (event: IncomingEventType): string | undefined {
+    const path = event.getUri(false)
+    return this.hasDomain() && path !== undefined ? `${event.host}${path}` : path
   }
 
   private hasModelBinding (key: string): boolean {
