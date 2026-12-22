@@ -19,7 +19,7 @@ export class TaskPage implements IPage<ReactIncomingEvent> {
   // The loader: receives the event and runs before render. On SSR it runs on the
   // server; on a client navigation it runs in the browser. Same code, either way.
   async handle (event: ReactIncomingEvent) {
-    return this.tasks.find(event.get('id'))
+    return this.tasks.find(event.getParam('id'))
   }
 
   render ({ data }: PageRenderContext<Task>) {
@@ -32,12 +32,69 @@ const IMP = `
 import { definePage } from '@stone-js/use-react'
 
 const TaskPage = ({ tasks }) => ({
-  handle: (event) => tasks.find(event.get('id')),
+  handle: (event) => tasks.find(event.getParam('id')),
   render: ({ data }) => <h1>{data.title}</h1>
 })
 
 // One export per page: the build collects each export, not the contents of an array.
 export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })
+`
+
+const LOADER_DECL = `
+import {
+  Page, IPage, ReactIncomingEvent, PageRenderContext,
+  defineServerLoader, runServerLoader, createServerLoaderContext
+} from '@stone-js/use-react'
+
+type Report = { title: string }
+
+// The loader receives a context: the event, isServer and isClient, the request's token and
+// cookies, a fetch and an abort signal. It does not receive the container.
+const loadReport = defineServerLoader<Report, ReactIncomingEvent>(async ({ event, fetch, signal }) => {
+  const response = await fetch(\`https://api.example.com/reports/\${event.getParam('id')}\`, { signal })
+  if (!response.ok) throw new Error('report unavailable')
+  return await response.json()
+}, { policy: 'server-first' })
+
+@Page('/reports/:id')
+export class ReportPage implements IPage<ReactIncomingEvent> {
+  async handle (event: ReactIncomingEvent) {
+    const context = createServerLoaderContext({ event, isServer: typeof window === 'undefined' })
+    const outcome = await runServerLoader(loadReport, context)
+    return outcome.data   // undefined when the load failed: render without it
+  }
+
+  render ({ data }: PageRenderContext<Report>) {
+    return <h1>{data?.title ?? 'Report unavailable'}</h1>
+  }
+}
+`
+
+const LOADER_IMP = `
+import {
+  definePage, defineServerLoader, runServerLoader, createServerLoaderContext, ReactIncomingEvent
+} from '@stone-js/use-react'
+
+type Report = { title: string }
+
+// The loader receives a context: the event, isServer and isClient, the request's token and
+// cookies, a fetch and an abort signal. It does not receive the container.
+const loadReport = defineServerLoader<Report, ReactIncomingEvent>(async ({ event, fetch, signal }) => {
+  const response = await fetch(\`https://api.example.com/reports/\${event.getParam('id')}\`, { signal })
+  if (!response.ok) throw new Error('report unavailable')
+  return await response.json()
+}, { policy: 'server-first' })
+
+const ReportPage = () => ({
+  handle: async (event) => {
+    const context = createServerLoaderContext({ event, isServer: typeof window === 'undefined' })
+    const outcome = await runServerLoader(loadReport, context)
+    return outcome.data   // undefined when the load failed: render without it
+  },
+  render: ({ data }) => <h1>{data?.title ?? 'Report unavailable'}</h1>
+})
+
+export const reportPage = definePage(ReportPage, { path: '/reports/:id' })
 `
 
 /**
@@ -66,9 +123,9 @@ export class Data implements IPage<ReactIncomingEvent> {
         <Principle
           principle={
             <p>
-              Universal apps usually split data loading into "server" and "client" paths that drift
-              apart. If one loader runs in both places, that drift is impossible: the page fetches its
-              data the same way wherever it renders.
+              A page has one place to load its data, and it is the same place on the server and in
+              the browser. With a single loader there are not two paths to keep in sync: the page
+              fetches its data the same way wherever it renders.
             </p>
           }
           incarnation={
@@ -93,17 +150,24 @@ export function TaskMeta () {
   return <small>Created {task?.createdAt}</small>
 }`}</Code>
 
-        <H3>Server-only loading</H3>
+        <H3>Server loaders</H3>
         <p>
-          For work that must never run in the browser (secrets, a direct database call), a server
-          loader keeps it server-side and hands the client only the result. Use it when
-          <code> handle</code> would otherwise pull server-only code into the browser bundle.
+          When a page needs the request's own credentials, or must degrade gracefully when its
+          source fails, wrap the fetch in a server loader and run it from <code>handle</code>. The
+          loader receives a context, not the container: the <code>event</code>, <code>isServer</code>{' '}
+          and <code>isClient</code>, the request's <code>token</code> and <code>cookies</code>, a{' '}
+          <code>fetch</code> and an abort <code>signal</code>. Services still reach a page through
+          its constructor, as above.
         </p>
-        <Code file='app/pages/ReportPage.tsx'>{`import { defineServerLoader } from '@stone-js/use-react'
-
-export const loadReport = defineServerLoader(async ({ event, container }) => {
-  return container.make('db').query('report', event.get('id'))   // server only
-})`}</Code>
+        <CodeTabs file='app/pages/ReportPage.tsx' decl={LOADER_DECL} imp={LOADER_IMP} />
+        <p>
+          <code>runServerLoader</code> does not throw when the load fails. It answers an outcome,
+          the <code>data</code> with a <code>status</code> and a <code>clientFetch</code> flag, and
+          the <code>policy</code> decides which: <code>server-first</code> (the default) flags the
+          client to try again, <code>server-only</code> gives up, or answers its{' '}
+          <code>fallback</code> when it has one, and <code>client-only</code> never loads on the
+          server.
+        </p>
 
         <H2>Loading states</H2>
         <p>
@@ -115,8 +179,10 @@ export const loadReport = defineServerLoader(async ({ event, container }) => {
         </p>
         <Callout kind='important' title='Loaders run where you think'>
           Be deliberate about what a page loader touches. In an SSR app a naive <code>handle</code>
-          runs in the browser on client navigations; keep server-only access behind a server loader,
-          and validate any input the loader reads.
+          runs in the browser on client navigations, and so does a server loader: on the client,
+          <code> runServerLoader</code> runs the load whatever its policy. Keep secrets and direct
+          database access behind an API that the loader reaches with <code>fetch</code>, and
+          validate any input the loader reads.
         </Callout>
 
         <SeeAlso links={[

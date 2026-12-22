@@ -46,6 +46,7 @@ const TasksPage = ({ tasks }) => ({
 
 // A page is a factory unless you say it is a class (isClass: true).
 // One export per page: the build collects each export, not the contents of an array.
+// The blueprint is all the file exports: TasksPage itself does not need to be.
 export const tasksPage = definePage(TasksPage, { path: '/tasks' })
 `
 
@@ -82,6 +83,11 @@ export class Pages implements IPage<ReactIncomingEvent> {
           { name: 'head(context)', type: 'metadata', desc: 'Return the document head for this page (title, meta, ...). Optional.' }
         ]} />
         <CodeTabs file='app/pages/TasksPage.tsx' decl={DECL} imp={IMP} />
+        <p>
+          A page written with <code>definePage</code> also shows up when the views are lazy, which is
+          the default: the blueprint the file exports is enough, and the factory or the class you
+          wrote does not have to be exported.
+        </p>
 
         <H3>The render context</H3>
         <p>
