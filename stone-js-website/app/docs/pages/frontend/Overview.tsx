@@ -65,6 +65,36 @@ export class Overview implements IPage<ReactIncomingEvent> {
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
         <Aphorism>A page is a route that resolves into a view. Same kernel, same routing, a different kind of result.</Aphorism>
 
+        <H2>Where the files go</H2>
+        <p>
+          A frontend project splits by what a file is, and the extension says it:
+          declarations and domain code live in files without JSX, and views live in
+          <code> .tsx</code>. In a JavaScript project the split is <code>.js</code> and
+          <code> .jsx</code>. This is the idiomatic layout, and the one the standard and full
+          starters ship.
+        </p>
+        <div className='table-wrap'>
+          <table>
+            <thead><tr><th>File</th><th>Holds</th><th>Loaded</th></tr></thead>
+            <tbody>
+              <tr><td><code>app/Application.ts</code></td><td>The application: its declaration, adapters, view engine, configuration and providers.</td><td>At startup</td></tr>
+              <tr><td>Any other <code>.ts</code> file</td><td>Your domain: services and handlers.</td><td>At startup</td></tr>
+              <tr><td><code>.tsx</code> files (<code>app/pages/</code>, <code>app/layouts/</code>)</td><td>Views: pages, layouts and error pages, with the components they share.</td><td>On demand, when lazy views are on</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The directory names are yours to choose: the build finds views by what they declare, anywhere
+          under <code>app/</code>. What matters is the extension: lazy views split <code>.tsx</code>
+          files into chunks, so the application declaration has to sit in a file that is not one.
+          When it does not, the build stops or the application fails to start, depending on how it
+          was declared
+          (<a href='https://github.com/stone-foundation/stone-js-framework/issues/125' target='_blank' rel='noopener noreferrer'>#125</a>).
+          The routing section has <a href='/docs/routing#growing-a-single-file-app'>the details and
+          what you see</a>, and <a href='/docs/reference/config'>the configuration reference</a> shows
+          how to bound where views are searched.
+        </p>
+
         <H2>What the section covers</H2>
         <SeeAlso links={[
           { title: 'Pages', path: '/docs/frontend/pages' },

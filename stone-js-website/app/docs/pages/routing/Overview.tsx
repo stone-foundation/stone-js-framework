@@ -58,6 +58,30 @@ export const App = defineStoneApp(
 )
 `
 
+const GROW_LAYOUT = `
+app/
+  Application.ts     the application, no JSX
+  pages/
+    HomePage.tsx     views, loaded on demand`
+
+// What the build gives when a view file still holds the application declaration, per paradigm.
+// Both outputs come from a real build of a basic starter with the router added.
+const GROW_BUILD_DECL = `
+$ stone build
+✖ App-level configuration must live in a .ts file, not a .tsx file.
+Lazy views are on (detected from router usage). The following .tsx file(s) contain app-level decorators (e.g. @StoneApp, @Browser, @UseReact):
+  app/Application.tsx
+Move the app-level configuration to a .ts file so it is eagerly loaded.
+You can also set lazy: false in your configuration to disable lazy views entirely.`
+
+const GROW_BUILD_IMP = `
+$ stone build
+✔ React application built successfully
+
+# The build check looks for decorators, so it does not see this file.
+# The failure is in the browser console, where the application never starts:
+[Stone.js] Failed to start the application. [IntegrationError], Message: "No adapter resolver provided. Ensure that a valid adapter resolver is configured under "stone.adapter.resolver" in the blueprint configuration."`
+
 /**
  * Routing: overview and section map.
  */
@@ -97,6 +121,37 @@ export class Overview implements IPage<ReactIncomingEvent> {
         </p>
         <Code file='terminal' lang='bash'>{`npm i @stone-js/router`}</Code>
         <CodeTabs file='app/Application.ts' decl={ENABLE_DECL} imp={ENABLE_IMP} />
+
+        <H2>Growing a single-file app</H2>
+        <p>
+          The <code>basic-react-*</code> starters keep the whole application in one file,
+          <code> app/Application.tsx</code>, and have no router: without one, the application is its
+          own page. That is deliberate, and it is the shortest way to start. When you add the router,
+          split the file by kind:
+        </p>
+        <Code file='app/' lang='text'>{GROW_LAYOUT}</Code>
+        <Callout kind='important' title='The convention'>
+          <strong>Declarations in a <code>.ts</code> file, views in <code>.tsx</code>.</strong> The
+          application's own declarations (the application itself, its adapters, the React view
+          engine, configuration and providers) belong in a file without JSX, and <code>.tsx</code> is
+          for views. In a JavaScript project the split is <code>.js</code> and <code>.jsx</code>. The
+          reason is code splitting: once the router is in, views are cut into chunks that load on
+          demand, while the application has to be there at startup, and a file without JSX always is.
+        </Callout>
+        <p>
+          This is a recommended layout, not a hard rule, and the build backs it up in part
+          (<a href='https://github.com/stone-foundation/stone-js-framework/issues/125' target='_blank' rel='noopener noreferrer'>#125</a>).
+          The CLI turns lazy views on by itself as soon as your code uses the router; from then on, a
+          view file that still holds the application declaration gives you the result below, which
+          depends on how you declared it:
+        </p>
+        <CodeTabs file='terminal' lang='text' decl={GROW_BUILD_DECL} imp={GROW_BUILD_IMP} />
+        <p>
+          <code>stone dev</code> loads everything under <code>app/</code>, so it never shows the
+          problem: only <code>stone build</code> does. If you would rather keep a single file, set
+          <code> lazy: false</code> in <code>stone.config.mjs</code>, as the basic starters do: the
+          router works, and views are simply not code-split.
+        </p>
 
         <H2>Define a route</H2>
         <p>
