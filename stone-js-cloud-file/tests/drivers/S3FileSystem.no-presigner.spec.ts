@@ -8,4 +8,8 @@ describe('S3FileSystem without @aws-sdk/s3-request-presigner', () => {
   it('throws a helpful CloudFileError when minting a signed URL', async () => {
     await expect(S3FileSystem.create({ bucket: 'b' }).temporaryUrl('a.txt')).rejects.toThrow(/s3-request-presigner/)
   })
+
+  it('says the same when the application supplied the client: signing is the presigner\'s, not the client\'s', async () => {
+    await expect(S3FileSystem.create({ bucket: 'b', client: { send: vi.fn() } } as any).temporaryUrl('a.txt')).rejects.toThrow(/s3-request-presigner/)
+  })
 })
