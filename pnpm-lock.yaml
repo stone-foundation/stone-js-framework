@@ -4380,6 +4380,9 @@ importers:
       '@stone-js/node-cli-adapter':
         specifier: workspace:*
         version: link:../stone-js-node-cli-adapter
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@testing-library/react':
         specifier: ^16.3.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
