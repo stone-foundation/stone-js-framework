@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
@@ -19,7 +19,7 @@ export class TaskController {
   @Patch('/:id')       update (e: IncomingHttpEvent) { /* PATCH /tasks/:id */ }
   @Delete('/:id')      remove (e: IncomingHttpEvent) { /* DELETE /tasks/:id */ }
   @Any('/search')      search (e: IncomingHttpEvent) { /* any method */ }
-  @Match(['GET', 'HEAD'], '/health') health () { /* specific methods */ }
+  @Match('/health', { methods: ['GET', 'HEAD'] }) health () { /* specific methods */ }
 }
 `
 
@@ -70,6 +70,39 @@ export const routes = defineRoutes([
 ])
 `
 
+const RESPONSE_DECL = `
+import { EventHandler, Post, Delete } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TasksController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/', { response: { type: 'json', status: 201 } })
+  create (event: IncomingHttpEvent): Task {
+    return this.tasks.add(event.getBody())   // the payload, nothing else
+  }
+
+  @Delete('/:id', { response: { type: 'no-content' } })
+  remove (event: IncomingHttpEvent): void { this.tasks.remove(event.getParam('id')) }
+}
+`
+
+const RESPONSE_IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+// A factory: it receives the container and returns the handler.
+const createTask = ({ tasks }) => (event) => tasks.add(event.getBody())   // the payload, nothing else
+const removeTask = ({ tasks }) => (event) => { tasks.remove(event.getParam('id')) }
+
+export const routes = defineRoutes([
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST', response: { type: 'json', status: 201 } }],
+  [removeTask, { isFactory: true, path: '/tasks/:id', method: 'DELETE', response: { type: 'no-content' } }]
+])
+`
+
 /**
  * Routing: route definitions.
  */
@@ -109,7 +142,7 @@ export class Definitions implements IPage<ReactIncomingEvent> {
           { name: '@Delete', type: '(path, options?)', desc: 'Bind a DELETE route.' },
           { name: '@Options', type: '(path, options?)', desc: 'Bind an OPTIONS route.' },
           { name: '@Any', type: '(path, options?)', desc: 'Match every HTTP method.' },
-          { name: '@Match', type: '(methods, path, options?)', desc: 'Match a specific set of methods.' },
+          { name: '@Match', type: '(path, options?)', desc: 'Match a specific set of methods: name them in options.methods.' },
           { name: '@EventHandler', type: '(basePath, options?)', desc: 'Mark a class as a controller with a shared base path.' }
         ]} />
 
@@ -140,13 +173,7 @@ export class Definitions implements IPage<ReactIncomingEvent> {
           <code> response</code> is the other half of that sentence, so the handler can stay about the
           domain and there is one place to read when you want to know what an endpoint returns.
         </p>
-        <Code file='app/TasksController.ts'>{`@Post('/tasks', { response: { type: 'json', status: 201 } })
-create (event: IncomingHttpEvent): Task {
-  return this.tasks.add(event.getBody())   // the payload, nothing else
-}
-
-@Delete('/tasks/:id', { response: { type: 'no-content' } })
-remove (event: IncomingHttpEvent): void { this.tasks.remove(event.get('id')) }`}</Code>
+        <CodeTabs file='app/TasksController.ts' decl={RESPONSE_DECL} imp={RESPONSE_IMP} />
         <PropsTable nameHeader='key' rows={[
           { name: 'type', type: "'json' | 'jsonp' | 'html' | 'text' | 'file' | 'redirect' | 'no-content'", default: "'json'", desc: 'What kind of answer it is.' },
           { name: 'status', type: 'number', default: '200', desc: 'The status a successful answer carries. 302 for a redirect, 204 for no content.' },

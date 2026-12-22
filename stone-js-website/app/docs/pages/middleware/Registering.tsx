@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
@@ -7,7 +7,7 @@ import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '.
 const PATH = '/docs/middleware/registering'
 
 const DECL = `
-import { StoneApp, Middleware } from '@stone-js/core'
+import { Middleware } from '@stone-js/core'
 
 // Global: runs for every event. 'global: true' registers it kernel-wide.
 @Middleware({ global: true, priority: 10 })
@@ -15,13 +15,11 @@ export class RequestId { /* ... */ }
 `
 
 const IMP = `
-import { defineStoneApp } from '@stone-js/core'
-import { requestId } from './middleware/requestId'
+import { defineMiddleware } from '@stone-js/core'
+import { requestId } from './requestId'
 
-export const App = defineStoneApp(
-  { name: 'tasks', middleware: [requestId] },   // global middleware
-  [/* blueprints */]
-)
+// defineMiddleware registers the pipe kernel-wide, the same place global: true does.
+export const requestIdMiddleware = defineMiddleware(requestId, { priority: 10 })
 `
 
 const EXCLUDE_DECL = `
@@ -59,6 +57,57 @@ export const routes = defineRoutes([{
 }])
 `
 
+const ROUTE_AWARE_DECL = `
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ layer: 'router', priority: 5 })
+export class ReadsTheRoute {
+  handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    // A route has been matched here, and only here.
+    const declared = event.getRoute()?.getOption?.('resource')
+    return next(event)
+  }
+}
+`
+
+const ROUTE_AWARE_IMP = `
+import { defineConfig, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+const readsTheRoute = (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) => {
+  // A route has been matched here, and only here.
+  const declared = event.getRoute()?.getOption?.('resource')
+  return next(event)
+}
+
+// The router layer is a blueprint key. defineMiddleware always writes the kernel one.
+export const routeAware = defineConfig((blueprint) => {
+  blueprint.add('stone.router.middleware', [{ module: readsTheRoute, priority: 5 }])
+})
+`
+
+const RAW_DECL = `
+import { AdapterMiddleware } from '@stone-js/core'
+
+// Runs on the raw platform context, outside the kernel. For platform-level
+// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
+@AdapterMiddleware()
+export class RawTiming {
+  handle (context, next) {
+    return next(context)
+  }
+}
+`
+
+const RAW_IMP = `
+import { defineAdapterMiddleware } from '@stone-js/core'
+
+// Runs on the raw platform context, outside the kernel. For platform-level
+// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
+export const rawTiming = defineAdapterMiddleware((context, next) => next(context))
+`
+
 /**
  * Middleware: registering.
  */
@@ -82,11 +131,11 @@ export class Registering implements IPage<ReactIncomingEvent> {
 
         <H2>Scopes</H2>
         <PropsTable nameHeader='Scope' rows={[
-          { name: 'Global', type: 'app / kernel', desc: 'Runs for every event. Set on the app (stone.middleware) or mark the middleware global.' },
+          { name: 'Global', type: 'kernel', desc: 'Runs for every event. Mark the middleware global, or add it with defineMiddleware: both land on stone.kernel.middleware.' },
           { name: 'Group', type: 'controller / children', desc: "In a controller's or group's middleware array; runs for its routes." },
           { name: 'Route', type: 'per route', desc: "In a route's middleware array; runs for that route only." }
         ]} />
-        <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
+        <CodeTabs file='app/middleware/RequestId.ts' decl={DECL} imp={IMP} />
 
         <H3>Per route and per group</H3>
         <Code file='app/Tasks.ts'>{`@EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
@@ -111,8 +160,8 @@ export class TaskController {
         </Callout>
 
         <PropsTable rows={[
-          { name: 'layer', type: "'app' | 'kernel' | 'router'", default: "'app'", desc: 'Which pipeline it belongs to. Only the router layer runs with a route matched.' },
-          { name: 'global', type: 'boolean', default: 'false', desc: 'Register as kernel-wide middleware. The same thing as layer: kernel.' },
+          { name: 'layer', type: "'app' | 'kernel' | 'router'", default: "'app'", desc: "Which pipeline it belongs to. Kernel and router run for events, and only the router layer runs with a route matched. The default, 'app', does not run on events: set global or layer: 'kernel'." },
+          { name: 'global', type: 'boolean', default: 'false', desc: 'Register as kernel-wide middleware, the pipeline every event goes through. The same thing as layer: kernel.' },
           { name: 'priority', type: 'number', desc: 'Execution order among peers (lower runs earlier).' },
           { name: 'alias', type: 'string | string[]', desc: 'Name(s) to reference the middleware by.' },
           { name: 'params', type: 'unknown[]', desc: 'Arguments passed to the middleware.' }
@@ -129,14 +178,7 @@ export class TaskController {
           whose whole job is to read what a route declares, a permission, a resource, a contract, needs
           the layer that runs after matching:
         </p>
-        <Code file='app/middleware/readsTheRoute.ts'>{`@Middleware({ layer: 'router', priority: 5 })
-export class ReadsTheRoute {
-  handle (event: IncomingHttpEvent, next: NextMiddleware) {
-    // A route has been matched here, and only here.
-    const declared = event.getRoute()?.getOption('resource')
-    return next(event)
-  }
-}`}</Code>
+        <CodeTabs file='app/middleware/readsTheRoute.ts' decl={ROUTE_AWARE_DECL} imp={ROUTE_AWARE_IMP} />
         <Callout kind='note' title='Both ways say the same things'>
           A module is activated by its decorator or by its blueprint, and neither one can do something
           the other cannot. <code>layer</code> is what makes that true for the router layer: it used to
@@ -151,11 +193,7 @@ export class ReadsTheRoute {
           There is also a rarer <strong>adapter middleware</strong> that runs at the integration edge,
           on the platform's raw cause and response, before the kernel builds the event.
         </p>
-        <Code file='app/middleware/rawTiming.ts'>{`import { defineAdapterMiddleware } from '@stone-js/core'
-
-// Runs on the raw platform context, outside the kernel. For platform-level
-// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
-export const rawTiming = defineAdapterMiddleware((context, next) => next(context))`}</Code>
+        <CodeTabs file='app/middleware/rawTiming.ts' decl={RAW_DECL} imp={RAW_IMP} />
         <Callout kind='important' title='Reach for kernel middleware first'>
           If your middleware reads the event or resolves services, it is kernel middleware, the
           default. Adapter middleware only makes sense for concerns that must touch the platform's raw
