@@ -122,6 +122,13 @@ Retrieves the specified environment variable value as an array of strings.
 
 Retrieves the specified environment variable value as an object.
 
+The variable is a list of `key:value` entries joined by the separator (`,` by default). Each entry is cut
+at its **first** colon, so a value may hold colons itself: `url:https://example.com:8080` reads as
+`{ url: 'https://example.com:8080' }`. A value is read as follows: `true` and `false` (any case) are
+booleans, anything `Number()` accepts (`1` and `0` included) is a number, an empty value is `''`, and
+anything else stays a string. An entry without a colon (`flag`, or a trailing separator) throws an
+`EnvError`.
+
 - **Parameters**:
   - `key` (string): The environment variable key.
   - `options` (Options): Options for retrieving the value.
