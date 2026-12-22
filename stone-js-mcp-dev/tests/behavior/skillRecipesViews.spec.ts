@@ -11,6 +11,7 @@ import { codeUnder, runSnippet } from './skillSnippets'
  */
 
 const SKILL = 'stone-js-react/SKILL.md'
+const SKILL_NAVIGATION = SKILL
 
 /**
  * `@stone-js/use-react` has a `browser` entry that a default Vitest does not resolve (the skill says so).
@@ -27,6 +28,7 @@ import { Routing } from '@stone-js/router'
 import { Browser } from '@stone-js/browser-adapter'
 import { UseReact, Page, PageLayout, ErrorPage, PageStatus, StoneLink, StoneOutlet, useEvent, useRoute, useData, useContainer } from '@stone-js/use-react'
 import { Menu } from './menu'
+import { useCurrentPath } from './current-path'
 
 export const seen = { register: 0, boot: 0, containers: [] }
 
@@ -47,9 +49,10 @@ export class MainLayout {
   render (props) {
     const event = useEvent()
     const route = useRoute()
+    const path = useCurrentPath()
     seen.containers.push(useContainer())
     return <div>
-      <header id='layout' data-keys={Object.keys(props).join(',')}>event:{event.pathname} route:{route?.path} params:{JSON.stringify(route?.params)}</header>
+      <header id='layout' data-keys={Object.keys(props).join(',')}>event:{event.pathname} route:{route?.path} params:{JSON.stringify(route?.params)} path:{path}</header>
       <Menu />
       <StoneLink id='href-link' href='/home'>href</StoneLink>
       <StoneLink id='path-link' to='about'>path</StoneLink>
@@ -74,7 +77,7 @@ export class User {
   handle (event) { return { id: event.getParam('id') } }
   render (props) {
     const e = useEvent()
-    return <p id='page'>user ctx:{e.pathname} prop:{props.event.pathname} ctxdata:{JSON.stringify(useData())} propdata:{JSON.stringify(props.data)} keys:{Object.keys(props).join(',')}</p>
+    return <p id='page'>user ctx:{e.pathname} prop:{props.event.pathname} ctxdata:{JSON.stringify(useData())} propdata:{JSON.stringify(props.data)} keys:{Object.keys(props).join(',')} <StoneLink id='next' name='users.show' params={{ id: Number(props.data.id) + 1 }}>next</StoneLink></p>
   }
 }
 
@@ -95,8 +98,10 @@ async function mount (): Promise<Record<string, any>> {
 
   const [menu] = codeUnder(SKILL, 'Links', 'tsx')
   const modules = { '@stone-js/use-react': browserUseReact }
+  const [currentPath] = codeUnder(SKILL_NAVIGATION, 'What a page and a layout see', 'tsx')
   const menuModule = await runSnippet(menu, modules, { jsx: true })
-  const app = await runSnippet(APP, { ...modules, './menu': () => menuModule }, { jsx: true })
+  const pathModule = await runSnippet(currentPath, modules, { jsx: true })
+  const app = await runSnippet(APP, { ...modules, './menu': () => menuModule, './current-path': () => pathModule }, { jsx: true })
 
   await stoneApp({ modules: [app.Application, app.MainLayout, app.Home, app.User, app.NotFound, app.Counting] }).run()
   await tick(300)
@@ -128,7 +133,7 @@ describe('stone-js-react: what a page and a layout see after a navigation', () =
     const { result: app, said } = await listening(mount)
 
     // First event: everything agrees, and a layout is given only its container and its children.
-    expect(text('layout')).toBe('event:/home route:/home params:{}')
+    expect(text('layout')).toBe('event:/home route:/home params:{} path:/home')
     expect(attr('layout', 'data-keys')).toBe('container,children,data-layout')
     expect(text('page')).toContain('home ctx:/home prop:/home ctxdata:{"from":"home"} propdata:{"from":"home"}')
 
@@ -151,7 +156,7 @@ describe('stone-js-react: what a page and a layout see after a navigation', () =
     expect(window.location.pathname).toBe('/users/1')
 
     // The layout hook is stuck on the first event, `useRoute()` follows, and so do the page's own props.
-    expect(text('layout')).toBe('event:/home route:/users/1 params:{"id":"1"}')
+    expect(text('layout')).toBe('event:/home route:/users/1 params:{"id":"1"} path:/users/1')
     expect(text('page')).toContain('user ctx:/home prop:/users/1')
     expect(text('page')).toContain('propdata:{"id":"1"}')
     // `useData()` is the first page's data: the page asked for its own and got `home`'s.
@@ -166,14 +171,21 @@ describe('stone-js-react: what a page and a layout see after a navigation', () =
     expect(attr('href-link', 'class')).toBe('selected')
     expect(attr('href-link', 'aria-current')).toBe('page')
 
+    // Two URLs of one route: the layout keeps the first params, the hook of the skill follows the location.
+    await click('next')
+    expect(window.location.pathname).toBe('/users/2')
+    expect(text('page')).toContain('propdata:{"id":"2"}')
+    expect(text('layout')).toContain('params:{"id":"1"}')
+    expect(text('layout')).toContain('path:/users/2')
+
     ;(document.querySelector('nav a[href="/home"]') as HTMLElement).click()
     await tick(300)
     expect(window.location.pathname).toBe('/home')
-    expect(text('layout')).toBe('event:/home route:/home params:{}')
+    expect(text('layout')).toBe('event:/home route:/home params:{} path:/home')
 
-    // Providers: `register` ran once, `boot` ran for each of the three events, and one container served them all.
+    // Providers: `register` ran once, `boot` ran for each of the four events, and one container served them all.
     expect(app.seen.register).toBe(1)
-    expect(app.seen.boot).toBe(3)
+    expect(app.seen.boot).toBe(4)
     expect(new Set(app.seen.containers).size).toBe(1)
   })
 
@@ -188,6 +200,7 @@ describe('stone-js-react: what a page and a layout see after a navigation', () =
 
     expect(text('page')).toBe('404:404:no page at /nope')
     expect(text('layout')).toContain('event:/home')
+    expect(text('layout')).toContain('path:/nope')
     expect(said).toContain('RouteNotFoundError')
     expect(app.seen.boot).toBe(2)
   })

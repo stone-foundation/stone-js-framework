@@ -1,12 +1,7 @@
-import { spawn, execFile, type ChildProcess } from 'node:child_process'
-import { createServer } from 'node:net'
-import { promisify } from 'node:util'
-import { tmpdir } from 'node:os'
-import { join, resolve, dirname } from 'node:path'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, rmSync, cpSync, writeFileSync } from 'node:fs'
 import { skillBlocks, codeUnder } from './skillSnippets'
-
-const run = promisify(execFile)
+import { VITEST, build, cleanup, exec, read, serve, writeProject, type Files } from './skillBuilds'
 
 /**
  * `stone-js-react`, build half: a project is written from the skill's own files, built with the CLI in each
@@ -20,30 +15,16 @@ const run = promisify(execFile)
 
 const SKILL = 'stone-js-react/SKILL.md'
 const REFERENCE = 'stone-js-react/references/build-and-html.md'
+const TESTING = 'stone-js-react/references/testing-views.md'
 
-const PACKAGE_ROOT = resolve(import.meta.dirname, '../..')
-const STONE = join(PACKAGE_ROOT, 'node_modules/@stone-js/cli/bin/stone.mjs')
-const VITEST = join(PACKAGE_ROOT, 'node_modules/vitest/vitest.mjs')
-
-const created: string[] = []
-const children: ChildProcess[] = []
-
-afterAll(() => {
-  children.forEach((child) => { child.kill() })
-  created.forEach((path) => { rmSync(path, { recursive: true, force: true }) })
-})
+afterAll(cleanup)
 
 const block = (path: string, heading: string, lang: string, index = 0): string =>
   skillBlocks(path).filter((candidate) => candidate.lang === lang && candidate.heading.includes(heading))[index].code
 
-interface Files { [path: string]: string }
-
 /** A project the CLI can build: the files of the skill, a `package.json` that declares the renderer, and `node_modules`. */
 function project (changes: Files = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'stone-react-recipe-'))
-  created.push(root)
-
-  const files: Files = {
+  return writeProject({
     'package.json': JSON.stringify({
       name: 'recipe',
       private: true,
@@ -78,53 +59,7 @@ function project (changes: Files = {}): string {
     'app/head.tsx': codeUnder(SKILL, 'The head and the SEO contract', 'tsx')[0],
     'app/errors.tsx': codeUnder(SKILL, 'Error pages and guards', 'tsx')[0],
     ...changes
-  }
-
-  for (const [path, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true })
-    writeFileSync(join(root, path), content)
-  }
-  symlinkSync(join(PACKAGE_ROOT, 'node_modules'), join(root, 'node_modules'))
-
-  return root
-}
-
-/** Runs `stone build` in a project: what it printed, and whether it succeeded. */
-async function build (root: string, ...args: string[]): Promise<{ ok: boolean, output: string }> {
-  try {
-    const { stdout, stderr } = await run('node', [STONE, 'build', ...args], { cwd: root, maxBuffer: 64 * 1024 * 1024, timeout: 150_000 })
-    return { ok: true, output: stdout + stderr }
-  } catch (error: any) {
-    return { ok: false, output: String(error.stdout ?? '') + String(error.stderr ?? '') + String(error.message) }
-  }
-}
-
-const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf-8')
-
-async function freePort (): Promise<number> {
-  return await new Promise((resolvePort) => {
-    const server = createServer().listen(0, () => {
-      const { port } = server.address() as { port: number }
-      server.close(() => { resolvePort(port) })
-    })
   })
-}
-
-/** Starts `dist/server.mjs` and waits until it answers; what it printed is kept for the test to read. */
-async function serve (root: string): Promise<{ origin: string, printed: () => string }> {
-  const port = await freePort()
-  const child = spawn('node', ['dist/server.mjs'], { cwd: root, env: { ...process.env, PORT: String(port) } })
-  children.push(child)
-
-  let printed = ''
-  child.stdout.on('data', (chunk) => { printed += String(chunk) })
-  child.stderr.on('data', (chunk) => { printed += String(chunk) })
-
-  const origin = `http://127.0.0.1:${port}`
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try { await fetch(origin); return { origin, printed: () => printed } } catch { await new Promise((resolveTick) => setTimeout(resolveTick, 100)) }
-  }
-  throw new Error(`The server did not answer on ${origin}:\n${printed}`)
 }
 
 describe('stone-js-react: the build', () => {
@@ -163,7 +98,7 @@ describe('stone-js-react: the build', () => {
     expect(assets.map((name) => read(root, `dist/assets/${name}`)).join('')).toContain('stone:reloaded-for-stale-chunk')
 
     // The server entry is the project's own too, and the server serves what it built.
-    const server = await serve(root)
+    const server = await serve(root, 'dist/server.mjs')
     expect(server.printed()).toContain('site starting')
 
     const page = await fetch(`${server.origin}/about`)
@@ -239,14 +174,11 @@ describe('stone-js-react: the build', () => {
     expect(result.ok).toBe(true)
 
     // The same build, moved under a folder that starts with a dot.
-    const dotted = join(mkdtempSync(join(tmpdir(), 'stone-react-recipe-')), '.apps')
-    created.push(dirname(dotted))
+    const dotted = join(project({}), '.apps')
     mkdirSync(dotted)
-    const { cpSync } = await import('node:fs')
     cpSync(join(root, 'dist'), join(dotted, 'dist'), { recursive: true })
-    symlinkSync(join(PACKAGE_ROOT, 'node_modules'), join(dotted, 'node_modules'))
 
-    const server = await serve(dotted)
+    const server = await serve(dotted, 'dist/server.mjs')
     const asset = /src="(\/assets\/index-[^"]+\.js)"/.exec(await (await fetch(server.origin)).text())?.[1] ?? ''
     expect(asset).not.toBe('')
 
@@ -256,7 +188,7 @@ describe('stone-js-react: the build', () => {
 
 describe('stone-js-react: testing a view in a DOM', () => {
   it('mounts the browser app under the Vitest config the skill gives', async () => {
-    const config = block(SKILL, 'Test a view', 'ts', 1)
+    const config = block(TESTING, 'A DOM test', 'ts', 0)
     const spec = `
 import { stoneApp } from '@stone-js/core'
 import { Application } from '../../app/Application'
@@ -272,8 +204,7 @@ it('renders the home page in jsdom', async () => {
 `
     const root = project({ 'vitest.dom.config.ts': config, 'tests/dom/home.spec.tsx': spec })
 
-    const outcome = await run('node', [VITEST, 'run', '-c', 'vitest.dom.config.ts'], { cwd: root, timeout: 120_000, maxBuffer: 16 * 1024 * 1024 })
-      .then((done) => ({ ok: true, output: done.stdout + done.stderr }), (error: any) => ({ ok: false, output: String(error.stdout) + String(error.stderr) }))
+    const outcome = await exec('node', [VITEST, 'run', '-c', 'vitest.dom.config.ts'], root)
 
     expect(outcome.output).toContain('1 passed')
     expect(outcome.ok).toBe(true)
@@ -282,8 +213,7 @@ it('renders the home page in jsdom', async () => {
     const without = config.replace("resolve: { conditions: ['browser'] },", '')
     expect(without).not.toBe(config)
     writeFileSync(join(root, 'vitest.plain.config.ts'), without)
-    const plain = await run('node', [VITEST, 'run', '-c', 'vitest.plain.config.ts'], { cwd: root, timeout: 120_000, maxBuffer: 16 * 1024 * 1024 })
-      .then((done) => ({ ok: true, output: done.stdout + done.stderr }), (error: any) => ({ ok: false, output: String(error.stdout) + String(error.stderr) }))
+    const plain = await exec('node', [VITEST, 'run', '-c', 'vitest.plain.config.ts'], root)
 
     expect(plain.ok).toBe(false)
   }, 240_000)

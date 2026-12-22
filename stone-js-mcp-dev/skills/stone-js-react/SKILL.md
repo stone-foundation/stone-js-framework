@@ -8,7 +8,8 @@ description: Use when writing or debugging React views with @stone-js/use-react 
 A page is a route handler whose result is a React tree. The same page renders on the server (SSR, SSG) and in
 the browser (CSR, hydration). Routing itself is in `stone-js-routing`, adapters in `stone-js-adapters`, build
 commands in `stone-js-build-and-cli`, tests in general in `stone-js-testing`. The files `index.html`,
-`client.ts`, the build outputs and `<!--env-js-->` are in `references/build-and-html.md`.
+`client.ts`, the build outputs and `<!--env-js-->` are in `references/build-and-html.md`, testing a view in
+`references/testing-views.md`.
 
 ## The application class
 
@@ -162,24 +163,48 @@ Rendered on the server, measured:
 ## What a page and a layout see after a navigation
 
 In the browser the first event mounts the whole tree. Later events replace only what is inside
-`<StoneOutlet>`. The layout is not rendered again and the Stone context (event, data, container) is the one of
-the first event. Measured on five events (`/home`, `/items/1`, `/items/2`, `/home`, `/nope`):
+`<StoneOutlet>`. The layout is not rendered again, and the Stone context (event, data, container) is the one of
+the first event. Measured on a sequence of navigations (`/home`, `/users/1`, `/users/2`, `/home`):
 
-| Where | Fresh on each navigation | Stuck on the first event |
+| Where | Follows the navigation | Stuck |
 |---|---|---|
 | Page `render` props | `event`, `data`, `statusCode`, `error` | |
-| Page hooks | | `useEvent()`, `useData()` (they report `/home`) |
-| Layout | `useRoute()` (path and `params`), `StoneLink` with a `name` | `useEvent()` |
+| Page hooks | | `useEvent()` and `useData()` keep the first page's values |
+| Layout | the browser location, through the hook below | `useEvent()`; `useRoute()` follows a change of route but not a change of params inside one route |
 | Container | one object for the life of the tab | |
 
-- In a page, read `props.event` and `props.data`. Calling `useEvent()` or `useData()` in a page rendered after
-  the first navigation returns the first page's values. A component below the page that needs them gets them
-  as props from the page.
-- In a layout, read the current route from `useRoute()`. It re-renders on every navigation.
-  Do not copy `window.location` into state to work around `useEvent()`.
-- Providers: `register()` runs once, `boot()` runs on every event (1, 2, 3, 4, 5 over the five events above).
-  A `singleton: true` service is built once and lives until the tab closes. On a server or a function the
-  container is rebuilt per event; in the browser it is not, so a value cached in a service stays between pages.
+- In a page, read `props.event` and `props.data`. `useEvent()` and `useData()` inside a page rendered after the
+  first navigation return the first page's values. A component below the page gets them as props from the page.
+- In a layout, do not read `useEvent()`. `useRoute()` is not enough either: `/users/1` to `/users/2` is the same
+  route, so the layout is not rendered again and keeps `params: { id: '1' }`. Subscribe to the location:
+
+```tsx
+import { useSyncExternalStore } from 'react'
+import { NAVIGATION_EVENT } from '@stone-js/router'
+import { useEvent } from '@stone-js/use-react'
+
+const subscribe = (notify: () => void): (() => void) => {
+  window.addEventListener('popstate', notify)
+  window.addEventListener(NAVIGATION_EVENT, notify)
+  return () => {
+    window.removeEventListener('popstate', notify)
+    window.removeEventListener(NAVIGATION_EVENT, notify)
+  }
+}
+
+/** The current path, on the server (the event of the request) and in the browser (the location). */
+export function useCurrentPath (): string {
+  const event = useEvent()
+
+  return useSyncExternalStore(subscribe, () => window.location.pathname, () => event.pathname)
+}
+```
+
+- A link by name is current when the layout renders and its route matches. A menu in a layout stays correct
+  across routes, and is stale across two URLs of one route unless it reads `useCurrentPath()` too.
+- Providers: `register()` runs once, `boot()` runs on every event. On a server or a function the container is
+  rebuilt per event; in the browser it is one object for the life of the tab, so a value cached in a service
+  stays between pages.
 
 ## Links
 
@@ -197,7 +222,7 @@ export const Menu = () => (
 
 - `name` (and `params`, `query`, `hash`) is the form to use: the router builds the path, so a renamed path
   cannot leave a stale link. A link whose route is the current route gets `class="selected"` and
-  `aria-current="page"`, and that stays correct across navigations.
+  `aria-current="page"`, each time the component holding it renders.
 - `to` takes a PATH, not a route name: `to='about'` renders `href="about"`.
 - `href` without `name` or `to` is a plain anchor: the browser reloads the page. Keep it for external addresses.
   Its "current" mark compares with the first event's pathname, so it stays selected after you navigate away.
@@ -326,46 +351,11 @@ failure goes to the error page.
 
 ## Test a view
 
-`@stone-js/testing` renders on the server path. `createTestApp()` plus an event gives the page as a string:
-
-```ts
-import { createTestApp } from '@stone-js/testing'
-import { makeIncomingHttpEvent } from '@stone-js/testing/http'
-
-it('renders the about page with its head', async () => {
-  const app = await createTestApp()
-  const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/about' }))
-
-  expect(response.statusCode).toBe(200)
-  expect(response.html()).toContain('<title>About | Site</title>')
-})
-```
-
-- There is no DOM, no click, no navigation in that response: `html()` is a string. Query it with a parser.
-  Without `htmlTemplateContent` the renderer writes a minimal shell and warns once on stderr (expected in a test).
-- To click and navigate, run the browser app under jsdom. `@stone-js/use-react` has a `browser` entry that a
-  default Vitest does not pick (without it the page never renders and nothing says why). This config does:
-
-```ts
-import { defineConfig } from 'vitest/config'
-import { decoratorSemantics } from '@stone-js/testing/vitest'
-
-export default defineConfig({
-  esbuild: decoratorSemantics,
-  resolve: { conditions: ['browser'] },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    include: ['tests/dom/**/*.spec.tsx'],
-    server: { deps: { inline: [/@stone-js\//] } }
-  }
-})
-```
-
-  Run it with `pnpm exec vitest run -c vitest.dom.config.ts`. A test sets `document.body.innerHTML = '<div id="root"></div>'`,
-  calls `window.history.pushState({}, '', '/home')`, then `await stoneApp({ modules }).run()`, waits a few
-  hundred milliseconds for React, and clicks `<a>` elements. jsdom prints `Not implemented: Window's scrollTo()`
-  on each navigation; it is harmless. Decorator semantics under Vitest are explained in `stone-js-testing`.
+`@stone-js/testing` renders on the server path: `createTestApp()` plus an event gives the page as a string
+(`response.html()`), with no DOM, no click and no navigation. To click and navigate, run the browser app under
+jsdom with a Vitest config that resolves the `browser` entry of `@stone-js/use-react`: without it the page
+never renders and nothing says why. Both are in `references/testing-views.md`. Decorator semantics under Vitest
+are in `stone-js-testing`.
 
 ## Pitfalls
 
@@ -373,7 +363,8 @@ export default defineConfig({
   which has no browser rendering. Fix: the config above.
 - `<html lang="en" lang="en">`. Cause: `htmlAttributes.lang` on a shell that already has `lang`. Fix: no `lang`
   in `index.html`.
-- A layout shows the first URL. Cause: the layout is never re-rendered with a new event. Fix: `useRoute()`.
+- A layout shows the first URL, or the first user id. Cause: the layout is not rendered again with a new event,
+  and `useRoute()` does not change inside one route. Fix: `useCurrentPath()`.
 - `useData()` in a page returns the first page's data after a navigation. Fix: `props.data`.
 - A server-rendered 404 shows `An error occured`. Cause: only `error: 'default'` was declared. Fix: an error page
   that lists `RouteNotFoundError`.

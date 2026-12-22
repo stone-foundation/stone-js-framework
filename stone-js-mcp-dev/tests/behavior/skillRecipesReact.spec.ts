@@ -12,6 +12,7 @@ import { codeUnder, runSnippet } from './skillSnippets'
  */
 
 const SKILL = 'stone-js-react/SKILL.md'
+const TESTING = 'stone-js-react/references/testing-views.md'
 
 const SHELL = '<!doctype html><html><head><meta charset="UTF-8"><title>Loading</title><!--app-head--></head><body><div id="root"><!--app-html--></div></body></html>'
 const SHELL_WITH_LANG = SHELL.replace('<html>', '<html lang="en">')
@@ -79,7 +80,7 @@ describe('stone-js-react: pages and layouts, in both paradigms', () => {
     const modules = [app.Application, head.SiteLayout, head.AboutPage, around.PlainLayout]
 
     const pending: Array<Promise<void>> = []
-    const [shown] = codeUnder(SKILL, 'Test a view', 'ts')
+    const [shown] = codeUnder(TESTING, 'Server-rendered pages', 'ts')
     await runSnippet(shown, {
       '@stone-js/testing': () => ({
         createTestApp: async () => await createTestApp({ modules, envFile: false, blueprint: template(SHELL) })
