@@ -1,5 +1,90 @@
 # @stone-js/use-react-native
 
+## 0.8.20
+
+### Patch Changes
+
+- 998a38c: fix(deps): the dependencies that shipped with known advisories are raised
+
+  Advisories have been published against versions that the packages and the lockfiles pinned. The ones
+  that reach an application or a developer's machine through a published package are fixed here.
+
+  - **`@stone-js/cli`**: `simple-git` 3 to 4 (critical: the unsafe-operation guard did not block every
+    way of running a command through Git configuration), `vite` to 6.4.6 (critical: the development
+    server could be reached over the network and made to run code), `cross-spawn` to 7.1.1 and `glob`
+    to 15. `simple-git` 4 no longer has a default export, so the CLI imports `{ simpleGit }`; the
+    scaffolder is now tested against a real `git`, not a stub that would accept any export.
+  - **`@stone-js/aws-lambda-http-adapter`, `gcp-cloud-functions-http-adapter`, `node-http-adapter`,
+    `tencent-scf-http-adapter`**: `proxy-addr` to 2.0.8 (critical: an IPv4-mapped IPv6 address let a
+    client spoof the address the application trusts).
+  - **`@stone-js/use-react`**: `vite` 6.4.6, `browserslist` 4.28.7 and `glob` 15.
+  - **`@stone-js/i18n`**: `i18next` 25 to 26.3.4 (prototype corruption in `deepExtend`) and `glob` 15.
+    i18next 26 removed `initImmediate` and `showSupportNotice`; the manager asks for `initAsync: false`
+    and no longer needs the notice option. The instance is still ready and silent when `create()`
+    returns.
+  - **`@stone-js/notifications`**: the development dependency moves to `nodemailer` 10.1.4. The peer
+    range accepts `^9.1.1 || ^10.1.4`: nodemailer 10 needs Node 20, and the package still supports
+    Node 18. The nodemailer 9 line has no fix for several advisories, so an application that can run
+    Node 20 should use 10. The tests now talk to the real library over a socket.
+  - **`@stone-js/mcp-dev`**: `@modelcontextprotocol/sdk` 1.32 (six advisories: tasks not tied to their
+    session, an unbounded request, bearer tokens accepted from another issuer, credentials sent to an
+    unverified server) and `zod` 4. A tool's `inputSchema` is typed `ZodRawShapeCompat`, so a shape
+    written with Zod 3 or Zod 4 is accepted.
+  - **`@stone-js/filesystem`**, **`@stone-js/create`**, **`@stone-js/use-react-native`**: `glob` 15 and
+    `cross-spawn` 7.1.1.
+
+  The test toolchain moves to Vitest 4, whose `tinypool` replaces a version with a critical
+  prototype-pollution flaw. Transitive packages without a patched release in their own major are raised
+  through `pnpm.overrides`.
+
+  TypeDoc accepts TypeScript up to 6.0. The website and the scaffolder declared none, so pnpm installed
+  the latest one for their peers, 7.0.2, and the website build failed on `ts.SyntaxKind`. Both now
+  declare `^5.9.3`.
+
+- 00f45f8: fix(use-react-native): the root component works, and the published subpaths carry their types
+
+  Two defects in the renderer's public surface, both found by a pilot running the framework on a
+  device, and both invisible from inside this repository.
+
+  **`StoneNativeApp` could not be mounted where the documentation says to mount it.** It reads the
+  screen stack through the service container, and the container is scoped to an event.
+  `registerRootComponent` mounts the root before any event exists and outside every one that follows,
+  so there is no container there: the first render threw `useStone(): no Stone context found` and the
+  application red-screened at boot. Every starter mounts it exactly that way.
+
+  Nothing caught it because every test in this package supplied a context, and `expo export` proves a
+  bundle, never a boot. A component that cannot work without a context passed its suite by always
+  being given one.
+
+  The stack is now published where the build phase decides it, so a component outside every event can
+  reach the same object. This is not a second source of truth: a navigation stack spans events by
+  nature and was already a singleton on the blueprint. Inside a screen the container still wins,
+  because inside an event it is authoritative. The new tests mount the root with no context above it,
+  which is the case that ships.
+
+  **Four published subpaths declared a `types` file that does not exist**: `@stone-js/use-react/cli`,
+  and `use-react-native`'s `cli`, `metro` and `navigation`. A single-entry build whose source sits in
+  a folder emits a folder, so `src/navigation/index.ts` becomes `dist/navigation/index.d.ts` and never
+  `dist/navigation.d.ts`. The code resolved, so nothing failed; only the types were missing, and
+  `StoneNativeStack`, the navigator the documentation recommends, imported as `any` with untyped
+  options.
+
+  A new `check:exports` runs in CI and fails when an `exports` target points at a file that is not
+  there. It was verified by putting the broken path back and watching it refuse.
+
+- Updated dependencies [998a38c]
+- Updated dependencies [00f45f8]
+- Updated dependencies [e3eaa2d]
+- Updated dependencies [4b115a9]
+  - @stone-js/cli@0.8.20
+  - @stone-js/react-native-adapter@0.8.20
+  - @stone-js/use-react-core@0.8.20
+  - @stone-js/core@0.8.20
+  - @stone-js/config@0.8.20
+  - @stone-js/router@0.8.20
+  - @stone-js/browser-core@0.8.20
+  - @stone-js/use-view@0.8.20
+
 ## 0.8.19
 
 ### Patch Changes

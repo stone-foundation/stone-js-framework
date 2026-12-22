@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.20
+
+### Patch Changes
+
+- @stone-js/pipeline@0.8.20
+- @stone-js/config@0.8.20
+- @stone-js/service-container@0.8.20
+
 ## 0.8.19
 
 ### Patch Changes

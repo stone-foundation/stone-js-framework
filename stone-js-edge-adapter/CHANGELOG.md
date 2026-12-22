@@ -1,5 +1,12 @@
 # @stone-js/edge-adapter
 
+## 0.8.20
+
+### Patch Changes
+
+- @stone-js/fetch-adapter@0.8.20
+- @stone-js/core@0.8.20
+
 ## 0.8.19
 
 ### Patch Changes

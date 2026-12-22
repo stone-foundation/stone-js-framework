@@ -1,5 +1,7 @@
 # Change Log
 
+## 0.8.20
+
 ## 0.8.19
 
 ### Patch Changes
