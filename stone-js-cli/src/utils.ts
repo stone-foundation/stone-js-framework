@@ -9,6 +9,7 @@ import DotenvExpand from 'dotenv-expand'
 import { ChildProcess } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import Dotenv, { DotenvPopulateInput } from 'dotenv'
+import { CliError } from './errors/CliError'
 import { builder, BuilderConfig } from './options/BuilderConfig'
 import { IBlueprint, IncomingEvent, isNotEmpty } from '@stone-js/core'
 import { basePath, buildPath, importModule, appModuleFiles, DEFAULT_APP_MODULES_PATTERN } from '@stone-js/filesystem'
@@ -204,13 +205,25 @@ export const defineBuilderConfig = (config: Partial<BuilderConfig>): Partial<Bui
 /**
  * Get the Stone.js builder configuration.
  *
+ * A project with no `stone.config` gets the defaults. A `stone.config` that is there but cannot be
+ * loaded (a syntax error, an exception while it runs, an import inside it that is missing) is an
+ * error, and it names the file: the defaults would run a build the developer did not ask for.
+ *
  * @returns The Stone.js builder configuration.
+ * @throws {CliError} When a `stone.config` file exists and cannot be loaded.
  */
 export const getStoneBuilderConfig = async (): Promise<BuilderConfig> => {
   const configPaths = ['./stone.config.mjs', './stone.config.js']
 
   for (const path of configPaths) {
-    const module = await importModule<Record<string, BuilderConfig>>(path)
+    let module: Record<string, BuilderConfig> | undefined
+
+    try {
+      module = await importModule<Record<string, BuilderConfig>>(path)
+    } catch (error) {
+      throw new CliError(`Cannot load ${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error as Error })
+    }
+
     const config = Object.values(module ?? {}).shift()
     if (isNotEmpty<BuilderConfig>(config)) {
       return deepmerge<BuilderConfig>(builder, config)
