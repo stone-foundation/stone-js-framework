@@ -21,7 +21,7 @@ The **Alibaba FC Adapter** lets your Stone.js application run on **event-driven*
 
 ## Introduction
 
-In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP FC triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. The event payload is exposed on the event metadata, so one handler can dispatch on the trigger.
+In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP FC triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. FC hands a Node.js event function its payload as a `Buffer`, which is not an object of properties, so the event's metadata stays empty: read the payload from `event.source.rawEvent`, for instance `JSON.parse(event.source.rawEvent.toString())`, and dispatch on the trigger from there. (When the payload is already an object, its properties are the metadata.) The invocation context is on `event.source.rawContext`.
 
 It does **not** own a server: `run()` returns the `(event, context)` handler FC invokes.
 
@@ -42,28 +42,40 @@ yarn add @stone-js/alibaba-fc-adapter
 Declarative (decorator):
 
 ```ts
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AlibabaFc } from '@stone-js/alibaba-fc-adapter'
 
 @AlibabaFc()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    const payload = JSON.parse((event.source.rawEvent as Buffer).toString())
+    return { trigger: payload.triggerName }
+  }
+}
 ```
 
 Imperative (blueprint):
 
 ```ts
-import { defineStoneApp } from '@stone-js/core'
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
 import { alibabaFcAdapterBlueprint } from '@stone-js/alibaba-fc-adapter'
 
-export const App = defineStoneApp({ name: 'workers' }, [alibabaFcAdapterBlueprint])
+const handler = async (event: IncomingEvent) => {
+  const payload = JSON.parse((event.source.rawEvent as Buffer).toString())
+  return { trigger: payload.triggerName }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [alibabaFcAdapterBlueprint])
 ```
 
-`run()` returns the `(event, context)` handler FC invokes:
+`run()` returns the `(event, context)` handler FC invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the FC event function entry
-exports.handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const handler = await stoneApp({ modules: [Application] }).run()
 ```
 
 ### What your handler returns

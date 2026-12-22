@@ -21,7 +21,7 @@ The **Tencent SCF Adapter** lets your Stone.js application run on **event-driven
 
 ## Introduction
 
-In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP SCF triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. The event payload is exposed on the event metadata, so one handler can dispatch on the trigger.
+In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP SCF triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. When the event is an object (the JSON document of a Timer, COS or CMQ trigger), its properties are the event's metadata, so `event.get('TriggerName')` reads them and one handler can dispatch on the trigger. When it is not an object (a string), the metadata stays empty and the event is on `event.source.rawEvent`. The invocation context is on `event.source.rawContext`.
 
 It does **not** own a server: `run()` returns the `(event, context)` handler SCF invokes.
 
@@ -42,28 +42,38 @@ yarn add @stone-js/tencent-scf-adapter
 Declarative (decorator):
 
 ```ts
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { TencentScf } from '@stone-js/tencent-scf-adapter'
 
 @TencentScf()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    return { trigger: event.get<string>('TriggerName') }
+  }
+}
 ```
 
 Imperative (blueprint):
 
 ```ts
-import { defineStoneApp } from '@stone-js/core'
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
 import { tencentScfAdapterBlueprint } from '@stone-js/tencent-scf-adapter'
 
-export const App = defineStoneApp({ name: 'workers' }, [tencentScfAdapterBlueprint])
+const handler = async (event: IncomingEvent) => {
+  return { trigger: event.get<string>('TriggerName') }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [tencentScfAdapterBlueprint])
 ```
 
-`run()` returns the `(event, context)` handler SCF invokes:
+`run()` returns the `(event, context)` handler SCF invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the SCF function entry
-exports.main_handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const main_handler = await stoneApp({ modules: [Application] }).run()
 ```
 
 ### What your handler returns

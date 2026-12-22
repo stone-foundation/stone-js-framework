@@ -42,29 +42,43 @@ yarn add @stone-js/gcp-cloud-functions-adapter
 Declarative (decorator):
 
 ```ts
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
 
 @GcpCloudFunctions()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+      // Handle the Pub/Sub message
+    }
+  }
+}
 ```
 
 Imperative (blueprint):
 
 ```ts
-import { defineStoneApp } from '@stone-js/core'
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
 import { gcpCloudFunctionsAdapterBlueprint } from '@stone-js/gcp-cloud-functions-adapter'
 
-export const App = defineStoneApp({ name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
+const handler = async (event: IncomingEvent) => {
+  if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+    // Handle the Pub/Sub message
+  }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
 ```
 
-`run()` returns the CloudEvent handler you register with the Functions Framework:
+`run()` returns the CloudEvent handler you register with the Functions Framework (pass `App` instead of `Application` with the imperative form):
 
 ```ts
 import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
 
-functions.cloudEvent('stone', await stoneApp.run())
+functions.cloudEvent('stone', await stoneApp({ modules: [Application] }).run())
 ```
 
 ### What your handler returns
