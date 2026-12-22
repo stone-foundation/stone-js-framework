@@ -27,7 +27,7 @@ describe('validateEvent', () => {
   it('prefixes nested paths with the event key', () => {
     const event = makeEvent({ body: { email: 'nope' } })
     try {
-      validateEvent(event, { body: z.object({ email: z.string().email() }) })
+      validateEvent(event, { body: z.object({ email: z.email() }) })
       expect.unreachable()
     } catch (error: any) {
       expect(error.issues[0].path).toEqual(['body', 'email'])

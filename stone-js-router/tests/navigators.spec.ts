@@ -12,7 +12,7 @@ describe('browserNavigator', () => {
       } as any,
       dispatchEvent: vi.fn()
     } as any
-    global.CustomEvent = vi.fn().mockImplementation((name, opts) => ({ name, ...opts })) as any
+    global.CustomEvent = vi.fn().mockImplementation(function (name, opts) { return { name, ...opts } }) as any
   })
 
   afterEach(() => {
