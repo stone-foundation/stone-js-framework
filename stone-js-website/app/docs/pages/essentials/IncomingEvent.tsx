@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
@@ -18,12 +18,33 @@ event.get('user.name', 'Guest')                   // 'Ada': a nested body value,
 event.get<boolean>('permissions.admin', false)    // false: the branch is missing, the default answers
 event.get('payload.items.0.id')                   // 7: arrays index by number`
 
-const FILES = `@Post('/import')
-import (event: IncomingHttpEvent) {
-  const [file] = event.getFile('csv') ?? []     // the files of one field: UploadedFile[]
-  const images = event.filterFiles(['photos'])  // several fields at once: { photos: UploadedFile[] }
-  return this.importer.run(file)
-}`
+const FILES_DECL = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/uploads')
+export class Uploads {
+  @Post('/import')
+  import (event: IncomingHttpEvent) {
+    const [file] = event.getFile('csv') ?? []        // the files of one field: UploadedFile[]
+    const { photos = [] } = event.filterFiles(['photos'])  // several fields at once: { photos: UploadedFile[] }
+    return { csv: file?.getClientOriginalName(), photos: photos.length }
+  }
+}
+`
+
+const FILES_IMP = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const importFiles = (event: IncomingHttpEvent) => {
+  const [file] = event.getFile('csv') ?? []        // the files of one field: UploadedFile[]
+  const { photos = [] } = event.filterFiles(['photos'])  // several fields at once: { photos: UploadedFile[] }
+  return { csv: file?.getClientOriginalName(), photos: photos.length }
+}
+
+export const routes = defineRoutes([[importFiles, { path: '/uploads/import', method: 'POST' }]])
+`
 
 /**
  * Essentials: the incoming event.
@@ -133,7 +154,7 @@ return renderHtml(data)
 const lang = event.acceptsLanguages('en', 'fr') ?? 'en'`}</Code>
 
         <H3>Files and uploads</H3>
-        <Code file='app/Uploads.ts'>{FILES}</Code>
+        <CodeTabs file='app/Uploads.ts' decl={FILES_DECL} imp={FILES_IMP} />
 
         <H3>Fingerprinting</H3>
         <p>
