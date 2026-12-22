@@ -86,13 +86,11 @@ describe('the screens a component is told about', () => {
     expect(container.textContent).toBe('/second')
   })
 
-  it('include it in the built `/navigation` subpath too, which carries its own copy of the hook', async () => {
-    // `dist/navigation.js` is a separate bundle: it redeclares `useScreens` instead of importing it, so
-    // a correction made in `src/hooks.ts` alone leaves `StoneNativeStack` with the old behaviour.
-    vi.doMock('@react-navigation/native', () => ({ NavigationContainer: ({ children }: any) => children }))
-    vi.doMock('@react-navigation/native-stack', () => ({
-      createNativeStackNavigator: () => ({ Navigator: ({ children }: any) => children, Screen: () => null })
-    }))
+  it('include it in the built `/navigation` subpath too', async () => {
+    // `dist/navigation.js` is what an application imports for `StoneNativeStack`, built from this
+    // package's sources by a bundle of its own: a correction made in `src/hooks.ts` only counts if that
+    // build carries it. `@react-navigation/*` resolve to this package's stubs, which render nothing, so
+    // what is read here is whether the component still shows its fallback.
     const { StoneNativeStack } = await import('../dist/navigation.js') as unknown as {
       StoneNativeStack: (props: { fallback?: React.ReactNode }) => React.ReactElement | null
     }
