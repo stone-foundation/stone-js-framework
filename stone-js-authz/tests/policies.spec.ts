@@ -37,12 +37,15 @@ class AuditPolicy implements IPolicy {
 /** The shape the Authorization page teaches: the group declares its gate, each route adds its own. */
 @EventHandler('/', { authz: 'policy.parent' })
 class AdminController {
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Get('/name', { authz: 'platform.operate' })
   name (): string { return 'name' }
 
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Get('/audited', { authz: ['platform.operate', 'audit'] })
   audited (): string { return 'audited' }
 
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Get('/again', { authz: 'policy.parent' })
   again (): string { return 'again' }
 }
