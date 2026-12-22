@@ -186,8 +186,9 @@ export class AzureFunctions implements IPage<ReactIncomingEvent> {
           The adapter reads the request once and exposes the untouched text on
           <code> event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body). It parses
           two kinds of body into <code>event.body</code>: JSON (<code>application/json</code> or
-          <code> +json</code>, a plain object, or <code>{'{ value }'}</code> when the JSON is a scalar) and
-          forms (<code>application/x-www-form-urlencoded</code>, a plain object of string fields). For
+          <code> +json</code>: an object or an array as it is, or <code>{'{ value }'}</code> when the
+          JSON is a scalar, a number, a string, a boolean or <code>null</code>) and forms
+          (<code>application/x-www-form-urlencoded</code>, a plain object of string fields). For
           any other body, text or binary, <code>event.body</code> is <code>{'{}'}</code> and the payload is
           on <code>event.metadata.rawBody</code>.
         </p>

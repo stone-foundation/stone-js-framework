@@ -198,7 +198,7 @@ export class GcpCloudFunctions implements IPage<ReactIncomingEvent> {
         <Code file='terminal' lang='bash'>{`npm i @stone-js/gcp-cloud-functions-adapter`}</Code>
         <CodeTabs file='app/Application.ts' decl={GENERIC_DECL} imp={GENERIC_IMP} />
 
-        <H3>Register the handler</H3>
+        <H3>Register the CloudEvent handler</H3>
         <p>
           <code>run()</code> returns the CloudEvent handler you register with the Functions Framework,
           then deploy against the trigger, e.g. <code>--trigger-topic</code> for Pub/Sub.

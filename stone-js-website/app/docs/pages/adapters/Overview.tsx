@@ -51,7 +51,7 @@ export class Overview implements IPage<ReactIncomingEvent> {
           { name: '@stone-js/alibaba-fc-http-adapter', type: '@AlibabaFcHttp', desc: 'Alibaba Cloud Function Compute HTTP triggers (FC 2.0).' },
           { name: '@stone-js/alibaba-fc-adapter', type: '@AlibabaFc', desc: 'Generic FC triggers (OSS, MNS, Timer). A failed invocation rejects.' },
           { name: '@stone-js/browser-adapter', type: '@Browser', desc: 'Run in the browser (SPA, hydration).' },
-          { name: 'Mobile', type: 'coming', desc: 'React Native / Expo, planned.' }
+          { name: '@stone-js/react-native-adapter', type: '@ReactNative', desc: 'Run on a phone (React Native / Expo): launch, deep links and in-app navigation.' }
         ]} />
 
         <H2>Choosing and stacking</H2>
