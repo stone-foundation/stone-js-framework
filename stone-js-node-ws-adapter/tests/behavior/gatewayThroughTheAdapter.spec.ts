@@ -49,11 +49,17 @@ class Lobby {
   }
 }
 
-// `url` is documented and read by the adapter, but the options type does not declare it: it is cast here.
-@NodeWs({ url: 'ws://localhost:0' } as Record<string, unknown>)
+// Port 0 asks the system for a free one, so the tests can run side by side.
+@NodeWs({ url: 'ws://localhost:0' })
 @Realtime({ driver: 'memory' })
 @StoneApp({ name: 'lobby' })
 class Application {}
+
+// The same application, with a realtime driver that does not exist.
+@NodeWs({ url: 'ws://localhost:0' })
+@Realtime({ driver: 'nowhere' as unknown as 'memory' })
+@StoneApp({ name: 'broken' })
+class BrokenApplication {}
 
 /**
  * A gateway reached through the real adapter: the application is booted on the real Node WebSocket
@@ -190,5 +196,11 @@ describe('a gateway reached through the Node WebSocket adapter', () => {
 
       await vi.waitFor(async () => { expect(await membersOf('room:1')).toEqual([]) })
     })
+  })
+})
+
+describe('an application the Node WebSocket adapter cannot initialize', () => {
+  it('does not start, instead of failing on its first socket', async () => {
+    await expect(stoneApp({ modules: [BrokenApplication, Lobby] }).run()).rejects.toThrow('Unknown realtime driver "nowhere"')
   })
 })

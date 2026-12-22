@@ -18,6 +18,12 @@ IncomingEventOptions,
 OutgoingResponse
 > {
   /**
+   * The URL the server binds on: its host name and its port. Zero-config: it defaults to
+   * `ws://localhost:8080`, and a URL without a port binds on 8080.
+   */
+  url?: string
+
+  /**
    * How long, in milliseconds, connected clients are given to leave after `stop()` asks them to,
    * before they are dropped. Zero-config: it defaults to 10 seconds.
    */
