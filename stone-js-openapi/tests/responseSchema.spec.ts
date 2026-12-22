@@ -74,10 +74,13 @@ class BrokenResource extends Resource {
 
 /** What a handler declares with the decorators, no route involved. */
 class TaskHandlers {
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Returns(staticResource)
   show (): any { return {} }
 
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Validate({ body: task, query: z.object({ page: z.number().optional(), q: z.string() }) })
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @Returns(summary as any)
   create (): any { return {} }
 }
