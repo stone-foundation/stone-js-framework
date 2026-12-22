@@ -78,10 +78,9 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
  * an ES module, so a snippet that uses one fails here as it fails on the platform.
  */
 export async function runSnippet (code: string, modules: SnippetModules = {}): Promise<Record<string, any>> {
-  for (const name of ['exports', 'module', 'require']) {
-    if (new RegExp(`\\b${name}\\b`).test(code.replace(/\/\/.*$/gm, ''))) {
-      throw new Error(`The snippet uses \`${name}\`, which an ES module does not have.`)
-    }
+  const bare = code.replace(/\/\/.*$/gm, '')
+  for (const [name, pattern] of [['module.exports', /\bmodule\.exports\b/], ['exports.x', /(^|[^.\w])exports\./], ['require()', /(^|[^.\w])require\s*\(/]] as const) {
+    if (pattern.test(bare)) { throw new Error(`The snippet uses \`${name}\`, which an ES module does not have.`) }
   }
 
   const compiled = ts.transpileModule(code, {
