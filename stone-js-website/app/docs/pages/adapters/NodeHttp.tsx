@@ -2,7 +2,7 @@ import { JSX } from 'react'
 import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
-import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
+import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/adapters/node-http'
 
@@ -49,6 +49,25 @@ export const StaticFilesConfiguration = defineConfig((blueprint) => {
 })
 `
 
+const LIMIT_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class BodyLimitConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.body.limit', '1mb')
+  }
+}
+`
+
+const LIMIT_IMP = `
+import { defineConfig, IBlueprint } from '@stone-js/core'
+
+export const BodyLimitConfiguration = defineConfig((blueprint: IBlueprint) => {
+  blueprint.set('stone.http.body.limit', '1mb')
+})
+`
+
 /**
  * Adapters: Node HTTP.
  */
@@ -87,9 +106,17 @@ curl localhost:8080/tasks   # your routes, served`}</Code>
         <PropsTable rows={[
           { name: 'default', type: 'boolean', default: 'false', desc: 'Run this adapter by default when several are stacked.' },
           { name: 'url', type: 'string', default: 'http://localhost:8080', desc: 'Where the server listens. Left at the default, HOST and PORT from the environment are honoured.' },
-          { name: 'server', type: 'object', desc: 'Underlying server options (timeouts, body limits).' },
+          { name: 'isSsl', type: 'boolean', default: 'false', desc: <>Serve over HTTPS: the server is made with <code>https.createServer</code>, from the <code>key</code> and <code>cert</code> you put in <code>server</code>. An <code>https://</code> URL alone does not turn it on.</> },
+          { name: 'server', type: 'object', default: '{}', desc: <>Options for Node&apos;s <code>http.createServer</code> (or <code>https.createServer</code>), and the knobs that harden the server: <code>maxHeadersCount</code> (100), <code>headersTimeout</code> (60000), <code>requestTimeout</code> (300000), <code>keepAliveTimeout</code> (5000) and <code>maxRequestsPerSocket</code> (no limit). The size of a request body is not one of them, see below.</> },
+          { name: 'serverMiddleware', type: 'Array<(req, res, next) => void>', default: '[]', desc: <>Connect-style middleware that runs on the raw Node request and response, before Stone.js sees the request. It can answer by itself, a health check for instance, and the request then never reaches your routes.</> },
+          { name: 'printUrls', type: 'boolean', desc: <>Print the local URL when the server starts, and the network one when the server is bound to every interface. Left unset, the adapter prints nothing. The entry that <code>stone build</code> generates turns it on (<code>node dist/server.mjs</code> prints the addresses), and <code>stone dev</code> turns it on for the first launch of a session only, not for the restarts that follow an edit.</> },
           { name: 'shutdownGracePeriod', type: 'number', default: '10000', desc: 'How long requests in flight have to finish on SIGINT/SIGTERM before the process exits anyway.' }
         ]} />
+        <p>
+          These are the options of <code>@NodeHttp()</code>, and the keys{' '}
+          <code>stone.adapter.url</code>, <code>stone.adapter.server</code> and so on once the adapter
+          is selected.
+        </p>
         <Callout kind='note' title='A graceful shutdown that actually ends'>
           On <code>SIGINT</code> or <code>SIGTERM</code> the server stops accepting, runs your
           <code> onStop</code> hooks, and closes idle keep-alive connections at once, because a socket
@@ -102,6 +129,14 @@ curl localhost:8080/tasks   # your routes, served`}</Code>
           It builds on <code>@stone-js/http-core</code>, so the request and response model, cookies,
           headers and file uploads are the runtime-agnostic ones documented in Essentials.
         </p>
+
+        <H3>Request body size</H3>
+        <p>
+          The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code>{' '}
+          unless you change it. A larger body is answered <code>413 Payload Too Large</code> before
+          your handler runs. Set the key in a configuration step.
+        </p>
+        <CodeTabs file='app/BodyLimitConfiguration.ts' decl={LIMIT_DECL} imp={LIMIT_IMP} />
 
         <H2>Where it listens</H2>
         <p>
