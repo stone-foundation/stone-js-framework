@@ -9,10 +9,15 @@ const PATH = '/docs/extensions/notifications'
 const DECL = `
 import { StoneApp } from '@stone-js/core'
 import { Notifications } from '@stone-js/notifications'
+import { accounts } from './accounts'
 
 @Notifications({
   default: ['smtp', 'in-app'],
-  channels: [{ name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>' }]
+  channels: [
+    { name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>', transport: { host: 'smtp.example.test', port: 587 } },
+    { name: 'in-app', driver: 'in-app' }
+  ],
+  recipients: async (id: string) => await accounts.contactFor(id)
 })
 @StoneApp({ name: 'app' })
 export class Application {}
@@ -21,34 +26,37 @@ export class Application {}
 const IMP = `
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { notificationsBlueprint } from '@stone-js/notifications'
+import { accounts } from './accounts'
 
 // Enable the module on the manifest, exactly where the decorator sits
 export const App = defineStoneApp({ name: 'app' }, [notificationsBlueprint])
 
-// Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.notifications', {
-  default: ['smtp', 'in-app'],
-  channels: [{ name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>' }],
-  recipients: async (id) => await accounts.contactFor(id)
-}))
+// Then configure it, key by key: the notices and channels declared elsewhere join these lists
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.notifications.default', ['smtp', 'in-app'])
+  blueprint.add('stone.notifications.channels', [
+    { name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>', transport: { host: 'smtp.example.test', port: 587 } },
+    { name: 'in-app', driver: 'in-app' }
+  ])
+  blueprint.set('stone.notifications.recipients', async (id: string) => await accounts.contactFor(id))
+})
 `
 
-const NOTICE_DECL = `
-import { Notice } from '@stone-js/notifications'
+const NOTICE_TYPES = `// The event the notice reacts to
+interface GuardianInvited { guardianId: string, childHandle: string }
 
-@Notice({
-  name: 'guardianship.consent_needed',
-  on: 'identity.guardian.invited.v1',
-  channels: ['smtp', 'in-app']
-})
-export class ConsentNeeded {
-  constructor ({ i18n }) { this.i18n = i18n }
+interface Translator { t: (key: string, options?: Record<string, unknown>) => string }`
+
+const NOTICE_CLASS = `export class ConsentNeeded {
+  private readonly i18n: Translator
+
+  constructor ({ i18n }: { i18n: Translator }) { this.i18n = i18n }
 
   // Who learns about it. Required when the notice reacts to an event.
-  recipients (event) { return event.guardianId }
+  recipients (event: GuardianInvited) { return event.guardianId }
 
   // What it says, per channel. Asked once per recipient.
-  notify (event, { locale }) {
+  notify (event: GuardianInvited, { locale }: NoticeContext) {
     return {
       smtp: {
         subject: this.i18n.t('consent.subject', { lng: locale }),
@@ -57,44 +65,147 @@ export class ConsentNeeded {
       'in-app': { body: this.i18n.t('consent.short', { lng: locale }) }
     }
   }
-}
+}`
+
+const NOTICE_DECL = `
+import { Notice, NoticeContext } from '@stone-js/notifications'
+
+${NOTICE_TYPES}
+
+@Notice({
+  name: 'guardianship.consent_needed',
+  on: 'identity.guardian.invited.v1',
+  channels: ['smtp', 'in-app']
+})
+${NOTICE_CLASS}
 `
 
 const NOTICE_IMP = `
-import { defineNotice } from '@stone-js/notifications'
+import { defineConfig } from '@stone-js/core'
+import { defineNotice, NoticeContext } from '@stone-js/notifications'
 
-blueprint.set('stone.notifications.notices', [
-  defineNotice(ConsentNeeded, {
-    name: 'guardianship.consent_needed',
-    on: 'identity.guardian.invited.v1',
-    channels: ['smtp', 'in-app']
-  })
-])
+${NOTICE_TYPES}
+
+${NOTICE_CLASS}
+
+// Declared on the blueprint, since nothing is read off the class itself
+export const NoticeConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.notifications.notices', [
+    defineNotice(ConsentNeeded, {
+      name: 'guardianship.consent_needed',
+      on: 'identity.guardian.invited.v1',
+      channels: ['smtp', 'in-app']
+    })
+  ])
+})
 `
 
-const CHANNEL_DECL = `
-import { NotificationChannel } from '@stone-js/notifications'
+const CHANNEL_TYPES = `interface Twilio {
+  messages: { create: (message: { to: string, body: string }) => Promise<unknown> }
+}`
 
-@NotificationChannel('sms')
-export class TwilioChannel {
+const CHANNEL_CLASS = `export class TwilioChannel implements Channel {
   readonly name = 'sms'
+  private readonly twilio: Twilio
 
-  constructor ({ twilio }) { this.twilio = twilio }
+  constructor ({ twilio }: { twilio: Twilio }) { this.twilio = twilio }
 
-  async send (message, recipient) {
+  async send (message: RenderedNotification, recipient: Recipient): Promise<DeliveryOutcome> {
     if (recipient.phone === undefined) {
       return { status: 'unreachable', retryable: false, reason: 'No phone number.' }
     }
     await this.twilio.messages.create({ to: recipient.phone, body: message.body })
     return { status: 'sent' }
   }
-}
+}`
+
+const CHANNEL_DECL = `
+import { Channel, DeliveryOutcome, NotificationChannel, Recipient, RenderedNotification } from '@stone-js/notifications'
+
+${CHANNEL_TYPES}
+
+@NotificationChannel('sms')
+${CHANNEL_CLASS}
 `
 
 const CHANNEL_IMP = `
-blueprint.set('stone.notifications.channels', [
-  { name: 'sms', factory: () => new TwilioChannel(twilio) }
-])
+import { defineConfig } from '@stone-js/core'
+import { Channel, DeliveryOutcome, Recipient, RenderedNotification } from '@stone-js/notifications'
+
+${CHANNEL_TYPES}
+
+${CHANNEL_CLASS}
+
+// The container builds the class, so it gets its dependencies as the decorated form does
+export const ChannelConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.notifications.channels', [
+    { name: 'sms', module: TwilioChannel, isClass: true }
+  ])
+})
+`
+
+const TEMPLATES_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { Notifications } from '@stone-js/notifications'
+
+@Notifications({
+  templates: {
+    'guardianship.consent_needed': {
+      subject: 'Your consent is needed',
+      body: 'Please confirm for {{ childHandle }}.'
+    }
+  }
+})
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const TEMPLATES_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+export const TemplatesConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.notifications.templates', {
+    'guardianship.consent_needed': {
+      subject: 'Your consent is needed',
+      body: 'Please confirm for {{ childHandle }}.'
+    }
+  })
+})
+`
+
+const LEDGER_TYPES = `// What the announcement carries: an id, never an address
+interface Announcement {
+  template: string
+  notice?: string
+  channel: string
+  status: string
+  retryable?: boolean
+  reason?: string
+  recipientId?: string
+}`
+
+const LEDGER_DECL = `
+import { Listener } from '@stone-js/core'
+
+${LEDGER_TYPES}
+
+@Listener({ event: 'notification.failed' })
+export class NotificationLedger {
+  handle (announcement: Announcement) { /* ... write your own row */ }
+}
+`
+
+const LEDGER_IMP = `
+import { defineEventListener } from '@stone-js/core'
+
+${LEDGER_TYPES}
+
+export class NotificationLedger {
+  handle (announcement: Announcement) { /* ... write your own row */ }
+}
+
+// The listener receives the payload as emitted, a plain object rather than an Event instance
+export const notificationLedger = defineEventListener<any>(NotificationLedger, { event: 'notification.failed', isClass: true })
 `
 
 /**
@@ -146,6 +257,15 @@ npm i nodemailer           # the SMTP channel`}</Code>
           }
         />
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
+        <p>
+          Only <code>log</code> is registered for you. Every other channel, <code>smtp</code> and
+          <code> in-app</code> included, is declared under <code>channels</code> before a
+          <code> default</code> list or a notice can name it: a name nobody declared fails that delivery with
+          <code> No notification channel is registered as 'in-app'</code>. The <code>smtp</code> channel reads
+          its connection from <code>transport</code>, the <code>nodemailer</code> options or a transport you
+          built yourself. <code>recipients</code> turns an id into a person, and <code>accounts</code> stands for
+          your own directory.
+        </p>
         <Callout kind='important' title='With nothing configured, nothing is delivered'>
           <p>
             Notifications go to the log and say so on first use. A default that quietly sent real mail
@@ -185,16 +305,22 @@ npm i nodemailer           # the SMTP channel`}</Code>
         </Callout>
 
         <H2>Tell someone something</H2>
-        <Code file='app/GuardianshipService.ts'>{`export class GuardianshipService {
-  constructor ({ notifier }) { this.notifier = notifier }
+        <Code file='app/GuardianshipService.ts'>{`import type { Notifier } from '@stone-js/notifications'
 
-  async invite (guardianId, child) {
-    await this.notifier.notify(guardianId, 'guardianship.consent_needed', { child })
+export class GuardianshipService {
+  private readonly notifier: Notifier
+
+  constructor ({ notifier }: { notifier: Notifier }) { this.notifier = notifier }
+
+  async invite (guardianId: string, child: string) {
+    await this.notifier.notify(guardianId, 'guardianship.consent_needed', { childHandle: child })
   }
 }`}</Code>
         <p>
           A <strong>template key</strong>, never a rendered body. What is not copied does not have to
-          be erased, and a message queued before a translation was fixed goes out fixed.
+          be erased, and a message queued before a translation was fixed goes out fixed. The third
+          argument is what the notice reads: the same object it receives when an event triggers it,
+          so a notice is written once for both ways in.
         </p>
         <Code file='app/anywhere.ts'>{`await notifier.notify({ id: 'u1', email: 'a@example.test', locale: 'fr' }, 'welcome')
 await notifier.notify(['u1', 'u2'], 'edition.opened', { edition: 'Spring' })
@@ -223,6 +349,10 @@ await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true 
           channel like any other.
         </p>
         <CodeTabs file='app/TwilioChannel.ts' decl={CHANNEL_DECL} imp={CHANNEL_IMP} />
+        <p>
+          A channel that needs nothing from the container can be registered built by hand:
+          <code> {'{ name: \'sms\', factory: () => new TwilioChannel({ twilio }) }'}</code>.
+        </p>
 
         <H3>The port a channel implements</H3>
         <p>
@@ -248,12 +378,7 @@ await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true 
           <code> &lt;key&gt;.body</code>, in that person's locale. Without a catalogue, declare
           templates in configuration.
         </p>
-        <Code file='app/AppConfig.ts'>{`templates: {
-  'guardianship.consent_needed': {
-    subject: 'Your consent is needed',
-    body: 'Please confirm for {{ child }}.'
-  }
-}`}</Code>
+        <CodeTabs file='app/AppConfig.ts' decl={TEMPLATES_DECL} imp={TEMPLATES_IMP} />
         <Callout kind='important' title='A missing translation renders its key'>
           Never an empty string. An empty subject looks like a broken mail client and gets ignored for
           months, while <code>guardianship.consent_needed</code> is visibly ours and gets reported the
@@ -295,18 +420,18 @@ await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true 
           belongs in whatever the application already queries. It announces instead, and you write the
           row you need.
         </p>
-        <Code file='app/NotificationLedger.ts'>{`@BusHandler()
-export class NotificationLedger {
-  @OnBusEvent('notification.failed')
-  onFailed (event) { /* ... write your own row */ }
-}`}</Code>
+        <CodeTabs file='app/NotificationLedger.ts' decl={LEDGER_DECL} imp={LEDGER_IMP} />
+        <p>
+          The announcement goes to the targets the bus is configured with, the application's own event
+          emitter by default, which is what <code>@Listener</code> hears.
+        </p>
         <Callout kind='note' title='The event carries an id, never an address'>
           It leaves the process, and an address in an event is an address in every log that event
           passes through.
         </Callout>
 
         <H2>Seeing it before sending it</H2>
-        <Code file='app/anywhere.ts'>{`const previewed = await notifier.preview(guardian, 'guardianship.consent_needed', { child: 'Lea' })
+        <Code file='app/anywhere.ts'>{`const previewed = await notifier.preview(guardian, 'guardianship.consent_needed', { childHandle: 'Lea' })
 // [{ recipient, channel: 'smtp', message: { subject, body, locale } }, ...]`}</Code>
         <p>
           Exactly what delivery would render, per channel, with nothing sent. For the screen that shows
@@ -323,15 +448,15 @@ export class NotificationLedger {
 
         <H2>Configuration</H2>
         <PropsTable rows={[
-          { name: 'channels', type: 'ChannelConfig[]', desc: 'The channels this application configures.' },
+          { name: 'channels', type: 'ChannelConfig[]', desc: 'The channels this application configures. Only log exists without it.' },
           { name: 'default', type: 'string[]', default: "['log']", desc: 'The channels a notification uses when it names none.' },
           { name: 'recipients', type: 'function', desc: 'How to turn an id into a person. The one thing this module cannot ship: the address is then read at send time rather than copied into a message.' },
           { name: 'templates', type: 'object', desc: 'Templates, for an application with no translation catalogue. Also the override when there is one.' },
-          { name: 'dispatch', type: "'queue' | 'inline'", desc: 'Defaults to queue when a queue is enabled, and to inline otherwise, saying so once.' },
+          { name: 'dispatch', type: "'queue' | 'inline'", desc: "Defaults to queue when a queue is enabled, and to inline otherwise. Asking for 'queue' with none enabled delivers in the request and says so." },
           { name: 'queue', type: 'string', desc: 'Which queue to dispatch on.' },
           { name: 'attempts', type: 'number', desc: 'How many times a queued delivery is retried.' },
           { name: 'notices', type: 'NoticeDeclaration[]', desc: 'Notices declared in configuration rather than with @Notice. Both are read.' },
-          { name: 'dedupe', type: '{ ttl, store }', desc: 'Where a repeated occurrence is recognised. Keys live in @stone-js/cache.' },
+          { name: 'dedupe', type: '{ ttl, store }', desc: 'Where a repeated occurrence is recognised. Keys live in @stone-js/cache, for ttl seconds (86400 by default) in the named store (the default store when none is named).' },
           { name: 'announce', type: 'boolean', desc: 'Emit notification.delivered and notification.failed on the bus. On when a bus is enabled.' }
         ]} />
 
