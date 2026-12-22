@@ -168,9 +168,9 @@ SERVER_URL=\${API_URL}/v1`}</Code>
           A build writes them to <code>dist/env/</code> and links <code>/env/environments.js</code> from
           <code> index.html</code>; <code>stone dev</code> serves the default one as
           <code> /environments.js</code>. With named files only and no <code>.env.public</code>, no script
-          is linked. A server-rendered build serves the script like any other file of
-          <code> dist/</code>, relative to its working directory: start it from <code>dist/</code>, as
-          <code> stone preview</code> does, or the request is a 404 and the page reads nothing.
+          is linked. A server-rendered build serves the script with the rest of its client output
+          (<code>index.html</code>, <code>assets/</code>, <code>env/</code>) from wherever it is
+          started, and answers 404 for the project&apos;s own files.
         </p>
         <p>
           Every value reaches the page exactly as written: an apostrophe, a line break or a backslash
