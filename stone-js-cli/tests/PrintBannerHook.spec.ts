@@ -28,6 +28,7 @@ const outputOn = (stdConsole: Console): CommandOutput => {
 const commands = [
   { module: class Build {}, isClass: true, options: { name: 'build', alias: ['prod'] } },
   { module: class Serve {}, isClass: true, options: { name: 'serve', alias: 'dev' } },
+  { module: class Cache {}, isClass: true, options: { name: 'cache-clear' } },
   // A command that serves a protocol on its standard output (a stdio MCP server, a language server).
   { module: class Protocol {}, isClass: true, options: { name: 'protocol', alias: ['p', 'proto'], reservesStdout: true } }
 ]
@@ -62,6 +63,10 @@ describe('PrintBannerHook', () => {
   it('prints it for a command reached through any of its aliases', () => {
     expect(bannerCount(runHook('prod'))).toBe(1)
     expect(bannerCount(runHook('dev'))).toBe(1)
+  })
+
+  it('prints it for a command that has no alias', () => {
+    expect(bannerCount(runHook('cache-clear'))).toBe(1)
   })
 
   it('prints it when no command is named at all', () => {
