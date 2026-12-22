@@ -1,6 +1,6 @@
 ---
 name: stone-js-modules
-description: Use when enabling, configuring or debugging a Stone.js module (@stone-js/realtime, queue, event-bus, notifications, cache, rate-limit, cloud-file, openapi, mcp, mcp-dev, resources) or when an agent must pick one: WebSocket channels, background jobs and retries, domain events and EventBridge, email or in-app notifications, @Cacheable and tags, 429 and Retry-After, S3 or signed upload URLs, /openapi.json and Swagger, routes as AI tools, sparse fieldsets and @Returns. Gives each module's activation (decorator and blueprint), main stone.* keys, the rules common to every module, and measured pitfalls (ContainerError, "No main event handler found", memory drivers).
+description: Explains how to enable, configure and debug a Stone.js module (@stone-js/realtime, queue, event-bus, notifications, cache, rate-limit, cloud-file, openapi, mcp, mcp-dev, resources) and how to pick one, covering WebSocket channels, background jobs and retries, domain events and EventBridge, email or in-app notifications, @Cacheable and tags, 429 and Retry-After, S3 or signed upload URLs, /openapi.json and Swagger, routes as AI tools, sparse fieldsets and @Returns. Gives each module's activation (decorator and blueprint), its main stone.* keys, the rules common to every module and measured pitfalls (ContainerError, "No main event handler found", memory drivers). Load when adding or debugging any of these modules.
 ---
 
 # Stone.js modules

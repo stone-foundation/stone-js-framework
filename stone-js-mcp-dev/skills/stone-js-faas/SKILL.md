@@ -1,6 +1,6 @@
 ---
 name: stone-js-faas
-description: Use when a Stone.js app runs as a function on AWS Lambda, Google Cloud Functions, Azure Functions, Tencent SCF or Alibaba Function Compute (packages @stone-js/aws-lambda-adapter, aws-lambda-http-adapter, gcp-cloud-functions-adapter, azure-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter and their -http siblings). Covers failed invocations that reject (rethrowOnError), the value a handler returns (batchItemFailures), no state between invocations, SQS, scheduled and EventBridge triggers routed by key, 400 and 413 on request bodies, cold start and externals (the "Cannot destructure property 'SSMClient'" error), and testing with stoneApp().run().
+description: Explains how a Stone.js app runs as a function on AWS Lambda, Google Cloud Functions, Azure Functions, Tencent SCF or Alibaba Function Compute (packages @stone-js/aws-lambda-adapter, aws-lambda-http-adapter, gcp-cloud-functions-adapter, azure-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter and their -http siblings), covering failed invocations that reject (rethrowOnError), the value a handler returns (batchItemFailures), no state between invocations, SQS, scheduled and EventBridge triggers routed by key, 400 and 413 on request bodies, cold start and externals, and testing with stoneApp().run(). Load when an app is deployed as a function, when a failed invocation is not retried, or on the error "Cannot destructure property 'SSMClient'".
 ---
 
 # Stone.js on FaaS platforms

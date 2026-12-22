@@ -76,10 +76,10 @@ export async function build (root: string, ...args: string[]): Promise<{ ok: boo
 export const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf-8')
 
 async function freePort (): Promise<number> {
-  return await new Promise((resolvePort) => {
+  return await new Promise((resolve) => {
     const server = createServer().listen(0, () => {
       const { port } = server.address() as { port: number }
-      server.close(() => { resolvePort(port) })
+      server.close(() => { resolve(port) })
     })
   })
 }
@@ -96,7 +96,7 @@ export async function serve (root: string, entry: string): Promise<{ origin: str
 
   const origin = `http://127.0.0.1:${port}`
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    try { await fetch(origin); return { origin, printed: () => printed } } catch { await new Promise((tick) => setTimeout(tick, 100)) }
+    try { await fetch(origin); return { origin, printed: () => printed } } catch { await new Promise((resolve) => setTimeout(resolve, 100)) }
   }
   throw new Error(`The server did not answer on ${origin}:\n${printed}`)
 }

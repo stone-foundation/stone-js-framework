@@ -1,6 +1,6 @@
 ---
 name: stone-js-i18n
-description: Use when adding or debugging translations with @stone-js/i18n in a JavaScript or TypeScript Stone.js app: @I18n() on the application, catalogs under app/i18n/<locale>/<namespace>.json, keys that come back untranslated, the request locale (Accept-Language, x-locale, ?lang=, a /:locale route prefix), translatorFor(event) and the injected i18n, "Cannot read properties of undefined (reading 'i18next')", a 500 on a locale cookie, translations in a React layout or page, or testing translated output.
+description: Explains translations with @stone-js/i18n in a JavaScript or TypeScript Stone.js app, covering @I18n() on the application, catalogs under app/i18n/<locale>/<namespace>.json, the language a request gets (Accept-Language, x-locale, the lang query, a /:locale route prefix), translatorFor(event) and the injected i18n, translations in a React layout or page, and testing translated output. Load when adding translations, when keys come back untranslated, on "Cannot read properties of undefined (reading 'i18next')", or on a 500 for a request that carries a locale cookie.
 ---
 
 # Translations with @stone-js/i18n

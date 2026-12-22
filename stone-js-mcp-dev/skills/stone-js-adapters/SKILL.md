@@ -1,6 +1,6 @@
 ---
 name: stone-js-adapters
-description: Use when choosing where a Stone.js app runs, adding a deploy target, stacking several adapters, or debugging "No adapter resolver provided" and "No adapters provided". Covers every adapter package (Node HTTP, AWS Lambda, Google Cloud Functions, Azure Functions, Tencent SCF, Alibaba FC, Fetch and edge, browser, CLI, React Native, WebSocket), the decorator or the blueprint (never both), how one adapter is selected at run time, what each adapter imposes, and how a failure surfaces on each platform. Inspect targets with the `stone_adapters` MCP tool.
+description: Explains how a Stone.js app picks where it runs and how it stacks adapters, covering every adapter package (Node HTTP, AWS Lambda, Google Cloud Functions, Azure Functions, Tencent SCF, Alibaba FC, Fetch and edge, browser, CLI, React Native, WebSocket), the decorator or the blueprint but never both, how one adapter is selected at run time, what each adapter imposes and how a failure surfaces on each platform. Load when choosing where an app runs, when adding a deploy target, when stacking several adapters, or on the errors "No adapter resolver provided" and "No adapters provided". The stone_adapters MCP tool inspects the targets.
 ---
 
 # Adapters: where the app runs

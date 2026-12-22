@@ -180,6 +180,24 @@ describe('stone-js-mobile: deep links and the launch URL', () => {
     expect(paths(screens)).toEqual(['/tasks/3', '/discover'])
   })
 
+  it('resolves an in-app path against stone.reactNative.baseUrl, and leaves the last screen in place', async () => {
+    const { Application } = await runSnippet(codeUnder(SKILL, 'Enable it', 'ts')[0])
+    const { HomeScreen, TaskScreen } = await runSnippet(codeUnder(SKILL, 'Screens', 'tsx')[0], modules, { jsx: true })
+    const { Probe } = await runSnippet(AROUND, modules, { jsx: true })
+    const { screens, navigation } = await launch([Application, HomeScreen, TaskScreen, Probe, { stone: { reactNative: { baseUrl: 'myapp://app' } } }])
+
+    navigation.navigate('/probe/3')
+    await settle()
+
+    expect(titles(screens)[1]).toBe('stone|3||')
+    expect(screens.canGoBack()).toBe(true)
+
+    const alone = await launch([Application, HomeScreen, TaskScreen, Probe, { stone: { reactNative: { baseUrl: 'myapp://app' } } }])
+    expect(alone.screens.canGoBack()).toBe(false)
+    expect(alone.screens.pop().path).toBe('/')
+    expect(alone.screens.size()).toBe(1)
+  })
+
   it('pushes the error page of an unknown route as a screen', async () => {
     const { screens, navigation } = await boot()
 
@@ -326,6 +344,7 @@ describe('stone-js-mobile: the entry file and Metro', () => {
       const start = (): any => {
         const exported: { exports: any } = { exports: undefined }
         const localRequire = (name: string): unknown => name === 'expo/metro-config' ? { getDefaultConfig: () => ({ resolver: {} }) } : real(name)
+        // eslint-disable-next-line no-new-func, @typescript-eslint/no-implied-eval
         new Function('require', 'module', '__dirname', config)(localRequire, exported, root)
         return exported.exports
       }

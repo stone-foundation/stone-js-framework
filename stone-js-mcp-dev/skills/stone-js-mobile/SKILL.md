@@ -1,6 +1,6 @@
 ---
 name: stone-js-mobile
-description: Use when building or debugging a React Native or Expo app with @stone-js/use-react-native and @stone-js/react-native-adapter in a JavaScript or TypeScript project: the order of the entry file, withStone in metro.config.js and .stone/modules.ts, pages as screens, useNavigate and useGoBack, StoneNativeApp or StoneNativeStack, deep links and the launch URL, a blank or error screen at launch, "No screen stack yet", "Failed to resolve import react-native", or testing screens under Node and jsdom.
+description: Explains how to build a React Native or Expo app with @stone-js/use-react-native and @stone-js/react-native-adapter in a JavaScript or TypeScript project, covering the order of the entry file, withStone in metro.config.js and .stone/modules.ts, pages as screens, useNavigate and useGoBack, StoneNativeApp and StoneNativeStack, deep links and the launch URL, failures at launch, and testing screens under Node and jsdom. Load when writing or debugging a native app, on a blank or error screen at launch, on "No screen stack yet", or on "Failed to resolve import react-native".
 ---
 
 # Stone.js on a phone
@@ -173,8 +173,8 @@ navigate({ name: 'tasks.show', params: { id: 42 } })    // by route name
 
 - `navigate` goes through the router, so a screen never renders another screen itself. A path equal to the top
   screen's path replaces it instead of stacking a twin.
-- `useGoBack()` returns `{ goBack, canGoBack }`. `goBack` pops the stack and returns `false` when only one screen is
-  left: let the platform leave the app then (the hardware back button on Android).
+- `useGoBack()` returns `{ goBack, canGoBack }`. `goBack` pops the top screen, and does nothing when one screen is left,
+  where `canGoBack` is `false`: let the platform leave the app then (the hardware back button on Android).
 - `useScreens()` and `useScreenStack()` give the screens (oldest first) and the stack itself.
 
 ### What shows the stack
@@ -277,8 +277,8 @@ export default { View, Text, Pressable, Linking }
   a camera, secure storage) needs its own alias to a stub. List the modules instead to avoid that:
   `createTestApp({ modules: [Application, HomeScreen, TaskScreen], platform: REACT_NATIVE_PLATFORM })`.
 - `inline: ['@stone-js/testing']` makes Vite load the discovered `.ts` and `.tsx` files. A copy installed from npm sits
-  in `node_modules`, where Node's own `import()` would load it and cannot read TypeScript. It was not reproduced from
-  inside the monorepo, where the packages are linked.
+  in `node_modules`, where Node's own `import()` would load it and cannot read TypeScript, or JSX in a JavaScript
+  project. It was not reproduced from inside the monorepo, where the packages are linked.
 
 The route, the loader and the title, through the kernel the phone runs, with a test adapter:
 

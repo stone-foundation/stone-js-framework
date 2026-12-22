@@ -128,6 +128,102 @@ it('mounts a root before run()', () => {
     expect(thrown.output).toContain('No screen stack yet')
   }, 240_000)
 
+  it('replaces the top screen and resets the stack from a mounted screen', async () => {
+    const root = project({
+      'tests/stack.dom.spec.tsx': `
+// @vitest-environment jsdom
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Pressable, Text, View } from 'react-native'
+import { stoneApp } from '@stone-js/core'
+import { NavigationSource } from '@stone-js/react-native-adapter'
+import { Page, ScreenStack, StoneNativeApp, useNavigate } from '@stone-js/use-react-native'
+import { Application } from '../app/Application'
+import { HomeScreen, TaskScreen } from '../app/screens'
+
+@Page('/menu', { name: 'menu' })
+class MenuScreen {
+  render () {
+    const navigate = useNavigate()
+
+    return (
+      <View>
+        <Pressable onPress={() => navigate('/tasks/1', 'replace')}><Text>Replace</Text></Pressable>
+        <Pressable onPress={() => navigate('/', 'reset')}><Text>Reset</Text></Pressable>
+      </View>
+    )
+  }
+}
+
+const settle = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 100)) }
+const press = async (label: string): Promise<void> => {
+  const button = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent === label)
+  button?.click()
+  await settle()
+}
+
+it('replaces the top screen, then resets the stack', async () => {
+  document.body.innerHTML = '<div id="root"></div>'
+  const screens = ScreenStack.create()
+  const navigation = NavigationSource.create()
+  const source = { stone: { reactNative: { navigationSource: navigation }, useReactNative: { screenStack: screens } } }
+
+  await stoneApp({ modules: [Application, HomeScreen, TaskScreen, MenuScreen, source] }).run()
+  createRoot(document.getElementById('root') as HTMLElement).render(createElement(StoneNativeApp))
+  await settle()
+
+  navigation.navigate('/menu')
+  await settle()
+  expect(screens.all().map((screen) => screen.path)).toEqual(['/', '/menu'])
+
+  await press('Replace')
+  expect(screens.all().map((screen) => screen.path)).toEqual(['/', '/tasks/1'])
+
+  navigation.navigate('/menu')
+  await settle()
+  expect(screens.size()).toBe(3)
+
+  await press('Reset')
+  expect(screens.all().map((screen) => screen.path)).toEqual(['/'])
+  expect(document.body.textContent).toContain('Open task 42')
+})
+`
+    })
+
+    const outcome = await vitest(root, 'tests/stack.dom.spec.tsx')
+
+    expect(outcome.output).toContain('1 passed')
+    expect(outcome.ok).toBe(true)
+  }, 240_000)
+
+  it('imports every file under app/ when it discovers the application, and only the listed ones otherwise', async () => {
+    const root = project({
+      'app/Camera.tsx': "import { CameraView } from 'expo-camera'\nexport const Camera = CameraView\n",
+      'tests/discovery.spec.ts': `
+import { createTestApp } from '@stone-js/testing'
+import { makeIncomingBrowserEvent } from '@stone-js/testing/browser'
+import { REACT_NATIVE_PLATFORM } from '@stone-js/react-native-adapter'
+import { Application } from '../app/Application'
+import { HomeScreen, TaskScreen } from '../app/screens'
+
+it('fails on a native module no alias stands for', async () => {
+  await expect(createTestApp({ platform: REACT_NATIVE_PLATFORM })).rejects.toThrow(/expo-camera/)
+})
+
+it('does not import what it is not given', async () => {
+  const app = await createTestApp({ modules: [Application, HomeScreen, TaskScreen], platform: REACT_NATIVE_PLATFORM })
+
+  expect((await app.send(makeIncomingBrowserEvent({ url: '/tasks/1' }))).statusCode).toBe(200)
+})
+`
+    })
+
+    const outcome = await vitest(root, 'tests/discovery.spec.ts')
+
+    expect(outcome.output).toContain('2 passed')
+    expect(outcome.ok).toBe(true)
+  }, 240_000)
+
   it('loses a screen pushed between the first render of the stack and its subscription', async () => {
     const root = project({
       'tests/late.dom.spec.tsx': `

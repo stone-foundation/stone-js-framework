@@ -1,6 +1,6 @@
 ---
 name: stone-js-react
-description: Use when writing or debugging React views with @stone-js/use-react in a JavaScript or TypeScript app: @Page and definePage, layouts and StoneOutlet, head() and the SEO contract (title, description, canonical, hreflang, htmlAttributes), StoneLink by route name, error pages and view guards, SSR, CSR and SSG builds, index.html and its tokens, env-js, lazy pages and stale chunks, a layout that keeps the first URL after a navigation, or testing a view.
+description: Explains how to write and debug React views with @stone-js/use-react in a JavaScript or TypeScript app, covering @Page and definePage, layouts and StoneOutlet, head() and the SEO contract (title, description, canonical, hreflang, htmlAttributes), StoneLink by route name, error pages and view guards, SSR, CSR and SSG builds, index.html and its tokens, env-js, lazy pages and stale chunks, and testing a view. Load when writing a page or a layout, when a layout keeps the first URL after a navigation, when a title or a meta tag is wrong, or when a build or a lazy chunk fails.
 ---
 
 # React views with @stone-js/use-react
