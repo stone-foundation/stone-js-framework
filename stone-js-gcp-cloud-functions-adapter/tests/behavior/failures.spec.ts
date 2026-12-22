@@ -18,7 +18,7 @@ const failingApp = (failure: unknown, errors: string[] = [], blueprints: any[] =
 const coldStartFailingApp = (errors: string[] = []): any => defineStoneApp(
   async (_event: IncomingEvent) => ({ done: true }),
   { name: 'worker', logger: { resolver: recordingLogger(errors) } },
-  [gcpCloudFunctionsAdapterBlueprint, defineHookListener(() => { throw new Error('cold start failed') }, { name: 'onInit' })]
+  [gcpCloudFunctionsAdapterBlueprint, defineHookListener(() => { throw new Error('cold start failed') }, { name: 'onInit' })] as any[]
 )
 
 /** The documented imperative opt-out: the option is set on the current adapter once the blueprint is built. */
