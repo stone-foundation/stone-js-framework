@@ -47,7 +47,7 @@ export class IntroducingStoneJs implements IPage<ReactIncomingEvent> {
             { label: 'Serverless', sub: 'aws-lambda', kind: 'context' },
             { label: 'Edge', sub: 'fetch adapter', kind: 'context' },
             { label: 'CLI', sub: 'node-cli', kind: 'context' },
-            { label: 'Agent', sub: 'mcp adapter', kind: 'context' },
+            { label: 'Agent', sub: 'mcp', kind: 'context' },
             { label: 'Browser', sub: 'browser adapter', kind: 'context' }
           ]}
         />
