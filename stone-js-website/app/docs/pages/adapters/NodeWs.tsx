@@ -28,6 +28,52 @@ export const App = defineStoneApp(
 )
 `
 
+const CHAT_DECL = `import { Broadcaster, RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
+  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
+  }
+}`
+
+const CHAT_IMP = `import { defineConfig, defineService } from '@stone-js/core'
+import { keyRoutingBlueprint, defineKeyRoute } from '@stone-js/router'
+import { Broadcaster, CONNECT, DISCONNECT, eventKey, connectionOf } from '@stone-js/realtime'
+
+export class Chat {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
+  onLeave (_, event)   { /* clean up presence… */ }
+
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
+  }
+}
+
+// What @RealtimeGateway() does for you: turn the key router on, register the class
+// as a service, and route each key to one of its methods.
+export { keyRoutingBlueprint }
+export const ChatService = defineService(Chat, { isClass: true, singleton: true })
+export const ChatRoutes = defineConfig((blueprint) => {
+  blueprint.add('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(DISCONNECT, Chat, { isClass: true, action: 'onLeave' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})`
+
 /**
  * Adapters: Node.js WebSocket.
  */
@@ -69,22 +115,13 @@ npm i ws   # the WebSocket server (optional peer, imported lazily)`}</Code>
           A gateway is a plain, dependency-injected class. The adapter dispatches connection lifecycle
           and channel events into it, one method each:
         </p>
-        <Code file='app/Chat.ts'>{`import { Broadcaster, RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
-
-@RealtimeGateway()
-export class Chat {
-  private readonly realtime: Broadcaster
-
-  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
-
-  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
-  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
-
-  @OnEvent('room:1', 'message')
-  async onMessage (payload, event) {
-    await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
-  }
-}`}</Code>
+        <CodeTabs file='app/Chat.ts' decl={CHAT_DECL} imp={CHAT_IMP} />
+        <p>
+          <code>@RealtimeGateway()</code> is the realtime name of the key router's
+          <code> @KeyHandler()</code>. Its imperative twin is a route per key,
+          <code> defineKeyRoute</code>, on a class registered as a service, with the key router
+          switched on by <code>keyRoutingBlueprint</code>.
+        </p>
 
         <H2>The frame protocol</H2>
         <p>

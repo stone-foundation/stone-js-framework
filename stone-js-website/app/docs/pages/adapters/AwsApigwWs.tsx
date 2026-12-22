@@ -26,6 +26,65 @@ export const App = defineStoneApp(
 )
 `
 
+const ENTRY_DECL = `
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+import { Chat } from './app/Chat'
+
+export const handler = await stoneApp({ modules: [Application, Chat] }).run()
+`
+
+const ENTRY_IMP = `
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+import { keyRoutingBlueprint, ChatService, ChatRoutes } from './app/Chat'
+
+export const handler = await stoneApp({ modules: [App, keyRoutingBlueprint, ChatService, ChatRoutes] }).run()
+`
+
+const CHAT_DECL = `import { Broadcaster, RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* … */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out via postToConnection
+  }
+}`
+
+const CHAT_IMP = `import { defineConfig, defineService } from '@stone-js/core'
+import { keyRoutingBlueprint, defineKeyRoute } from '@stone-js/router'
+import { Broadcaster, CONNECT, eventKey, connectionOf } from '@stone-js/realtime'
+
+export class Chat {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* … */ }
+
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out via postToConnection
+  }
+}
+
+// What @RealtimeGateway() does for you: turn the key router on, register the class
+// as a service, and route each key to one of its methods.
+export { keyRoutingBlueprint }
+export const ChatService = defineService(Chat, { isClass: true, singleton: true })
+export const ChatRoutes = defineConfig((blueprint) => {
+  blueprint.add('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})`
+
 /**
  * Adapters: AWS API Gateway WebSocket.
  */
@@ -84,27 +143,21 @@ export class ApiGatewayWsRealtimeProvider {
         <H3>Register the handler</H3>
         <p>
           <code>run()</code> returns the <code>(event, context)</code> Lambda handler; wire it to your
-          API's routes (<code>$connect</code>, <code>$disconnect</code>, <code>$default</code>).
+          API's routes (<code>$connect</code>, <code>$disconnect</code>, <code>$default</code>). Build
+          the app with <code>stoneApp({'{ modules: [...] }'})</code>, listing the application and its
+          gateways, and export what <code>run()</code> resolves to.
         </p>
-        <Code file='index.js'>{`export const handler = await stoneApp.run()`}</Code>
+        <CodeTabs file='index.ts' decl={ENTRY_DECL} imp={ENTRY_IMP} />
 
         <H2>Gateways</H2>
         <p>The same gateway API as everywhere else, one method per event:</p>
-        <Code file='app/Chat.ts'>{`import { Broadcaster, RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
-
-@RealtimeGateway()
-export class Chat {
-  private readonly realtime: Broadcaster
-
-  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
-
-  @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* … */ }
-
-  @OnEvent('room:1', 'message')
-  async onMessage (payload, event) {
-    await this.realtime.to('room:1').emit('message', payload)   // fans out via postToConnection
-  }
-}`}</Code>
+        <CodeTabs file='app/Chat.ts' decl={CHAT_DECL} imp={CHAT_IMP} />
+        <p>
+          <code>@RealtimeGateway()</code> is the realtime name of the key router's
+          <code> @KeyHandler()</code>. Its imperative twin is a route per key,
+          <code> defineKeyRoute</code>, on a class registered as a service, with the key router
+          switched on by <code>keyRoutingBlueprint</code>.
+        </p>
 
         <Callout kind='note' title='Presence is DynamoDB, replies are the Management API'>
           A single table keeps connections and channel memberships across invocations. A
