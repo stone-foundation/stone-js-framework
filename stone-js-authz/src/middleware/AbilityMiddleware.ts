@@ -31,5 +31,17 @@ export class AbilityMiddleware {
 
 /**
  * Meta middleware for attaching the ability.
+ *
+ * The ability is built from the caller, so it must be built after `@stone-js/auth` has said who the
+ * caller is. Both modules put a middleware on the kernel pipeline, and middleware with the same
+ * priority run in the order they were registered, which is the order the application enabled the
+ * modules in: `@Auth` written above `@Authz`, or `authzBlueprint` listed before `authBlueprint`, built
+ * every ability for an anonymous caller and refused everybody, an administrator included.
+ *
+ * Authentication keeps the pipeline's default priority (10), so a priority just above it makes the
+ * order a fact of the modules rather than of how the application wrote them. Every other kernel
+ * middleware (CORS, locale, telemetry, your own) keeps its place relative to authentication. The
+ * ability is built after the ones that share the default priority, so a kernel middleware of your own
+ * that reads the ability declares a priority above 10.1.
  */
-export const MetaAbilityMiddleware: MetaMiddleware = { module: AbilityMiddleware, isClass: true }
+export const MetaAbilityMiddleware: MetaMiddleware = { module: AbilityMiddleware, isClass: true, priority: 10.1 }

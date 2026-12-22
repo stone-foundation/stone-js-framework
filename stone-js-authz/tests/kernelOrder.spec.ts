@@ -5,7 +5,7 @@ import { Auth, Authenticator, authBlueprint } from '@stone-js/auth'
 import { createTestApp } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import { httpCoreBlueprint } from '@stone-js/http-core'
-import { defineConfig, defineStoneApp, IBlueprint, StoneApp } from '@stone-js/core'
+import { defineConfig, defineMiddleware, defineStoneApp, IBlueprint, StoneApp } from '@stone-js/core'
 import { defineRoutes, Delete, EventHandler, Routing, routerBlueprint } from '@stone-js/router'
 
 /**
@@ -93,5 +93,38 @@ describe.each(applications)('%s', (_label, modules, prefix) => {
     const response = await send()
 
     expect(response.statusCode).toBe(401)
+  })
+})
+
+describe('the other kernel middleware', () => {
+  it('keep their place relative to authentication, and one with a later priority reads the ability', async () => {
+    const seen: Record<string, { authenticated: boolean, ability: boolean }> = {}
+    const watch = (name: string) => async (event: any, next: any): Promise<any> => {
+      seen[name] = {
+        authenticated: event.getMetadataValue('auth') !== undefined,
+        ability: event.getMetadataValue('ability') !== undefined
+      }
+      return await next(event)
+    }
+
+    const modules = [
+      // Registered before both modules, at the default priority: it wraps authentication, as it always did.
+      defineMiddleware(watch('outside')),
+      defineStoneApp({ name: 'watched' }, [routerBlueprint, authzBlueprint, authBlueprint]),
+      // Registered after both, at the default priority: authenticated before it, but the ability is not built yet.
+      defineMiddleware(watch('alongside')),
+      // Registered after both, at a priority above the ability's: it may read what the modules built.
+      defineMiddleware(watch('inside'), { priority: 11 }),
+      Configuration,
+      Routes
+    ]
+
+    const app = await createTestApp({ envFile: false, modules: [httpCoreBlueprint, ...modules] as any })
+    const response: any = await app.send(makeIncomingHttpEvent({ method: 'DELETE', url: '/tasks/1', headers: await tokenFor({ sub: 'root', role: 'admin' }) }))
+
+    expect(response.content).toBe('deleted')
+    expect(seen.outside).toEqual({ authenticated: false, ability: false })
+    expect(seen.alongside).toEqual({ authenticated: true, ability: false })
+    expect(seen.inside).toEqual({ authenticated: true, ability: true })
   })
 })

@@ -29,6 +29,7 @@ npm i @stone-js/authz
 
 Like every Stone.js module, it is enabled in one of two ways, and configured afterwards under
 `stone.authz`. It registers the authorization provider and the kernel middleware that builds the caller's abilities.
+The abilities are built after `@stone-js/auth` has authenticated the request, whichever of the two modules you enable first.
 
 ```ts
 import { Authz } from '@stone-js/authz'
