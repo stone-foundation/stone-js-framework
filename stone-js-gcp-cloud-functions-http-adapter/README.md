@@ -65,17 +65,19 @@ export const App = defineStoneApp(
 )
 ```
 
-`run()` returns the `(req, res)` handler you register with the Functions Framework:
+`run()` returns the `(req, res)` handler you register with the Functions Framework (pass `App` instead of `Application` with the imperative form):
 
 ```ts
 import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
 
-functions.http('stone', await stoneApp.run())
+functions.http('stone', await stoneApp({ modules: [Application] }).run())
 ```
 
 ### Request bodies
 
-The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed `body` and the untouched `rawBody`. The adapter reads both, so JSON, form and text bodies work with zero configuration, and the raw payload stays available on the event metadata (webhook signature verification, etc.).
+The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed `body` and the untouched `rawBody`. The adapter reads both, so JSON, form and text bodies work with zero configuration: `event.body` is the parsed value (an object for JSON and form bodies, a string for text), or a `Buffer` of the exact bytes for a binary body such as `application/octet-stream`. The payload as the client sent it stays available as text on `event.metadata.rawBody` (webhook signature verification, etc.). That text is the bytes decoded as UTF-8, so for a binary body read the exact bytes from `event.body` or from `event.source.rawEvent.rawBody`.
 
 ## Deploy
 
