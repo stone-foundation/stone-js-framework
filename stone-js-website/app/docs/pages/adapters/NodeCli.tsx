@@ -7,21 +7,24 @@ import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '.
 const PATH = '/docs/adapters/node-cli'
 
 const DECL = `
-import { NodeConsole, Command } from '@stone-js/node-cli-adapter'
+import { IncomingEvent } from '@stone-js/core'
+import { Command, CommandOutput } from '@stone-js/node-cli-adapter'
 
 @Command({
   name: 'tasks:prune',
   alias: 'prune',
   args: ['[days]'],
-  description: 'Delete tasks done more than [days] ago (default 30).'
+  desc: 'Delete tasks done more than [days] ago (default 30).'
 })
 export class PruneCommand {
-  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+  constructor ({ tasks, commandOutput }: { tasks: TaskService, commandOutput: CommandOutput }) {
+    this.tasks = tasks
+    this.commandOutput = commandOutput
+  }
 
-  handle (event: NodeCliEvent) {
+  handle (event: IncomingEvent) {
     const days = Number(event.get('days', 30))
-    const removed = this.tasks.prune(days)
-    return \`Pruned \${removed} tasks\`
+    this.commandOutput.info(\`Pruned \${this.tasks.prune(days)} tasks\`)
   }
 }
 `
@@ -29,13 +32,21 @@ export class PruneCommand {
 const IMP = `
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
-const PruneCommand = ({ tasks }) => ({
-  handle: (event) => \`Pruned \${tasks.prune(Number(event.get('days', 30)))} tasks\`
+const PruneCommand = ({ tasks, commandOutput }) => ({
+  handle: (event) => {
+    const days = Number(event.get('days', 30))
+    commandOutput.info(\`Pruned \${tasks.prune(days)} tasks\`)
+  }
 })
 
-export const commands = [
-  defineCommand(PruneCommand, { name: 'tasks:prune', args: ['[days]'] }, true)
-]
+// One export per command: an array of commands is not collected.
+export const pruneCommand = defineCommand(PruneCommand, {
+  name: 'tasks:prune',
+  alias: 'prune',
+  args: ['[days]'],
+  desc: 'Delete tasks done more than [days] ago (default 30).',
+  isFactory: true
+})
 `
 
 /**
@@ -79,18 +90,20 @@ export const App = defineStoneApp({ name: 'tasks' }, [nodeConsoleAdapterBlueprin
         <p>
           Mark a class with <code>@Command</code> (or register a <code>defineCommand</code>). It reads
           arguments off the event with <code>event.get()</code>, resolves services from the container,
-          and returns output.
+          and prints through the <code>commandOutput</code> service. What <code>handle</code> returns
+          is not printed: a returned <code>OutgoingResponse</code> sets the exit status of the process
+          with its <code>statusCode</code>, and anything else ends it with 0.
         </p>
         <CodeTabs file='app/commands/Prune.ts' decl={DECL} imp={IMP} />
-        <Code file='terminal' lang='bash'>{`node app tasks:prune 14     # run it
-node app prune 14           # via its alias`}</Code>
+        <Code file='terminal' lang='bash'>{`stone tasks:prune 14     # run it
+stone prune 14           # via its alias`}</Code>
 
         <H3>Command options</H3>
         <PropsTable rows={[
           { name: 'name', type: 'string', required: true, desc: 'The command name, e.g. "tasks:prune".' },
           { name: 'alias', type: 'string | string[]', desc: 'Alternative name(s).' },
           { name: 'args', type: 'string | string[]', desc: 'Declared arguments, e.g. "[days]" (optional) or "<id>" (required).' },
-          { name: 'description', type: 'string', desc: 'Shown in help output.' }
+          { name: 'desc', type: 'string', desc: 'Shown in help output, next to the command. The key is desc, not description: a description is ignored.' }
         ]} />
 
         <Callout kind='note' title='Same domain, another cause'>

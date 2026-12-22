@@ -28,9 +28,8 @@ const TaskService = ({ db, logger }) => ({
   list: () => db.query('tasks')
 })
 
-export const services = [
-  defineService(TaskService, { alias: 'tasks', singleton: true }, true)
-]
+// One export per module: the build collects each export, not the contents of an array.
+export const taskService = defineService(TaskService, { alias: 'tasks', singleton: true, isFactory: true })
 `
 
 /**
@@ -66,7 +65,7 @@ export class Services implements IPage<ReactIncomingEvent> {
         <H2>Service options</H2>
         <PropsTable rows={[
           { name: 'alias', type: 'string | string[]', required: true, desc: 'The name(s) the service is bound under and injected by.' },
-          { name: 'singleton', type: 'boolean', default: 'false', desc: 'Build once per container (per event) and cache; otherwise built on each resolution.' }
+          { name: 'singleton', type: 'boolean', default: 'true', desc: 'Build once per container (per event) and cache. Set false on a class to build a new instance on each resolution. A factory is always built once.' }
         ]} />
 
         <H3>Injection resolves by alias</H3>
@@ -81,9 +80,14 @@ export class Services implements IPage<ReactIncomingEvent> {
 export class TaskController {
   constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 }`}
-          imp={`const TaskController = ({ tasks }) => ({
-  list: () => tasks.list()
-})`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+// A factory handler receives the bindings, destructured, and returns the handler.
+const listTasks = ({ tasks }) => () => tasks.list()
+
+export const routes = defineRoutes([
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
+])`}
         />
 
         <Callout kind='note' title='Singletons are per event'>

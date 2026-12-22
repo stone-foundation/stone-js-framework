@@ -37,7 +37,9 @@ const BaseLayout = () => ({
   )
 })
 
-export const layouts = [definePageLayout(BaseLayout, { name: 'default' }, true)]
+// A layout is a factory unless you say it is a class (isClass: true).
+// One export per layout: the build collects each export, not the contents of an array.
+export const baseLayout = definePageLayout(BaseLayout, { name: 'default' })
 `
 
 /**
@@ -84,7 +86,7 @@ export class AdminPage implements IPage<ReactIncomingEvent> {
 }`}
           imp={`const AdminPage = () => ({ render: () => <Dashboard /> })
 
-export const pages = [definePage(AdminPage, { path: '/admin', layout: 'admin' }, true)]`}
+export const adminPage = definePage(AdminPage, { path: '/admin', layout: 'admin' })`}
         />
 
         <Callout kind='note' title='Layouts are view-only'>
@@ -118,7 +120,8 @@ export class AppProviders extends Component<{ children: ReactNode }> {
     )
   }
 }`}
-          imp={`import { defineViewProvider } from '@stone-js/use-react'
+          imp={`import { defineConfig } from '@stone-js/core'
+import { defineViewProvider } from '@stone-js/use-react'
 import { ReactNode } from 'react'
 
 const AppProviders = ({ children }: { children: ReactNode }) => (
@@ -127,8 +130,12 @@ const AppProviders = ({ children }: { children: ReactNode }) => (
   </ThemeProvider>
 )
 
-// Ordering is by priority, whichever form you use, and the two can be mixed.
-export const viewProviders = [defineViewProvider(AppProviders, { priority: 10 })]`}
+// A view provider is not a module of its own: it is added to the list the build
+// composes around the app. Ordering is by priority, whichever form you use, and
+// the two can be mixed.
+export const appProviders = defineConfig((blueprint) => {
+  blueprint.add('stone.useReact.providers', [defineViewProvider(AppProviders, { priority: 10 })])
+})`}
         />
         <Callout kind='note' title='Provider vs layout'>
           A layout frames a page's visible chrome and can differ per page. A view provider supplies

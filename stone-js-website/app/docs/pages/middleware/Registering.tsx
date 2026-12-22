@@ -54,11 +54,33 @@ export class Registering implements IPage<ReactIncomingEvent> {
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
 
         <H3>Per route and per group</H3>
-        <Code file='app/Tasks.ts'>{`@EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
+        <CodeTabs file='app/Tasks.ts' decl={`import { z } from 'zod'
+import { requireAuth } from '@stone-js/auth'
+import { validate } from '@stone-js/validation'
+import { EventHandler, Post } from '@stone-js/router'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+@EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
 export class TaskController {
   @Post('/', { middleware: [validate({ body: NewTask })] })  // one route, in addition
   create (event) { /* ... */ }
-}`}</Code>
+}`} imp={`import { z } from 'zod'
+import { requireAuth } from '@stone-js/auth'
+import { validate } from '@stone-js/validation'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+export const routes = defineRoutes([{
+  path: '/tasks',
+  middleware: [requireAuth()],                                  // whole group
+  children: [
+    { path: '/', method: 'POST',
+      middleware: [validate({ body: NewTask })],                // one route, in addition
+      handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) }
+  ]
+}])`} />
 
         <H2>Order, priority and opting out</H2>
         <ul>

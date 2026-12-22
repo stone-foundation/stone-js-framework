@@ -39,9 +39,11 @@ export class NotesController {
 `
 
 const TOOL_IMP = `
-export const NotesController = defineEventHandler({}, {
-  create: definePost('/notes', { mcp: 'create-note' })
-})
+import { defineRoutes } from '@stone-js/router'
+
+export const notesRoutes = defineRoutes([
+  [NotesController, { path: '/notes', method: 'POST', action: 'create', isClass: true, mcp: 'create-note' }]
+])
 `
 
 /**

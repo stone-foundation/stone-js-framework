@@ -22,9 +22,8 @@ const TaskService = ({ config }) => ({
   pageSize: config.get('stone.tasks.pageSize', 20)
 })
 
-export const services = [
-  defineService(TaskService, { alias: 'tasks', singleton: true }, true)
-]
+// One export per module: the build collects each export, not the contents of an array.
+export const taskService = defineService(TaskService, { alias: 'tasks', singleton: true, isFactory: true })
 `
 
 /**

@@ -8,7 +8,7 @@ const PATH = '/docs/reference/api'
 
 const ENTRIES = [
   { pkg: '@stone-js/core', api: '@StoneApp, defineStoneApp, the kernel, blueprint builder, hooks.' },
-  { pkg: '@stone-js/router', api: '@EventHandler, @Get/@Post/@Put/@Patch/@Delete, defineRoutes, defineEventHandler.' },
+  { pkg: '@stone-js/router', api: '@EventHandler, @Get/@Post/@Put/@Patch/@Delete, defineRoute, defineRoutes, defineEventHandler.' },
   { pkg: '@stone-js/use-react', api: '@Page, @PageLayout, StoneLink, StoneOutlet, useRoute, useData, useHead.' },
   { pkg: '@stone-js/validation', api: 'validate, validateEvent, fromZod, fromStandard.' },
   { pkg: '@stone-js/auth', api: 'requireAuth, requireScopes, Authenticator.' },

@@ -7,11 +7,11 @@ import { ArticleTop, Lead, H2, H3, Callout, SeeAlso, Pager } from '../../compone
 const PATH = '/docs/frontend/error-pages'
 
 const DECL = `
-import { ErrorPage, IErrorPage, ReactIncomingEvent } from '@stone-js/use-react'
+import { ErrorPage, IErrorPage, ReactIncomingEvent, ErrorPageRenderContext } from '@stone-js/use-react'
 
 @ErrorPage({ error: 'RuntimeError' })
 export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
-  render ({ error, statusCode }: { error: Error, statusCode: number }) {
+  render ({ error, statusCode }: ErrorPageRenderContext<Error>) {
     return (
       <section className='error'>
         <h1>{statusCode}</h1>
@@ -36,7 +36,9 @@ const NotFoundPage = () => ({
   )
 })
 
-export const errorPages = [defineErrorPage(NotFoundPage, { error: 'RuntimeError' }, true)]
+// An error page is a factory unless you say it is a class (isClass: true).
+// One export per page: the build collects each export, not the contents of an array.
+export const notFoundPage = defineErrorPage(NotFoundPage, { error: 'RuntimeError' })
 `
 
 /**

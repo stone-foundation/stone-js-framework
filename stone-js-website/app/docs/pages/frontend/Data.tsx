@@ -7,18 +7,23 @@ import { ArticleTop, Lead, H2, H3, Callout, Principle, SeeAlso, Pager } from '..
 const PATH = '/docs/frontend/data'
 
 const DECL = `
-import { Page, IPage, ReactIncomingEvent } from '@stone-js/use-react'
+import { Page, IPage, ReactIncomingEvent, PageRenderContext } from '@stone-js/use-react'
 
 @Page('/tasks/:id')
 export class TaskPage implements IPage<ReactIncomingEvent> {
-  // The loader: runs before render. On SSR it runs on the server; on a client
-  // navigation it runs in the browser. Same code, either way.
-  async handle (event: ReactIncomingEvent, { tasks }: { tasks: TaskService }) {
-    return tasks.find(event.get('id'))
+  // Services arrive in the constructor, by alias, like any class.
+  constructor ({ tasks }: { tasks: TaskService }) {
+    this.tasks = tasks
   }
 
-  render ({ data }: { data: Task }) {
-    return <h1>{data.title}</h1>
+  // The loader: receives the event and runs before render. On SSR it runs on the
+  // server; on a client navigation it runs in the browser. Same code, either way.
+  async handle (event: ReactIncomingEvent) {
+    return this.tasks.find(event.get('id'))
+  }
+
+  render ({ data }: PageRenderContext<Task>) {
+    return <h1>{data?.title}</h1>
   }
 }
 `
@@ -31,7 +36,8 @@ const TaskPage = ({ tasks }) => ({
   render: ({ data }) => <h1>{data.title}</h1>
 })
 
-export const pages = [definePage(TaskPage, { path: '/tasks/:id' }, true)]
+// One export per page: the build collects each export, not the contents of an array.
+export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })
 `
 
 /**

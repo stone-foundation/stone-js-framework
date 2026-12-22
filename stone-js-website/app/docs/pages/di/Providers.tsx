@@ -50,7 +50,8 @@ const DataProvider = ({ container, blueprint }) => ({
   }
 })
 
-export const providers = [defineServiceProvider(DataProvider, {}, true)]
+// One export per module: the build collects each export, not the contents of an array.
+export const dataProvider = defineServiceProvider(DataProvider, { isFactory: true })
 `
 
 /**

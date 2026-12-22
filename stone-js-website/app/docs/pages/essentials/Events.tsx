@@ -25,9 +25,9 @@ import { defineEventListener } from '@stone-js/core'
 const NotifyOnCreate = ({ mailer }) => (event) =>
   mailer.send('a task was created', event.task)
 
-export const listeners = [
-  defineEventListener(NotifyOnCreate, { event: 'task.created' }, true)
-]
+// A factory listener says so: without isFactory it is called as the listener itself.
+// One export per module: the build collects each export, not the contents of an array.
+export const notifyOnCreate = defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
 `
 
 /**
