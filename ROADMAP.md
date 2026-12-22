@@ -39,7 +39,7 @@ Goal: complete the module catalogue and harden the developer experience with rea
 
 - [ ] All intended breaking changes are done before this release (this is the last window)
 - [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented
-- [ ] A written stability policy: what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts) and how semver applies to it
+- [ ] A written stability policy ([draft](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts) and how semver applies to it
 - [ ] Full review of every public export, with deprecations marked `@deprecated` and a replacement documented
 
 ### 1.0.0-rc · Release candidate
