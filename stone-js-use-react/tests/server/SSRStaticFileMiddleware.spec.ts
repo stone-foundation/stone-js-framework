@@ -18,7 +18,7 @@ describe('SSRStaticFileMiddleware', () => {
   let workingDirectory: string
 
   const eventFor = (path: string): IncomingHttpEvent =>
-    IncomingHttpEvent.create({ source: {}, ip: '127.0.0.1', url: new URL(path, 'http://localhost') })
+    IncomingHttpEvent.create({ source: {} as any, ip: '127.0.0.1', url: new URL(path, 'http://localhost') })
 
   const notFound = (): OutgoingHttpResponse => OutgoingHttpResponse.create({ statusCode: 404 })
 
