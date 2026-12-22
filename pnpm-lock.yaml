@@ -2926,6 +2926,9 @@ importers:
       '@stone-js/rate-limit':
         specifier: workspace:*
         version: link:../stone-js-rate-limit
+      '@stone-js/react-native-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-react-native-adapter
       '@stone-js/realtime':
         specifier: workspace:*
         version: link:../stone-js-realtime
@@ -2950,6 +2953,9 @@ importers:
       '@stone-js/use-react-core':
         specifier: workspace:*
         version: link:../stone-js-use-react-core
+      '@stone-js/use-react-native':
+        specifier: workspace:*
+        version: link:../stone-js-use-react-native
       '@stone-js/use-view':
         specifier: workspace:*
         version: link:../stone-js-use-view
