@@ -43,4 +43,23 @@ describe('TestClient.send, in a long run of requests', () => {
 
     expect(ran).toBe(true)
   })
+
+  it('still answers when the suite has replaced the timers with fake ones', async () => {
+    // The turn it gives the event loop must not wait on a clock the test controls: `send()` would
+    // hang for ever under `vi.useFakeTimers()`, which a suite that fakes time uses on every test.
+    const app = await createTestApp({
+      envFile: false,
+      modules: [stoneBlueprint, { stone: { kernel: { eventHandler: () => jsonHttpResponse({ ok: true }, 200) } } }]
+    })
+
+    vi.useFakeTimers()
+
+    try {
+      const response = await app.send(makeIncomingHttpEvent({ url: '/' }))
+
+      expect(response.json()).toEqual({ ok: true })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
