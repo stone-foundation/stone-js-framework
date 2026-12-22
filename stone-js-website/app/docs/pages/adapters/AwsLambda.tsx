@@ -95,7 +95,7 @@ Resources:
     Properties:
       CodeUri: dist/                 # the stone build output
       Handler: server.handler        # built entry (e.g. dist/server.mjs) exporting the handler
-      Runtime: nodejs22.x
+      Runtime: nodejs20.x
       Architectures: [arm64]
       MemorySize: 256
       Timeout: 15
