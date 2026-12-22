@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Aphorism, SeeAlso, Pager } from '../../components/content'
@@ -28,6 +28,65 @@ const NotifyOnCreate = ({ mailer }) => (event) =>
 // A factory listener says so: without isFactory it is called as the listener itself.
 // One export per module: the build collects each export, not the contents of an array.
 export const notifyOnCreate = defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
+`
+
+const SUBSCRIBER_DECL = `
+import { Subscriber, EventEmitter } from '@stone-js/core'
+
+@Subscriber()
+export class TaskSubscriber {
+  private readonly metrics: Metrics
+  constructor ({ metrics }: { metrics: Metrics }) { this.metrics = metrics }
+
+  subscribe (emitter: EventEmitter) {
+    emitter.on('task.created', () => this.metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => this.metrics.inc('tasks.deleted'))
+  }
+}
+`
+
+const SUBSCRIBER_IMP = `
+import { defineEventSubscriber, EventEmitter } from '@stone-js/core'
+
+// A factory subscriber: it receives the container and returns the function that subscribes.
+export const taskSubscriber = defineEventSubscriber(
+  ({ metrics }: { metrics: Metrics }) => (emitter: EventEmitter) => {
+    emitter.on('task.created', () => metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => metrics.inc('tasks.deleted'))
+  },
+  { isFactory: true }
+)
+`
+
+const WILDCARD_DECL = `
+import { Subscriber, EventEmitter } from '@stone-js/core'
+
+@Subscriber()
+export class AuditTaskEvents {
+  private readonly audit: Audit
+  constructor ({ audit }: { audit: Audit }) { this.audit = audit }
+
+  subscribe (emitter: EventEmitter) {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) this.audit.record(name, payload)   // task.created, task.deleted, ...
+    })
+  }
+}
+`
+
+const WILDCARD_IMP = `
+import { defineEventSubscriber, EventEmitter } from '@stone-js/core'
+
+export const auditTaskEvents = defineEventSubscriber(
+  ({ audit }: { audit: Audit }) => (emitter: EventEmitter) => {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) audit.record(name, payload)   // task.created, task.deleted, ...
+    })
+  },
+  { isFactory: true }
+)
 `
 
 /**
@@ -88,27 +147,21 @@ create (event: IncomingHttpEvent) {
           <code> @Subscriber</code> (or <code>defineEventSubscriber</code>) and map each event to a
           method, with its dependencies injected once for the whole group.
         </p>
-        <Code file='app/TaskSubscriber.ts'>{`import { Subscriber } from '@stone-js/core'
-
-@Subscriber()
-export class TaskSubscriber {
-  constructor ({ metrics }: { metrics: Metrics }) { this.metrics = metrics }
-
-  subscribe (emitter) {
-    emitter.on('task.created', (e) => this.metrics.inc('tasks.created'))
-    emitter.on('task.deleted', (e) => this.metrics.inc('tasks.deleted'))
-  }
-}`}</Code>
+        <CodeTabs file='app/TaskSubscriber.ts' decl={SUBSCRIBER_DECL} imp={SUBSCRIBER_IMP} />
 
         <H3>Wildcards</H3>
         <p>
-          A wildcard name catches a whole family of events with one listener, useful for audit logs
-          or metrics that should not enumerate every event by hand.
+          A wildcard catches a whole family of events with one handler, useful for audit logs or
+          metrics that should not enumerate every event by hand. The only wildcard is{' '}
+          <code>'*'</code>, written exactly so: it hears every event, and its handler receives the
+          event name first, then the payload, so it tells the family from the name. A name such as{' '}
+          <code>task.*</code> is not a pattern, it is the name of an event nobody emits.
         </p>
-        <Code file='app/Audit.ts'>{`@Listener({ event: 'task.*' })       // task.created, task.updated, task.deleted, ...
-export class AuditTaskEvents {
-  handle (event, name) { this.audit.record(name, event) }
-}`}</Code>
+        <CodeTabs file='app/AuditTaskEvents.ts' decl={WILDCARD_DECL} imp={WILDCARD_IMP} />
+        <p>
+          A <code>@Listener</code> on <code>'*'</code> is handed the event name alone. To read the
+          payload as well, subscribe on the emitter, as above.
+        </p>
 
         <Callout kind='note' title='Keep listeners idempotent'>
           Listeners run as reactions, sometimes retried, sometimes out of order relative to other
