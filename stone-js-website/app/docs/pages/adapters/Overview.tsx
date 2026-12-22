@@ -41,7 +41,15 @@ export class Overview implements IPage<ReactIncomingEvent> {
           { name: '@stone-js/node-cli-adapter', type: '@NodeConsole', desc: 'Your handlers as CLI commands.' },
           { name: '@stone-js/fetch-adapter', type: '@Fetch', desc: 'One Web-standard adapter: Cloudflare, Deno, Bun, Vercel, Netlify.' },
           { name: '@stone-js/aws-lambda-http-adapter', type: '@AwsLambdaHttp', desc: 'HTTP events from API Gateway / Lambda.' },
-          { name: '@stone-js/aws-lambda-adapter', type: '@AwsLambda', desc: 'Generic (non-HTTP) Lambda invocations.' },
+          { name: '@stone-js/aws-lambda-adapter', type: '@AwsLambda', desc: 'Generic (non-HTTP) Lambda invocations. A failed invocation rejects, so the platform retries it.' },
+          { name: '@stone-js/azure-functions-http-adapter', type: '@AzureFunctionsHttp', desc: 'Azure Functions v4 HTTP triggers.' },
+          { name: '@stone-js/azure-functions-adapter', type: '@AzureFunctions', desc: 'Generic Azure triggers (queues, Event Grid, Timer, Blob). A failed invocation rejects.' },
+          { name: '@stone-js/gcp-cloud-functions-http-adapter', type: '@GcpCloudFunctionsHttp', desc: 'Google Cloud Functions HTTP triggers.' },
+          { name: '@stone-js/gcp-cloud-functions-adapter', type: '@GcpCloudFunctions', desc: 'Generic CloudEvents triggers (Pub/Sub, Storage, Eventarc). A failed invocation rejects.' },
+          { name: '@stone-js/tencent-scf-http-adapter', type: '@TencentScfHttp', desc: 'Tencent Cloud SCF HTTP triggers (API Gateway proxy event).' },
+          { name: '@stone-js/tencent-scf-adapter', type: '@TencentScf', desc: 'Generic SCF triggers (COS, CMQ/TDMQ, Timer). A failed invocation rejects.' },
+          { name: '@stone-js/alibaba-fc-http-adapter', type: '@AlibabaFcHttp', desc: 'Alibaba Cloud Function Compute HTTP triggers (FC 2.0).' },
+          { name: '@stone-js/alibaba-fc-adapter', type: '@AlibabaFc', desc: 'Generic FC triggers (OSS, MNS, Timer). A failed invocation rejects.' },
           { name: '@stone-js/browser-adapter', type: '@Browser', desc: 'Run in the browser (SPA, hydration).' },
           { name: 'Mobile', type: 'coming', desc: 'React Native / Expo, planned.' }
         ]} />
