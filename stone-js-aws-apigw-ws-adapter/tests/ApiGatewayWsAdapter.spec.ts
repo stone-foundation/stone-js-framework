@@ -18,6 +18,12 @@ const fakeStore = (): any => ({
   members: vi.fn().mockResolvedValue([])
 })
 
+/** The kernel the adapter initializes for an invocation: it only has to be one handler the events go through. */
+const kernel = vi.fn()
+
+/** A blueprint that resolves that kernel. */
+const withKernel = (): IBlueprint => makeBlueprint({ 'stone.adapter.eventHandlerResolver': () => kernel })
+
 const event = (eventType: string, body?: string): any => ({
   requestContext: { connectionId: 'c1', eventType, domainName: 'api.example.com', stage: 'prod' },
   body
@@ -32,7 +38,7 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     store = fakeStore()
     broadcaster = ApiGatewayWsBroadcaster.create({ store, management: () => ({ postToConnection: vi.fn() }) })
     RealtimeManager.setInstance(RealtimeManager.create('apigw-ws').register('apigw-ws', broadcaster).setDefaultConnection('apigw-ws'))
-    adapter = ApiGatewayWsAdapter.create(makeBlueprint())
+    adapter = ApiGatewayWsAdapter.create(withKernel())
   })
 
   afterEach(() => { RealtimeManager.setInstance(undefined) })
@@ -54,7 +60,7 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     const response = await handler(event('CONNECT'), {})
     expect(response).toEqual({ statusCode: 200 })
     expect(store.add).toHaveBeenCalledWith({ id: 'c1' })
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'connect')
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'connect', undefined, kernel)
   })
 
   it('points the broadcaster at the event management endpoint', async () => {
@@ -68,21 +74,21 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     await (adapter as any).eventListener(event('CONNECT'), {})
     expect(store.add).toHaveBeenCalledWith({ id: 'c1' })
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'connect')
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'connect', undefined, kernel)
   })
 
   it('DISCONNECT removes the connection and dispatches disconnect', async () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     await (adapter as any).eventListener(event('DISCONNECT'), {})
     expect(store.remove).toHaveBeenCalledWith('c1')
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'disconnect')
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'disconnect', undefined, kernel)
   })
 
   it('MESSAGE subscribe frame updates presence and dispatches subscribe', async () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     const response = await (adapter as any).eventListener(event('MESSAGE', JSON.stringify({ type: 'subscribe', channel: 'room' })), {})
     expect(store.subscribe).toHaveBeenCalledWith('c1', 'room')
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'subscribe', 'room')
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'subscribe', 'room', kernel)
     expect(response).toEqual({ statusCode: 200 })
   })
 
@@ -90,20 +96,20 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     await (adapter as any).eventListener(event('MESSAGE', JSON.stringify({ type: 'unsubscribe', channel: 'room' })), {})
     expect(store.unsubscribe).toHaveBeenCalledWith('c1', 'room')
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'unsubscribe', 'room')
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'unsubscribe', 'room', kernel)
   })
 
   it('MESSAGE data frame dispatches the raw message and the channel event', async () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     await (adapter as any).eventListener(event('MESSAGE', JSON.stringify({ channel: 'room', event: 'ping', payload: 1 })), {})
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'message', { channel: 'room', event: 'ping', payload: 1 })
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, eventKey('room', 'ping'), 1)
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'message', { channel: 'room', event: 'ping', payload: 1 }, kernel)
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, eventKey('room', 'ping'), 1, kernel)
   })
 
   it('MESSAGE malformed frame dispatches error and returns 400', async () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     const response = await (adapter as any).eventListener(event('MESSAGE', 'garbage'), {})
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'error', expect.any(ApiGatewayWsAdapterError))
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'error', expect.any(ApiGatewayWsAdapterError), kernel)
     expect(response).toEqual({ statusCode: 400 })
   })
 
@@ -113,11 +119,34 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('store() memoizes the resolved store', () => {
-    const first = (adapter as any).store()
-    const second = (adapter as any).store()
-    expect(second).toBe(first)
-    expect(first).toBe(store)
+  it('store() is the store of the manager published now, not of an earlier one', () => {
+    const next = fakeStore()
+    expect((adapter as any).store()).toBe(store)
+
+    RealtimeManager.setInstance(RealtimeManager.create('apigw-ws').register('apigw-ws', ApiGatewayWsBroadcaster.create({ store: next })).setDefaultConnection('apigw-ws'))
+
+    expect((adapter as any).store()).toBe(next)
+  })
+
+  it('initializes the application before it writes to the store, and runs every event of the invocation through that kernel', async () => {
+    const calls: string[] = []
+    const initialized = { handle: vi.fn(), onInit: vi.fn(async () => { calls.push('init') }) }
+    store.add.mockImplementation(async () => { calls.push('add') })
+    const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
+    vi.spyOn(adapter as any, 'resolveEventHandler').mockReturnValue(initialized)
+
+    await (adapter as any).eventListener(event('CONNECT'), {})
+
+    expect(calls).toEqual(['init', 'add'])
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'connect', undefined, initialized)
+  })
+
+  it('an invocation whose application cannot initialize fails, and writes nothing to the store', async () => {
+    const broken = ApiGatewayWsAdapter.create(makeBlueprint())
+
+    await expect((broken as any).eventListener(event('CONNECT'), {})).rejects.toThrow('The event handler resolver is missing.')
+
+    expect(store.add).not.toHaveBeenCalled()
   })
 
   it('dispatch normalizes the event and runs the kernel', async () => {
@@ -130,6 +159,18 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
 
     expect(response).toEqual({ statusCode: 200 })
     expect(seenContext.rawEvent).toEqual({ 'detail-type': 'event:room:ping', detail: { n: 1 }, connection: { id: 'c1' } })
+  })
+
+  it('dispatch runs the event through the kernel it is given, without initializing another', async () => {
+    const given = { handle: vi.fn(), onInit: vi.fn() }
+    const resolve = vi.spyOn(adapter as any, 'resolveEventHandler')
+    const send = vi.spyOn(adapter as any, 'sendEventThroughDestination').mockResolvedValue({ statusCode: 200 })
+
+    await (adapter as any).dispatch({}, { id: 'c1' }, 'connect', undefined, given)
+
+    expect(resolve).not.toHaveBeenCalled()
+    expect(given.onInit).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith(expect.anything(), given)
   })
 
   it('dispatch wires the incoming-event and raw-response resolvers', async () => {
