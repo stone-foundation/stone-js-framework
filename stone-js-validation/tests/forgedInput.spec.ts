@@ -45,7 +45,7 @@ const send = async (method: string, url: string, body: Record<string, unknown> =
   return await app.send(makeIncomingHttpEvent({ method, url, body }))
 }
 
-const issuePaths = (response: any): string[] => (response.content.issues ?? []).map((issue: any) => issue.path.join('.'))
+const issuePaths = (response: any): string[] => (JSON.parse(response.content).issues ?? []).map((issue: any) => issue.path.join('.'))
 
 describe('what a route validated is what the handler reads', () => {
   it('publishes the parsed body, and `get` and `getMetadataValue` agree for an honest request', async () => {
