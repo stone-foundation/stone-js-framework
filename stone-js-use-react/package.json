@@ -43,6 +43,10 @@
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "default": "./dist/cli.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing.js"
     }
   },
   "engines": {
@@ -89,6 +93,8 @@
     "@stone-js/http-core": "workspace:*",
     "@stone-js/node-cli-adapter": "workspace:*",
     "@stone-js/router": "workspace:*",
+    "@stone-js/testing": "workspace:*",
+    "@testing-library/react": "^16.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -101,6 +107,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/cli": "workspace:*",
     "@stone-js/node-cli-adapter": "workspace:*",
+    "@stone-js/testing": "workspace:*",
     "@testing-library/react": "^16.3.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.0.7",
@@ -136,6 +143,12 @@
       "optional": true
     },
     "@stone-js/node-cli-adapter": {
+      "optional": true
+    },
+    "@stone-js/testing": {
+      "optional": true
+    },
+    "@testing-library/react": {
       "optional": true
     }
   }

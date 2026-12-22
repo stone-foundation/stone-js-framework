@@ -81,6 +81,72 @@ You can render elements conditionally:
 
 And much more.
 
+## Testing a view
+
+`@stone-js/use-react/testing` mounts a component under the context a page gets in the application: the real container, the real router, the real event, and the view providers the application registered. `useContainer()`, `useRouter()`, `useRoute()`, `useEvent()`, `useData()`, `useService()` and `<StoneLink>` behave as they do in production, so a view is tested without a stand-in for any of them.
+
+```bash
+npm install --save-dev @stone-js/testing @testing-library/react @testing-library/dom
+```
+
+```tsx
+import { screen } from '@testing-library/react'
+import { StoneLink, useData, useService } from '@stone-js/use-react'
+import { renderPage } from '@stone-js/use-react/testing'
+
+const Note = () => {
+  const note = useData<{ title: string }>()
+  const clock = useService<{ today: () => string }>('clock')
+
+  return (
+    <article>
+      <h1>{note?.title}</h1>
+      <time>{clock.today()}</time>
+      <StoneLink name='notes.index'>All notes</StoneLink>
+    </article>
+  )
+}
+
+it('shows the note, and links back to the list', async () => {
+  await renderPage(<Note />, {
+    url: '/notes/1',
+    data: { title: 'Hello' },
+    bindings: { clock: { today: () => '2026-12-22' } }
+  })
+
+  expect(screen.getByRole('heading').textContent).toBe('Hello')
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/notes')
+})
+```
+
+`renderPage(element, options)` boots your application in memory with `createTestApp` (modules discovered from `app/`), dispatches `url` through it, then mounts the element. It resolves with what Testing Library's `render` returns, and nothing else: there is no assertion, matcher or snapshot format here, query the result with Testing Library.
+
+| Option | Default | What it does |
+|---|---|---|
+| `url` | `/` | The address the application is at: the router matches it, so `useRoute()` and the current-link highlight answer for it |
+| `data` | none | What `useData()` returns, the data the route's loader would have produced |
+| `bindings` | none | Services to substitute in the container, by alias |
+| `modules`, `appDir`, `pattern`, `envFile`, `blueprint` | as `createTestApp` | Which application to boot, and what to force in its blueprint |
+| `platform` | the browser | The context to run the application as |
+
+Two things to know:
+
+- **The route's own handler runs.** Dispatching `url` runs that route's loader too, with your `bindings`. Bind what it needs, or pick an address that has no handler.
+- **A page is linkable by name only if it has one.** `<StoneLink name='notes.index'>` and `router.generate({ name })` answer for the routes your application declared, and a page declared without a `name` has none to answer to. Give it one (the `name` option of `@Page` and `definePage`).
+
+The test needs a DOM. With `stone test`, set it in `stone.config.mjs`; a plain Vitest project sets `environment` in its own config:
+
+```js
+// stone.config.mjs
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  test: { vitest: { environment: 'jsdom' } }
+})
+```
+
+To test a whole route, the HTML it answers rather than one view, boot it with `createTestApp()` from `@stone-js/testing` and read `response.html()`.
+
 ## Learn More
 
 This package is part of the Stone.js ecosystem, a modern JavaScript framework built around the Continuum Architecture.
