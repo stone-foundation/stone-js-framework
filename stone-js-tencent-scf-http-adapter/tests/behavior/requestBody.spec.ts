@@ -31,11 +31,12 @@ const gatewayEvent = (body: string, headers: Record<string, string> = {}, isBase
  * What the client of the API gets: the real adapter, kernel and body parser, wired by the adapter's
  * own blueprint with nothing added, and one real handler that records what it was given.
  */
-async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[] } = {}): Promise<{ response: any, bodies: unknown[] }> {
+async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[] } = {}): Promise<{ response: any, bodies: unknown[], rawBodies: unknown[] }> {
   const bodies: unknown[] = []
+  const rawBodies: unknown[] = []
 
   const app = defineStoneApp(
-    async (event: any) => { bodies.push(event.body); return { received: event.body } },
+    async (event: any) => { bodies.push(event.body); rawBodies.push(event.metadata?.rawBody); return { received: event.body } },
     { name: 'orders-api', logger: { resolver: recordingLogger(options.errors) } },
     [tencentScfHttpAdapterBlueprint]
   )
@@ -45,7 +46,7 @@ async function call (rawEvent: Record<string, unknown>, options: { limit?: strin
 
   const scfHandler: any = await stoneApp({ modules: blueprints }).run()
 
-  return { response: await scfHandler(rawEvent, {}), bodies }
+  return { response: await scfHandler(rawEvent, {}), bodies, rawBodies }
 }
 
 describe('a POST whose JSON body is valid, on the default blueprint', () => {
@@ -55,6 +56,13 @@ describe('a POST whose JSON body is valid, on the default blueprint', () => {
     expect(response).toMatchObject({ statusCode: 200 })
     expect(bodies, 'the handler received an empty body instead of the client\'s JSON').toEqual([{ order: 'A-1', qty: 2 }])
     expect(JSON.parse(response.body)).toEqual({ received: { order: 'A-1', qty: 2 } })
+  })
+
+  it('still exposes the untouched payload on metadata.rawBody', async () => {
+    const { bodies, rawBodies } = await call(gatewayEvent('{"order":"A-1",  "qty":2}'))
+
+    expect(bodies).toEqual([{ order: 'A-1', qty: 2 }])
+    expect(rawBodies, 'the payload is exposed exactly as the client sent it, spacing included').toEqual(['{"order":"A-1",  "qty":2}'])
   })
 
   it('reaches the handler when the body is base64 encoded', async () => {
@@ -77,16 +85,40 @@ describe('a POST whose JSON body is valid, on the default blueprint', () => {
 
     expect(bodies).toEqual(['hello'])
   })
+
+  it('reaches the handler as bytes, untouched, when the body is binary', async () => {
+    const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+
+    const { bodies } = await call(gatewayEvent(bytes.toString('base64'), { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytes.length) }, true))
+
+    expect(bodies).toEqual([bytes])
+  })
 })
 
-describe('a request without a body, on the default blueprint', () => {
-  it('still reaches the handler, with an empty body', async () => {
+describe('a request without a usable body, on the default blueprint', () => {
+  it('still reaches the handler, with an empty body, when there is none', async () => {
     const event = { ...gatewayEvent(''), httpMethod: 'GET', headers: { Host: 'service-abc123-1250000000.gz.apigw.tencentcs.com' } }
 
     const { response, bodies } = await call(event)
 
     expect(response).toMatchObject({ statusCode: 200 })
     expect(bodies).toEqual([{}])
+  })
+
+  it('still reaches the handler, with an empty body, when the JSON body is empty', async () => {
+    const { response, bodies } = await call(gatewayEvent('', { 'Content-Length': '2' }))
+
+    expect(response).toMatchObject({ statusCode: 200 })
+    expect(bodies).toEqual([{}])
+  })
+
+  it('leaves a multipart upload alone, however large, for the files middleware that opts in', async () => {
+    const upload = '--b\r\nContent-Disposition: form-data; name="f"; filename="a.bin"\r\n\r\n' + 'x'.repeat(200 * 1024) + '\r\n--b--'
+
+    const { response, bodies } = await call(gatewayEvent(upload, { 'Content-Type': 'multipart/form-data; boundary=b' }))
+
+    expect(response, 'a multipart upload must not be refused by the body limit').toMatchObject({ statusCode: 200 })
+    expect(bodies).toHaveLength(1)
   })
 })
 
