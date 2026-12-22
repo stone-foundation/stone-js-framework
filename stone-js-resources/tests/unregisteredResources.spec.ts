@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { Config } from '@stone-js/config'
 import { Resource } from '../src/Resource'
+import { refuseUnregisteredResources } from '../src/hooks/refuseUnregisteredResources'
 import { Returns } from '../src/decorators/Returns'
 import { Resources } from '../src/decorators/Resources'
 import { defineResource } from '../src/defineResource'
@@ -90,12 +92,17 @@ describe('a route that names a resource nobody registered stops the application 
     expect(error?.message).toContain('GET /me names `resource: \'meResource\'`')
   })
 
-  it('reads a route that names no method as the GET the router makes of it, and ignores what is not a definition', async () => {
-    const routes = defineRoutes([[() => 1, { path: '/users', resource: 'usr' }]] as never)
-    const noise = { stone: { router: { definitions: [null, 'users', 42] } } }
+  it('reads a route that names no method as the GET the router makes of it, and ignores what is not a definition', () => {
+    // Read from the blueprint alone: the router refuses a `null` definition for its own reasons, and
+    // this is about what the check itself reads.
+    const blueprint = Config.create({
+      stone: { router: { definitions: [null, 'users', 42, { path: '/users', handler: () => 1, resource: 'usr' }] } }
+    })
 
-    const error = await startError(noise, routes)
+    let error: Error | undefined
+    try { refuseUnregisteredResources({ blueprint } as never) } catch (e) { error = e as Error }
 
+    expect(error).toBeInstanceOf(SetupError)
     expect(error?.message).toContain('GET /users names `resource: \'usr\'`')
     expect(error?.message).not.toContain('null')
   })
