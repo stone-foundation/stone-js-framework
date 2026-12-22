@@ -81,6 +81,17 @@ export const routerBlueprint: RouterBlueprint = {
       ],
       middleware: [],
       definitions: [],
+      // What a route may declare that only a module enforces. Data, not imports: the router names the
+      // keys and the packages, and a module that is enabled claims its own through
+      // `stone.router.enforcedOptions`. The metadata keys are strings by convention, so a handler
+      // decorator is found by key without the module being loaded.
+      guardedOptions: {
+        auth: { package: '@stone-js/auth', activate: '@Auth() or authBlueprint', decorator: '@Protect', metadataKey: '@stone-js/auth/protect' },
+        authz: { package: '@stone-js/authz', activate: '@Authz() or authzBlueprint', decorator: '@Can', metadataKey: '@stone-js/authz/can' },
+        validation: { package: '@stone-js/validation', activate: '@Validation() or validationBlueprint', decorator: '@Validate', metadataKey: '@stone-js/validation/validate' },
+        rateLimit: { package: '@stone-js/rate-limit', activate: '@RateLimit() or rateLimitBlueprint', decorator: '@Throttle', metadataKey: '@stone-js/rate-limit/throttle' },
+        resource: { package: '@stone-js/resources', activate: '@Resources() or resourcesBlueprint', decorator: '@Returns', metadataKey: '@stone-js/resources/returns' }
+      },
       dispatchers: {
         class: ClassDispatcher,
         redirect: RedirectDispatcher,

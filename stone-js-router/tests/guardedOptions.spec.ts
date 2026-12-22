@@ -223,6 +223,7 @@ describe('Behaviour change: a declaration that nothing enforces stops the applic
 
       expect(error?.message).toMatch(/Enable .* with .*Blueprint/)
       expect(error?.message).toContain('stone.router.enforcedOptions')
+      expect(error?.message).toContain('a gateway in front of the application')
     })
   })
 })
@@ -454,6 +455,43 @@ describe('where a declaration is looked for', () => {
   })
 })
 
+describe('how the handler of a route is found', () => {
+  class Controller {
+    // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+    @Protect()
+    read (): unknown { return model }
+  }
+
+  it('gives a route the handler of its group when it names none of its own', async () => {
+    const error = await startError([
+      defineStoneApp({ name: 'inherited' }, [httpCoreBlueprint, routerBlueprint]),
+      defineRoutes([{ path: '/g', handler: { module: Controller, isClass: true, action: 'read' }, children: [{ path: '/x', method: 'GET' }] } as never])
+    ])
+
+    expect(error?.message).toContain('GET /g/x')
+    expect(error?.message).toContain('@Protect')
+  })
+
+  it('reads a handler that names no action by any of its module\'s declarations, as the module does', async () => {
+    const error = await startError([
+      defineStoneApp({ name: 'no-action' }, [httpCoreBlueprint, routerBlueprint]),
+      defineRoutes([{ path: '/any', method: 'GET', handler: { module: Controller, isClass: true } } as never])
+    ])
+
+    expect(error?.message).toContain('GET /any')
+    expect(error?.message).toContain('@Protect')
+  })
+
+  it('reads past a definition that is not an object, which is for the router to refuse', async () => {
+    const error = await startError([
+      defineStoneApp({ name: 'not-an-object' }, [httpCoreBlueprint, routerBlueprint]),
+      defineRoutes([null as never, [() => model, { path: '/a', method: 'GET', auth: true }] as never])
+    ])
+
+    expect(error?.message).toContain('GET /a')
+  })
+})
+
 describe('who may say a declaration is enforced', () => {
   it('lets an application that enforces an option itself say so, which is what a custom middleware needs', async () => {
     const own = { stone: { router: { enforcedOptions: ['auth'] } } }
@@ -488,7 +526,7 @@ describe('who may say a declaration is enforced', () => {
     expect(await startError([defineStoneApp({ name: 'audit' }, [httpCoreBlueprint, routerBlueprint, audit(true)]), routes])).toBeUndefined()
   })
 
-  it('does not ask anything of an application without the router, whose single handler reads its own decorators', async () => {
+  it('does not ask anything of an application without the router, which has no route to check', async () => {
     @Auth()
     @StoneApp({ name: 'no-router' })
     class Application {
