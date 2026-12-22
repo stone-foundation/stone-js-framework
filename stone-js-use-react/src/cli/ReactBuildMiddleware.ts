@@ -298,12 +298,17 @@ export const GenerateReactServerFileMiddleware = async (
   // the raw marker for the life of the build.
   const hasEnvFile = generatePublicEnvironmentsFile(context.blueprint, distPath('env'))
 
+  // The document is DATA, so it is written as a string literal and not pasted between two backticks:
+  // as a template literal it was code. A backtick or a backslash in the page (a code sample, a
+  // Windows path in a help text) made `template.mjs` a syntax error and the built server died at
+  // start, and a `${...}` in it was evaluated, in silence, and served as its result.
+  // `JSON.stringify` escapes all of them, and a JSON string is a JavaScript string.
   outputFileSync(
     buildPath('tmp/template.mjs'),
-    `export const indexHtmlTemplate = \`${injectEnvScript(
+    `export const indexHtmlTemplate = ${JSON.stringify(injectEnvScript(
       readFileSync(distPath('.stone/tmp/index.html'), 'utf-8'),
       hasEnvFile ? '/env/environments.js' : undefined
-    )}\`;`,
+    ))};`,
     'utf-8'
   )
 
