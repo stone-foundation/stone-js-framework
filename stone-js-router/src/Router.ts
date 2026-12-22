@@ -443,10 +443,12 @@ export class Router<
   /**
    * The route this event resolves to, bound, from any layer.
    *
-   * Before routing (a kernel or group middleware), no route exists on the event yet, and even on the
-   * router layer the parameters are only bound after the route middleware have run. Reading a
-   * parameter therefore took a three-line dance everywhere: find the route, bind it, read it. This is
-   * that dance, done once and remembered per event.
+   * Before routing (a kernel or group middleware), no route exists on the event yet, and the models
+   * a route binds are resolved only after the route middleware have run. Reading a parameter
+   * therefore took a three-line dance everywhere: find the route, bind it, read it. This is that
+   * dance, done once and remembered per event. It binds fully, models included: from a route
+   * middleware, where the raw parameters are already on the event, `event.get(name)` is the cheaper
+   * read.
    *
    * It is a peek, not a dispatch: nothing is emitted, `currentRoute` is untouched, and the router's
    * own resolution later proceeds exactly as if nobody had looked. The event's already-resolved route
@@ -666,6 +668,11 @@ export class Router<
     event: IncomingEventType,
     route: Route<IncomingEventType, OutgoingResponseType>
   ): Promise<OutgoingResponseType> {
+    // The parameters are the route's the moment it is resolved, so what runs before the handler (a
+    // listener on `ROUTED`, the route middleware) reads the ones of this request. Resolving the
+    // models they name waits for `bindAndRun`, after the middleware: a lookup is not made for a
+    // caller a guard is about to refuse.
+    route.captureParams(event)
     event.setRouteResolver?.(() => route)
     await this.routerOptions.eventEmitter?.emit(
       RouteEvent.create({

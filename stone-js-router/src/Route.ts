@@ -457,7 +457,30 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
   }
 
   /**
+   * Gives the route the raw parameters, URL and query of the event, without resolving anything.
+   *
+   * The router calls this as soon as a route is resolved, so the route middleware, which run before
+   * the handler, can read the parameters of the request they belong to (`event.get('id')`,
+   * `event.params`) instead of failing on a route that is "not bound" yet. Values are the strings
+   * the URI carried, plus the declared defaults: a parameter with a model binding (`bindings`) is
+   * still its raw value here, and becomes the model only at {@link bind}, after the middleware.
+   * Resolving a model is a lookup that must not run for a caller the middleware is about to refuse,
+   * and that is why the two steps are apart.
+   *
+   * @param event - The incoming event to read the parameters from.
+   * @throws {RouterError} If the event has no `getUri` method.
+   */
+  captureParams (event: IncomingEventType): void {
+    this.eventUrl = event.url
+    this.routeParams = this.captureParameters(event)
+    this.eventQuery = Object.fromEntries(event.query?.entries() ?? [])
+  }
+
+  /**
    * Binds the provided event to the route, initializing route parameters and query data.
+   *
+   * Unlike {@link captureParams}, this resolves the model bindings, so it is the step that may look
+   * a model up and answer a missing one with a `RouteNotFoundError`.
    *
    * @param event - The incoming event to bind to the route.
    * @returns A promise that resolves once the binding is complete.
@@ -636,18 +659,56 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     return JSON.stringify(await this.toJSON())
   }
 
-  private async bindParameters (event: IncomingEventType): Promise<RouteParams> {
+  /**
+   * The raw value of every parameter of the route, read off the event URI.
+   *
+   * Binds by named capture group (`p0`, `p1`, ...) rather than by flat positional index: this is
+   * immune to extra capture groups a user rule might introduce, and keeps values as raw strings (no
+   * destructive numeric coercion of ids like '00123' or values above Number.MAX_SAFE_INTEGER).
+   *
+   * @param event - The incoming event.
+   * @returns The capture groups, by name.
+   * @throws {RouterError} If the event has no `getUri` method.
+   */
+  private uriGroups (event: IncomingEventType): Record<string, string | undefined> {
     if (event.getUri === undefined) {
       throw new RouterError('Event must have a `getUri` method.')
     }
 
-    const params: RouteParams = {}
+    return event.getUri(this.hasDomain())?.match(this.uriRegex)?.groups ?? {}
+  }
 
-    // Bind by named capture group (`p0`, `p1`, ...) rather than by flat positional
-    // index: this is immune to extra capture groups a user rule might introduce, and
-    // keeps values as raw strings (no destructive numeric coercion of ids like
-    // '00123' or values above Number.MAX_SAFE_INTEGER).
-    const groups = event.getUri(this.hasDomain())?.match(this.uriRegex)?.groups ?? {}
+  /**
+   * The parameters as the URI carried them (and their aliases), with the defaults filled in.
+   *
+   * No model is resolved and nothing is required: a parameter the URI did not carry is `undefined`
+   * here, and it is {@link bindParameters} that refuses it.
+   *
+   * @param event - The incoming event.
+   * @returns The raw parameters.
+   */
+  private captureParameters (event: IncomingEventType): RouteParams {
+    const params: RouteParams = {}
+    const groups = this.uriGroups(event)
+
+    for (const [i, constraint] of this.uriConstraints.filter(({ param }) => param !== undefined).entries()) {
+      const value: unknown = groups[`p${i}`]
+
+      if (constraint.alias !== undefined) {
+        params[constraint.alias] = value ?? constraint.default
+      }
+
+      if (constraint.param !== undefined) {
+        params[constraint.param] = value ?? constraint.default
+      }
+    }
+
+    return this.withDefaults(params)
+  }
+
+  private async bindParameters (event: IncomingEventType): Promise<RouteParams> {
+    const params: RouteParams = {}
+    const groups = this.uriGroups(event)
 
     for (const [i, constraint] of this.uriConstraints.filter(({ param }) => param !== undefined).entries()) {
       let value: unknown = groups[`p${i}`]
@@ -666,6 +727,10 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
       }
     }
 
+    return this.withDefaults(params)
+  }
+
+  private withDefaults (params: RouteParams): RouteParams {
     return Object
       .entries(this.options.defaults ?? {})
       .reduce((prev, [name, value]) => prev[name] !== undefined ? prev : { ...prev, [name]: value }, params)
