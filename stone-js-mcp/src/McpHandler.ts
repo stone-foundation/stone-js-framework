@@ -271,10 +271,19 @@ export class McpHandler {
       headers: event.headers as any,
       cookies: event.cookies,
       locale: event.locale,
+      // What the kernel already established about this request before the agent named a tool:
+      // who the caller is (`auth`), what they may do (`ability`), their locale and translator.
+      // The inner event goes straight to the router, so none of the kernel's middleware runs on
+      // it again, and a route that requires a principal or an ability would otherwise find nobody
+      // and refuse a valid caller, or, for a policy that refuses by identity, admit a refused one.
+      metadata: { ...event.metadata },
       // The event reads its query from `queryString`, not from the URL, so both are set: the URL is
       // what the router matches, the string is what the handler reads.
       ...(carriesBody ? { body: rest } : { queryString: query.toString() })
     })
+
+    // The principal itself travels with its metadata: `getUser()` reads the resolver, not the claims.
+    inner.setUserResolver(event.getUserResolver())
 
     const response: any = await this.router().dispatch(inner)
 
