@@ -31,7 +31,7 @@ const served = (name: string) => () => ({ served: name })
  */
 const bootApplication = async (
   config: Record<string, unknown> = {},
-  more: { routes?: any[], policies?: Record<string, unknown>, modules?: any[] } = {}
+  more: { routes?: any[], policies?: Record<string, unknown>, modules?: any[], enforcedElsewhere?: string[] } = {}
 ): Promise<Send> => {
   const Application = defineStoneApp({ name: 'McpReachability' }, [
     httpCoreBlueprint, routerBlueprint, ...(more.modules ?? [authBlueprint, authzBlueprint]), mcpBlueprint
@@ -63,6 +63,8 @@ const bootApplication = async (
     blueprint.set('stone.authz.resolveAbility', (user: any) => defineAbility((can) => {
       if (user?.role === 'reporter') { can('read', 'Report') }
     }))
+    // What a gateway in front of the application enforces, said so the router does not refuse the route.
+    if (more.enforcedElsewhere !== undefined) { blueprint.add('stone.router.enforcedOptions', more.enforcedElsewhere) }
     if (Object.keys(config).length > 0) { blueprint.set('stone.mcp', config) }
   })
 
@@ -231,7 +233,9 @@ describe('a guard is asked wherever the route declared it', () => {
   it('does not hide what the route does not enforce', async () => {
     // `auth: true` on a route means something only where `@stone-js/auth` is enabled. Without it the
     // route serves anybody, so a list that hid the tool would hide a tool the call would serve.
-    const send = await bootApplication({}, { modules: [] })
+    // The router stops an application that declares what nothing enforces, unless it says that something
+    // outside the application does (a gateway): that is the application this test boots.
+    const send = await bootApplication({}, { modules: [], enforcedElsewhere: ['auth', 'authz'] })
     const { anonymous } = await callers()
 
     expect(await listed(send, anonymous)).toContain('read-secret')
