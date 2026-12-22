@@ -145,6 +145,14 @@ describe('CanRouteMiddleware: policies', () => {
 
     await expect(middleware.handle(makeEvent({ authz: 'always' }), next)).resolves.toBe('response')
   })
+
+  it('works with no container for a definePolicy factory too, handing it an empty set of services', async () => {
+    const middleware = new CanRouteMiddleware({
+      blueprint: blueprint({ made: definePolicy((services: any) => () => services !== undefined) })
+    })
+
+    await expect(middleware.handle(makeEvent({ authz: 'made' }), next)).resolves.toBe('response')
+  })
 })
 
 describe('@Can and @Policy', () => {

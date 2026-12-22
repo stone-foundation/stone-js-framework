@@ -115,7 +115,8 @@ export class CanRouteMiddleware {
    *
    * @param name - The registered name.
    * @returns The policy.
-   * @throws {AuthorizationError} When no policy is registered under that name.
+   * @throws {AuthorizationError} When no policy is registered under that name, or when what is
+   *   registered cannot be built into one.
    */
   private policy (name: string): IPolicy<any> {
     const registry = this.blueprint.get<AuthzOptions>('stone.authz', {}).policies ?? {}
@@ -129,11 +130,42 @@ export class CanRouteMiddleware {
       )
     }
 
-    if (isPolicy(entry)) { return entry }
-    if (!isPolicyClass(entry)) { return { authorize: () => false } }
+    const policy = isPolicy(entry) ? entry : this.build(entry)
 
-    const PolicyClass = entry
-    return this.container?.resolve?.(PolicyClass as any, true) ?? new PolicyClass({})
+    if (!isPolicy(policy)) {
+      throw new AuthorizationError(
+        `The policy '${name}' is registered, but what is registered is not a policy: an entry is a policy ` +
+        '(an object with `authorize`), a class with an `authorize` method, or a `definePolicy` factory. ' +
+        'Denying is the only safe answer.'
+      )
+    }
+
+    return policy
+  }
+
+  /**
+   * Build what a registry entry stands for, when it is not a policy yet.
+   *
+   * A class and a `definePolicy` factory are both functions the container knows how to build: it
+   * instantiates a class and calls a factory, handing either its services. That is what makes the
+   * imperative form the twin of `@Policy`: `definePolicy(({ posts }) => ...)` receives what
+   * `constructor ({ posts })` would.
+   *
+   * @param entry - The registered value.
+   * @returns What the entry built, or `undefined` when it is not something that can be built.
+   */
+  private build (entry: unknown): unknown {
+    if (typeof entry !== 'function') { return undefined }
+
+    if (this.container?.resolve !== undefined) { return this.container.resolve(entry as any, true) }
+
+    // No container (a bare unit test): a class gets no services, a factory an empty bag of them.
+    if (isPolicyClass(entry)) {
+      const PolicyClass = entry
+      return new PolicyClass({})
+    }
+
+    return (entry as (dependencies: unknown) => unknown)({})
   }
 
   /**

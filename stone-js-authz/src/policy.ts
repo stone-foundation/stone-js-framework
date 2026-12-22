@@ -57,7 +57,9 @@ export function isPolicy (value: unknown): value is IPolicy {
 /**
  * The imperative counterpart of a policy class: a plain function.
  *
- * It receives the same dependencies a class would get through its constructor.
+ * It receives the same dependencies a class would get through its constructor. Register what it
+ * builds where a policy registered by hand goes, `stone.authz.policies`: the container builds it
+ * like a class, from its services, the first time a request needs it.
  *
  * @param authorize - Decides whether the caller may proceed.
  * @returns A factory producing a policy.
@@ -67,6 +69,10 @@ export function isPolicy (value: unknown): value is IPolicy {
  * export const updatePostPolicy = definePolicy(({ posts }) => async (event) => {
  *   const post = await posts.find(event.get('id'))
  *   return post.authorId === event.getMetadataValue('auth')?.sub
+ * })
+ *
+ * export const AppConfig = defineConfig((blueprint) => {
+ *   blueprint.add('stone.authz.policies', { 'post.update': updatePostPolicy })
  * })
  * ```
  */
