@@ -72,11 +72,11 @@ export default defineBuilderConfig({
 
         <Callout kind='tip' title='Logs on stderr, protocol on stdout'>
           Every tool call is logged to <strong>stderr</strong> so you can watch the agent think, while
-          stdout carries the JSON-RPC protocol. One caveat, measured: the CLI prints its banner on
-          stdout before the server starts, so a client reads a few lines that are not JSON-RPC first.
-          The reference MCP client reports those lines as parse errors, then connects and works. To
-          read the logs live, run <code>npx stone mcp</code> in a terminal: useful for debugging,
-          never required.
+          stdout carries the JSON-RPC protocol and nothing else. The CLI prints no banner for{' '}
+          <code>stone mcp</code>, under its alias <code>m</code> or with <code>--quiet</code>, so the
+          first byte a client reads is the start of a JSON-RPC message. <code>--init</code> prints
+          nothing on stdout either: its one line goes to stderr. To read the logs live, run{' '}
+          <code>npx stone mcp</code> in a terminal: useful for debugging, never required.
         </Callout>
 
         <Callout kind='note' title='npx, or install the CLI globally'>
@@ -162,9 +162,10 @@ export default defineBuilderConfig({
           <code>{'{ token, repo }'}</code> adds the GitHub tools that open a bug or a feature request
           from the dev loop (<code>stone_report_bug</code> and <code>stone_request_feature</code>).
         </p>
-        <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
+        <Code file='stone.config.mjs' lang='js'>{`import { z } from 'zod'
+import { defineBuilderConfig } from '@stone-js/cli'
 
-const readSchema = () => 'CREATE TABLE tasks (id integer, title text)'
+const readSchema = (table = 'tasks') => 'CREATE TABLE ' + table + ' (id integer, title text)'
 
 export default defineBuilderConfig({
   mcpDev: {
@@ -172,10 +173,25 @@ export default defineBuilderConfig({
     version: '1.2.3',
     instructions: 'Dev tools for my-app.',
     tools: [
-      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
+      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() },
+      {
+        name: 'db_table',
+        description: 'Return the schema of one table',
+        inputSchema: { table: z.string().describe('The table name') },
+        handler: ({ table }) => readSchema(table)
+      }
     ]
   }
 })`}</Code>
+        <p>
+          A tool that reads arguments says what they are with <code>inputSchema</code>, a{' '}
+          <a href='https://zod.dev'>Zod</a> shape (<code>{'{ table: z.string() }'}</code>) or a{' '}
+          <code>z.object(...)</code>, written with Zod 3 or Zod 4. Without it the tool is advertised
+          as taking no arguments, and its handler runs without the ones the agent sent, with no error
+          to say so. A tool's handler runs in the process that owns stdout, so log from it with{' '}
+          <code>console.error</code>: a <code>console.log</code> there is a line of text inside the
+          protocol stream.
+        </p>
         <p>
           There is no decorator and nothing to import from <code>@stone-js/mcp-dev</code> in{' '}
           <code>app/</code>: the package is configured by the build, which is also what keeps it out

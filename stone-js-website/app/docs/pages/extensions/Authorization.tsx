@@ -143,10 +143,12 @@ export const abilityFor = (user) => defineAbility((can, cannot) => {
 
         <H2>Enforce on the API</H2>
         <p>
-          <code>authorize(action, subject, field?)</code> guards a route and throws a
-          <code> ForbiddenError</code> (403) when the ability says no. For checks inside a handler,
-          inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code> and an
-          <code> authorize</code> that throws.
+          <code>authorize(action, subject, field?)</code> guards a route and throws an
+          {' '}<code>AuthorizationError</code> (403) when the ability says no. For checks inside a
+          handler, inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code>{' '}
+          and an <code>authorize</code> that throws the same error. <code>AuthorizationError</code> is
+          exported by <code>@stone-js/authz</code>; it is neither the <code>ForbiddenError</code> that
+          package re-exports from CASL nor the one of <code>@stone-js/http-core</code>.
         </p>
         <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
         <Code file='app/Tasks.ts'>{`update (event: IncomingHttpEvent) {
@@ -197,6 +199,11 @@ export const routes = defineRoutes([{
           the first gate that says no answers, names itself, and the later gates never run, since a
           child policy has no business running for a caller the group already refused.
         </p>
+        <p>
+          A chain is also a set. Each policy runs <strong>once</strong> per request, in the order it
+          first appears, however many <code>@Policy</code> classes the application declares, and a
+          policy that the group and a route inside it both name runs once.
+        </p>
         <Callout kind='note' title='How the router composes without knowing authz'>
           The router carries module props without naming them, and its default merge is child-wins,
           which is right for most: a child's <code>contract</code> is its contract. A module whose prop
@@ -228,24 +235,31 @@ export class PostPolicy implements IPolicy<IncomingHttpEvent> {
 }
 
 // and on a route: @Put('/posts/:id', { authz: 'post.update' })`}
-          imp={`export class PostPolicy implements IPolicy<IncomingHttpEvent> {
-  constructor ({ posts, router }) {                     // resolved, like any service
-    this.posts = posts
-    this.router = router
-  }
+          imp={`import { defineConfig } from '@stone-js/core'
+import { definePolicy } from '@stone-js/authz'
 
-  async authorize (event: IncomingHttpEvent): Promise<boolean> {
-    const post = await this.posts.find(await this.router.findParam(event, 'id'))
-    return post.authorId === event.getUser<Actor>()?.id
-  }
-}
+export const postPolicy = definePolicy(({ posts, router }) => async (event) => {   // resolved, like any service
+  const post = await posts.find(await router.findParam(event, 'id'))
+  return post.authorId === event.getUser()?.id
+})
 
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.authz.policies', { 'post.update': PostPolicy })   // registered by hand, resolved like any class
+  blueprint.add('stone.authz.policies', { 'post.update': postPolicy })   // registered by hand
 })
 
 // and on a route: [update, { path: '/posts/:id', method: 'PUT', isFactory: true, authz: 'post.update' }]`}
         />
+        <p>
+          Registered by hand, a policy is one of three things: what <code>definePolicy</code> returns,
+          a class with an <code>authorize</code> method, or an object that already has one. The
+          container builds the first two the way it builds a <code>@Policy</code> class, so{' '}
+          <code>definePolicy(({'{'} posts {'}'}) =&gt; ...)</code> receives what{' '}
+          <code>constructor ({'{'} posts {'}'})</code> would. Register with <code>blueprint.add</code>,
+          which merges with what the <code>@Policy</code> classes declared:{' '}
+          <code>blueprint.set(&apos;stone.authz.policies&apos;, ...)</code> replaces the whole registry,
+          and a route that names a <code>@Policy</code> class then answers 403. A registered value that
+          is none of the three answers 403 as well, and the error says that it is not a policy.
+        </p>
         <p>
           A policy runs as route middleware, before the router hands the event to the handler, and
           the route parameter it needs is the one the router knows: ask the router for it.
