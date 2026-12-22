@@ -69,6 +69,40 @@ export class TaskController {
 }
 ```
 
+## Rule sets by name
+
+A route can name a rule set instead of importing its schemas. Register the rule sets once, under
+`stone.validation.schemas`, then name one on the route.
+
+```ts
+import { z } from 'zod'
+import { defineConfig } from '@stone-js/core'
+
+export const Rules = defineConfig((blueprint) => {
+  blueprint.set('stone.validation.schemas', {
+    createOrder: { body: z.object({ title: z.string().min(1) }) }
+  })
+})
+```
+
+```ts
+// On a route definition:
+{ path: '/orders', method: 'POST', validation: 'createOrder' }
+
+// Or on a handler method:
+@Post('/orders')
+@Validate('createOrder')
+create (event) { /* ... */ }
+```
+
+A class declared with `@ValidationSchema('createOrder')` registers itself under that name.
+
+A name that nobody registered stops the application **at startup**, with a message that names the
+route, the name it asks for and the names that exist, instead of answering 500 to the first request.
+The check runs once the whole configuration has been applied (`afterConfigure` included). It is
+left to the first request when the application declares live configurations
+(`@Configuration({ live: true })`), because those may register names per event.
+
 ## Documentation
 
 Full documentation: **[stonejs.dev/docs/extensions/validation](https://stonejs.dev/docs/extensions/validation)**.
