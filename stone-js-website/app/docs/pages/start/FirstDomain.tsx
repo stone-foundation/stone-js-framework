@@ -40,7 +40,7 @@ const TaskService = () => {
   }
 }
 
-export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
 `
 
 const CONTROLLER_DECL = `
@@ -99,10 +99,16 @@ export class FirstDomain implements IPage<ReactIncomingEvent> {
 
         <H2>A service and a handler</H2>
         <p>
-          Two pieces. A <strong>service</strong> holds the logic and the state; a
+          Two pieces. A <strong>service</strong> holds the logic; a
           <strong> handler</strong> exposes intentions and delegates to the service. The handler
           reads values off an event and returns plain data, nothing platform-shaped.
         </p>
+        <Callout kind='important' title='The list lives for one event'>
+          The container is built again for every event, so the service above is too: the
+          <code> Map</code> it holds is empty at the start of each request. It stands for the store
+          you will choose. What must outlive an event belongs to a driver, reached through a service
+          like this one (see <a href='/docs/foundations/ephemeral-context'>The ephemeral context</a>).
+        </Callout>
         <CodeGroup files={[
           { name: 'TaskService.ts', decl: SERVICE_DECL, imp: SERVICE_IMP },
           { name: 'TaskController.ts', decl: CONTROLLER_DECL, imp: CONTROLLER_IMP }

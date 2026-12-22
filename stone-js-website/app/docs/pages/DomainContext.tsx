@@ -28,7 +28,7 @@ export class TaskController {
 
   @Get('/:id')
   show (event: IncomingHttpEvent): Task {
-    const task = this.tasks.find(event.get<string>('id'))
+    const task = this.tasks.find(event.getParam<string>('id'))
     if (task === undefined) throw new RuntimeError('Task not found')
     return task
   }
@@ -40,7 +40,7 @@ export class TaskController {
 
   @Delete('/:id')
   remove (event: IncomingHttpEvent): void {
-    this.tasks.remove(event.get<string>('id'))
+    this.tasks.remove(event.getParam<string>('id'))
   }
 }
 `
@@ -57,14 +57,14 @@ const listTasks = ({ tasks }) => (event) => tasks.list({
 })
 
 const showTask = ({ tasks }) => (event) => {
-  const task = tasks.find(event.get('id'))
+  const task = tasks.find(event.getParam('id'))
   if (task === undefined) throw new RuntimeError('Task not found')
   return task
 }
 
 const createTask = ({ tasks }) => (event) => tasks.add(event.get('title'))
 
-const removeTask = ({ tasks }) => (event) => tasks.remove(event.get('id'))
+const removeTask = ({ tasks }) => (event) => tasks.remove(event.getParam('id'))
 
 // A route is a pair: the module, then its options. The options name the kind of module.
 export const routes = defineRoutes([

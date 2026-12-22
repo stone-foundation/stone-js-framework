@@ -45,7 +45,7 @@ const TaskService = () => {
   }
 }
 
-export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
 `
 
 const CONTROLLER_DECL = `
@@ -101,9 +101,9 @@ export class WhyStoneJs implements IPage<ReactIncomingEvent> {
       <>
         <ArticleTop eyebrow='Start here' title='Why Stone.js' />
         <Lead>
-          Most frameworks make you choose a runtime first: a server framework, an edge framework,
-          a frontend framework. You wire your logic to that choice, and the day the runtime changes,
-          you rewrite. Stone.js inverts the order. You write the domain. The context comes to it.
+          Choosing a runtime usually comes first: a server, an edge platform, a browser. Your logic
+          gets wired to that choice, and the day the runtime changes, you rewrite. Stone.js starts
+          from the other end. You write the domain. The context comes to it.
         </Lead>
 
         <H2>The claim</H2>

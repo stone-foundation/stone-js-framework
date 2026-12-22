@@ -33,7 +33,7 @@ const TaskService = () => ({ list: () => [/* ... */] })
 // A factory handler: it receives the container and returns the handler.
 const listTasks = ({ tasks }) => () => tasks.list()
 
-export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
 export const routes = defineRoutes([
   [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
 ])
@@ -66,7 +66,7 @@ export class Paradigms implements IPage<ReactIncomingEvent> {
         <Principle
           principle={
             <p>
-              A framework that favours one authoring style forces a whole team into it. If two styles
+              Favouring one authoring style forces a whole team into it. If two styles
               compile to the exact same internal representation, the choice becomes ergonomic rather
               than architectural, and no capability is lost either way.
             </p>
