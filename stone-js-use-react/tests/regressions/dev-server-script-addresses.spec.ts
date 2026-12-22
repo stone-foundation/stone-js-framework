@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { runInNewContext } from 'node:vm'
 import { startDevProject, type DevProject } from './dev-project'
 
 /**
@@ -32,7 +33,10 @@ export const application = Excluded.create()
     expect(/<script src="([^"]*environments\.js)"><\/script>/.exec(page)?.[1]).toBe('/env/environments.js')
     expect({ status: response.status, type: response.headers.get('content-type') ?? '', defines: body.includes('window.process.env') })
       .toEqual({ status: 200, type: expect.stringContaining('javascript'), defines: true })
-    expect(body).toContain('"APP_NAME":"probe"')
+    // Run the script the way a browser does and read what it defines, whatever way it quotes the values.
+    const browser: { process?: { env?: Record<string, string> } } = {}
+    runInNewContext(body, { window: browser })
+    expect(browser.process?.env).toEqual({ APP_NAME: 'probe' })
   })
 
   it('answers 404, not a server error, to the address of a script that is not a file of the application', async () => {
