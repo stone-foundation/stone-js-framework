@@ -1,5 +1,5 @@
 import { SchemaInput } from './declarations'
-import { ValidationRules } from './validateEvent'
+import type { ReadableEvent, ValidationRules } from './validateEvent'
 
 /**
  * What a route may declare under `validation`.
@@ -20,18 +20,6 @@ export type RouteValidationInput = SchemaInput | ValidationRules
 
 /** The source a rule reads from, when it is one of the ones an event exposes wholesale. */
 export type ValidationSource = 'body' | 'query' | 'params'
-
-/**
- * A duck-typed event: the kernel is agnostic, so this reads whatever the context happens to expose
- * and never imports an HTTP type.
- */
-interface SourceEvent {
-  body?: unknown
-  params?: unknown
-  query?: unknown
-  getBody?: <T>() => T | undefined
-  get: <T>(key: string) => T | undefined
-}
 
 /**
  * Whether a value is a schema rather than a map of schemas.
@@ -81,7 +69,7 @@ export function toValidationRules (declared: RouteValidationInput): ValidationRu
  * @param source - The source name.
  * @returns The value to validate.
  */
-export function readSource (event: SourceEvent, source: string): unknown {
+export function readSource (event: ReadableEvent, source: string): unknown {
   if (source === 'body') { return event.getBody?.() ?? event.body }
   if (source === 'params') { return event.params ?? event.get(source) }
   if (source === 'query') {

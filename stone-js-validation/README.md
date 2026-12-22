@@ -65,7 +65,7 @@ export const NewTask = z.object({ title: z.string().min(1).max(120) })
 export class TaskController {
   // Rejects a malformed body with 422 before the handler runs. Same schema validates the form.
   @Post('/', { middleware: [validate({ body: NewTask })] })
-  create (event) { return event.get('body') }
+  create (event) { return event.getBody() }
 }
 ```
 

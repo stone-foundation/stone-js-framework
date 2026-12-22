@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { validate } from '../src/middleware/validate'
 import { validateEvent } from '../src/validateEvent'
 import { ValidationError } from '../src/errors/ValidationError'
+// The real HTTP event, reached by path: this package declares no dependency on `http-core`.
+import { HttpMethods } from '../../stone-js-http-core/src/declarations'
+import { IncomingHttpEvent } from '../../stone-js-http-core/src/IncomingHttpEvent'
 
 const makeEvent = (data: Record<string, unknown>): any => ({ get: (key: string) => data[key] })
 
@@ -25,7 +28,15 @@ describe('validateEvent', () => {
   })
 
   it('prefixes nested paths with the event key', () => {
-    const event = makeEvent({ body: { email: 'nope' } })
+    // A real HTTP event: its `get('body')` looks for a field named body, so the body is read as a whole.
+    const event = IncomingHttpEvent.create({
+      ip: '127.0.0.1',
+      body: { email: 'nope' },
+      method: HttpMethods.POST,
+      url: new URL('http://localhost/signup'),
+      source: { rawEvent: {}, rawContext: {}, platform: 'test' } as any
+    })
+
     try {
       validateEvent(event, { body: z.object({ email: z.email() }) })
       expect.unreachable()
