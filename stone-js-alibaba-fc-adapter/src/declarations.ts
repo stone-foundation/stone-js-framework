@@ -56,4 +56,12 @@ OutgoingResponse
    * The raw response associated with the current context.
    */
   rawResponse: RawResponse
+
+  /**
+   * The error the invocation must fail with.
+   *
+   * Set by the adapter's error handling when `rethrowOnError` is on (the default), and
+   * thrown once the response is built so the platform sees a rejected invocation.
+   */
+  failure?: Error
 }

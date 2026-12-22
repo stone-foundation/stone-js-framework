@@ -21,7 +21,18 @@ AlibabaFcContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse
-> {}
+> {
+  /**
+   * Whether the invocation fails when the handler throws.
+   *
+   * Alibaba FC only treats an event invocation (OSS, MNS, Timer, EventBridge, Log) as failed when the handler rejects.
+   * The adapter therefore rejects with the original error by default. Set it to `false` when the
+   * app manages failures itself: the invocation then resolves with the error handler's response.
+   *
+   * @defaultValue true
+   */
+  rethrowOnError?: boolean
+}
 
 /**
  * Blueprint interface for the Alibaba FC Adapter.
