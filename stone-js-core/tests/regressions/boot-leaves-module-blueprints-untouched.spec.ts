@@ -60,7 +60,7 @@ ProbeContext
       incomingEventBuilder: AdapterEventBuilder.create<IncomingEventOptions, IncomingEvent>({
         resolver: () => IncomingEvent.create({ source: { platform: PROBE_PLATFORM, rawEvent, rawContext: {} } })
       }),
-      rawResponseBuilder: AdapterEventBuilder.create<Record<string, unknown>, any>({ resolver: () => ({ respond: () => undefined }) })
+      rawResponseBuilder: AdapterEventBuilder.create<Record<string, unknown>, any>({ resolver: () => ({ respond: () => undefined }) }) as any
     }
 
     return await this.sendEventThroughDestination(context, this.resolveEventHandler())
