@@ -83,7 +83,7 @@ export class GcpCloudFunctions implements IPage<ReactIncomingEvent> {
         </p>
         <Code file='terminal' lang='bash'>{`npm run build    # produces the Cloud Functions entry
 gcloud functions deploy tasks \\
-  --gen2 --runtime=nodejs20 \\
+  --gen2 --runtime=nodejs22 \\
   --trigger-http --entry-point=stone --allow-unauthenticated`}</Code>
         <p>
           The ephemeral per-invocation container matches the Continuum's per-event model exactly: the

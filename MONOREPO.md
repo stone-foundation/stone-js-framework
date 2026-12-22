@@ -7,7 +7,7 @@
 
 ## Version de Node
 
-L'**outillage** de ce monorepo exige Node **>= 22.22.1**, épinglé dans `.nvmrc` et utilisé par tous les
+L'**outillage** de ce monorepo exige Node **>= 22.24.0**, épinglé dans `.nvmrc` et utilisé par tous les
 jobs de CI, donc un pipeline vert signifie que le plancher déclaré est bien celui qui a été testé :
 
 ```bash
@@ -23,6 +23,12 @@ Le plancher a bougé parce que les outils l'exigent : `@changesets/cli@3` décla
 `lint-staged@17` déclare `>= 22.22.1`, et sous Node 20.11 la commande `changeset` échoue déjà
 (`@changesets/write` requiert `human-id`, devenu ESM seulement, et `require(ESM)` n'est arrivé qu'en
 Node 20.19).
+
+Il est monté à **22.24.0** parce que les versions de Node antérieures portent des failles publiées
+dans les bulletins de sécurité d'octobre, de novembre et de décembre 2026 (HTTP/2, TLS, crypto).
+22.24.0 est la version de la ligne 22 qui les corrige toutes au 21 décembre 2026. Un poste ou un
+conteneur de CI en dessous de ce plancher exécute du code d'outillage sur un Node vulnérable : mettez-le
+à jour (`nvm install`).
 
 ## 1. C'est quoi un monorepo, ici ?
 
