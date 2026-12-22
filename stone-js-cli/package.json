@@ -44,12 +44,13 @@
     "doc": "typedoc",
     "clean": "rimraf dist",
     "build": "NODE_OPTIONS=--max-old-space-size=8192 rollup -c",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage",
+    "test": "vitest run && npm run test:types",
+    "test:cvg": "vitest run --coverage && npm run test:types",
     "test:text": "npm run test:cvg -- --coverage.reporter=text",
     "test:html": "npm run test:cvg -- --coverage.reporter=html",
     "test:clover": "npm run test:cvg -- --coverage.reporter=clover",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:types": "tsc -p tsconfig.types.json"
   },
   "dependencies": {
     "@babel/plugin-proposal-decorators": "^7.29.7",
