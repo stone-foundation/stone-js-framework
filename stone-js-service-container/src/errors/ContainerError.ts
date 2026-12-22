@@ -47,15 +47,24 @@ export class ContainerError extends Error {
   private readonly type: string
 
   /**
+   * What the container was building when the failure happened, when it is known.
+   */
+  readonly consumer?: string
+
+  /**
    * Create a ContainerError.
    *
    * @param type - The type of the error.
    * @param message - The error message or key related to the error.
+   * @param options - `cause`: the error this one wraps, kept as it was thrown. `consumer`: what the
+   * container was building when it failed, a class name or the key of the binding; only the failure
+   * of a binding to resolve (`cannot_resolve`) reads it.
    */
-  constructor (type: string, message: BindingKey) {
-    super()
+  constructor (type: string, message: BindingKey, options: { cause?: unknown, consumer?: string } = {}) {
+    super(undefined, options.cause === undefined ? undefined : { cause: options.cause })
     this.type = type
     this.name = 'ContainerError'
+    this.consumer = options.consumer
     this.message = this.getMessage(type, message)
   }
 
@@ -70,13 +79,22 @@ export class ContainerError extends Error {
     const messages: Record<string, string> = {
       [ContainerError.RESOLUTION_TYPE]: this.getResolutionMessage(message),
       [ContainerError.ALIAS_TYPE]: `${String(message)} is aliased to itself`,
-      [ContainerError.CANNOT_RESOLVE_TYPE]: `Failed to resolve binding: ${String(message)}`,
+      [ContainerError.CANNOT_RESOLVE_TYPE]: `Failed to resolve binding${this.getConsumerMessage()}: ${String(message)}`,
       [ContainerError.ALIAS_UNBOUND_TYPE]: `Cannot alias an unbound value : ${String(message)}`,
       [ContainerError.CIRCULAR_DEPENDENCY_TYPE]: `Circular dependency detected: ${String(message)}`,
       [ContainerError.RESOLVER_TYPE]: `Invalid resolver: Expected a function but received ${typeof message}`,
       [ContainerError.NOT_A_SERVICE_TYPE]: `This (${String(message)}) is not a service. Must contain $$metadata$$ static property or must use @Service decorator.`
     }
     return messages[type] ?? 'An error has occurred.'
+  }
+
+  /**
+   * Say what the container was building, when it is known.
+   *
+   * @returns The words that follow `Failed to resolve binding`, or nothing.
+   */
+  private getConsumerMessage (): string {
+    return this.consumer === undefined ? '' : ` while building ${this.consumer}`
   }
 
   /**

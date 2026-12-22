@@ -169,7 +169,7 @@ export class Container extends Proxiable implements IContainer {
    * @returns The container instance.
    */
   singleton<V extends BindingValue>(key: BindingKey, resolver: Resolver<V>): this {
-    this.bindings.set(key, new Singleton(resolver))
+    this.bindings.set(key, new Singleton(resolver, containerKeyName(key)))
     return this
   }
 
@@ -195,7 +195,7 @@ export class Container extends Proxiable implements IContainer {
    * @returns The container instance.
    */
   binding<V extends BindingValue>(key: BindingKey, resolver: Resolver<V>): this {
-    this.bindings.set(key, new Factory(resolver))
+    this.bindings.set(key, new Factory(resolver, containerKeyName(key)))
     return this
   }
 
@@ -322,7 +322,10 @@ export class Container extends Proxiable implements IContainer {
         const resolver: (container: IContainer) => V = isClassConstructor(callable)
           ? (container: IContainer) => new (callable as new (c: IContainer) => V)(container)
           : (container: IContainer) => (callable as (c: IContainer) => V)(container)
-        singleton ? this.singleton(key, resolver) : this.binding(key, resolver)
+        // Named after the class that is built, not the key it is bound under: a failure says which
+        // service could not be built.
+        const label = callable.name !== '' ? callable.name : containerKeyName(key)
+        this.bindings.set(key, singleton ? new Singleton(resolver, label) : new Factory(resolver, label))
       } else {
         this.instance(key, value)
       }
