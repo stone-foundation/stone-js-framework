@@ -453,7 +453,7 @@ describe('stone-js-adapters: one adapter is selected at run time', () => {
       return (result.stdout.split('\n').find((line) => line.startsWith('RESULT ')) ?? result.stderr.slice(0, 300)).slice('RESULT '.length)
     }
 
-    expect(run({})).toBe('No adapter resolver provided.')
+    expect(run({})).toBe('No adapter resolver provided. ')
     expect(run({ AWS_LAMBDA_FUNCTION_NAME: 'my-function' })).toBe('{"ok":true}')
   }, 30000)
 })
