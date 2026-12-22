@@ -249,19 +249,10 @@ export function getObject (key: string, options: Options | Record<string, any>):
 export function getObject (key: string, options?: Options | Record<string, any>): Record<string, any> | undefined {
   return custom(
     key,
-    (_key, value, opts) => {
+    (key, value, opts) => {
       const output = value !== undefined
         ? Object.fromEntries(
-          value.split(opts.separator ?? ',').map((v: string) => {
-            const [k, w] = v.split(':').map((w: string) => w.trim())
-            let parsedValue: string | number | boolean = w
-            const schema = pipe(number())
-            const result = safeParse(schema, Number(w))
-
-            if (w !== undefined && result.success) parsedValue = Number(w)
-            if (['true', 'false', '1', '0'].includes(w.toLowerCase())) parsedValue = ['true', '1'].includes(w.toLowerCase())
-            return [k, parsedValue]
-          })
+          value.split(opts.separator ?? ',').map((entry: string) => parsePair(key, entry))
         )
         : undefined
 
@@ -564,6 +555,39 @@ function canonicalize (_key: string, value: unknown): unknown {
   }
 
   return value
+}
+
+/**
+ * Read one `key:value` entry of an object variable.
+ *
+ * The entry is cut at its first colon only, so a value may hold colons itself (`url:https://host:8080`,
+ * `db:localhost:5432`). An empty value stays an empty string. Only `true` and `false` (any case) become
+ * booleans and any other number becomes a number, so `1` and `0` stay numbers. An entry without a colon
+ * is refused.
+ *
+ * @param key - The environment variable key, for the error message.
+ * @param entry - One entry of the variable, as split by the separator.
+ * @returns The `[key, value]` pair.
+ * @throws EnvError when the entry has no colon.
+ */
+function parsePair (key: string, entry: string): [string, string | number | boolean] {
+  const colon = entry.indexOf(':')
+
+  if (colon === -1) {
+    throw new EnvError(`Value for ${key} must be a list of key:value pairs, received entry: ${maskValue(entry.trim())}`)
+  }
+
+  const name = entry.slice(0, colon).trim()
+  const raw = entry.slice(colon + 1).trim()
+  const lowered = raw.toLowerCase()
+
+  if (raw === '') return [name, raw]
+  if (lowered === 'true') return [name, true]
+  if (lowered === 'false') return [name, false]
+
+  const parsed = Number(raw)
+
+  return [name, safeParse(pipe(number()), parsed).success ? parsed : raw]
 }
 
 /**
