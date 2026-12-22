@@ -7,6 +7,16 @@ import { II18n, I18nOptions, Locale, Resources, TranslateOptions, Translations }
 type LocaleLoaders = Record<string, () => Promise<unknown>>
 
 /**
+ * The public methods of the service. `II18n` types them as function properties, so they are meant to
+ * be taken out of the instance (`const { t } = i18n`, `translate = i18n.t`): each one is bound to its
+ * instance when the instance is built.
+ */
+const PUBLIC_METHODS = [
+  't', 'has', 'getLocale', 'setLocale', 'forLocale', 'loadLocale', 'addResources',
+  'number', 'compact', 'currency', 'percent', 'dir', 'date', 'relativeTime', 'list'
+] as const
+
+/**
  * The i18n service: a thin, platform-agnostic Stone.js API over [i18next](https://www.i18next.com).
  *
  * It knows nothing about HTTP/CLI/browser. The same instance serves the whole app; per request,
@@ -49,6 +59,9 @@ export class I18nManager implements II18n {
     this.loaded = loaded ?? new Set<Locale>()
     this.fallbackLocale = fallbackLocale
     this.declaredLocale = configuredLocale ?? i18next.language
+
+    const self = this as unknown as Record<string, (...args: unknown[]) => unknown>
+    PUBLIC_METHODS.forEach((name) => { self[name] = self[name].bind(this) })
   }
 
   /**

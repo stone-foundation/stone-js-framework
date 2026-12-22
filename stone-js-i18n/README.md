@@ -181,6 +181,7 @@ export class GreetController {
 
 Or inject the service (`constructor ({ i18n })`) and bind a locale with `i18n.forLocale(locale)`.
 On the frontend, switch the active locale with `await i18n.setLocale('fr')`.
+The methods are bound to their instance, so they can be taken out of it: `const { t, number } = i18n`.
 
 ## Locale resolution
 
