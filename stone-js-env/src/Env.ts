@@ -356,7 +356,10 @@ export function getEnum (key: string, enums: string[] | Options = [], defaultVal
   return custom(
     key,
     (key, value: string | undefined, opts) => {
-      if (opts.optional === false && (value === undefined || opts.enums?.includes(value) !== true)) {
+      // The enumeration holds whether or not a default is given: the default answers a variable that
+      // is not set, it never excuses a value that is set and not one of the values. (A variable that is
+      // not set and has no default never reaches here: custom() has already refused it as required.)
+      if (value !== undefined && opts.enums?.includes(value) !== true) {
         throw new EnvError(`Value for ${key} must be one of: ${String(opts.enums)}. Received: ${maskValue(value)}`)
       }
 

@@ -140,6 +140,9 @@ Retrieves the specified environment variable value as a JSON object.
 
 Retrieves the specified environment variable value as an enum.
 
+A variable that is set must be one of the values, whether or not a default is given: any other value
+throws an `EnvError`. The default only answers a variable that is not set.
+
 - **Parameters**:
   - `key` (string): The environment variable key.
   - `enums` (string[] | Options): Array of possible enum values or options.
