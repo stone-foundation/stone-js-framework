@@ -32,4 +32,90 @@ describe('a limiter declared with a factory', () => {
     const container = received[0][1] as { make?: unknown } | undefined
     expect(typeof container?.make, 'the factory was called with its configuration only').toBe('function')
   })
+
+  it('reaches a store the application registered, which is what the README example does', async () => {
+    // The README shape: the limiter counts in a table the application built and registered as a
+    // service, and the factory is where the two meet. The provider of the application and the
+    // provider of this module run in the same container, in the order the blueprint lists them.
+    const table = new Map<string, number>()
+    const countInMyTable = async (store: Map<string, number>, key: string, limit: number, windowMs: number): Promise<{ allowed: boolean, resetAt: number }> => {
+      const count = (store.get(key) ?? 0) + 1
+      if (count > limit) { return { allowed: false, resetAt: windowMs } }
+      store.set(key, count)
+      return { allowed: true, resetAt: windowMs }
+    }
+    class TableProvider {
+      constructor (private readonly container: any) {}
+      register (): void { this.container.instance('table', table) }
+    }
+    const blueprint = Config.create()
+    blueprint.set('stone.providers', [
+      { module: TableProvider, isClass: true },
+      { module: RateLimitServiceProvider, isClass: true }
+    ])
+    blueprint.set('stone.rateLimit', {
+      default: 'table',
+      limiters: [{
+        name: 'table',
+        factory: (_config: unknown, container: any) => {
+          const store = container.make('table')
+          return { hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(store, key, limit, windowMs) }
+        }
+      }]
+    })
+    Logger.init(blueprint)
+
+    const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
+    await kernel.onInit()
+    const manager = RateLimitManager.getInstance()
+
+    await expect(manager?.hit('visitor', 1, 60_000)).resolves.toMatchObject({ allowed: true })
+    await expect(manager?.hit('visitor', 1, 60_000)).resolves.toMatchObject({ allowed: false })
+    expect(table.get('visitor')).toBe(1)
+  })
+
+  it('is given the container of the event it is built in, never one from an earlier event', async () => {
+    // Each event has its own container, and so its own manager and its own limiters: a limiter built
+    // for the second event reads the services of the second.
+    const seen: string[] = []
+    const run = async (label: string): Promise<void> => {
+      class LabelProvider {
+        constructor (private readonly container: any) {}
+        register (): void { this.container.instance('label', label) }
+      }
+      const blueprint = Config.create()
+      blueprint.set('stone.providers', [
+        { module: LabelProvider, isClass: true },
+        { module: RateLimitServiceProvider, isClass: true }
+      ])
+      blueprint.set('stone.rateLimit', {
+        default: 'owned',
+        limiters: [{ name: 'owned', factory: (_config: unknown, container: any) => { seen.push(container.make('label')); return MemoryRateLimiter.create() } }]
+      })
+      Logger.init(blueprint)
+      const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
+      await kernel.onInit()
+      await RateLimitManager.getInstance()?.hit('k', 1, 60_000)
+    }
+
+    await run('first event')
+    await run('second event')
+
+    expect(seen).toEqual(['first event', 'second event'])
+  })
+
+  it('still builds a limiter from a factory that reads its configuration only', async () => {
+    const blueprint = Config.create()
+    blueprint.set('stone.providers', [{ module: RateLimitServiceProvider, isClass: true }])
+    blueprint.set('stone.rateLimit', {
+      default: 'mine',
+      limiters: [{ name: 'mine', prefix: 'app:', factory: (config: { prefix?: string }) => ({ hit: async () => ({ allowed: true, resetAt: config.prefix?.length ?? 0 }) }) }]
+    })
+    Logger.init(blueprint)
+
+    const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
+    await kernel.onInit()
+
+    await expect(RateLimitManager.getInstance()?.hit('k', 1, 60_000)).resolves.toEqual({ allowed: true, resetAt: 4 })
+  })
 })
