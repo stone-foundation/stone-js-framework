@@ -123,5 +123,8 @@ describe('CustomCommand (dynamic import workaround)', async () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    // Since Vitest 4 `restoreAllMocks` only restores spies: the call history of the shared `vi.fn()`
+    // steps must be cleared explicitly, or one test sees the calls of the previous one.
+    vi.clearAllMocks()
   })
 })

@@ -1,5 +1,5 @@
 import fsExtra from 'fs-extra'
-import simpleGit from 'simple-git'
+import { simpleGit } from 'simple-git'
 import { execFileSync } from 'node:child_process'
 import { CliError } from '../../src/errors/CliError'
 import {
@@ -18,7 +18,7 @@ import {
 vi.mock('fs-extra', () => ({
   default: { existsSync: vi.fn(), removeSync: vi.fn(), copySync: vi.fn(), readJsonSync: vi.fn() }
 }))
-vi.mock('simple-git', () => ({ default: vi.fn(() => ({ clone: vi.fn() })) }))
+vi.mock('simple-git', () => ({ simpleGit: vi.fn(() => ({ clone: vi.fn() })) }))
 vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }))
 vi.mock('@stone-js/filesystem', () => ({ tmpPath: (...a: string[]) => `/tmp/${a.join('/')}` }))
 

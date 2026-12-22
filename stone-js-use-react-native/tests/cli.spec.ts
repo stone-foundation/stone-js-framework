@@ -58,6 +58,20 @@ describe('The native build target', () => {
     expect(nativeBuilderDefinition.previewEntry).toBeUndefined()
   })
 
+  it('matches the project it runs in when that project is a native one', () => {
+    const root = makeProject({ 'app.json': '{}' })
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(root)
+
+    try {
+      expect(nativeBuilderDefinition.match?.({} as any, {} as any)).toBe(true)
+      cwd.mockReturnValue(makeProject({ 'package.json': '{}' }))
+      expect(nativeBuilderDefinition.match?.({} as any, {} as any)).toBe(false)
+    } finally {
+      cwd.mockRestore()
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('builds a builder for the run', () => {
     const context: any = { blueprint: { get: vi.fn() }, commandOutput: { info: vi.fn() } }
 

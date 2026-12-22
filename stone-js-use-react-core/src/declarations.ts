@@ -1,4 +1,4 @@
-/* c8 ignore next */
+/* c8 ignore next -- @preserve */
 import { ReactNode } from 'react'
 import { Config } from '@stone-js/config'
 import { HeadContext as BaseHeadContext } from '@stone-js/use-view'

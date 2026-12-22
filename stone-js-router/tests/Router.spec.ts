@@ -260,7 +260,7 @@ describe('Router', () => {
         } as any,
         dispatchEvent: vi.fn()
       } as any
-      global.CustomEvent = vi.fn().mockImplementation((name, opts) => ({ name, ...opts }))
+      global.CustomEvent = vi.fn().mockImplementation(function (name, opts) { return { name, ...opts } })
     })
 
     afterEach(() => {

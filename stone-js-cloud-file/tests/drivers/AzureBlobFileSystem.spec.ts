@@ -18,7 +18,7 @@ const h = vi.hoisted(() => {
   const container = { getBlockBlobClient, listBlobsFlat, listBlobsByHierarchy }
   const getContainerClient = vi.fn(() => container)
   const fromConnectionString = vi.fn(() => ({ getContainerClient }))
-  const BlobServiceClient: any = vi.fn(() => ({ getContainerClient }))
+  const BlobServiceClient: any = vi.fn(function () { return { getContainerClient } })
   BlobServiceClient.fromConnectionString = fromConnectionString
   const StorageSharedKeyCredential = vi.fn()
   const generateBlobSASQueryParameters = vi.fn(() => ({ toString: () => 'sig=abc' }))

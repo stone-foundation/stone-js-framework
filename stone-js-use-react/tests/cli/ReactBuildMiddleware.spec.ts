@@ -20,7 +20,10 @@ import { stoneCliBlueprint, generatePublicEnvironmentsFile, isDeclarative, isLaz
 
 const { outputFileSync, moveSync, removeSync, readFileSync } = fsExtra
 
-vi.mock('./build/tmp/viewsIndex.mjs', async () => ({
+// The middleware imports `buildPath('tmp/viewsIndex.mjs')`, which the `@stone-js/filesystem` mock below
+// makes `./build/tmp/viewsIndex.mjs`, relative to `src/cli/`. The file does not exist, so Vitest 4 keeps
+// the id as the runner sees it, rooted at the package: `/src/cli/build/tmp/viewsIndex.mjs`.
+vi.mock('/src/cli/build/tmp/viewsIndex.mjs', async () => ({
   views: {
     'ViewA.tsx': {
       default: stoneCliBlueprint
@@ -85,7 +88,10 @@ vi.mock('../../src/cli/react-utils', async () => ({
   generateImperativeLazyPages: vi.fn(() => ({ definitions: [], layouts: {}, errorPages: {}, adapterErrorPages: {} }))
 }))
 
-vi.mock('../../src/cli/stubs', async () => ({
+vi.mock('../../src/cli/stubs', async (importOriginal) => ({
+  // The real glob constants: a mock that omitted them let the entry generator fall back to whatever
+  // the mock returned, which is how a pattern could change without a single test noticing.
+  ...(await importOriginal<Record<string, unknown>>()),
   reactHtmlEntryPointTemplate: vi.fn(() => '<html><!--main-js--><!--main-css--></html>'),
   reactClientEntryPointTemplate: vi.fn(() => '// client %pattern%\n// %concat%'),
   reactServerEntryPointTemplate: vi.fn(() => '// server %pattern%\n// %blueprint%')
