@@ -55,7 +55,7 @@ blueprint.set('stone.tasks.pageSize', 50)          // write (build phase only)`}
           { name: 'stone.name', type: 'string', desc: 'The application name.' },
           { name: 'stone.adapters', type: 'array', desc: 'The stacked adapters (usually written by adapter blueprints).' },
           { name: 'stone.providers', type: 'array', desc: 'Registered service providers.' },
-          { name: 'stone.middleware', type: 'array', desc: 'Global middleware.' },
+          { name: 'stone.kernel.middleware', type: 'array', desc: 'Global middleware: every event goes through it. (A stone.middleware key is not read.)' },
           { name: 'stone.router', type: 'object', desc: 'Router configuration.' }
         ]} />
 

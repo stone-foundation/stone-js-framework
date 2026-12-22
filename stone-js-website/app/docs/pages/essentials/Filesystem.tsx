@@ -131,7 +131,9 @@ async load (name: string) {
         <H2>Uploaded files</H2>
         <p>
           A multipart upload arrives as an <code>UploadedFile</code>, read off the event, which you can
-          inspect and store through a disk. This is the file side of the incoming event.
+          inspect and store through a disk. This is the file side of the incoming event, and it needs
+          the adapter's files middleware: without it the request arrives with no files at all. See{' '}
+          <a href='/docs/essentials/incoming-event'>Incoming event</a> to register it.
         </p>
         <CodeTabs file='app/Uploads.ts' decl={UPLOAD_DECL} imp={UPLOAD_IMP} />
 

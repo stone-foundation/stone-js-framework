@@ -65,9 +65,14 @@ export class Application implements IPage<ReactIncomingEvent> {
           { name: 'name', type: 'string', desc: 'The application name, used in logs and tooling.' },
           { name: 'logger', type: '{ level, ... }', default: "{ level: 'error' }", desc: 'Logger configuration (see Logging).' },
           { name: 'debug', type: 'boolean', default: 'false', desc: 'Verbose diagnostics and richer error output.' },
-          { name: 'middleware', type: 'MixedPipe[]', desc: 'Global middleware for every event.' },
           { name: 'providers', type: 'MixedServiceProvider[]', desc: 'Service providers to register.' }
         ]} />
+
+        <p>
+          Global middleware is not an app option. Register it with <code>@Middleware({'{ global: true }'})</code> or
+          {' '}<code>defineMiddleware</code>, as <a href='/docs/middleware/registering'>Registering middleware</a>{' '}
+          shows: a <code>middleware</code> key on the manifest is not read, and the middleware it lists never runs.
+        </p>
 
         <H2>One handler, or a router</H2>
         <p>
