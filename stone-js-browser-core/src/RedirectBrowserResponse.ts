@@ -56,7 +56,7 @@ export class RedirectBrowserResponse extends OutgoingBrowserResponse {
       throw new BrowserError('Cannot redirect to an empty URL.')
     }
 
-    /* v8 ignore next */ // super() always sets a numeric statusCode; the ?? is a type guard only.
+    /* v8 ignore next -- @preserve */ // super() always sets a numeric statusCode; the ?? is a type guard only.
     const code = this.statusCode ?? 302
     if (code < 300 || code >= 400) {
       throw new BrowserError(`This status code (${code}) is not a redirect code.`)

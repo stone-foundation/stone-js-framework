@@ -1,5 +1,5 @@
 import fsExtra from 'fs-extra'
-import simpleGit from 'simple-git'
+import { simpleGit } from 'simple-git'
 import { execFileSync } from 'node:child_process'
 import { CliError } from '../errors/CliError'
 import { tmpPath } from '@stone-js/filesystem'

@@ -10,7 +10,7 @@ import { EdgeAppOptions, FetchHandler } from './declarations'
  * @returns The forced-fetch blueprint fragment.
  */
 function forcedFetchBlueprint (): Partial<StoneBlueprint> {
-  /* v8 ignore next -- `?? {}` is defensive: the fetch adapter always declares its adapter entry. */
+  /* v8 ignore next -- `?? {}` is defensive: the fetch adapter always declares its adapter entry. @preserve */
   const base = fetchAdapterBlueprint.stone.adapters?.[0] ?? {}
   const current = { ...base, current: true, default: true }
   return { stone: { ...fetchAdapterBlueprint.stone, adapter: current, adapters: [current] } } as unknown as Partial<StoneBlueprint>

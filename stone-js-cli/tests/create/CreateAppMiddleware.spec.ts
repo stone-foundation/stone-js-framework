@@ -1,5 +1,5 @@
 import fsExtra from 'fs-extra'
-import simpleGit from 'simple-git'
+import { simpleGit } from 'simple-git'
 import { execFileSync } from 'child_process'
 import { CliError } from '../../src/errors/CliError'
 import { formatStarterList, getAvailableStarters, materializeStarter } from '../../src/create/StarterContract'
@@ -33,7 +33,7 @@ vi.mock('node:child_process', () => ({
 }))
 
 vi.mock('simple-git', () => ({
-  default: vi.fn(() => ({
+  simpleGit: vi.fn(() => ({
     clone: vi.fn()
   }))
 }))

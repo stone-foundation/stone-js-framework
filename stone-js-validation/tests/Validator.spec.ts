@@ -1,4 +1,7 @@
 import { z } from 'zod'
+// Zod 3 as it shipped, still published inside the Zod 4 package: the real implementation, so an
+// application that has not moved yet is checked against the library and not against a stand-in.
+import { z as z3 } from 'zod/v3'
 import { Validator } from '../src/Validator'
 import { fromZod, isZodLike } from '../src/adapters/zod'
 import { resolveSchema } from '../src/schema'
@@ -84,6 +87,39 @@ describe('adapters/standardSchema', () => {
     expect(isStandardSchema(z.string())).toBe(true)
     expect(isStandardSchema({})).toBe(false)
     expect(isStandardSchema({ '~standard': { version: 2 } })).toBe(false)
+  })
+})
+
+describe.each([
+  ['Zod 4', () => z.object({ name: z.string().min(2), tags: z.array(z.string()) })],
+  ['Zod 3', () => z3.object({ name: z3.string().min(2), tags: z3.array(z3.string()) })]
+])('a real %s schema, which this module never imports', (_line, build) => {
+  // The message text is Zod's own and differs between the two lines ("String must contain at least 2
+  // character(s)" against "Too small: expected string to have >=2 characters"), so what an
+  // application can rely on is where the failure is and what kind it is.
+  const bad = { name: 'a', tags: [1] }
+
+  it('is resolved and normalised through Standard Schema', () => {
+    const schema = resolveSchema(build() as any)
+
+    expect(schema.validate({ name: 'ok', tags: ['a'] })).toEqual({ success: true, value: { name: 'ok', tags: ['a'] } })
+
+    const result = schema.validate(bad)
+    expect(result.success).toBe(false)
+    if (result.success) return
+    expect(result.issues.map((issue) => issue.path)).toEqual([['name'], ['tags', 0]])
+    expect(result.issues.every((issue) => issue.message.length > 0)).toBe(true)
+  })
+
+  it('is normalised through the safeParse adapter, codes included', () => {
+    const result = fromZod(build() as any).validate(bad)
+
+    expect(result.success).toBe(false)
+    if (result.success) return
+    expect(result.issues.map((issue) => [issue.path, issue.code])).toEqual([
+      [['name'], 'too_small'],
+      [['tags', 0], 'invalid_type']
+    ])
   })
 })
 

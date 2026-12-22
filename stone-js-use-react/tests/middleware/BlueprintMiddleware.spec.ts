@@ -82,6 +82,20 @@ describe('BlueprintMiddleware Browser', () => {
   })
 })
 
+describe('BlueprintMiddleware, adapters it does not serve', () => {
+  it('SetReactAdapterErrorPageMiddleware ignores an error page declared for another adapter', async () => {
+    vi.mocked(hasMetadata).mockReturnValue(true)
+    vi.mocked(isMatchedAdapter).mockReturnValue(false)
+    vi.mocked(getMetadata).mockReturnValue({ error: 'default', layout: 'x', adapterAlias: 'other', platform: 'other' })
+    const blueprint = mockBlueprint()
+
+    await runMiddleware(SetReactAdapterErrorPageMiddleware, { blueprint, modules: [class {}] })
+
+    expect(blueprint.set).toHaveBeenCalledWith('stone.adapter.errorHandlers.default', expect.objectContaining({ isClass: true }))
+    expect(blueprint.set).not.toHaveBeenCalledWith('stone.useReact.adapterErrorPages.default', expect.anything())
+  })
+})
+
 describe('BlueprintMiddleware Server', () => {
   it('SetReactAdapterErrorPageMiddleware sets default and platform/alias matched handlers for ssr', async () => {
     vi.mocked(hasMetadata).mockReturnValue(true)

@@ -211,4 +211,19 @@ describe('ReactNativeAdapter', () => {
 
     await adapter.stop()
   })
+
+  it('should name a failure around the kernel in the logs, and still finish the launch', async () => {
+    // A native application has no status code to fall back on: swallowing the error silently would
+    // leave a frozen screen with nothing in the logs.
+    const { adapter, blueprint } = await bootAdapter({ handler: () => 'home' })
+    const logger = { error: vi.fn(), info: vi.fn(), debug: vi.fn(), warn: vi.fn() }
+    blueprint.set('stone.logger.resolver', () => logger)
+    vi.spyOn(adapter as any, 'sendEventThroughDestination').mockRejectedValue(new Error('pipeline exploded'))
+
+    await expect(adapter.run()).resolves.toBeUndefined()
+
+    expect(logger.error).toHaveBeenCalledWith('pipeline exploded', expect.objectContaining({ error: expect.any(Error) }))
+
+    await adapter.stop()
+  })
 })

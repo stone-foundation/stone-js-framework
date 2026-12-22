@@ -59,6 +59,6 @@ export function swaggerUiHtml (specUrl: string, options: SwaggerUiOptions = {}):
  * @returns The escaped string.
  */
 function escapeHtml (value: string): string {
-  /* v8 ignore next -- the `?? c` fallback is unreachable: the regex only matches mapped chars. */
+  /* v8 ignore next -- the `?? c` fallback is unreachable: the regex only matches mapped chars. @preserve */
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c))
 }

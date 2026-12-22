@@ -25,7 +25,7 @@
     "@stone-js/openapi": "^0.8.19",
     "@stone-js/router": "^0.8.19",
     "@stone-js/validation": "^0.8.19",
-    "zod": "^3.23.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^7.25.9",
@@ -33,7 +33,7 @@
     "@babel/preset-typescript": "^7.27.0",
     "@stone-js/cli": "^0.8.19",
     "@types/node": "^24.0.7",
-    "@vitest/coverage-v8": "^3.0.9",
-    "vitest": "^3.0.9"
+    "@vitest/coverage-v8": "^4.1.12",
+    "vitest": "^4.1.12"
   }
 }

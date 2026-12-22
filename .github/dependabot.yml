@@ -6,9 +6,41 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     groups:
-      # One PR per week for routine dev-tooling bumps across the whole workspace.
+      # One PR per week for routine dev-tooling bumps across the whole workspace. Minor and patch only:
+      # a major version of a tool is a migration, reviewed on its own, never a line in a weekly batch.
       dev-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # React ships react and react-dom in lockstep: each one refuses the other's version. Bumping them
+      # in separate pull requests leaves the lockfile with a pair that does not install.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+    ignore:
+      # Major versions of the build and test toolchain are deliberate migrations, scheduled after the
+      # 1.0 release (Babel 8 and TypeScript 7 each change what the build emits, TypeDoc and ts-standard do
+      # not accept TypeScript 7 yet). Security fixes are unaffected: they are applied to the version in use.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@babel/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@changesets/cli'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@commitlint/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: lint-staged
+        update-types: ['version-update:semver-major']
+      - dependency-name: vitest
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore
       include: scope
@@ -17,5 +49,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # changesets/action 2 stops reading the GITHUB_TOKEN environment variable: a custom token must go
+      # through the `github-token` input. Our release job passes its token the old way, so taking the new
+      # major without changing the job would publish nothing. Migrate the job and the action together.
+      - dependency-name: changesets/action
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: ci
