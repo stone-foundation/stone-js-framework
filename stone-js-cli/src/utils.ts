@@ -155,10 +155,13 @@ export function generatePublicEnvironmentsFile (blueprint: IBlueprint, baseOutpu
     options.path = value.path ?? '.env.public'
     options.override = value.override ?? options.override ?? false
 
+    // The JSON text goes into the file as a JavaScript string literal of its own: `JSON.stringify` a
+    // second time, so that an apostrophe, a backslash or a line break in a value cannot end it early.
+    const variables = JSON.stringify(JSON.stringify(getEnvVariables(options) ?? {}))
     const content = `window.process = window.process || {}
 window.process.env = {
   ...window.process.env,
-  ...JSON.parse('${JSON.stringify(getEnvVariables(options) ?? {})}')
+  ...JSON.parse(${variables})
 }`
 
     outputFileSync(join(baseOutputPath, `environments.${env}.js`), content, 'utf-8')
