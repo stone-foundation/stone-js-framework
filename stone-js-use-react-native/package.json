@@ -86,6 +86,7 @@
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/cli": "workspace:*",
+    "@stone-js/service-container": "workspace:*",
     "@testing-library/react": "^16.3.0",
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^24.0.7",
