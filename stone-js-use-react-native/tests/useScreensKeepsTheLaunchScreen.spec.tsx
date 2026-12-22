@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { useScreens } from '../src/hooks'
 import { ScreenStack } from '../src/ScreenStack'
 import { StoneContext, StoneContextType } from '@stone-js/use-react-core'
@@ -41,6 +41,49 @@ describe('the screens a component is told about', () => {
 
     expect(stack.size()).toBe(1)
     expect(container.textContent).toBe('/')
+  })
+
+  it('keep following the stack after the one pushed in that window', () => {
+    const stack = ScreenStack.create()
+    const LaunchIntent = pushesWhenCommitted(stack, '/')
+    const Probe = (): React.ReactElement => <>{useScreens().map((screen) => screen.path).join(',')}</>
+
+    const { container } = render(
+      <StoneContext.Provider value={withContext(stack)}><LaunchIntent /><Probe /></StoneContext.Provider>
+    )
+    act(() => { stack.navigate({ path: '/tasks', element: <span>tasks</span> }) })
+
+    expect(container.textContent).toBe('/,/tasks')
+  })
+
+  it('do not render again when nothing was pushed in that window', () => {
+    const stack = ScreenStack.create()
+    stack.navigate({ path: '/', element: <span>home</span> })
+    let renders = 0
+    const Probe = (): React.ReactElement => {
+      renders++
+      return <>{useScreens().map((screen) => screen.path).join(',')}</>
+    }
+
+    const { container } = render(<StoneContext.Provider value={withContext(stack)}><Probe /></StoneContext.Provider>)
+
+    expect(container.textContent).toBe('/')
+    expect(renders).toBe(1)
+  })
+
+  it('follow another stack when the component is given one', () => {
+    const first = ScreenStack.create()
+    const second = ScreenStack.create()
+    first.navigate({ path: '/first', element: null })
+    second.navigate({ path: '/second', element: null })
+    const Probe = (): React.ReactElement => <>{useScreens().map((screen) => screen.path).join(',')}</>
+
+    const { container, rerender } = render(<StoneContext.Provider value={withContext(first)}><Probe /></StoneContext.Provider>)
+    expect(container.textContent).toBe('/first')
+
+    rerender(<StoneContext.Provider value={withContext(second)}><Probe /></StoneContext.Provider>)
+
+    expect(container.textContent).toBe('/second')
   })
 
   it('include it in the built `/navigation` subpath too, which carries its own copy of the hook', async () => {
