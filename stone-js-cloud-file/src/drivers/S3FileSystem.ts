@@ -265,6 +265,10 @@ export class S3FileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed target to upload to `path` (direct-to-storage `PUT`).
    *
+   * The URL carries no `x-amz-checksum-*` parameter, so the client may upload any content to it.
+   * That holds for the client the driver builds; a `client` the application supplies signs as the
+   * application configured it (see `requestChecksumCalculation` in the AWS SDK).
+   *
    * @param path - The destination object path.
    * @param options - Expiry and the content type to bind into the signature.
    * @returns The signed upload target.
@@ -334,6 +338,8 @@ export class S3FileSystem implements FileSystem, SignedUrlCapable {
 
   /**
    * The S3 client: the application's own when one was supplied, otherwise built lazily (and memoized).
+   * The client the driver builds asks for a request checksum only where S3 requires one, so that the
+   * URL of {@link temporaryUploadUrl} promises none; an application client keeps the application's choice.
    *
    * @returns The S3 client.
    */
@@ -347,7 +353,11 @@ export class S3FileSystem implements FileSystem, SignedUrlCapable {
       region: this.options.region,
       endpoint: this.options.endpoint,
       forcePathStyle: this.options.forcePathStyle,
-      credentials: this.options.credentials
+      credentials: this.options.credentials,
+      // From `@aws-sdk/client-s3` 3.729 the default is to checksum every request body, and a signed
+      // PUT URL then announces the checksum of an empty body (`x-amz-checksum-crc32=AAAAAA==`) that
+      // S3 holds the client's real upload to. Earlier versions ignore this key and never add it.
+      requestChecksumCalculation: 'WHEN_REQUIRED'
     }))
     return await this.clientPromise
   }

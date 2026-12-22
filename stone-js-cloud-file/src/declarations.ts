@@ -56,6 +56,13 @@ export interface S3DriverOptions extends FileSystemOptions {
    * of `url()`. The driver still loads `@aws-sdk/client-s3` for the command classes a
    * client is sent, which costs nothing where the application has loaded it to build the client.
    * Without a `client`, the driver builds its own, exactly as before.
+   *
+   * Signed upload URLs are signed as that client is configured. `@aws-sdk/client-s3` 3.729 and later
+   * checksum every request body by default (`requestChecksumCalculation: 'WHEN_SUPPORTED'`), and a
+   * signed `PUT` URL then announces the checksum of an empty body, which S3 holds the real upload to
+   * and refuses. The client the driver builds sets `'WHEN_REQUIRED'` to avoid it; a client the
+   * application supplies is left alone, so build it with `requestChecksumCalculation: 'WHEN_REQUIRED'`
+   * if `temporaryUploadUrl()` is used with it.
    */
   client?: unknown
 }

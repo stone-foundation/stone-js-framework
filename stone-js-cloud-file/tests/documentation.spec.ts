@@ -76,14 +76,15 @@ describe('README: use a client you already built', () => {
   it('enables the module by its blueprint and configures the disk with the application client', async () => {
     // The snippet:
     //
-    //   const s3 = new S3Client({ region: 'eu-west-3' })
+    //   // 'WHEN_REQUIRED' keeps signed upload URLs free of a checksum that S3 would refuse (see below)
+    //   const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN_REQUIRED' })
     //
     //   export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
     //   export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
     //     default: 's3',
     //     disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
     //   }))
-    const s3 = new S3Client({ region: 'eu-west-3' })
+    const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN_REQUIRED' })
     const stored = new Map<string, unknown>()
     // The one thing replaced: the network call a real client would make.
     const send = vi.spyOn(s3, 'send').mockImplementation((async (command: any) => {
@@ -106,5 +107,9 @@ describe('README: use a client you already built', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(send.mock.calls[0][0].constructor.name).toBe('PutObjectCommand')
     expect([...stored.keys()]).toEqual(['avatars/1.png'])
+
+    // And the claim made about signed uploads: the URL a client is handed promises no checksum.
+    const { url } = await fileSystem.temporaryUploadUrl('avatars/2.png', { contentType: 'image/png' })
+    expect([...new URL(url).searchParams.keys()].filter((name) => /checksum/i.test(name))).toEqual([])
   })
 })
