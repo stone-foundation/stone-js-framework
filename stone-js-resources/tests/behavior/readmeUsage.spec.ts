@@ -18,8 +18,8 @@ const task = { id: 1, title: 'Ship it', createdAt: '2026-12-22', passwordHash: '
  * apart, because the test has no copy of the snippet.
  */
 describe('README: Usage', () => {
-  it('shows one snippet', () => {
-    expect(codeBlocks('Usage')).toHaveLength(1)
+  it('shows the resource, and how it is used', () => {
+    expect(codeBlocks('Usage')).toHaveLength(2)
   })
 
   it('the resource it defines projects a model: what the schema describes leaves, nothing else does', async () => {
@@ -32,5 +32,18 @@ describe('README: Usage', () => {
     const { TaskResource } = await runSnippet(codeBlocks('Usage')[0], modules)
 
     expect(await TaskResource.item(task, { fields: ['id', 'title'] })).toEqual({ id: 1, title: 'Ship it' })
+  })
+
+  it('a collection and an envelope are projected the same way', async () => {
+    const { TaskResource } = await runSnippet(codeBlocks('Usage')[0], modules)
+
+    expect(await TaskResource.collection([task])).toEqual([{ id: 1, title: 'Ship it', createdAt: '2026-12-22' }])
+    expect(await TaskResource.response([task], {}, { total: 1 })).toEqual({ data: [{ id: 1, title: 'Ship it', createdAt: '2026-12-22' }], meta: { total: 1 } })
+  })
+
+  it('every call the second snippet shows runs against the real resource', async () => {
+    const { TaskResource } = await runSnippet(codeBlocks('Usage')[0], modules)
+
+    await runSnippet(codeBlocks('Usage')[1], modules, { TaskResource, task, tasks: [task] })
   })
 })

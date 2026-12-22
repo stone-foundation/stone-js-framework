@@ -132,8 +132,9 @@ export class ValidateRouteMiddleware {
    *
    * The route's own option comes first, because when a router is in play a route is the single
    * description of itself and that is where a reader looks. Failing that, the handler's own
-   * `@Validate` metadata is read: that form owns its key and needs no router at all, so the same
-   * module validates a routed request, a single-handler service, a CLI command or a browser event.
+   * `@Validate` metadata is read: that form owns its key, so the method need not carry a route option.
+   * This middleware is registered on the router's middleware, so both forms are read when the router
+   * dispatches to the handler, and neither is read by an application that has no router.
    *
    * @param event - The incoming event.
    * @returns What was declared, or `undefined`.

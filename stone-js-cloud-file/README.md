@@ -66,12 +66,21 @@ export const AppConfig = defineConfig({
 })
 ```
 
-Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere:
+Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere. The container builds a class by
+handing it itself, so a class names what it needs by destructuring its first parameter, never by declaring it as
+a parameter property:
 
 ```ts
+import type { FileSystem } from '@stone-js/filesystem'
+
 export class UploadService {
-  constructor (private readonly fileSystem) {}       // the default disk
-  async save (path, bytes) { await this.fileSystem.put(path, bytes) }
+  private readonly fileSystem: FileSystem
+
+  constructor ({ fileSystem }: { fileSystem: FileSystem }) {       // the default disk
+    this.fileSystem = fileSystem
+  }
+
+  async save (path: string, bytes: string | Buffer) { await this.fileSystem.put(path, bytes) }
 }
 ```
 

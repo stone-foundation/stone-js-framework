@@ -57,14 +57,26 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cache'
 
 ## Use the cache
 
-Inject the default store (`cache`) or the manager (`cacheManager`):
+Inject the default store (`cache`) or the manager (`cacheManager`). The container builds a class by handing it
+itself, so a class names what it needs by destructuring its first parameter, never by declaring it as a
+parameter property:
 
 ```ts
+import type { CacheStore } from '@stone-js/cache'
+
 export class ReportService {
-  constructor (private readonly cache) {}
+  private readonly cache: CacheStore
+
+  constructor ({ cache }: { cache: CacheStore }) {
+    this.cache = cache
+  }
 
   async monthly (year: number) {
     return await this.cache.remember(`report:${year}`, async () => await this.compute(year), { ttl: 300, tags: ['reports'] })
+  }
+
+  private async compute (year: number) {
+    return { year, total: 1234 } // the expensive part
   }
 }
 ```

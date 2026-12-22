@@ -39,13 +39,21 @@ import { EventBus } from '@stone-js/event-bus'
 export class Application {}
 ```
 
-`eventBus` is injected. Emit to the default targets, or pick them per call:
+`eventBus` is injected. The container builds a class by handing it itself, so a class names what it needs by
+destructuring its first parameter, never by declaring it as a parameter property. Emit to the default targets, or
+pick them per call:
 
 ```ts
-export class OrderService {
-  constructor (private readonly eventBus) {}
+import type { EventBusManager } from '@stone-js/event-bus'
 
-  async ship (order) {
+export class OrderService {
+  private readonly eventBus: EventBusManager
+
+  constructor ({ eventBus }: { eventBus: EventBusManager }) {
+    this.eventBus = eventBus
+  }
+
+  async ship (order: { id: string }) {
     // reaches in-process listeners AND the cloud bus: same code, monolith or distributed
     await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'cloud'] })
   }

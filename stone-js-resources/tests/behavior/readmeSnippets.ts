@@ -24,9 +24,10 @@ export function codeBlocks (heading: string): string[] {
  * The snippet is TypeScript for an ES module: it is compiled the way the build compiles it (types
  * removed, decorators lowered), its imports are read from `modules`, and its top-level `await` runs.
  * The CommonJS globals do not exist in an ES module, so a snippet that uses one fails here, as it fails
- * on the platform.
+ * on the platform. `scope` holds the names a snippet uses without declaring them, such as the model its
+ * prose calls `task`.
  */
-export async function runSnippet (code: string, modules: SnippetModules): Promise<Record<string, any>> {
+export async function runSnippet (code: string, modules: SnippetModules, scope: Record<string, unknown> = {}): Promise<Record<string, any>> {
   const globals = new Set<string>()
   const visit = (node: ts.Node): void => {
     if (ts.isIdentifier(node)) { globals.add(node.text) }
@@ -54,7 +55,7 @@ export async function runSnippet (code: string, modules: SnippetModules): Promis
   ;(Symbol as any).metadata ??= Symbol.for('Symbol.metadata')
 
   const exported: Record<string, any> = {}
-  await new AsyncFunction('require', 'exports', compiled)((specifier: string) => imports.get(specifier), exported)
+  await new AsyncFunction('require', 'exports', ...Object.keys(scope), compiled)((specifier: string) => imports.get(specifier), exported, ...Object.values(scope))
 
   return exported
 }

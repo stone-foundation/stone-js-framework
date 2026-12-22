@@ -60,13 +60,20 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.realti
 
 ## Broadcast
 
-The default broadcaster is injected as `realtime`:
+The default broadcaster is injected as `realtime`. The container builds a class by handing it itself, so a class
+names what it needs by destructuring its first parameter, never by declaring it as a parameter property:
 
 ```ts
-export class OrderService {
-  constructor (private readonly realtime) {}
+import type { Broadcaster } from '@stone-js/realtime'
 
-  async ship (order) {
+export class OrderService {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) {
+    this.realtime = realtime
+  }
+
+  async ship (order: { id: number }) {
     await this.realtime.to(`order:${order.id}`).emit('shipped', { at: Date.now() })
   }
 }
@@ -77,11 +84,15 @@ export class OrderService {
 A gateway is a plain, dependency-injected class; its methods react to lifecycle and channel events:
 
 ```ts
-import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf, type Broadcaster } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) {
+    this.realtime = realtime
+  }
 
   @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* … */ }
   @OnDisconnect() onLeave (_, event)   { /* … */ }

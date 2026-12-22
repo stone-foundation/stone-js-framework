@@ -23,7 +23,8 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType, SERVICE_KEY, setM
  * ```ts
  * @ValidationSchema('createUser')
  * export class CreateUser {
- *   constructor (private readonly users: UserRepository) {}
+ *   private readonly users: UserRepository
+ *   constructor ({ users }: { users: UserRepository }) { this.users = users }
  *   rules (): RouteValidationRules { return { body: { email: { rules: 'email' } } } }
  * }
  * ```
