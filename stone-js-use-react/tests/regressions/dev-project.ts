@@ -99,6 +99,8 @@ export const startDevProject = async (
     project,
     origin: `http://127.0.0.1:${port}`,
     stop: async () => {
+      // A module still being transformed when the server closes rejects after the test is over.
+      await server.waitForRequestsIdle().catch(() => undefined)
       await server.close()
       vi.restoreAllMocks()
       rmSync(project, { recursive: true, force: true })
