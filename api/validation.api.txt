@@ -20,6 +20,7 @@ function  isValidationSchemaClass
 function  isZodLike
 function  metadataKeyFor
 function  readSource
+function  refuseUnregisteredSchemas
 function  resolveSchema
 function  rulesOf
 function  toValidationRules

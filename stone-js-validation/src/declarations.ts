@@ -94,8 +94,10 @@ export interface ValidationOptions {
    * // then, on the route: { validation: 'createUser' }
    * ```
    *
-   * Naming a rule set that is not registered fails loudly at request time rather than validating
-   * nothing, because silently accepting anything is the one outcome a validator must never have.
+   * Naming a rule set that is not registered stops the application at startup, naming the route,
+   * the name and the names that exist, rather than validating nothing: silently accepting anything
+   * is the one outcome a validator must never have. The request-time check stays as a backstop for
+   * the applications that register names while they run (live configurations).
    */
   schemas?: Record<string, Record<string, SchemaInput>>
 
