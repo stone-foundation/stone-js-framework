@@ -1,8 +1,10 @@
 import { Argv } from 'yargs'
+import { constants } from 'node:os'
 import { IncomingEvent } from '@stone-js/core'
 import { buildPath } from '@stone-js/filesystem'
 import { ConsoleContext } from '../declarations'
 import { StoneReporter } from '../StoneReporter'
+import { CliError } from '../errors/CliError'
 import { ownShutdown } from '../shutdown'
 import { ProcessManager } from '../server/ProcessManager'
 import { CommandOptions } from '@stone-js/node-cli-adapter'
@@ -42,6 +44,13 @@ export const serveCommandOptions: CommandOptions = {
       })
   }
 }
+
+/**
+ * The signals that ask a server to stop: Ctrl+C, and what a supervisor or `kill` sends. A server that
+ * ends from one of them was stopped, which is what a dev server is for. Any other signal (`SIGKILL`
+ * from the out-of-memory killer or a `kill -9`, `SIGABRT`, `SIGSEGV`, ...) is something ending it.
+ */
+const STOP_SIGNALS: Array<NodeJS.Signals | null> = ['SIGINT', 'SIGTERM']
 
 /**
  * The serve command class.
@@ -109,8 +118,8 @@ export class ServeCommand {
     }
 
     // The dev server owns reloading; if it exits on its own there is nothing left to do, so
-    // mirror its exit code.
-    this.launch(entry, process.argv.slice(2), (code) => process.exit(code ?? 0))
+    // mirror how it ended.
+    this.launch(entry, process.argv.slice(2), (code, signal) => process.exit(this.statusOfExit(code, signal)))
     this.reporter.hint('HMR enabled — press Ctrl+C to stop')
   }
 
@@ -136,14 +145,18 @@ export class ServeCommand {
       ))
     } catch (error: any) {
       spinner.fail(this.context.commandOutput.format.redBright('Build failed'))
-      this.reporter.error(String(error?.message ?? error))
-      return
+      // A dev server that never started is a failure: the command ends with a failing status and
+      // leaves nothing running, instead of returning as if it had been stopped. The reason is
+      // reported once, by the error handler.
+      throw new CliError(String(error?.message ?? error), { cause: error })
     }
 
     // First launch prints the URLs (server.dev set printUrls=true); then we watch for changes.
     // If the server crashes on its own, keep the watcher alive so the next edit restarts it.
-    this.launch(entry, process.argv.slice(2), (code) => {
-      if (code !== null && code !== 0) {
+    this.launch(entry, process.argv.slice(2), (code, signal) => {
+      if (signal !== null && !STOP_SIGNALS.includes(signal)) {
+        this.reporter.warn(`Server was killed by ${signal}. Waiting for changes to restart…`)
+      } else if (code !== null && code !== 0) {
         this.reporter.warn(`Server exited (code ${code}). Waiting for changes to restart…`)
       }
     })
@@ -163,13 +176,33 @@ export class ServeCommand {
   }
 
   /**
+   * The status the CLI ends with when a self-hosted dev server ends on its own.
+   *
+   * What the server returned is what the CLI returns. A server that a signal ended has no status, and
+   * the signal says who ended it: `SIGINT` and `SIGTERM` are the developer's stop (`0`, as when the
+   * CLI itself is asked to stop), anything else is the server being killed (the out-of-memory killer,
+   * `kill -9`, a crash), which is said and ends with `128 + the signal number`, what a shell reports.
+   *
+   * @param code - The exit code of the server, or `null` when a signal ended it.
+   * @param signal - The signal that ended the server, or `null`.
+   * @returns The exit status of the CLI.
+   */
+  private statusOfExit (code: number | null, signal: NodeJS.Signals | null): number {
+    if (signal === null || STOP_SIGNALS.includes(signal)) { return code ?? 0 }
+
+    this.reporter.error(`The dev server was killed by ${signal}.`)
+
+    return 128 + (constants.signals[signal] ?? 0)
+  }
+
+  /**
    * Launch the supervised child process.
    *
    * @param entry - The entry file to run with Node.
    * @param args - Extra process arguments to forward.
    * @param onExit - Called when the child exits on its own (not during a managed restart/stop).
    */
-  private launch (entry: string, args: string[], onExit: (code: number | null) => void): void {
+  private launch (entry: string, args: string[], onExit: (code: number | null, signal: NodeJS.Signals | null) => void): void {
     this.processManager = ProcessManager.create({
       command: 'node',
       args: [entry, ...args],
