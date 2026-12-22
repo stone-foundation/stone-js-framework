@@ -1,10 +1,68 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Aphorism, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/middleware/terminating'
+
+const HEADERS_DECL = `
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ global: true })
+export class SecurityHeaders {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const response = await next(event)              // wait for the outcome
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return response                                 // hand the shaped response back out
+  }
+}
+`
+
+const HEADERS_IMP = `
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const securityHeaders = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
+  const response = await next(event)                // wait for the outcome
+  response.setHeader('X-Content-Type-Options', 'nosniff')
+  response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  return response                                   // hand the shaped response back out
+})
+`
+
+const TRACE_DECL = `
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ global: true })
+export class Trace {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const span = startSpan(event.pathname)
+    try {
+      return await next(event)
+    } finally {
+      span.end()                                    // always runs, success or failure
+    }
+  }
+}
+`
+
+const TRACE_IMP = `
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const trace = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
+  const span = startSpan(event.pathname)
+  try {
+    return await next(event)
+  } finally {
+    span.end()                                      // always runs, success or failure
+  }
+})
+`
 
 /**
  * Middleware: terminating & response middleware.
@@ -34,12 +92,7 @@ export class Terminating implements IPage<ReactIncomingEvent> {
           produced, then modify or wrap it before returning. This is how envelopes, timing headers and
           response-wide transforms are done, in one place, for many routes.
         </p>
-        <Code file='app/middleware/SecurityHeaders.ts'>{`export const securityHeaders = defineMiddleware(async (event, next) => {
-  const response = await next(event)              // wait for the outcome
-  response.setHeader('X-Content-Type-Options', 'nosniff')
-  response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-  return response                                 // hand the shaped response back out
-})`}</Code>
+        <CodeTabs file='app/middleware/SecurityHeaders.ts' decl={HEADERS_DECL} imp={HEADERS_IMP} />
         <Aphorism>The way in guards the request. The way out finishes the response.</Aphorism>
 
         <H2>Cleanup after the response</H2>
@@ -48,14 +101,7 @@ export class Terminating implements IPage<ReactIncomingEvent> {
           <code> next</code>: close a span, release a lease, record a metric. It runs on success and on
           error alike.
         </p>
-        <Code file='app/middleware/Trace.ts'>{`export const trace = defineMiddleware(async (event, next) => {
-  const span = startSpan(event.get('path'))
-  try {
-    return await next(event)
-  } finally {
-    span.end()                                    // always runs, success or failure
-  }
-})`}</Code>
+        <CodeTabs file='app/middleware/Trace.ts' decl={TRACE_DECL} imp={TRACE_IMP} />
 
         <Callout kind='note' title='Heavy after-work in serverless'>
           On serverless and edge runtimes the response may be sent before the function fully unwinds.

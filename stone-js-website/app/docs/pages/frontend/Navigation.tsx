@@ -1,10 +1,54 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/frontend/navigation'
+
+const NAVIGATOR_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
+      // Perform the platform's effect. The path is already resolved.
+    })
+  }
+}
+`
+
+const NAVIGATOR_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
+    // Perform the platform's effect. The path is already resolved.
+  })
+})
+`
+
+const MOTION_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.useReact.scrollRestoration', false)
+    blueprint.set('stone.useReact.viewTransitions', false)
+  }
+}
+`
+
+const MOTION_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.useReact.scrollRestoration', false)
+  blueprint.set('stone.useReact.viewTransitions', false)
+})
+`
 
 /**
  * Frontend: navigation.
@@ -40,7 +84,7 @@ export function Nav () {
   const route = useRoute()
   return (
     <nav>
-      <StoneLink to='/tasks' className={route?.name === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
+      <StoneLink to='/tasks' className={route?.getOption('name') === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
       <StoneLink to={router.generate({ name: 'tasks.show', params: { id: 1 } })}>First</StoneLink>
     </nav>
   )
@@ -77,34 +121,33 @@ async function onSubmit (values: NewTask) {
           platform integration sets it once, and every <code>navigate()</code> call in your pages
           keeps working untouched: that is what lets the same pages run on another platform.
         </p>
-        <Code file='app/config.ts'>{`import { defineConfig } from '@stone-js/core'
-
-export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
-    // Perform the platform's effect. The path is already resolved.
-  })
-})`}</Code>
+        <CodeTabs file='app/config.ts' decl={NAVIGATOR_DECL} imp={NAVIGATOR_IMP} />
 
         <H2>Scroll restoration</H2>
         <p>
-          Client navigation restores scroll position the way users expect: to the top on a new page,
-          back to where they were on back/forward. Enable it once; it is not something you wire per
-          link.
+          Client navigation restores scroll position the way users expect: to the top on a new page
+          (or to the <code>#hash</code> target), back to where they were on back/forward. It is on by
+          default: the first render installs it, so there is nothing to enable and nothing to wire
+          per link.
         </p>
-        <Code file='app/client.ts'>{`import { setupScrollRestoration } from '@stone-js/use-react'
-
-setupScrollRestoration()   // top on navigate, remembered position on back/forward`}</Code>
 
         <H2>View transitions</H2>
         <p>
-          Animate between pages with the View Transitions API, a cross-fade, a shared element, without
-          hand-rolling animation state. It degrades gracefully where the API is absent and respects
-          <code> prefers-reduced-motion</code>.
+          Route changes animate with the View Transitions API, a cross-fade, a shared element,
+          without hand-rolling animation state. They are on by default too: a client navigation is
+          wrapped in a transition where the browser supports it, and the first paint and hydration
+          never are. Where the API is absent, the page simply changes.
         </p>
-        <Code file='app/client.ts'>{`import { renderWithTransition } from '@stone-js/use-react'
-
-// Wrap the render so route changes animate where the browser supports it.
-renderWithTransition(app)`}</Code>
+        <p>
+          Both are settings of the React integration, and either can be turned off:
+        </p>
+        <CodeTabs file='app/config.ts' decl={MOTION_DECL} imp={MOTION_IMP} />
+        <p>
+          A custom client entry can call the same building blocks the framework does:
+          {' '}<code>setupScrollRestoration(options?)</code> and{' '}
+          <code>renderWithTransition(root, app, options?)</code>, both exported by{' '}
+          <code>@stone-js/use-react</code>.
+        </p>
 
         <Callout kind='note' title='SPA feel, server-rendered first paint'>
           Scroll restoration and transitions give the smooth feel of an SPA, while the first paint

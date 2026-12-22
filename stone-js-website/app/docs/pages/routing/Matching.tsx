@@ -1,10 +1,36 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/matching'
+
+const RULES_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/')
+export class TaskController {
+  @Get('/tasks/:id', { rules: { id: /\\d+/ } })   // /tasks/42
+  show (event: IncomingHttpEvent) { /* ... */ }
+
+  @Get('/tasks/:slug', { rules: { slug: /[a-z-]+/ } })   // /tasks/ship-the-docs
+  bySlug (event: IncomingHttpEvent) { /* ... */ }
+}
+`
+
+const RULES_IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = (event) => { /* ... */ }
+const showBySlug = (event) => { /* ... */ }
+
+export const routes = defineRoutes([
+  [showTask, { path: '/tasks/:id', method: 'GET', rules: { id: /\\d+/ } }],             // /tasks/42
+  [showBySlug, { path: '/tasks/:slug', method: 'GET', rules: { slug: /[a-z-]+/ } }]   // /tasks/ship-the-docs
+])
+`
 
 /**
  * Routing: matching & precedence.
@@ -49,9 +75,13 @@ export class Matching implements IPage<ReactIncomingEvent> {
           request. Use constraints to separate look-alike paths, and reserve catch-alls for genuine
           fallbacks.
         </p>
-        <Code file='app/routes.ts'>{`@Get('/tasks/:id', { rules: { id: /\\d+/ } })   // /tasks/42
-@Get('/tasks/:slug')                            // /tasks/ship-the-docs
-// The constraint keeps these two from ever competing for the same URL.`}</Code>
+        <CodeTabs file='app/routes.ts' decl={RULES_DECL} imp={RULES_IMP} />
+        <p>
+          Each constraint keeps the other route's URLs out, so these two never compete. One
+          constraint alone would not be enough: <code>/tasks/42</code> would still match the
+          unconstrained route, and when two routes are equally specific, the order they were
+          declared in decides.
+        </p>
 
         <H2>Domain & subdomain routing</H2>
         <p>

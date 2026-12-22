@@ -1,10 +1,31 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/names'
+
+const NAME_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/:id', { name: 'tasks.show' })
+  show (event: IncomingHttpEvent) { /* ... */ }
+}
+`
+
+const NAME_IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = (event) => { /* ... */ }
+
+export const routes = defineRoutes([
+  [showTask, { path: '/tasks/:id', method: 'GET', name: 'tasks.show' }]
+])
+`
 
 /**
  * Routing: named routes & URL generation.
@@ -45,8 +66,7 @@ export class Names implements IPage<ReactIncomingEvent> {
             </p>
           }
         />
-        <Code file='app/Tasks.ts'>{`@Get('/tasks/:id', { name: 'tasks.show' })
-show (event: IncomingHttpEvent) { /* ... */ }`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={NAME_DECL} imp={NAME_IMP} />
 
         <H2>Generating a URL</H2>
         <p>

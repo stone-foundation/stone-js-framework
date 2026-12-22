@@ -39,11 +39,11 @@ export class Pipeline implements IPage<ReactIncomingEvent> {
 const result = await Pipeline
   .create<number, number>()
   .send(1)
-  .through([
+  .through(
     (n, next) => next(n + 1),         // 2
     (n, next) => next(n * 10),        // 20
     (n, next) => n > 15 ? 15 : next(n) // clamps, may short-circuit
-  ])
+  )
   .then((n) => n)
 
 // result === 15`}</Code>
@@ -58,10 +58,11 @@ const result = await Pipeline
         <PropsTable nameHeader='Member' rows={[
           { name: 'Pipeline.create()', type: '<T, R>() => Pipeline', desc: 'Start a pipeline.' },
           { name: '.send(passable)', type: '(value) => this', desc: 'The value to push through.' },
-          { name: '.through(pipes)', type: '(pipes) => this', desc: 'The ordered pipes.' },
+          { name: '.through(...pipes)', type: '(...pipes) => this', desc: 'The ordered pipes, as arguments. An array is not accepted.' },
+          { name: '.pipe(...pipes)', type: '(...pipes) => this', desc: 'Add pipes to the ones already set.' },
           { name: '.via(method)', type: '(name) => this', desc: 'The method to call on class pipes (default handle).' },
           { name: '.then(fn)', type: '(fn) => R', desc: 'Finalise and read the result.' },
-          { name: '.sync(...)', type: 'sync variant', desc: 'Run synchronously when no pipe is async.' }
+          { name: '.sync(value?)', type: '(boolean = true) => this', desc: 'Run synchronously: then returns the result itself, not a promise. Asynchronous by default.' }
         ]} />
 
         <H3>Why it matters</H3>

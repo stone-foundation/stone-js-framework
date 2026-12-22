@@ -1,10 +1,109 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/redirects'
+
+const SHOW_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    return this.tasks.find(event.getParam('id'))   // -> serialised by the context
+  }
+}
+`
+
+const SHOW_IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = ({ tasks }) => (event) => tasks.find(event.getParam('id'))   // -> serialised by the context
+
+export const routes = defineRoutes([
+  [showTask, { isFactory: true, path: '/tasks/:id', method: 'GET' }]
+])
+`
+
+const CREATE_DECL = `
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const task = this.tasks.add(event.get('title'))
+    return jsonHttpResponse(task, 201)         // explicit status
+  }
+}
+`
+
+const CREATE_IMP = `
+import { defineRoutes } from '@stone-js/router'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+const createTask = ({ tasks }) => (event) => {
+  const task = tasks.add(event.get('title'))
+  return jsonHttpResponse(task, 201)           // explicit status
+}
+
+export const routes = defineRoutes([
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST' }]
+])
+`
+
+const REDIRECT_DECL = `
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent, redirectHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/')
+export class TaskRoutes {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // Static: declare it on the route, no handler needed.
+  @Get('/old-tasks', { redirect: '/tasks' })
+  legacy () {}
+
+  // Conditional: return a redirect from the handler.
+  @Post('/tasks')
+  create (event: IncomingHttpEvent) {
+    const task = this.tasks.add(event.get('title'))
+    return redirectHttpResponse(\`/tasks/\${task.id}\`)
+  }
+}
+`
+
+const REDIRECT_IMP = `
+import { defineRoutes } from '@stone-js/router'
+import { redirectHttpResponse } from '@stone-js/http-core'
+
+const createTask = ({ tasks }) => (event) => {
+  const task = tasks.add(event.get('title'))
+  return redirectHttpResponse(\`/tasks/\${task.id}\`)
+}
+
+export const routes = defineRoutes([
+  // Static: declare it on the route, no handler needed.
+  { path: '/old-tasks', method: 'GET', redirect: '/tasks' },
+  // Conditional: return a redirect from the handler.
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST' }]
+])
+`
 
 /**
  * Routing: redirects & responses.
@@ -34,10 +133,7 @@ export class Redirects implements IPage<ReactIncomingEvent> {
           an HTTP adapter, a rendered view in the browser). This is the default, and it keeps handlers
           platform-agnostic.
         </p>
-        <Code file='app/Tasks.ts'>{`@Get('/:id')
-show (event: IncomingHttpEvent) {
-  return this.tasks.find(event.get('id'))   // -> serialised by the context
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={SHOW_DECL} imp={SHOW_IMP} />
 
         <H2>Controlling the response</H2>
         <p>
@@ -45,13 +141,7 @@ show (event: IncomingHttpEvent) {
           Throwing a domain error maps to the right status through the error handler, so the common
           cases stay declarative.
         </p>
-        <Code file='app/Tasks.ts'>{`import { jsonHttpResponse } from '@stone-js/http-core'
-
-@Post('/')
-create (event: IncomingHttpEvent) {
-  const task = this.tasks.add(event.get('title'))
-  return jsonHttpResponse(task, 201)         // explicit status
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={CREATE_DECL} imp={CREATE_IMP} />
 
         <H2>Redirects</H2>
         <p>
@@ -59,22 +149,13 @@ create (event: IncomingHttpEvent) {
           handler can return a redirect response. Use the route option for static moves (renamed
           paths), the response for conditional ones.
         </p>
-        <Code file='app/routes.ts'>{`// Static: declare it on the route, no handler needed.
-@Get('/old-tasks', { redirect: '/tasks' })
-legacy () {}
-
-// Conditional: return a redirect from the handler.
-@Post('/tasks')
-create (event) {
-  const task = this.tasks.add(event.get('title'))
-  return reactRedirectResponse(\`/tasks/\${task.id}\`)
-}`}</Code>
+        <CodeTabs file='app/routes.ts' decl={REDIRECT_DECL} imp={REDIRECT_IMP} />
 
         <H2>Redirect options</H2>
         <PropsTable nameHeader='Form' rows={[
           { name: "redirect: '/path'", type: 'string', desc: 'Redirect to a path (default status 302).' },
           { name: 'redirect: { location, status }', type: 'object', desc: 'Redirect with an explicit status (301, 307, ...).' },
-          { name: 'a redirect response', type: 'from the handler', desc: 'Build the redirect at runtime, based on the outcome.' }
+          { name: 'redirectHttpResponse(url, status?)', type: 'from the handler', desc: 'Build the redirect at runtime, based on the outcome (302 unless you give a status).' }
         ]} />
 
         <Callout kind='note' title='Prefer returning data'>
