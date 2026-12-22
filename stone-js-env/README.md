@@ -193,10 +193,15 @@ Clears the environment variable cache. See [Caching](#caching) for when you need
 ## Caching
 
 Values read through `custom()` (and therefore through every typed getter built on it) are
-**memoized for the lifetime of the process**. Reading the same key twice validates it once, which
-keeps hot paths free of repeated parsing and validation.
+**memoized for the lifetime of the process**. Reading the same key twice, with the same accessor and
+the same options, validates it once, which keeps hot paths free of repeated parsing and validation.
 
-Two consequences worth knowing:
+Three consequences worth knowing:
+
+- **The options are part of the read.** A read is identified by the variable, the accessor and the
+  options (`default`, `optional`, `format`, `enums`, ...), in any order. Reading the same variable with
+  other options is a new read: a default served by `getString('X', { default: 'a' })` never satisfies a
+  later `getString('X', { optional: false })`, which throws if `X` is not set.
 
 - **Changing a variable after it has been read has no effect** until the cache is cleared. This is
   what you hit when a test suite mutates `process.env` between cases: call `clearCache()` first.
