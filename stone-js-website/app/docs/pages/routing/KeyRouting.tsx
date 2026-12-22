@@ -28,7 +28,9 @@ export const App = defineStoneApp(
 )
 
 // which property of the raw event carries the key
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRouting.source', 'detail-type'))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.source', 'detail-type')
+})
 `
 
 const HANDLERS_DECL = `
@@ -54,10 +56,12 @@ export class OnShipped {
 }
 export const OnShippedService = defineService(OnShipped, { isClass: true })
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRouting.definitions', [
-  defineKeyRoute('order.shipped', OnShipped, { isClass: true }),
-  defineKeyRoute('order.cancelled', onCancelled)
-]))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [
+    defineKeyRoute('order.shipped', OnShipped, { isClass: true }),
+    defineKeyRoute('order.cancelled', onCancelled)
+  ])
+})
 `
 
 const EXTRACTOR_DECL = `
