@@ -24,6 +24,41 @@ export const App = defineStoneApp(
 )
 `
 
+const EXCLUDE_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
+
+@EventHandler('/tasks', { middleware: [signedIn] })
+export class TaskController {
+  @Get('/')
+  list () { /* guarded, from the group */ }
+
+  // A public endpoint inside an otherwise-guarded controller.
+  @Get('/public', { excludeMiddleware: [signedIn] })
+  publicList () { /* no auth here */ }
+}
+`
+
+const EXCLUDE_IMP = `
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
+
+export const routes = defineRoutes([{
+  path: '/tasks',
+  middleware: [signedIn],
+  children: [
+    { path: '/', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    // A public endpoint inside an otherwise-guarded group.
+    { path: '/public', method: 'GET', excludeMiddleware: [signedIn],
+      handler: defineEventHandler(TaskController, { isClass: true, action: 'publicList' }) }
+  ]
+}])
+`
+
 /**
  * Middleware: registering.
  */
@@ -65,10 +100,15 @@ export class TaskController {
           <li><strong>Order</strong>: global first, then group, then route; within a list, top to bottom.</li>
           <li><strong>Priority</strong>: give a middleware a <code>priority</code> to move it earlier or later among its peers.</li>
           <li><strong>Alias</strong>: register a middleware under an <code>alias</code> and refer to it by name where that reads better.</li>
-          <li><strong>Opt out</strong>: a route can drop an inherited middleware with <code>excludeMiddleware</code>.</li>
+          <li><strong>Opt out</strong>: a route can drop an inherited middleware with <code>excludeMiddleware</code>, <strong>by reference</strong>: it names the very function (or class) that was attached.</li>
         </ul>
-        <Code file='app/Tasks.ts'>{`@Get('/public', { excludeMiddleware: [requireAuth] })   // skip the group's guard here
-public () { /* no auth */ }`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={EXCLUDE_DECL} imp={EXCLUDE_IMP} />
+        <Callout kind='important' title='A factory call builds a new function each time'>
+          <code>requireAuth()</code> returns a new guard on every call, so
+          {' '}<code>excludeMiddleware: [requireAuth]</code> names the factory, not the guard the group
+          holds, and drops nothing: the route stays guarded, silently. Keep the instance in a
+          constant and name it in both places, as above.
+        </Callout>
 
         <PropsTable rows={[
           { name: 'layer', type: "'app' | 'kernel' | 'router'", default: "'app'", desc: 'Which pipeline it belongs to. Only the router layer runs with a route matched.' },

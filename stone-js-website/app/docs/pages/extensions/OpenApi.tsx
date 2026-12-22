@@ -159,13 +159,13 @@ export class OpenApiController {
   @Get('/')
   document () { return spec }   // the generated OpenAPI document, as JSON
 }`}
-          imp={`import { defineEventHandler, defineRoutes } from '@stone-js/router'
+          imp={`import { defineRoutes } from '@stone-js/router'
 import { spec } from './openapi'
 
-const OpenApiController = () => ({ document: () => spec })
+const openApiDocument = () => spec   // the generated OpenAPI document, as JSON
 
 export const routes = defineRoutes([
-  [defineEventHandler(OpenApiController, 'document'), { path: '/openapi.json', method: 'GET' }]
+  [openApiDocument, { path: '/openapi.json', method: 'GET' }]
 ])`}
         />
 

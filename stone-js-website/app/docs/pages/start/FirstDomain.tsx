@@ -40,7 +40,7 @@ const TaskService = () => {
   }
 }
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
 `
 
 const CONTROLLER_DECL = `
@@ -63,16 +63,15 @@ export class TaskController {
 `
 
 const CONTROLLER_IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-const TaskController = ({ tasks }) => ({
-  list: () => tasks.list(),
-  create: (event) => tasks.add(event.get('title', 'Untitled'))
-})
+// A factory receives the container and returns the handler.
+const listTasks = ({ tasks }) => () => tasks.list()
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title', 'Untitled'))
 
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),   { path: '/tasks', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'), { path: '/tasks', method: 'POST' }]
+  [listTasks,  { path: '/tasks', method: 'GET',  isFactory: true }],
+  [createTask, { path: '/tasks', method: 'POST', isFactory: true }]
 ])
 `
 

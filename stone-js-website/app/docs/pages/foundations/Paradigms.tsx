@@ -26,15 +26,16 @@ export class TaskController {
 
 const IMP = `
 import { defineService } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
 const TaskService = () => ({ list: () => [/* ... */] })
 
-const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+// A factory handler: it receives the container and returns the handler.
+const listTasks = ({ tasks }) => () => tasks.list()
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
 ])
 `
 

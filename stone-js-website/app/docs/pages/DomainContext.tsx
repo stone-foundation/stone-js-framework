@@ -47,28 +47,31 @@ export class TaskController {
 
 const IMP = `
 import { RuntimeError } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-// Pure domain, as functions. Same intentions, same ignorance of the platform.
-const TaskController = ({ tasks }) => ({
-  list: (event) => tasks.list({
-    done: event.get('done'),
-    limit: event.get('limit', 50)
-  }),
-  show: (event) => {
-    const task = tasks.find(event.get('id'))
-    if (task === undefined) throw new RuntimeError('Task not found')
-    return task
-  },
-  create: (event) => tasks.add(event.get('title')),
-  remove: (event) => tasks.remove(event.get('id'))
+// Pure domain, as factories: each one receives the container, takes the service it needs,
+// and returns the handler. Same intentions, same ignorance of the platform.
+const listTasks = ({ tasks }) => (event) => tasks.list({
+  done: event.get('done'),
+  limit: event.get('limit', 50)
 })
 
+const showTask = ({ tasks }) => (event) => {
+  const task = tasks.find(event.get('id'))
+  if (task === undefined) throw new RuntimeError('Task not found')
+  return task
+}
+
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title'))
+
+const removeTask = ({ tasks }) => (event) => tasks.remove(event.get('id'))
+
+// A route is a pair: the module, then its options. The options name the kind of module.
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),   { path: '/tasks',     method: 'GET' }],
-  [defineEventHandler(TaskController, 'show'),   { path: '/tasks/:id', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'), { path: '/tasks',     method: 'POST' }],
-  [defineEventHandler(TaskController, 'remove'), { path: '/tasks/:id', method: 'DELETE' }]
+  [listTasks,  { path: '/tasks',     method: 'GET',    isFactory: true }],
+  [showTask,   { path: '/tasks/:id', method: 'GET',    isFactory: true }],
+  [createTask, { path: '/tasks',     method: 'POST',   isFactory: true }],
+  [removeTask, { path: '/tasks/:id', method: 'DELETE', isFactory: true }]
 ])
 `
 

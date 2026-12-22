@@ -31,8 +31,9 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.rateLi
 `
 
 const ROUTE_DECL = `
-import { Post } from '@stone-js/router'
+import { EventHandler, Post } from '@stone-js/router'
 
+@EventHandler()
 export class AuthController {
   @Post('/auth/code', { rateLimit: { max: 3, window: 900, by: 'email' } })
   sendCode (event: IncomingHttpEvent) { /* ... */ }
@@ -40,11 +41,13 @@ export class AuthController {
 `
 
 const ROUTE_IMP = `
-import { defineEventHandler, definePost } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-export const AuthController = defineEventHandler({}, {
-  sendCode: definePost('/auth/code', { rateLimit: { max: 3, window: 900, by: 'email' } })
-})
+// AuthController: a plain class with a sendCode method.
+export const routes = defineRoutes([
+  [AuthController, { path: '/auth/code', method: 'POST', action: 'sendCode', isClass: true,
+    rateLimit: { max: 3, window: 900, by: 'email' } }]
+])
 `
 
 const CUSTOM_LIMITER = `

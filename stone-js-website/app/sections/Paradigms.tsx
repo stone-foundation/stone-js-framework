@@ -37,7 +37,7 @@ export function Paradigms (): JSX.Element {
               <pre>
                 <span className='kw'>export const</span> Routes = <span className='fn'>defineRoutes</span>([{'\n'}
                 {'  '}[({'{ tasks }'}) =&gt; () =&gt; tasks.list(),{'\n'}
-                {'    '}{'{ path: '}<span className='st'>'/tasks'</span>, method: <span className='st'>'GET'</span>{' }],\n'}
+                {'    '}{'{ path: '}<span className='st'>'/tasks'</span>, method: <span className='st'>'GET'</span>,{'\n      isFactory: '}<span className='kw'>true</span>{' }],\n'}
                 ]){'\n\n'}
                 <span className='cm'>{'// same domain, same power'}</span>
               </pre>

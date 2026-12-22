@@ -21,14 +21,14 @@ export class TaskController {
 `
 
 const IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 import { requireAuth, requireScopes } from '@stone-js/auth'
 
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),
-    { path: '/tasks', method: 'GET', middleware: [requireAuth()] }],
-  [defineEventHandler(TaskController, 'create'),
-    { path: '/tasks', method: 'POST', middleware: [requireScopes('tasks:write')] }]
+  [TaskController, { path: '/tasks', method: 'GET', action: 'list', isClass: true,
+    middleware: [requireAuth()] }],
+  [TaskController, { path: '/tasks', method: 'POST', action: 'create', isClass: true,
+    middleware: [requireScopes('tasks:write')] }]
 ])
 `
 

@@ -45,7 +45,7 @@ const TaskService = () => {
   }
 }
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const services = [defineService(TaskService, { alias: 'tasks', isFactory: true })]
 `
 
 const CONTROLLER_DECL = `
@@ -70,17 +70,17 @@ export class TaskController {
 `
 
 const CONTROLLER_IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-// A factory handler: the container hands it the resolved 'tasks' service.
-const TaskController = ({ tasks }) => ({
-  list: (event) => tasks.list(event.get('done')),
-  create: (event) => tasks.add(event.get('title', 'Untitled'))
-})
+// Factory handlers: the container hands each one the resolved 'tasks' service,
+// and what it returns is the handler.
+const listTasks = ({ tasks }) => (event) => tasks.list(event.get('done'))
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title', 'Untitled'))
 
+// A route is a pair: the module, then its options.
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),   { path: '/tasks', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'), { path: '/tasks', method: 'POST' }]
+  [listTasks,  { path: '/tasks', method: 'GET',  isFactory: true }],
+  [createTask, { path: '/tasks', method: 'POST', isFactory: true }]
 ])
 `
 
