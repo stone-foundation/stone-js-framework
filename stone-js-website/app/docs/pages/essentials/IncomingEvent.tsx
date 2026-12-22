@@ -18,6 +18,28 @@ event.get('user.name', 'Guest')                   // 'Ada': a nested body value,
 event.get<boolean>('permissions.admin', false)    // false: the branch is missing, the default answers
 event.get('payload.items.0.id')                   // 7: arrays index by number`
 
+const FILES_ENABLE_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp, MetaFilesEventMiddleware } from '@stone-js/node-http-adapter'
+
+@NodeHttp({ default: true, middleware: [MetaFilesEventMiddleware] })   // parse multipart bodies
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+`
+
+const FILES_ENABLE_IMP = `
+import { defineAdapterMiddleware, defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint, FilesEventMiddleware, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp({ name: 'tasks' }, [routerBlueprint, nodeHttpAdapterBlueprint])
+
+// Parse multipart bodies. One export per module, next to the manifest.
+export const parseUploads = defineAdapterMiddleware(FilesEventMiddleware, { isClass: true, platform: NODE_HTTP_PLATFORM })
+`
+
 const FILES_DECL = `
 import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Post } from '@stone-js/router'
@@ -154,6 +176,20 @@ return renderHtml(data)
 const lang = event.acceptsLanguages('en', 'fr') ?? 'en'`}</Code>
 
         <H3>Files and uploads</H3>
+        <p>
+          Files come from a multipart body, and an adapter does not parse one unless you register its
+          files middleware: <code>MetaFilesEventMiddleware</code>, or the <code>FilesEventMiddleware</code>
+          {' '}class behind it. Without it a multipart request
+          reaches your handler with an empty body and no files: <code>getFile</code> answers
+          {' '}<code>undefined</code>, <code>filterFiles</code> an empty object, the text fields of the
+          form are gone too, and nothing reports it. With it, the fields are the body and the files
+          are the ones <code>getFile</code> reads.
+        </p>
+        <CodeTabs file='app/Application.ts' decl={FILES_ENABLE_DECL} imp={FILES_ENABLE_IMP} />
+        <p>
+          The HTTP adapters of AWS Lambda, Google Cloud Functions and Tencent SCF export a middleware of
+          the same name from their own package, registered the same way.
+        </p>
         <CodeTabs file='app/Uploads.ts' decl={FILES_DECL} imp={FILES_IMP} />
 
         <H3>Fingerprinting</H3>
