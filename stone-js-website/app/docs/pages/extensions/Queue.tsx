@@ -23,13 +23,85 @@ import { queueBlueprint } from '@stone-js/queue'
 export const App = defineStoneApp({ name: 'app' }, [queueBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.queue', {
-  default: 'redis',
-  connections: [
-    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'jobs' },
-    { name: 'sync', driver: 'memory' }
-  ]
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.queue', {
+    default: 'redis',
+    connections: [
+      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'jobs' },
+      { name: 'sync', driver: 'memory' }
+    ]
+  })
+})
+`
+
+const HANDLE_DECL = `
+import { JobHandler } from '@stone-js/queue'
+
+@JobHandler('send-receipt')
+export class SendReceipt {
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }   // dependency-injected
+
+  async handle (payload: { orderId: string }) {
+    await this.mailer.receipt(payload.orderId)
+  }
+}
+`
+
+const HANDLE_IMP = `
+import { defineConfig, defineService } from '@stone-js/core'
+import { defineJobHandler } from '@stone-js/queue'
+
+export class SendReceipt {
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }   // dependency-injected
+
+  async handle (payload: { orderId: string }) {
+    await this.mailer.receipt(payload.orderId)
+  }
+}
+
+// A class handler is a service, built by the container.
+export const SendReceiptService = defineService(SendReceipt, { isClass: true, alias: 'sendReceipt' })
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.queue.handlers', [
+    defineJobHandler('send-receipt', SendReceipt, { isClass: true })
+  ])
+})
+`
+
+const JOBS_DECL = `
+import { JobHandler, OnJob } from '@stone-js/queue'
+
+@JobHandler()
+export class Jobs {
+  @OnJob('resize') async resize (payload: { file: string }) { /* … */ }
+  @OnJob('purge')  async purge (payload: { file: string }) { /* … */ }
+}
+`
+
+const JOBS_IMP = `
+import { defineConfig, defineService } from '@stone-js/core'
+import { defineJobHandler } from '@stone-js/queue'
+
+export class Jobs {
+  async resize (payload: { file: string }) { /* … */ }
+  async purge (payload: { file: string }) { /* … */ }
+}
+
+// A class handler is a service, built by the container.
+export const JobsService = defineService(Jobs, { isClass: true, alias: 'jobs' })
+
+// One job per method: the name of the job, the class, and the method that handles it.
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.queue.handlers', [
+    defineJobHandler('resize', Jobs, { isClass: true, action: 'resize' }),
+    defineJobHandler('purge', Jobs, { isClass: true, action: 'purge' })
+  ])
+})
 `
 
 /**
@@ -92,29 +164,12 @@ export class OrderService {
 }`}</Code>
 
         <H3>Handle</H3>
-        <Code file='app/SendReceipt.ts'>{`import { JobHandler } from '@stone-js/queue'
-
-@JobHandler('send-receipt')
-export class SendReceipt {
-  private readonly mailer: Mailer
-
-  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }   // dependency-injected
-
-  async handle (payload: { orderId: string }) {
-    await this.mailer.receipt(payload.orderId)
-  }
-}`}</Code>
+        <CodeTabs file='app/SendReceipt.ts' decl={HANDLE_DECL} imp={HANDLE_IMP} />
         <p>
           One class can also handle several jobs, one method each, with <code>@OnJob</code> (a
           name-less <code>@JobHandler()</code> marks the class for scanning):
         </p>
-        <Code file='app/Jobs.ts'>{`import { JobHandler, OnJob } from '@stone-js/queue'
-
-@JobHandler()
-export class Jobs {
-  @OnJob('resize') async resize (payload) { /* … */ }
-  @OnJob('purge')  async purge (payload) { /* … */ }
-}`}</Code>
+        <CodeTabs file='app/Jobs.ts' decl={JOBS_DECL} imp={JOBS_IMP} />
 
         <H3>Process</H3>
         <p>
