@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/binding'
@@ -12,30 +12,45 @@ import { IncomingHttpEvent } from '@stone-js/http-core'
 
 @EventHandler('/tasks')
 export class TaskController {
-  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
-
   // Resolve the :id param into a Task before the handler runs.
   @Get('/:id', {
-    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
+    bindings: { id: (key, value, container) => container.resolve('tasks').find(value) }
   })
   show (event: IncomingHttpEvent) {
-    const task = event.get<Task>('id')   // already the resolved Task, not the raw id
-    return task
+    return event.getParam<Task>('id')   // already the resolved Task, not the raw id
   }
 }
 `
 
 const IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'show'), {
+  [(event: IncomingHttpEvent) => event.getParam<Task>('id'), {   // already the resolved Task, not the raw id
     path: '/tasks/:id',
     method: 'GET',
-    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
+    bindings: { id: (key, value, container) => container.resolve('tasks').find(value) }
   }]
 ])
 `
+
+const RESOLVER = `// app/bindings.ts
+// A resolver receives the parameter's name, its raw value, and the container.
+export const bindTask = (key, value, container) => container.resolve('tasks').find(value)
+
+// A task that does not exist: find() answers undefined, and the router answers 404.
+// Then, in the route options:  bindings: { id: bindTask }`
+
+const MODEL = `// app/Task.ts
+// A class that always resolves the same way carries its own resolver.
+export class Task {
+  static resolveRouteBinding (key, value, container) {
+    return container.resolve('tasks').find(value)   // no 'this' in here: it is called without the class
+  }
+}
+
+// Then, in the route options:  bindings: { id: Task }`
 
 /**
  * Routing: model binding.
@@ -71,8 +86,9 @@ export class Binding implements IPage<ReactIncomingEvent> {
           incarnation={
             <p>
               The <code>bindings</code> option maps a parameter to a resolver: a function that
-              receives the raw value and the container, and returns the model. The resolved value
-              replaces the raw parameter on the event.
+              receives the parameter's name, its raw value and the container, and returns the model.
+              The resolved value replaces the raw parameter on the route, just before the handler
+              runs, so <code>event.getParam('id')</code> answers the model there.
             </p>
           }
         />
@@ -81,23 +97,32 @@ export class Binding implements IPage<ReactIncomingEvent> {
         <H2>Reusable binding resolvers</H2>
         <p>
           A resolver is just a function, so factor common ones out and share them across routes. A
-          binding can also be a bound-model descriptor when a type always resolves the same way.
+          binding can also be a model class that carries its own <code>resolveRouteBinding</code>{' '}
+          static method, when a type always resolves the same way.
         </p>
-        <Code file='app/bindings.ts'>{`export const bindTask = (value, { container }) => {
-  const task = container.resolve('tasks').find(value)
-  if (task === undefined) throw new RuntimeError('Task not found')  // 404 at the edge
-  return task
-}
+        <Code file='app/bindings.ts'>{RESOLVER}</Code>
+        <Code file='app/Task.ts'>{MODEL}</Code>
 
-// then: @Get('/:id', { bindings: { id: bindTask } })`}</Code>
+        <H2>What a resolver can answer</H2>
+        <ul>
+          <li><strong>The model</strong>: the handler receives it. A resolver can be asynchronous.</li>
+          <li><strong><code>undefined</code> or <code>null</code></strong>: there is no such model, and the router answers 404. Return nothing for a missing entity rather than throwing.</li>
+          <li><strong>A thrown error</strong>: it ends the request with its own status. An HTTP error such as <code>NotFoundError</code> or <code>ForbiddenError</code> from <code>@stone-js/http-core</code> keeps its 404 or 403. A plain <code>RuntimeError</code> is a 500, not a 404.</li>
+          <li><strong>An optional parameter the URL did not carry</strong>: the resolver is still called, with <code>undefined</code> as the value.</li>
+        </ul>
 
-        <Callout kind='note' title='Binding runs before middleware sees the handler'>
-          Resolution happens as part of matching the route, so downstream middleware and the handler
-          all see the resolved value. Throw from a resolver to reject early with a clean error.
+        <Callout kind='important' title='Binding runs after the route middleware'>
+          The route is resolved first, its middleware run with the raw parameter (a route middleware
+          reads <code>'42'</code>, not the task), and the model is resolved last, once, just before the
+          handler. A guard can therefore refuse a caller before any lookup is made, and the resolver
+          never runs for a request a middleware refuses. A layer that runs before the router reads the
+          raw value with <code>router.findParam(event, 'id')</code>, which looks nothing up: see{' '}
+          <StoneLink to='/docs/routing/middleware'>Route middleware</StoneLink>.
         </Callout>
 
         <SeeAlso links={[
           { title: 'Parameters & constraints', path: '/docs/routing/parameters' },
+          { title: 'Route middleware', path: '/docs/routing/middleware' },
           { title: 'Service container & DI', path: '/docs/foundations/container' }
         ]} />
         <Pager {...siblings(PATH)} />
