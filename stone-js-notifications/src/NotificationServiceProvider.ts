@@ -113,11 +113,11 @@ export class NotificationServiceProvider implements IServiceProvider {
     }[driver]
   }
 
-  /** The realtime broadcaster, when one is bound. */
+  /** The realtime broadcaster, when one is bound: `@stone-js/realtime` binds the default one as `realtime`. */
   private broadcaster (): BroadcasterLike | undefined {
     // The container is not optional here, so `has` answers a boolean outright.
-    return this.container.has('broadcaster')
-      ? this.container.make<BroadcasterLike>('broadcaster')
+    return this.container.has('realtime')
+      ? this.container.make<BroadcasterLike>('realtime')
       : undefined
   }
 

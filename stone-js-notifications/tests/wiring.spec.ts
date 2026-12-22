@@ -136,7 +136,8 @@ describe('wiring the channels up', () => {
   it('hands the in-app channel the broadcaster when realtime is enabled', async () => {
     const emitted: any[] = []
     const broadcaster = { to: (c: string) => ({ emit: async (e: string) => { emitted.push({ c, e }) } }) }
-    const container = makeContainer({ channels: [{ name: 'screen', driver: 'in-app' }] }, { broadcaster })
+    // Bound as `realtime`, which is what `@stone-js/realtime` binds its default broadcaster as.
+    const container = makeContainer({ channels: [{ name: 'screen', driver: 'in-app' }] }, { realtime: broadcaster })
 
     new NotificationServiceProvider(container).register()
 
