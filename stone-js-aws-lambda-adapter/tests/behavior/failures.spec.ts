@@ -16,7 +16,7 @@ const failingApp = (failure: unknown, errors: string[] = [], blueprints: any[] =
 const coldStartFailingApp = (errors: string[] = []): any => defineStoneApp(
   async (_event: IncomingEvent) => ({ batchItemFailures: [] }),
   { name: 'queue-consumer', logger: { resolver: recordingLogger(errors) } },
-  [awsLambdaAdapterBlueprint, defineHookListener(() => { throw new Error('cold start failed') }, { name: 'onInit' })]
+  [awsLambdaAdapterBlueprint, defineHookListener(() => { throw new Error('cold start failed') }, { name: 'onInit' })] as any[]
 )
 
 /** The documented imperative opt-out: the option is set on the current adapter once the blueprint is built. */
