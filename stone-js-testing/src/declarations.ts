@@ -43,7 +43,9 @@ export interface TestAppOptions {
 
   /**
    * Container bindings to substitute, by alias: a fake repository, a fixed clock, a provider made to
-   * fail. Bound after the application's own registrations, so the substitution wins.
+   * fail. Bound after the application's own registrations, so the substitution wins for what is
+   * resolved afterwards, including a service registered with `@Service({ alias })`. A provider that
+   * resolves the service inside its own `register()` has already received the real one.
    */
   bindings?: TestBindings
 
