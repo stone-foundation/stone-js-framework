@@ -82,10 +82,12 @@ export class Chat {
 ## How it works
 
 - `run()` returns the `(event, context)` Lambda handler for your WebSocket API's routes.
+- Each invocation initializes the application first, so the realtime manager and its store exist even on a Lambda container that has just started, and everything below finds them: the first event a container ever handles is recorded like any other.
 - `requestContext.eventType` is mapped to a routing key: `CONNECT` adds the connection to the store; `DISCONNECT` removes it; `MESSAGE` parses the frame.
-- Each event is normalized into an `IncomingEvent` and run through the kernel, where the light key-router routes it to the matching `@On*` gateway (`@OnConnect`, `@OnEvent`, ...).
+- Each event is normalized into an `IncomingEvent` and run through the kernel, where the light key-router routes it to the matching `@On*` gateway (`@OnConnect`, `@OnEvent`, ...). A frame that carries a channel and an event reaches the gateway under both keys, in the same invocation.
 - Control frames (`{ type: 'subscribe' | 'unsubscribe', channel }`) also update DynamoDB presence.
-- A `broadcast` reads the channel's members from DynamoDB and posts to each via the Management API (the endpoint is taken from the event).
+- A `broadcast` reads the channel's members from DynamoDB and posts to each via the Management API, at the endpoint of the event being handled.
+- Nothing of the application is kept from one invocation to the next: what survives is what the store holds, in DynamoDB.
 
 ## License
 
