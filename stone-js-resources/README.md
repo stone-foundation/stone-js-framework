@@ -40,6 +40,41 @@ export const TaskResource = defineResource((task) => ({
 // only(...) / except(...) drive sparse fieldsets from the request.
 ```
 
+## Resources by name
+
+A route can name a resource instead of importing it. Register the resources once, under
+`stone.resources.registry`, then name one on the route.
+
+```ts
+import { z } from 'zod'
+import { defineConfig } from '@stone-js/core'
+import { defineResource } from '@stone-js/resources'
+
+const user = defineResource({ schema: z.object({ id: z.number(), name: z.string() }) })
+
+export const Registry = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.registry', { user })
+})
+```
+
+```ts
+// On a route definition:
+{ path: '/users/:id', method: 'GET', resource: 'user' }
+
+// Or on a handler method:
+@Get('/users/:id')
+@Returns('user')
+show (event) { /* ... */ }
+```
+
+A class declared with `@ApiResource('user')` registers itself under that name.
+
+A name that nobody registered stops the application **at startup**, with a message that names the
+route, the name it asks for and the names that exist, instead of answering 500 to the first request.
+The check runs once the whole configuration has been applied (`afterConfigure` included). It is
+left to the first request when the application declares live configurations
+(`@Configuration({ live: true })`), because those may register names per event.
+
 ## Documentation
 
 Full documentation: **[stonejs.dev/docs/extensions/resources](https://stonejs.dev/docs/extensions/resources)**.
