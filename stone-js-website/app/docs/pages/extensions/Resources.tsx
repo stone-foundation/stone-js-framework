@@ -208,7 +208,7 @@ export class TaskResource { … }
           { name: 'when / whenIncluded', type: 'conditional', desc: 'Drop a field unless a condition holds, or unless the caller asked for the relation.' }
         ]} />
         <Callout kind='note' title='What the context carries'>
-          <code>fields</code> and <code>include</code> from the request, the <code>fragment</code> the
+          <code>fields</code> and <code>include</code> from the query string, the <code>fragment</code> the
           caller selected, and the authenticated <code>principal</code>, because deciding what a caller
           may see is the most common reason two callers get different shapes, and a resource that cannot
           see who is asking has to be told by the handler.

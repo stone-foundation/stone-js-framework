@@ -13,7 +13,8 @@ same routes answer over any HTTP adapter.
 
 ```ts
 import { Routing, Get, Post } from '@stone-js/router'
-import { StoneApp, IncomingEvent } from '@stone-js/core'
+import { StoneApp } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
 @Routing()
 @StoneApp({ name: 'my-app' })
@@ -22,7 +23,7 @@ class Application {
   list () { return this.service.all() }
 
   @Post('/users')
-  create (event: IncomingEvent) { return this.service.create(event.get('body')) }
+  create (event: IncomingHttpEvent) { return this.service.create(event.getBody()) }
 }
 ```
 
@@ -40,7 +41,7 @@ class UserController {
   index () { /* ... */ }
 
   @Get('/:id')         // GET /api/users/:id
-  show (event: IncomingEvent) { return this.repo.find(event.get('params').id) }
+  show (event: IncomingHttpEvent) { return this.repo.find(event.getParam('id')) }
 }
 ```
 

@@ -46,7 +46,7 @@ export class AgentNative implements IPage<ReactIncomingEvent> {
           }
         />
         <Code file='app/Tasks.ts'>{`@Post('/', { name: 'task.create', middleware: [validate({ body: NewTask })] })
-create (event) { return this.store.add(event.get('body')) }
+create (event) { return this.store.add(event.getBody()) }
 // as a tool: name = "task.create", args validated by NewTask, result = the task`}</Code>
 
         <H2>Give agents a contract to read</H2>

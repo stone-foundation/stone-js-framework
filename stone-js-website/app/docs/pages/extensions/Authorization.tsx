@@ -124,8 +124,8 @@ export const abilityFor = (user) => defineAbility((can, cannot) => {
         <Code file='app/Tasks.ts'>{`update (event: IncomingHttpEvent) {
   const task = this.tasks.find(event.get('id'))
   // Check against a concrete instance (ABAC) with subject() typing.
-  this.authorizer.authorize(event.get('user'), 'update', subject('Task', task))
-  return this.tasks.update(task, event.get('body'))
+  this.authorizer.authorize(event.getUser(), 'update', subject('Task', task))
+  return this.tasks.update(task, event.getBody())
 }`}</Code>
 
         <H3>Group policies, composed</H3>

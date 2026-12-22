@@ -98,7 +98,7 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRou
         </p>
         <Code file='app/Application.ts'>{`@KeyRouting({
   extractor: (event) => {
-    const raw = event.get('metadata', {})
+    const raw = event.metadata
     return { key: raw.type, payload: raw.data }
   },
   strict: true

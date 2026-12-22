@@ -44,7 +44,7 @@ export class StatelessAuthAtTheEdge implements IPage<ReactIncomingEvent> {
           nodes={[
             { label: 'Client', sub: 'Bearer token', kind: 'client' },
             { label: 'Boundary', sub: 'verify JWT / OAuth', kind: 'context' },
-            { label: 'Handler', sub: "event.get('user')", kind: 'domain' },
+            { label: 'Handler', sub: "event.getUser()", kind: 'domain' },
             { label: 'Response', sub: 'no session touched', kind: 'store' }
           ]}
         />
@@ -69,7 +69,7 @@ export class TaskController {
 
   @Get('/mine', { middleware: [requireAuth()] })
   mine (event) {
-    const user = event.get('user')          // the verified principal
+    const user = event.getUser()            // the verified principal
     return this.tasks.ownedBy(user.id)
   }
 }`}</Code>
@@ -87,7 +87,7 @@ export class ApiKeyAuthenticator extends Authenticator {
     const key = event.getHeader('x-api-key')
     const user = await this.keys.resolve(key)
     if (user === undefined) throw new AuthenticationError('Invalid API key')  // -> 401
-    return user                                    // becomes event.get('user')
+    return user                                    // becomes event.getUser()
   }
 }`}</Code>
 
