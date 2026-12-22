@@ -100,6 +100,7 @@ class Consumer {
     this.worker = worker
   }
 
+  // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
   @OnKey(DRAIN)
   async drain (): Promise<number> {
     return await this.worker.drain()
