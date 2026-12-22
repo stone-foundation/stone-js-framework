@@ -1,3 +1,5 @@
+import { Router, routerBlueprint } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { Can } from '../../src/decorators/Can'
 import { getBlueprint, getMetadata, hasMetadata, SERVICE_KEY } from '@stone-js/core'
 import { Policy } from '../../src/decorators/Policy'
@@ -10,9 +12,16 @@ import { CanRouteMiddleware, MetaCanRouteMiddleware } from '../../src/middleware
 @Policy('post.update')
 class UpdatePostPolicy {
   private readonly posts: { find: (id: string) => { authorId: string } }
-  constructor ({ posts }: any) { this.posts = posts }
-  authorize (event: any): boolean {
-    return this.posts.find(event.get('id')).authorId === event.getMetadataValue('auth').sub
+  private readonly router: { findParam: (event: unknown, name: string) => Promise<string | undefined> }
+  constructor ({ posts, router }: any) {
+    this.posts = posts
+    this.router = router
+  }
+
+  async authorize (event: any): Promise<boolean> {
+    // A policy runs before the router has bound the route's parameters: the router reads them.
+    const post = this.posts.find(await this.router.findParam(event, 'id') as string)
+    return post.authorId === event.getMetadataValue('auth').sub
   }
 }
 
@@ -86,18 +95,36 @@ describe('CanRouteMiddleware: abilities', () => {
 describe('CanRouteMiddleware: policies', () => {
   beforeEach(() => next.mockClear())
 
-  it('resolves a named policy through the container, so it can load the record', async () => {
-    // "May update THIS post" needs the post, which an ability cannot fetch.
-    const container: any = {
-      resolve: (Class: any) => new Class({ posts: { find: () => ({ authorId: 'user-1' }) } })
-    }
+  it('resolves a named policy through the container, so it can load the record this request is about', async () => {
+    // "May update THIS post" needs the post, which an ability cannot fetch, and the id of this post is
+    // a route parameter the router has not bound yet when a route middleware runs. A real router and a
+    // real event, so the policy has to ask for it the way an application does.
+    const router = Router.create({
+      ...routerBlueprint.stone.router,
+      definitions: [{ path: '/posts/:id', method: 'PATCH', authz: 'post.update', handler: () => ({}) }]
+    } as any)
+    const posts = { find: (id: string) => ({ authorId: id === '1' ? 'user-1' : 'user-2' }) }
+    const container: any = { resolve: (Class: any) => new Class({ posts, router }) }
     const middleware = new CanRouteMiddleware({ blueprint: blueprint({ 'post.update': UpdatePostPolicy }), container })
 
-    await expect(middleware.handle(makeEvent({ authz: 'post.update', auth: { sub: 'user-1' } }), next))
-      .resolves.toBe('response')
+    const request = async (id: string, sub: string): Promise<any> => {
+      const event = IncomingHttpEvent.create({
+        url: new URL(`http://api.test/posts/${id}`),
+        method: 'PATCH' as any,
+        source: { rawEvent: {}, platform: 'test' } as any,
+        ip: '127.0.0.1'
+      })
+      const route: any = await router.findRoute(event)
+      event.setRouteResolver(() => route)
+      event.setMetadataValue('auth', { sub })
 
-    await expect(middleware.handle(makeEvent({ authz: 'post.update', auth: { sub: 'someone-else' } }), next))
-      .rejects.toThrow(/policy 'post.update' denied/)
+      return await middleware.handle(event, next)
+    }
+
+    await expect(request('1', 'user-1')).resolves.toBe('response')
+    await expect(request('1', 'someone-else')).rejects.toThrow(/policy 'post.update' denied/)
+    await expect(request('2', 'user-2')).resolves.toBe('response')
+    await expect(request('2', 'user-1')).rejects.toThrow(/policy 'post.update' denied/)
   })
 
   it('denies when the named policy is not registered, because a gap must never read as permission', async () => {

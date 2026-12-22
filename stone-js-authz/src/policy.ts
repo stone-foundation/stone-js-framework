@@ -10,13 +10,22 @@ import { IncomingEvent } from '@stone-js/core'
  * ```ts
  * @Policy('post.update')
  * export class UpdatePostPolicy implements IPolicy {
- *   constructor ({ posts }: { posts: PostService }) { this.posts = posts }
+ *   constructor ({ posts, router }: { posts: PostService, router: Router }) {
+ *     this.posts = posts
+ *     this.router = router
+ *   }
+ *
  *   async authorize (event) {
- *     const post = await this.posts.find(event.get('id'))
+ *     const post = await this.posts.find(await this.router.findParam(event, 'id'))
  *     return post.authorId === event.getMetadataValue('auth')?.sub
  *   }
  * }
  * ```
+ *
+ * A policy runs as route middleware, before the router has bound the route's parameters, so
+ * `event.get('id')` and `event.getParam('id')` have nothing to read yet and throw
+ * (`Event is not bound`). Ask the router: `findParam(event, 'id')` finds the route, binds it and
+ * answers, once per event.
  *
  * That is the case an ability alone cannot express: "may update **this** post" needs the post. An
  * ability answers what a role may do; a policy answers what this caller may do to this record.
@@ -64,8 +73,8 @@ export function isPolicy (value: unknown): value is IPolicy {
  *
  * @example
  * ```typescript
- * export const updatePostPolicy = definePolicy(({ posts }) => async (event) => {
- *   const post = await posts.find(event.get('id'))
+ * export const updatePostPolicy = definePolicy(({ posts, router }) => async (event) => {
+ *   const post = await posts.find(await router.findParam(event, 'id'))
  *   return post.authorId === event.getMetadataValue('auth')?.sub
  * })
  * ```

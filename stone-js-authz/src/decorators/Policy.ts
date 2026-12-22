@@ -21,11 +21,15 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType, SERVICE_KEY, setM
  *
  * @example
  * ```ts
- * @Policy('post')
- * export class PostPolicy {
- *   constructor (private readonly teams: TeamRepository) {}
- *   update (user: User, post: Post): boolean { return post.authorId === user.id }
+ * @Policy('post.archive')
+ * export class ArchivePostPolicy {
+ *   constructor ({ teams }: { teams: TeamRepository }) { this.teams = teams }
+ *   async authorize (event: IncomingHttpEvent): Promise<boolean> {
+ *     return await this.teams.isModerator(event.getMetadataValue('auth')?.sub)
+ *   }
  * }
+ *
+ * // and on a route: @Post('/posts/:id/archive', { authz: 'post.archive' })
  * ```
  */
 export const Policy = <T extends ClassType = ClassType>(alias?: string): ClassDecorator => {

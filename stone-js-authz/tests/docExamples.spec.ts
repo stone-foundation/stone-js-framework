@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createTestApp } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import { Authenticator, authBlueprint } from '@stone-js/auth'
@@ -72,9 +73,14 @@ describe('policy.ts, a policy class', () => {
   @Policy('post.update')
   class UpdatePostPolicy {
     private readonly posts: any
-    constructor ({ posts }: { posts: any }) { this.posts = posts }
+    private readonly router: any
+    constructor ({ posts, router }: { posts: any, router: any }) {
+      this.posts = posts
+      this.router = router
+    }
+
     async authorize (event: any): Promise<boolean> {
-      const post = await this.posts.find(event.get('id'))
+      const post = await this.posts.find(await this.router.findParam(event, 'id'))
       return post.authorId === event.getMetadataValue('auth')?.sub
     }
   }
@@ -87,8 +93,8 @@ describe('policy.ts, a policy class', () => {
 })
 
 describe('policy.ts, definePolicy', () => {
-  const updatePostPolicy = definePolicy(({ posts }: any) => async (event: any) => {
-    const post = await posts.find(event.get('id'))
+  const updatePostPolicy = definePolicy(({ posts, router }: any) => async (event: any) => {
+    const post = await posts.find(await router.findParam(event, 'id'))
     return post.authorId === event.getMetadataValue('auth')?.sub
   })
 
@@ -114,19 +120,20 @@ describe('Policy.ts, the decorator', () => {
   interface TeamRepository { isModerator: (id: string) => boolean }
   const teams: TeamRepository = { isModerator: (id) => id === 'ann' }
 
-  @Policy('post')
-  class PostPolicy {
-    constructor (private readonly teams: TeamRepository) {}
-    update (user: { id: string }, post: { authorId: string }): boolean { return post.authorId === user.id }
+  @Policy('post.archive')
+  class ArchivePostPolicy {
+    private readonly teams: any
+    constructor ({ teams }: { teams: TeamRepository }) { this.teams = teams }
+    async authorize (event: any): Promise<boolean> {
+      return await this.teams.isModerator(event.getMetadataValue('auth')?.sub)
+    }
   }
 
-  it('is consulted when a route names it', async () => {
-    const consulted = vi.spyOn(PostPolicy.prototype, 'update')
-    const send = await boot([guarded('post'), authorization(), PostPolicy], { teams })
+  it('is consulted when a route names it, and decides who gets in', async () => {
+    const send = await boot([guarded('post.archive'), authorization(), ArchivePostPolicy], { teams })
 
-    await send('/posts/1', 'ann')
-
-    expect(consulted).toHaveBeenCalled()
+    expect.soft(await send('/posts/1', 'ann'), 'a moderator').toBe(200)
+    expect.soft(await send('/posts/1', 'bob'), 'anyone else').toBe(403)
   })
 })
 
@@ -134,7 +141,7 @@ describe('Authz.ts, the decorator', () => {
   const buildAbilityFor = (user: any): any => defineAbility((can) => { if (user?.sub === 'ann') { can('update', 'Post') } })
 
   it('builds the ability from the user the request carries', async () => {
-    @Authz({ resolveAbility: ({ user }: any) => buildAbilityFor(user) })
+    @Authz({ resolveAbility: (user: any) => buildAbilityFor(user) })
     @StoneApp({ name: 'my-app' })
     class Application {}
 
@@ -144,18 +151,43 @@ describe('Authz.ts, the decorator', () => {
     expect.soft(await send('/posts/1', 'bob'), 'a user who may not').toBe(403)
   })
 
-  it('hands the authorization service to whatever asks for it as `authz`', async () => {
-    let received: unknown
-
-    @Policy('who')
-    class Who {
-      constructor ({ authz }: any) { received = authz }
-      authorize (): boolean { return true }
+  it('hands the authorization service to whatever asks for it as `authorizer`', async () => {
+    @Policy('may.update')
+    class MayUpdate {
+      private readonly authorizer: any
+      constructor ({ authorizer }: any) { this.authorizer = authorizer }
+      authorize (event: any): boolean { return this.authorizer.can(event.getMetadataValue('auth'), 'update', 'Post') }
     }
 
-    const send = await boot([guarded('who'), authorization(), Who])
-    await send('/posts/1', 'ann')
+    @Authz({ resolveAbility: (user: any) => buildAbilityFor(user) })
+    @StoneApp({ name: 'my-app' })
+    class Application {}
 
-    expect(received).toBeDefined()
+    const send = await boot([guarded('may.update'), Application, MayUpdate])
+
+    expect.soft(await send('/posts/1', 'ann'), 'a user who may update posts').toBe(200)
+    expect.soft(await send('/posts/1', 'bob'), 'a user who may not').toBe(403)
+  })
+})
+
+describe('the samples above are the ones in the documentation', () => {
+  /** What a sample says, with the comment margin taken off, so it can be looked for in the source. */
+  const documented = (file: string): string => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+    .split('\n')
+    .map((line) => line.replace(/^\s*\* ?/, ''))
+    .join('\n')
+
+  it('reads the route parameter through the router, in both forms of the policy', () => {
+    const source = documented('policy.ts')
+
+    expect(source.match(/await this\.posts\.find\(await this\.router\.findParam\(event, 'id'\)\)/g)).toHaveLength(1)
+    expect(source.match(/await posts\.find\(await router\.findParam\(event, 'id'\)\)/g)).toHaveLength(1)
+    expect(source).not.toMatch(/event\.get(Param)?\('id'\)\)/)
+  })
+
+  it('names the policy method the framework calls, and the service name it binds', () => {
+    expect(documented('decorators/Policy.ts')).toContain('async authorize (event: IncomingHttpEvent): Promise<boolean> {')
+    expect(documented('decorators/Authz.ts')).toContain('constructor ({ authorizer })')
+    expect(documented('decorators/Authz.ts')).toContain('@Authz({ resolveAbility: (user) => buildAbilityFor(user) })')
   })
 })
