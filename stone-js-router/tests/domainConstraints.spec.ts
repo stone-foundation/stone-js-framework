@@ -108,7 +108,7 @@ describe('a route constrained to a host', () => {
     })
 
     it('lets the handler read the tenant off the event, which is what the documentation teaches', async () => {
-      const read = routerOf([{ path: '/t', domain: '{tenant}.example.com', handler: (event: IncomingHttpEvent) => ({ tenant: event.get('tenant') }) }])
+      const read = routerOf([{ path: '/t', domain: '{tenant}.example.com', handler: (event: any) => ({ tenant: event.get('tenant') }) }])
 
       expect(await read.dispatch(httpEvent('http://acme.example.com/t'))).toEqual({ tenant: 'acme' })
     })
@@ -232,6 +232,7 @@ describe('a group that declares a host', () => {
     it('restricts a controller to its host: @EventHandler(path, { domain })', async () => {
       @EventHandler('/a', { domain: 'admin.example.com' })
       class AdminController {
+        // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
         @Get('/x')
         x (): any { return {} }
       }
@@ -245,6 +246,7 @@ describe('a group that declares a host', () => {
     it('captures the host parameter of a controller, as the multi-tenant article teaches', async () => {
       @EventHandler('/', { domain: '{tenant}.example.com', rules: { tenant: /[a-z0-9-]+/ } })
       class TenantController {
+        // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
         @Get('/dashboard')
         dashboard (): any { return {} }
       }
@@ -260,9 +262,11 @@ describe('a group that declares a host', () => {
     it('lets a method narrow a controller to its own host', async () => {
       @EventHandler('/a', { domain: 'admin.example.com' })
       class Mixed {
+        // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
         @Get('/own', { domain: 'ops.example.com' })
         own (): any { return {} }
 
+        // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
         @Get('/inherited')
         inherited (): any { return {} }
       }
