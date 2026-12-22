@@ -16,7 +16,7 @@ const ENTRIES = [
   { pkg: '@stone-js/resources', api: 'defineResource, only, except.' },
   { pkg: '@stone-js/openapi', api: 'OpenApiGenerator.' },
   { pkg: '@stone-js/testing', api: 'createTestApp, TestClient.' },
-  { pkg: '@stone-js/env', api: 'getString, getNumber, getBoolean, getUrl, getEnum, getJson.' }
+  { pkg: '@stone-js/env', api: 'getString, getNumber, getBoolean, getArray, getObject, getJson, getEnum, getEmail, getUrl.' }
 ]
 
 /**
