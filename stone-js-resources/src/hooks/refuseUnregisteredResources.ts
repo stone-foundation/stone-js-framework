@@ -149,7 +149,7 @@ export function refuseUnregisteredResources ({ blueprint }: AdapterHookListenerC
 
   if (unregistered.length === 0) { return }
 
-  const known = Object.keys(registry).sort()
+  const known = Object.keys(registry).sort((a, b) => a.localeCompare(b))
   const listed = known.slice(0, LISTED_NAMES).join(', ')
   const registered = known.length === 0
     ? 'No resource is registered.'
