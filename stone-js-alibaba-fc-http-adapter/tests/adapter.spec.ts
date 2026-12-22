@@ -80,6 +80,48 @@ describe('@AlibabaFcHttp', () => {
   })
 })
 
+describe('AlibabaFcHttpAdapter builders', () => {
+  it('hands the pipeline builders that turn what the platform sent into an event and the answer into a response', async () => {
+    const blueprint = blueprintStub()
+    blueprint.set('stone.logger.resolver', () => ({ info: vi.fn(), error: vi.fn() }))
+    const adapter: any = AlibabaFcHttpAdapter.create(blueprint)
+    const resp = fcResponse()
+    let captured: any
+
+    vi.spyOn(adapter, 'resolveEventHandler').mockReturnValue({})
+    vi.spyOn(adapter, 'executeEventHandlerHooks').mockResolvedValue(undefined)
+    vi.spyOn(adapter, 'sendEventThroughDestination').mockImplementation(async (context: any) => {
+      captured = context
+      return resp
+    })
+
+    await adapter.eventListener(fcRequest(), resp, {})
+
+    const event = captured.incomingEventBuilder.add('method', 'GET').add('url', new URL('http://x/health')).build()
+    expect(event.method).toBe('GET')
+
+    captured.rawResponseBuilder.add('status', 204).build().respond()
+    expect(resp.statusCode).toBe(204)
+  })
+
+  it('answers through the error handler when the pipeline fails', async () => {
+    const blueprint = blueprintStub()
+    blueprint.set('stone.logger.resolver', () => ({ info: vi.fn(), error: vi.fn() }))
+    const adapter: any = AlibabaFcHttpAdapter.create(blueprint)
+    const resp = fcResponse()
+
+    vi.spyOn(adapter, 'resolveEventHandler').mockReturnValue({})
+    vi.spyOn(adapter, 'executeEventHandlerHooks').mockResolvedValue(undefined)
+    vi.spyOn(adapter, 'sendEventThroughDestination').mockRejectedValue(new Error('pipeline failed'))
+    vi.spyOn(adapter, 'handleError').mockImplementation(async (_error: Error, context: any) => context.rawResponseBuilder.add('status', 502))
+
+    const result = await adapter.eventListener(fcRequest(), resp, {})
+
+    expect(result).toBe(resp)
+    expect(resp.statusCode).toBe(502)
+  })
+})
+
 describe('AlibabaFcHttpAdapter dispatch', () => {
   it('writes an error response onto the FC resp when unconfigured (error path)', async () => {
     const blueprint = blueprintStub()

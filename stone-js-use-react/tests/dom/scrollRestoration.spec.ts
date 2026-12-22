@@ -41,6 +41,16 @@ describe('setupScrollRestoration', () => {
     expect(win.handlers[NAVIGATION_EVENT]).toBeTypeOf('function')
   })
 
+  it('leaves a history that has no scroll restoration setting alone', () => {
+    const win = makeWindow()
+    delete win.history.scrollRestoration
+
+    setupScrollRestoration({ win })
+
+    expect('scrollRestoration' in win.history).toBe(false)
+    expect(win.handlers.scroll).toBeTypeOf('function')
+  })
+
   it('remembers scroll, restores it on back/forward, tops-out unknown entries', () => {
     const win = makeWindow({ href: 'http://x/a' })
     setupScrollRestoration({ win })

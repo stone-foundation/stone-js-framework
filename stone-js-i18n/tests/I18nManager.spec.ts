@@ -26,6 +26,20 @@ describe('I18nManager', () => {
     expect(i18n.t('any.key')).toBe('any.key')
   })
 
+  it('is ready and silent the moment create() returns: no await, no console notice', () => {
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}))
+    try {
+      const i18n = create({ locale: 'fr' })
+      // Read synchronously, before any microtask or timer could have run: the locale is settled and
+      // the catalogue is already loaded, so a handler can translate on the first line it runs.
+      expect(i18n.getLocale()).toBe('fr')
+      expect(i18n.t('bye')).toBe('Au revoir')
+      spies.forEach((spy) => expect(spy).not.toHaveBeenCalled())
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
   it('pluralizes with count via Intl.PluralRules', () => {
     const i18n = create()
     expect(i18n.t('items', { ns: 'cart', count: 1 })).toBe('1 item')
