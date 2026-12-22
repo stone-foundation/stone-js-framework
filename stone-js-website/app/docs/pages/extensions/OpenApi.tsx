@@ -69,9 +69,44 @@ export const spec = OpenApiGenerator
         ]} />
         <p>
           A declaration it could not read is <strong>reported</strong> rather than dropped: a resource
-          named but never registered, or a schema that needs a real context, prints one line naming the
-          route. A missing payload in a document that looks complete is worse than a loud gap.
+          named but never registered, a resource whose <code>schema()</code> is asynchronous, or a
+          schema that needs a real context, prints a line naming the route and saying why. A missing
+          payload in a document that looks complete is worse than a loud gap.
         </p>
+
+        <H3>What it can read of a resource</H3>
+        <p>
+          The document is derived without waiting for anything, so what a resource publishes has to be
+          readable on the spot. A schema given as a value, and a <code>schema()</code> that returns the
+          schema itself, are. An <code>async schema()</code> is not: the resource still shapes its
+          response at run time, but the document describes the endpoint without a payload, and the
+          warning above is printed when the document is served (on standard error when the CLI writes
+          it). The same goes for an asynchronous <code>fragments()</code>: the response stays
+          documented, the parameter that selects a fragment does not.
+        </p>
+        <PropsTable nameHeader='Resource' rows={[
+          { name: 'defineResource({ schema })', type: 'documented', desc: 'A schema given as a value.' },
+          { name: 'schema () { return schema }', type: 'documented', desc: 'A method, or a function given to defineResource, that returns the schema itself.' },
+          { name: 'async schema () { … }', type: 'not documented', desc: 'Projected at run time, left out of the document, and reported.' }
+        ]} />
+        <p>
+          When the schema has to be loaded first, load it where the module loads and hand the resource
+          the result:
+        </p>
+        <CodeTabs
+          file='app/resources/AccountResource.ts'
+          decl={`const accountSchema = await loadSchema('account')   // awaited once, where the module loads
+
+@ApiResource('account')
+export class AccountResource extends Resource<Account> {
+  schema () { return accountSchema }               // a value the contract can read
+}`}
+          imp={`const accountSchema = await loadSchema('account')   // awaited once, where the module loads
+
+export const accountResource = defineResource<Account>({
+  schema: accountSchema                            // a value the contract can read
+})`}
+        />
 
         <H3>Saying more, on the route</H3>
         <p>
@@ -79,11 +114,28 @@ export const spec = OpenApiGenerator
           {' '}<code>contract</code>. What you write there wins, because an author who wrote it meant it,
           and <code>contract: false</code> keeps an endpoint out of the document entirely.
         </p>
-        <Code file='app/TasksController.ts'>{`@Get('/tasks', { contract: { summary: 'List tasks', tags: ['tasks'] } })
-list () { … }
+        <CodeTabs
+          file='app/TasksController.ts'
+          decl={`import { EventHandler, Get } from '@stone-js/router'
 
-@Get('/internal/metrics', { contract: false })   // documented nowhere
-metrics () { … }`}</Code>
+@EventHandler('/')
+export class TasksController {
+  @Get('/tasks', { contract: { summary: 'List tasks', tags: ['tasks'] } })
+  list () { return [] }
+
+  @Get('/internal/metrics', { contract: false })   // documented nowhere
+  metrics () { return {} }
+}`}
+          imp={`import { defineRoutes } from '@stone-js/router'
+
+const list = () => []
+const metrics = () => ({})
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', contract: { summary: 'List tasks', tags: ['tasks'] } }],
+  [metrics, { path: '/internal/metrics', method: 'GET', contract: false }]   // documented nowhere
+])`}
+        />
         <Callout kind='important' title='Describing a response keeps its schema'>
           <p>
             "What you write wins" is per status and per field, not per operation. Writing{' '}
@@ -117,15 +169,22 @@ metrics () { … }`}</Code>
         <CodeTabs
           file='app/Application.ts'
           decl={`import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
 import { StoneApp } from '@stone-js/core'
 
 @OpenApi({ info: { title: 'Tasks API', version: '1.0.0' } })
+@Routing()
 @StoneApp({ name: 'my-app' })
 export class Application {}`}
-          imp={`import { defineStoneApp } from '@stone-js/core'
+          imp={`import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { openApiBlueprint } from '@stone-js/openapi'
+import { routerBlueprint } from '@stone-js/router'
 
-export const Application = defineStoneApp(handler, { name: 'my-app' }, [openApiBlueprint])`}
+export const Application = defineStoneApp({ name: 'my-app' }, [routerBlueprint, openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.openapi.info', { title: 'Tasks API', version: '1.0.0' })
+})`}
         />
         <Callout kind='note' title='The server URL is the host that answered'>
           The document is assembled per request, so the server URL it advertises is the host that
@@ -142,6 +201,52 @@ export const Application = defineStoneApp(handler, { name: 'my-app' }, [openApiB
           somewhere else entirely, a CDN path or another host, state it:{' '}
           <code>stone.openapi.swaggerUi.specUrl</code>.
         </Callout>
+
+        <H3>Everything under stone.openapi</H3>
+        <p>
+          Every key is optional. A document with nothing configured describes the application it is
+          part of, with the title <code>API</code> and the version <code>1.0.0</code>.
+        </p>
+        <PropsTable rows={[
+          { name: 'info', type: '{ title, version, description? }', default: "{ title: 'API', version: '1.0.0' }", desc: 'The info block of the document. Its title is also the title of the explorer page.' },
+          { name: 'specPath', type: 'string', default: "'/openapi.json'", desc: 'Where the document is served.' },
+          { name: 'docsPath', type: 'string | false', default: "'/docs'", desc: 'Where the explorer is served. false serves the document alone.' },
+          { name: 'servers', type: '{ url, description? }[]', default: 'the host that answered', desc: 'The server URLs the document advertises.' },
+          { name: 'securityScheme', type: 'string', default: "'bearerAuth'", desc: 'The scheme a route declaring auth or authz requires.' },
+          { name: 'deriveFromRouter', type: 'boolean', default: 'true', desc: 'Set to false to stop reading the routes: only routes declares what the document describes.' },
+          { name: 'routes', type: 'OpenApiRoute[]', default: '[]', desc: 'Operations described by hand, added to the ones derived, or all there is when deriveFromRouter is false. For an endpoint the router does not own.' },
+          { name: 'document', type: 'OpenApiDocument', default: 'none', desc: 'A document you built yourself: served exactly as it is, nothing derived and nothing added to it, not even the servers.' },
+          { name: 'swaggerUi', type: '{ title?, version?, specUrl? }', default: "version '5'", desc: 'How the explorer is rendered: the swagger-ui-dist major version it loads, and where it finds the document.' }
+        ]} />
+        <p>
+          Describing an API by hand, without reading the router, is one switch and a list:
+        </p>
+        <CodeTabs
+          file='app/Application.ts'
+          decl={`import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+@OpenApi({
+  deriveFromRouter: false,
+  routes: [{ path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }]
+})
+@Routing()
+@StoneApp({ name: 'my-app' })
+export class Application {}`}
+          imp={`import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+import { routerBlueprint } from '@stone-js/router'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [routerBlueprint, openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.openapi.deriveFromRouter', false)
+  blueprint.set('stone.openapi.routes', [
+    { path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }
+  ])
+})`}
+        />
 
         <H3>Serving it yourself</H3>
         <p>
