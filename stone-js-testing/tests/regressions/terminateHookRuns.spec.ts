@@ -24,4 +24,41 @@ describe('createTestApp, the lifecycle of one event', () => {
 
     expect(seen).toEqual(['onInit', 'onHandlingEvent', 'onEventHandled', 'onTerminate'])
   })
+
+  it('raises onTerminate once per event, so a per-event resource is released as often as it is taken', async () => {
+    let open = 0
+    const app = await createTestApp({
+      envFile: false,
+      modules: [
+        stoneBlueprint,
+        defineHookListener(() => { open++ }, { name: 'onInit' }),
+        defineHookListener(() => { open-- }, { name: 'onTerminate' }),
+        { stone: { kernel: { eventHandler: () => jsonHttpResponse({ ok: true }, 200) } } }
+      ]
+    })
+
+    await app.send(makeIncomingHttpEvent({ url: '/' }))
+    await app.send(makeIncomingHttpEvent({ url: '/' }))
+    await app.send(makeIncomingHttpEvent({ url: '/' }))
+
+    expect(open).toBe(0)
+  })
+
+  it('raises onTerminate after the response is built, so the hook sees a finished event', async () => {
+    const order: string[] = []
+    const app = await createTestApp({
+      envFile: false,
+      modules: [
+        stoneBlueprint,
+        defineHookListener(() => { order.push('onEventHandled') }, { name: 'onEventHandled' }),
+        defineHookListener(() => { order.push('onTerminate') }, { name: 'onTerminate' }),
+        { stone: { kernel: { eventHandler: () => jsonHttpResponse({ ok: true }, 200) } } }
+      ]
+    })
+
+    const response = await app.send(makeIncomingHttpEvent({ url: '/' }))
+
+    expect(response.json()).toEqual({ ok: true })
+    expect(order).toEqual(['onEventHandled', 'onTerminate'])
+  })
 })
