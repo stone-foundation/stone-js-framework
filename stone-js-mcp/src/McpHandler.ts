@@ -132,7 +132,7 @@ export class McpHandler {
       case 'ping':
         return {}
       case 'tools/list':
-        return { tools: (await this.registry.tools()).map(({ tool }) => tool) }
+        return { tools: (await this.listed(event)).map(({ tool }) => tool) }
       case 'tools/call':
         return await this.call(message.params, event)
       default:
@@ -204,7 +204,7 @@ export class McpHandler {
       })
     }
 
-    const found = await this.registry.find(name)
+    const found = await this.registry.find(name, event)
 
     if (found === undefined) {
       // Unknown tool is a protocol error: the agent asked for something that is not on the list it
@@ -230,10 +230,7 @@ export class McpHandler {
   }
 
   /**
-   * The tool call, as the request it becomes.
-   *
-   * Path parameters are filled from the arguments; what remains travels as a body when the method
-   * carries one and as a query when it does not, which is where the route would look for it anyway.
+   * Put the tool call to the router, as the request it becomes.
    *
    * @param found - The tool and its route.
    * @param args - The arguments the agent sent.
@@ -245,6 +242,56 @@ export class McpHandler {
     args: Record<string, unknown>,
     event: IncomingHttpEvent
   ): Promise<unknown> {
+    const response: any = await this.router().dispatch(this.callEvent(found, args, event))
+
+    return response?.content ?? response
+  }
+
+  /**
+   * The tools the caller can reach, which is what `tools/list` answers.
+   *
+   * A tool the route would refuse the caller before any handler runs is not worth listing: its name,
+   * its description and the shape of its arguments are what the route keeps from a caller it will not
+   * serve. The call still goes through the route, whatever was listed, so this narrows what is
+   * advertised and decides nothing about what is allowed.
+   *
+   * @param event - The request being answered, which is who is asking.
+   * @returns The tools, in the order the router holds their routes.
+   */
+  private async listed (event: IncomingHttpEvent): Promise<McpToolRoute[]> {
+    const tools = await this.registry.tools(event)
+
+    return await this.registry.reachableBy(tools, (found) => this.probe(found, event))
+  }
+
+  /**
+   * The request a tool would receive if this caller called it with no arguments.
+   *
+   * What a route guard reads is the route, the caller's claims and ability, and, for a policy, the
+   * event: so the guard is asked on an event shaped like the call's, and the handler is never run.
+   *
+   * @param found - The tool and its route.
+   * @param event - The request being answered.
+   * @returns The event to put to the route's guards.
+   */
+  private probe (found: McpToolRoute, event: IncomingHttpEvent): IncomingHttpEvent {
+    // The router binds the route to the event before it runs a route middleware, and a guard finds
+    // what its route declares through that, so the probe is bound the same way.
+    return this.callEvent(found, {}, event).setRouteResolver(() => found.route as any)
+  }
+
+  /**
+   * The request a tool call becomes.
+   *
+   * Path parameters are filled from the arguments; what remains travels as a body when the method
+   * carries one and as a query when it does not, which is where the route would look for it anyway.
+   *
+   * @param found - The tool and its route.
+   * @param args - The arguments the agent sent.
+   * @param event - The request it arrived on.
+   * @returns The event the router dispatches.
+   */
+  private callEvent (found: McpToolRoute, args: Record<string, unknown>, event: IncomingHttpEvent): IncomingHttpEvent {
     const { path, rest } = this.fillPath(found.route, args)
     const method = (found.route.getOption<string>('method') ?? 'GET').toUpperCase()
     const carriesBody = ['POST', 'PUT', 'PATCH'].includes(method)
@@ -285,9 +332,7 @@ export class McpHandler {
     // The principal itself travels with its metadata: `getUser()` reads the resolver, not the claims.
     inner.setUserResolver(event.getUserResolver())
 
-    const response: any = await this.router().dispatch(inner)
-
-    return response?.content ?? response
+    return inner
   }
 
   /**

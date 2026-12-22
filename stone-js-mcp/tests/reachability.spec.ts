@@ -1,8 +1,11 @@
+import ts from 'typescript'
+import { readFileSync } from 'node:fs'
 import { createTestApp } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import { mcpBlueprint } from '../src/options/McpBlueprint'
-import { Authenticator, authBlueprint } from '@stone-js/auth'
-import { authzBlueprint, defineAbility } from '@stone-js/authz'
+import { Tool } from '../src/decorators/Tool'
+import { Authenticator, Protect, authBlueprint } from '@stone-js/auth'
+import { Can, authzBlueprint, defineAbility } from '@stone-js/authz'
 import { defineConfig, defineStoneApp, IBlueprint } from '@stone-js/core'
 import { httpCoreBlueprint } from '@stone-js/http-core'
 import { defineRoutes, routerBlueprint } from '@stone-js/router'
@@ -26,9 +29,12 @@ const served = (name: string) => () => ({ served: name })
  * - `read-note` is behind the same policy, but takes an `id`: what a policy reads may be that argument.
  * - `read-reports` requires an ability, which only a reporter holds.
  */
-const bootApplication = async (config: Record<string, unknown> = {}): Promise<Send> => {
+const bootApplication = async (
+  config: Record<string, unknown> = {},
+  more: { routes?: any[], policies?: Record<string, unknown>, modules?: any[] } = {}
+): Promise<Send> => {
   const Application = defineStoneApp({ name: 'McpReachability' }, [
-    httpCoreBlueprint, routerBlueprint, authBlueprint, authzBlueprint, mcpBlueprint
+    httpCoreBlueprint, routerBlueprint, ...(more.modules ?? [authBlueprint, authzBlueprint]), mcpBlueprint
   ])
 
   const Routes = defineRoutes([
@@ -43,14 +49,16 @@ const bootApplication = async (config: Record<string, unknown> = {}): Promise<Se
     [served('note'),
       { path: '/notes/:id', method: 'GET', name: 'note', authz: 'not-suspended', mcp: { name: 'read-note', description: 'One note, by id.' } }],
     [served('reports'),
-      { path: '/reports', method: 'GET', name: 'reports', authz: { action: 'read', subject: 'Report' }, mcp: { name: 'read-reports', description: 'Needs the reports ability.' } }]
+      { path: '/reports', method: 'GET', name: 'reports', authz: { action: 'read', subject: 'Report' }, mcp: { name: 'read-reports', description: 'Needs the reports ability.' } }],
+    ...(more.routes ?? [])
   ])
 
   const Configuration = defineConfig((blueprint: IBlueprint) => {
     blueprint.set('stone.auth.secret', SECRET)
     // A policy that refuses by identity, the ordinary way to suspend an account without touching its token.
     blueprint.add('stone.authz.policies', {
-      'not-suspended': { authorize: (event: any) => event.getMetadataValue('auth')?.sub !== 'suspended-user' }
+      'not-suspended': { authorize: (event: any) => event.getMetadataValue('auth')?.sub !== 'suspended-user' },
+      ...more.policies
     })
     blueprint.set('stone.authz.resolveAbility', (user: any) => defineAbility((can) => {
       if (user?.role === 'reporter') { can('read', 'Report') }
@@ -185,5 +193,137 @@ describe('the application has the last word on what is listed', () => {
     const { member } = await callers()
 
     expect(await listed(send, member)).not.toContain('read-public')
+  })
+})
+
+describe('a guard is asked wherever the route declared it', () => {
+  /** A controller that declares its guards on the handler, with `@Protect` and `@Can`, rather than on the route. */
+  class Controller {
+    // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+    @Tool({ name: 'handler-secret', description: 'Declared on the handler: needs a signed-in caller.' })
+    // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+    @Protect()
+    secret (): object { return { served: 'handler-secret' } }
+
+    // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+    @Tool({ name: 'handler-notes', description: 'Declared on the handler: closed to a suspended account.' })
+    // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+    @Can('not-suspended')
+    notes (): object { return { served: 'handler-notes' } }
+  }
+
+  const handlerRoutes = [
+    [Controller, { isClass: true, action: 'secret', path: '/handler-secret', method: 'GET', name: 'handler-secret' }],
+    [Controller, { isClass: true, action: 'notes', path: '/handler-notes', method: 'GET', name: 'handler-notes' }]
+  ]
+
+  it('reads `@Protect` and `@Can` on the handler as it reads the route options', async () => {
+    const send = await bootApplication({}, { routes: handlerRoutes })
+    const { anonymous, member, suspended } = await callers()
+
+    expect.soft(await listed(send, anonymous), 'an anonymous caller was shown a tool behind `@Protect`').not.toContain('handler-secret')
+    expect.soft(await listed(send, suspended), 'a suspended account was shown a tool behind `@Can`').not.toContain('handler-notes')
+
+    expect(await listed(send, member)).toEqual(expect.arrayContaining(['handler-secret', 'handler-notes']))
+    expect(await listed(send, anonymous)).toContain('handler-notes')
+  })
+
+  it('does not hide what the route does not enforce', async () => {
+    // `auth: true` on a route means something only where `@stone-js/auth` is enabled. Without it the
+    // route serves anybody, so a list that hid the tool would hide a tool the call would serve.
+    const send = await bootApplication({}, { modules: [] })
+    const { anonymous } = await callers()
+
+    expect(await listed(send, anonymous)).toContain('read-secret')
+    expect((await called(send, 'read-secret', anonymous)).text).toContain('"served":"secret"')
+  })
+
+  it('keeps a tool listed when its guard fails rather than answers, and lets the call say why', async () => {
+    // A policy that throws says nothing about the caller. Hiding the tool on it would make a store
+    // outage look like a revoked permission, and no agent would ever see the tool come back.
+    const send = await bootApplication({}, {
+      routes: [[served('flaky'), { path: '/flaky', method: 'GET', name: 'flaky', authz: 'flaky', mcp: { name: 'read-flaky', description: 'Behind a policy that is down.' } }]],
+      policies: { flaky: { authorize: () => { throw new Error('policy store is down') } } }
+    })
+    const { member } = await callers()
+
+    expect(await listed(send, member)).toContain('read-flaky')
+
+    const call = await called(send, 'read-flaky', member)
+    expect(call.isError).toBe(true)
+    expect(call.text).toContain('policy store is down')
+  })
+
+  it('leaves everything listed when the router cannot say which guards stand in front of a tool', async () => {
+    const { McpToolRegistry } = await import('../src/McpToolRegistry')
+
+    const route = { getOption: (key: string) => ({ path: '/secret', method: 'GET', name: 'secret', auth: true, mcp: 'read-secret' } as Record<string, unknown>)[key] }
+    const registry = new McpToolRegistry({
+      blueprint: { get: (_key: string, fallback?: unknown) => fallback } as any,
+      container: {
+        has: (key: unknown) => key === 'router',
+        make: () => ({ getRoutes: () => ({ getRoutes: () => [route] }), dispatch: async () => undefined })
+      } as any
+    })
+
+    const tools = await registry.tools()
+
+    expect(await registry.reachableBy(tools, () => { throw new Error('nothing to ask, so nothing is built') })).toEqual(tools)
+  })
+})
+
+describe('when the guards\' packages are not installed', () => {
+  it('lists every declared tool, because nothing a route declares can be asked', async () => {
+    vi.resetModules()
+    vi.doMock('@stone-js/auth', () => { throw new Error('not installed') })
+    vi.doMock('@stone-js/authz', () => { throw new Error('not installed') })
+
+    const { McpToolRegistry } = await import('../src/McpToolRegistry')
+
+    const route = { getOption: (key: string) => ({ path: '/secret', method: 'GET', name: 'secret', auth: true, mcp: 'read-secret' } as Record<string, unknown>)[key] }
+    const registry = new McpToolRegistry({
+      blueprint: { get: (_key: string, fallback?: unknown) => fallback } as any,
+      container: {
+        has: (key: unknown) => key === 'router',
+        make: () => ({ getRoutes: () => ({ getRoutes: () => [route] }), dispatch: async () => undefined, gatherRouteMiddleware: () => [] })
+      } as any
+    })
+
+    const tools = await registry.tools()
+
+    expect(await registry.reachableBy(tools, () => { throw new Error('nothing to ask, so nothing is built') })).toEqual(tools)
+
+    vi.doUnmock('@stone-js/auth')
+    vi.doUnmock('@stone-js/authz')
+    vi.resetModules()
+  })
+})
+
+describe('what the README shows', () => {
+  /** The README's own `filter` example, transpiled and run as the configuration it presents. */
+  const readmeConfiguration = (): Record<string, unknown> => {
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+    const example = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map(([, code]) => code).find((code) => code.includes('filter:'))
+
+    expect(example, 'the README has no `filter` example').toBeDefined()
+
+    const javascript = ts.transpileModule(example as string, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+    const written: Record<string, unknown> = {}
+
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    new Function('blueprint', javascript)({ set: (key: string, value: unknown) => { written[key] = value } })
+
+    return written['stone.mcp'] as Record<string, unknown>
+  }
+
+  it('narrows the list to staff for the tools it names, as written', async () => {
+    const staff = { Authorization: `Bearer ${await Authenticator.create({ secret: SECRET }).sign({ sub: 'staff-1', role: 'staff' })}` }
+    const send = await bootApplication(readmeConfiguration(), {
+      routes: [[served('export'), { path: '/export', method: 'GET', name: 'export', mcp: { name: 'admin-export', description: 'Export everything.' } }]]
+    })
+    const { member } = await callers()
+
+    expect(await listed(send, member)).not.toContain('admin-export')
+    expect(await listed(send, staff)).toContain('admin-export')
   })
 })

@@ -31,7 +31,9 @@ npm install @stone-js/mcp
 npm install @stone-js/openapi
 ```
 
-> Peer dependencies: `@stone-js/core` and `@stone-js/http-core`. `@stone-js/openapi` is optional.
+> Peer dependencies: `@stone-js/core` and `@stone-js/http-core`. `@stone-js/openapi`,
+> `@stone-js/auth` and `@stone-js/authz` are optional: the first reads your schemas, the other two
+> are asked who may see a tool when you use them.
 
 ## Enable it
 
@@ -115,6 +117,42 @@ A tool with no description is exposed and logged: an agent reading a bare name w
 guesses worst on the routes that write. Set `stone.mcp.requireDescription` to leave those out
 instead.
 
+## What `tools/list` shows
+
+`tools/list` answers with the tools **the caller can reach**, not with every tool the application
+declares. A tool's name, its description and the shape of its arguments are what its route keeps
+from a caller it will not serve, so they are not handed to one.
+
+The list is worked out by asking the guards the route already declares, on the caller's own
+credentials, without running the handler:
+
+| The route declares | Listed for |
+|---|---|
+| nothing | everybody |
+| `auth: true`, or `@Protect()` | a signed-in caller |
+| `auth: 'tasks:write'`, a scope | a caller who holds the scope |
+| `authz: { action, subject }`, or `@Can(action, subject)`, an ability | a caller whose ability allows it |
+| `authz: 'post.update'`, or `@Can('post.update')`, a policy, on a tool with no argument | a caller the policy accepts |
+| the same policy, on a tool that takes arguments | everybody: a policy may read the arguments, so only the call can decide |
+
+This narrows what is advertised and decides nothing about what is allowed. A call still goes
+through the route's whole chain, and a tool that was not listed is refused exactly as it was before.
+
+Some guards cannot be asked without the call, or without a side effect, so a tool behind them is
+listed: a middleware you wrote, `rateLimit`, validation. To keep the whole catalogue from callers
+who are not signed in, guard the endpoint itself (`stone.mcp.route`, below). To narrow the list on
+anything else, give the `filter` option the last word:
+
+```ts
+blueprint.set('stone.mcp', {
+  filter: (tool, route, event) => !tool.name.startsWith('admin-') || event.getMetadataValue<{ role?: string }>('auth')?.role === 'staff'
+})
+```
+
+`filter` is handed the tool, its route and the request being answered, and it may return a promise.
+It can only remove: answering `true` does not list a tool the caller cannot reach. A tool it removes
+is unknown to `tools/call` as well.
+
 ## What happens on a call
 
 ```
@@ -149,7 +187,7 @@ blueprint.set('stone.mcp.route', {
 | `instructions` | Handed to the agent once, alongside the tool list. |
 | `requireDescription` | Leave out a tool with no description. Defaults to `false`. |
 | `route` | Anything to put on the endpoint's route: `auth`, `authz`, `rateLimit`, `middleware`. |
-| `filter` | The last word on which tools are exposed, for what a declaration cannot know. |
+| `filter` | `(tool, route, event) => boolean`, or a promise of one. The last word on which tools are listed, for what a declaration cannot know, such as who is asking. It can only remove. |
 
 ## Why there is no stream
 

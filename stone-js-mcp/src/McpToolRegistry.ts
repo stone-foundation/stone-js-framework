@@ -1,6 +1,7 @@
 import { DECLARATION_KEYS } from './constants'
 import { McpConfigurationError } from './errors/McpError'
 import { TOOL_KEY } from './decorators/constants'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { ClassType, getMetadata, hasMetadata, IBlueprint, IContainer, ILogger } from '@stone-js/core'
 import { JsonSchema, McpConfig, McpInput, McpTool, McpToolDeclaration, McpToolRoute, RouteLike, RouterLike } from './declarations'
 
@@ -44,6 +45,17 @@ interface OpenApiDerivations {
   toJsonSchema?: (schema: unknown, direction: string) => unknown
 }
 
+/** A route middleware that decides from what its route declares, which is what makes it safe to ask. */
+interface DeclaredGuard {
+  handle: (event: IncomingHttpEvent, next: (event: IncomingHttpEvent) => Promise<unknown>) => Promise<unknown>
+}
+
+/** A guard class, and the declaration on a route that it enforces. */
+interface GuardKind {
+  guard: ClassType
+  concern: 'auth' | 'authz'
+}
+
 const CONTRACT_OPTION = 'contract'
 
 export class McpToolRegistry {
@@ -61,9 +73,10 @@ export class McpToolRegistry {
   /**
    * Every tool this application exposes, with the route each one leads to.
    *
+   * @param caller - The request being answered, handed to the application's `filter`.
    * @returns The tools, in the order the router holds their routes.
    */
-  async tools (): Promise<McpToolRoute[]> {
+  async tools (caller?: IncomingHttpEvent): Promise<McpToolRoute[]> {
     const options = this.options()
     const found: McpToolRoute[] = []
     const claimed = new Map<string, string>()
@@ -76,7 +89,9 @@ export class McpToolRegistry {
       const tool = await this.toolFrom(route, declaration)
 
       if (tool === undefined) { continue }
-      if (options.filter?.(tool, route) === false) { continue }
+      // `caller` is the request the endpoint is answering. It is absent only when something other
+      // than the endpoint reads the tools, which has no one to be filtered for.
+      if (await options.filter?.(tool, route, caller as IncomingHttpEvent) === false) { continue }
 
       const path = this.pathOf(route)
       const already = claimed.get(tool.name)
@@ -102,6 +117,149 @@ export class McpToolRegistry {
     return found
   }
 
+  /**
+   * The tools whose route will not turn this caller away before a handler runs.
+   *
+   * It asks the guards the route already has, never a copy of their rules: where `auth` or `authz`
+   * stands on a tool's chain, that very middleware is put the question, on an event shaped like the
+   * tool's call, with the handler left out. What it cannot ask it does not hide, because a tool
+   * listed by mistake is still guarded by the call, and a tool hidden by mistake cannot be found:
+   *
+   * - `auth` (signed in, scopes) never depends on the arguments, so it is always asked.
+   * - `authz` as an ability does not either, and is always asked.
+   * - `authz` as a policy receives the event and may read the arguments, so it is asked only for a
+   *   tool that takes none. A tool that takes some stays listed, and the call decides.
+   * - A route that is guarded by anything else, a middleware an application wrote, a rate limit, a
+   *   validation, is not asked: none of those can be run without side effects or without the call.
+   *
+   * @param tools - The tools to choose from.
+   * @param probeFor - The event to put to a tool's guards.
+   * @returns The tools the caller can reach, in the order they came.
+   */
+  async reachableBy (
+    tools: McpToolRoute[],
+    probeFor: (found: McpToolRoute) => IncomingHttpEvent
+  ): Promise<McpToolRoute[]> {
+    const guards = await this.guards()
+    const reachable: McpToolRoute[] = []
+
+    for (const found of tools) {
+      if (await this.reaches(found, guards, probeFor)) { reachable.push(found) }
+    }
+
+    return reachable
+  }
+
+  /**
+   * Whether every guard on the tool's chain that can be asked lets the caller through.
+   *
+   * @param found - The tool and its route.
+   * @param guards - The guards that can be asked.
+   * @param probeFor - The event to put to the guards.
+   * @returns Whether the tool is reachable, as far as it can be told without the call.
+   */
+  private async reaches (
+    found: McpToolRoute,
+    guards: GuardKind[],
+    probeFor: (found: McpToolRoute) => IncomingHttpEvent
+  ): Promise<boolean> {
+    const chain = this.chainOf(found.route)
+
+    for (const { guard, concern } of guards) {
+      if (!chain.some((pipe) => (pipe as { module?: unknown } | undefined)?.module === guard)) { continue }
+      if (concern === 'authz' && this.mayReadArguments(found)) { continue }
+      if (!(await this.lets(guard, found, probeFor))) { return false }
+    }
+
+    return true
+  }
+
+  /**
+   * Put the question to one guard: would it let this caller through to the handler?
+   *
+   * @param guard - The guard class.
+   * @param found - The tool and its route.
+   * @param probeFor - The event to put to the guard.
+   * @returns `false` when the guard refuses the caller, `true` when it lets them through or cannot say.
+   */
+  private async lets (
+    guard: ClassType,
+    found: McpToolRoute,
+    probeFor: (found: McpToolRoute) => IncomingHttpEvent
+  ): Promise<boolean> {
+    try {
+      const instance = this.container?.resolve?.<DeclaredGuard>(guard as any, true)
+
+      // A guard that lets the request through calls `next`; the handler is what `next` would run,
+      // and here it is nothing.
+      await instance?.handle(probeFor(found), async (event) => event)
+
+      return true
+    } catch (error: any) {
+      // Refusing a caller is what a guard is for, and it says so with a status: 401 for a caller who
+      // is nobody, 403 for one who may not. Anything else is a guard that failed, which says nothing
+      // about the caller, so the tool stays listed and the call, which will fail the same way, says why.
+      if (error?.statusCode === 401 || error?.statusCode === 403) { return false }
+
+      this.logger()?.debug(
+        '[@stone-js/mcp] a route guard could not decide for `tools/list`, so the tool stays listed.',
+        { tool: found.tool.name, reason: error?.message }
+      )
+
+      return true
+    }
+  }
+
+  /**
+   * Whether the route's `authz` could depend on what the call sends.
+   *
+   * Only a policy can: it receives the event and may load the record a path parameter names. An
+   * ability is the same question whatever the arguments are.
+   *
+   * @param found - The tool and its route.
+   * @returns Whether the rule is a policy and the tool takes arguments.
+   */
+  private mayReadArguments (found: McpToolRoute): boolean {
+    const isPolicy = [this.declaredOn(found.route, 'authz')].flat().some((gate) => typeof gate === 'string')
+    const properties = found.tool.inputSchema.properties
+
+    return isPolicy && typeof properties === 'object' && properties !== null && Object.keys(properties).length > 0
+  }
+
+  /**
+   * The middleware a request to this route runs through.
+   *
+   * @param route - The route.
+   * @returns The chain, empty when the router does not say.
+   */
+  private chainOf (route: RouteLike): unknown[] {
+    const router = this.router()
+
+    return router.gatherRouteMiddleware?.(route) ?? []
+  }
+
+  /**
+   * The guards that can be asked about a route, when their packages are installed.
+   *
+   * Imported lazily and optional, like `@stone-js/openapi`: a package that is not installed declares
+   * nothing a route could carry, so there is nothing to ask and nothing to hide.
+   *
+   * @returns The guards, in the order a request meets them.
+   */
+  private async guards (): Promise<GuardKind[]> {
+    const kinds: GuardKind[] = []
+
+    try {
+      kinds.push({ guard: (await import('@stone-js/auth')).ProtectRouteMiddleware, concern: 'auth' })
+    } catch { /* not installed: no route declares `auth` */ }
+
+    try {
+      kinds.push({ guard: (await import('@stone-js/authz')).CanRouteMiddleware, concern: 'authz' })
+    } catch { /* not installed: no route declares `authz` */ }
+
+    return kinds
+  }
+
   /** The path a route declared, which is not the path it is serving. */
   private pathOf (route: RouteLike): string {
     return route.getOption<string>('path') ?? ''
@@ -111,10 +269,11 @@ export class McpToolRegistry {
    * The tool an agent named, or nothing.
    *
    * @param name - The tool's name.
+   * @param caller - The request being answered, handed to the application's `filter`.
    * @returns The tool and its route.
    */
-  async find (name: string): Promise<McpToolRoute | undefined> {
-    return (await this.tools()).find(({ tool }) => tool.name === name)
+  async find (name: string, caller?: IncomingHttpEvent): Promise<McpToolRoute | undefined> {
+    return (await this.tools(caller)).find(({ tool }) => tool.name === name)
   }
 
   /**
