@@ -30,7 +30,7 @@ export class Cookies implements IPage<ReactIncomingEvent> {
 
         <H2>Reading cookies</H2>
         <Code file='app/Session.ts'>{`show (event: IncomingHttpEvent) {
-  const theme = event.cookies.get('theme', 'light')   // name, default
+  const theme = event.cookies.getValue('theme', 'light')   // name, default value
   const seen = event.cookies.has('seen')
   return { theme, seen }
 }`}</Code>
@@ -40,16 +40,18 @@ export class Cookies implements IPage<ReactIncomingEvent> {
           Set a cookie on a response, with the options a cookie should have in production: an expiry,
           <code> httpOnly</code>, <code>secure</code>, and a <code>sameSite</code> policy.
         </p>
-        <Code file='app/Session.ts'>{`import { jsonHttpResponse } from '@stone-js/http-core'
+        <Code file='app/Session.ts'>{`import { CookieSameSite, jsonHttpResponse } from '@stone-js/http-core'
 
-const response = jsonHttpResponse({ ok: true })
-response.setCookie('theme', 'dark', {
-  maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax'
-})
-return response`}</Code>
+export function setTheme () {
+  const response = jsonHttpResponse({ ok: true })
+  response.setCookie('theme', 'dark', {
+    maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
+    httpOnly: true,
+    secure: true,
+    sameSite: CookieSameSite.Lax
+  })
+  return response
+}`}</Code>
 
         <H2>Cookie options</H2>
         <PropsTable rows={[
@@ -57,8 +59,8 @@ return response`}</Code>
           { name: 'expires', type: 'Date', desc: 'Absolute expiry (alternative to maxAge).' },
           { name: 'httpOnly', type: 'boolean', default: 'false', desc: 'Hide the cookie from client-side JavaScript.' },
           { name: 'secure', type: 'boolean', default: 'false', desc: 'Send only over HTTPS.' },
-          { name: 'sameSite', type: "'strict' | 'lax' | 'none'", default: "'lax'", desc: 'Cross-site sending policy.' },
-          { name: 'path', type: 'string', default: "'/'", desc: 'The paths the cookie applies to.' },
+          { name: 'sameSite', type: 'CookieSameSite', default: 'not sent', desc: 'Cross-site sending policy: CookieSameSite.Strict, .Lax or .None. Nothing is sent unless you set it, and the browser then applies its own default.' },
+          { name: 'path', type: 'string', default: 'not sent', desc: 'The paths the cookie applies to. Nothing is sent unless you set it, and the browser then scopes the cookie to the path of the response.' },
           { name: 'domain', type: 'string', desc: 'The host the cookie is scoped to.' }
         ]} />
 

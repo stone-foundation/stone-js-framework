@@ -139,7 +139,7 @@ export const STARTERS: Starter[] = [
     author: 'Stone Foundation',
     authorUrl: GH,
     description: 'One schema, enforced at the API boundary and reusable on the form.',
-    about: 'Write the shape of the data once as a Zod schema: validate({ body: NewTask }) gates the route and rejects a malformed body with a 422 before the handler runs, while the same schema validates the frontend form, so the API and UI can never drift. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    about: 'Write the shape of the data once as a Zod schema: validate({ body: NewTask }) gates the route and rejects a malformed body before the handler runs, a small ValidationErrorHandler answers it with a 422, and the same schema validates the frontend form, so the API and UI can never drift. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'isomorphic-validation'
   },
   {

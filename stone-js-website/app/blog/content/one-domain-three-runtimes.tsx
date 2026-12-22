@@ -19,16 +19,16 @@ export class OneDomainThreeRuntimes implements IPage<ReactIncomingEvent> {
     return (
       <ArticleLayout slug={SLUG}>
         <p className='doc-lead'>
-          Here is a claim most frameworks cannot make and Stone.js can: take one codebase, unchanged,
-          and run it on a Node server, on AWS Lambda, and on the edge (Cloudflare, Deno, Bun, Vercel,
-          Netlify). Not three builds of three apps. One domain, three runtimes.
+          Here is the claim Stone.js makes: take one codebase, unchanged, and run it on a Node
+          server, on AWS Lambda, and on the edge (Cloudflare, Deno, Bun, Vercel, Netlify). Not three
+          builds of three apps. One domain, three runtimes.
         </p>
 
         <h2>The problem with "just deploy it elsewhere"</h2>
         <p>
-          Moving a conventional app to a new runtime is rarely a deploy; it is a rework. The framework
-          assumed a Node server, or a specific handler signature, or a bundler target, and that
-          assumption is threaded through the code. Serverless cold starts, edge runtimes with Web APIs
+          Moving an app to a new runtime is rarely a deploy; it is a rework. The code assumed a Node
+          server, or a specific handler signature, or a bundler target, and that assumption is
+          threaded through it. Serverless cold starts, edge runtimes with Web APIs
           instead of Node APIs, a different request object, each one leaks into your logic.
         </p>
         <p>

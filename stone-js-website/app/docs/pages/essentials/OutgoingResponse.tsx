@@ -1,10 +1,119 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/essentials/outgoing-response'
+
+const DATA_DECL = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Get, EventHandler } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    return this.tasks.find(event.getParam('id'))   // -> 200 + JSON, on an HTTP context
+  }
+}
+`
+
+const DATA_IMP = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const show = ({ tasks }) => (event: IncomingHttpEvent) =>
+  tasks.find(event.getParam('id'))   // -> 200 + JSON, on an HTTP context
+
+export const routes = defineRoutes([
+  [show, { path: '/tasks/:id', method: 'GET', isFactory: true }]
+])
+`
+
+const EXPLICIT_DECL = `
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+import { Post, EventHandler } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const task = this.tasks.add(event.get<string>('title', 'Untitled'))
+    const response = jsonHttpResponse(task, 201)   // explicit status
+    response.setHeader('Location', \`/tasks/\${task.id}\`)
+    return response
+  }
+}
+`
+
+const EXPLICIT_IMP = `
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event: IncomingHttpEvent) => {
+  const task = tasks.add(event.get<string>('title', 'Untitled'))
+  const response = jsonHttpResponse(task, 201)   // explicit status
+  response.setHeader('Location', \`/tasks/\${task.id}\`)
+  return response
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true }]
+])
+`
+
+const STATUS_DECL = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Get, Post, EventHandler } from '@stone-js/router'
+
+@EventHandler('/')
+export class Endpoints {
+  private readonly tasks: TaskService
+  private readonly checks: Checks
+  constructor ({ tasks, checks }: { tasks: TaskService, checks: Checks }) {
+    this.tasks = tasks
+    this.checks = checks
+  }
+
+  // on the route, when the status is a constant of the endpoint
+  @Post('/tasks', { response: { type: 'json', status: 201 } })
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title', 'Untitled')) }
+
+  // from the handler, when the status is decided at run time
+  @Get('/health')
+  async health () {
+    const report = await this.checks.run()
+    return { content: report, statusCode: report.ok ? 200 : 503 }
+  }
+}
+`
+
+const STATUS_IMP = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event: IncomingHttpEvent) =>
+  tasks.add(event.get<string>('title', 'Untitled'))
+
+const health = ({ checks }) => async () => {
+  const report = await checks.run()
+  return { content: report, statusCode: report.ok ? 200 : 503 }
+}
+
+export const routes = defineRoutes([
+  // on the route, when the status is a constant of the endpoint
+  [create, { path: '/tasks', method: 'POST', isFactory: true, response: { type: 'json', status: 201 } }],
+  // from the handler, when the status is decided at run time
+  [health, { path: '/health', method: 'GET', isFactory: true }]
+])
+`
 
 /**
  * Essentials: the outgoing response.
@@ -39,31 +148,20 @@ export class OutgoingResponse implements IPage<ReactIncomingEvent> {
           }
           incarnation={
             <p>
-              Return an object or array and it becomes the body, serialised by the context. Throw a
-              domain error and the error handler maps it to the right status. Most handlers never
-              build a response at all.
+              Return an object or array and it becomes the body, serialised by the context. Throw an
+              error that carries a status, a <code>NotFoundError</code> for one, and the error
+              handler answers with it. Most handlers never build a response at all.
             </p>
           }
         />
-        <Code file='app/Tasks.ts'>{`@Get('/:id')
-show (event: IncomingHttpEvent) {
-  return this.tasks.find(event.get('id'))   // -> 200 + JSON, on an HTTP context
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={DATA_DECL} imp={DATA_IMP} />
 
         <H2>Taking control</H2>
         <p>
           When you need a specific status, headers, or cookies, build a response with the HTTP layer's
           helpers and set what you need.
         </p>
-        <Code file='app/Tasks.ts'>{`import { jsonHttpResponse } from '@stone-js/http-core'
-
-@Post('/')
-create (event: IncomingHttpEvent) {
-  const task = this.tasks.add(event.get('title'))
-  const response = jsonHttpResponse(task, 201)   // explicit status
-  response.setHeader('Location', \`/tasks/\${task.id}\`)
-  return response
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={EXPLICIT_DECL} imp={EXPLICIT_IMP} />
 
         <H3>A status without naming a platform</H3>
         <p>
@@ -71,15 +169,7 @@ create (event: IncomingHttpEvent) {
           module meant to run anywhere. There are two portable ways to answer with a status, and both
           leave the shaping to the boundary:
         </p>
-        <Code file='app/Tasks.ts'>{`// on the route, when the status is a constant of the endpoint
-@Post('/', { response: { type: 'json', status: 201 } })
-create (event: IncomingHttpEvent) { return this.tasks.add(event.get('title')) }
-
-// from the handler, when the status is decided at run time
-async handle (event: IncomingEvent) {
-  const report = await this.checks.run()
-  return { content: report, statusCode: report.ok ? 200 : 503 }
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={STATUS_DECL} imp={STATUS_IMP} />
         <p>
           The second form is the kernel's own: an object carrying a <code>statusCode</code> is handed to
           the platform's resolver, which turns it into an HTTP response here and into an exit code on a
@@ -95,7 +185,7 @@ async handle (event: IncomingEvent) {
           { name: 'jsonpHttpResponse(data, cb)', type: '(data, callback) => Response', desc: 'A JSONP body for a named callback.' },
           { name: 'redirectHttpResponse(url, status?)', type: '(url, status) => Response', desc: 'A redirect (default 302).' },
           { name: 'fileHttpResponse(file)', type: '(file) => Response', desc: 'Stream or download a file.' },
-          { name: 'emptyHttpResponse()', type: '() => Response', desc: 'An empty body (defaults to 200).' }
+          { name: 'emptyHttpResponse(status?)', type: '(status) => Response', desc: 'An empty body (defaults to 204).' }
         ]} />
         <p>
           For the common failures there are status shortcuts, so you can be explicit when throwing a
@@ -124,8 +214,11 @@ async handle (event: IncomingEvent) {
         ]} />
 
         <Callout kind='note' title='Errors are responses too'>
-          You rarely return error responses by hand. Throw a domain error and the error handler maps
-          it to a status (a not-found to 404, a validation failure to 422). See Error handling.
+          You rarely return error responses by hand. Throw an error that carries a status and the
+          error handler answers with it (a <code>NotFoundError</code> to 404). An error that carries
+          none, a <code>ValidationError</code> among them, is answered <code>500</code> until your
+          application maps it with an error handler: say once what a validation failure means for
+          your API. See Error handling.
         </Callout>
 
         <SeeAlso links={[

@@ -20,11 +20,11 @@ export class Application {}
 const IMP = `
 import { defineStoneApp } from '@stone-js/core'
 
-export const appConfig = {
-  stone: { name: 'tasks', tasks: { pageSize: 20, allowGuests: false } }
-}
-
-export const App = defineStoneApp(appConfig, [/* blueprints */])
+// The options are the ones @StoneApp takes: they are written under stone.* for you.
+export const App = defineStoneApp(
+  { name: 'tasks', tasks: { pageSize: 20, allowGuests: false } },
+  [/* blueprints */]
+)
 `
 
 const CLASS_DECL = `
@@ -49,18 +49,18 @@ export const AppConfiguration = defineConfig((blueprint: IBlueprint) => {
 `
 
 const PRIORITY_DECL = `
-import { Configuration, ConfigurationPriority } from '@stone-js/core'
+import { Configuration, ConfigurationPriority, IBlueprint } from '@stone-js/core'
 
 @Configuration({ priority: ConfigurationPriority.Sources })   // 0: everything may depend on these
 export class RemoteConfiguration {
-  async configure (blueprint) {
+  async configure (blueprint: IBlueprint) {
     await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
   }
 }
 
 @Configuration({ priority: ConfigurationPriority.App })       // 10: the default
 export class AppConfiguration {
-  configure (blueprint) {
+  configure (blueprint: IBlueprint) {
     blueprint.set('stone.tasks.pageSize', blueprint.get('remote.pageSize', 20))
   }
 }
@@ -75,8 +75,59 @@ export const RemoteConfiguration = defineConfig(
 )
 
 export const AppConfiguration = defineConfig(
-  (blueprint) => blueprint.set('stone.tasks.pageSize', blueprint.get('remote.pageSize', 20)),
+  (blueprint) => { blueprint.set('stone.tasks.pageSize', blueprint.get('remote.pageSize', 20)) },
   { priority: ConfigurationPriority.App }       // 10: the default
+)
+`
+
+const AFTER_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.tasks.pageSize', 20)
+  }
+
+  afterConfigure (blueprint: IBlueprint): void {
+    // Every module has declared its middleware by now, so this can react to the final list.
+    blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
+  }
+}
+`
+
+const AFTER_IMP = `
+import { defineConfig, IBlueprint } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig({
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.tasks.pageSize', 20)
+  },
+
+  afterConfigure (blueprint: IBlueprint): void {
+    // Every module has declared its middleware by now, so this can react to the final list.
+    blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
+  }
+})
+`
+
+const LIVE_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration({ live: true })
+export class FlagsConfiguration {
+  async configure (blueprint: IBlueprint): Promise<void> {
+    blueprint.set('stone.tasks.flags', await fetchFlags())
+  }
+}
+`
+
+const LIVE_IMP = `
+import { defineConfig, IBlueprint } from '@stone-js/core'
+
+export const FlagsConfiguration = defineConfig(
+  async (blueprint: IBlueprint) => { blueprint.set('stone.tasks.flags', await fetchFlags()) },
+  { live: true }
 )
 `
 
@@ -173,14 +224,7 @@ blueprint.set('stone.i18n.fallbackLocale', 'fr')`}</Code>
           applied, not just yours. Use it to settle a value that depends on what modules ended up
           declaring, instead of guessing a priority high enough to come last.
         </p>
-        <Code file='app/configurations/AppConfiguration.ts'>{`configure (blueprint) {
-  blueprint.set('stone.tasks.pageSize', 20)
-}
-
-afterConfigure (blueprint) {
-  // Every module has declared its middleware by now, so this can react to the final list.
-  blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
-}`}</Code>
+        <CodeTabs file='app/configurations/AppConfiguration.ts' decl={AFTER_DECL} imp={AFTER_IMP} />
 
         <H3>Configuration that changes per event</H3>
         <p>
@@ -189,12 +233,7 @@ afterConfigure (blueprint) {
           and it costs work on every request, so keep it for values that genuinely move (a
           feature-flag service, a per-tenant overlay) rather than for convenience.
         </p>
-        <Code file='app/configurations/FlagsConfiguration.ts'>{`@Configuration({ live: true })
-export class FlagsConfiguration {
-  async configure (blueprint) {
-    blueprint.set('stone.tasks.flags', await fetchFlags())
-  }
-}`}</Code>
+        <CodeTabs file='app/configurations/FlagsConfiguration.ts' decl={LIVE_DECL} imp={LIVE_IMP} />
 
         <H2>Reading configuration</H2>
         <p>

@@ -1,11 +1,40 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { Lifecycle as LifecycleDiagram, APP_LIFECYCLE, REQUEST_LIFECYCLE } from '../../components/Lifecycle'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, Aphorism, Pager } from '../../components/content'
 
 const PATH = '/docs/foundations/lifecycle'
+
+const DECL = `
+import { Hook, StoneApp } from '@stone-js/core'
+
+@StoneApp({ name: 'tasks' })
+export class Application {
+  @Hook('onStart')
+  async warmUp () { /* open pools, prime caches, once at startup */ }
+
+  @Hook('onStop')
+  async drain () { /* flush and close, once at shutdown */ }
+}
+`
+
+const IMP = `
+import { defineHookListener } from '@stone-js/core'
+
+// The same two moments. One export per listener: each export is one module,
+// and an array of them is not a module.
+export const warmUp = defineHookListener(
+  () => { /* open pools, prime caches, once at startup */ },
+  { name: 'onStart' }
+)
+
+export const drain = defineHookListener(
+  () => { /* flush and close, once at shutdown */ },
+  { name: 'onStop' }
+)
+`
 
 /**
  * Foundations: lifecycle and the kernel.
@@ -53,7 +82,7 @@ export class Lifecycle implements IPage<ReactIncomingEvent> {
         <H2>The application lifecycle</H2>
         <p>
           There are two timelines. The first runs once: the app is built, collapses to one context at
-          run time, starts, serves events, and terminates. The long-lived adapter is the only thing
+          run time, starts, serves events, and stops. The long-lived adapter is the only thing
           that persists across events.
         </p>
         <LifecycleDiagram stages={APP_LIFECYCLE} caption='Startup to shutdown, once per process.' />
@@ -72,34 +101,15 @@ export class Lifecycle implements IPage<ReactIncomingEvent> {
           around each event, without threading that code through your handlers. Mark a method with
           <code> @Hook(name)</code> and the kernel calls it at the right time.
         </p>
-        <CodeTabs
-          file='app/Application.ts'
-          decl={`import { Hook, StoneApp } from '@stone-js/core'
-
-@StoneApp({ name: 'tasks' })
-export class Application {
-  @Hook('onStart')
-  async warmUp () { /* open pools, prime caches, once at startup */ }
-
-  @Hook('onTerminate')
-  async drain () { /* flush and close, once at shutdown */ }
-}`}
-          imp={`import { defineHookListener } from '@stone-js/core'
-
-// The same two moments, registered imperatively as a list of hook listeners.
-export const hooks = [
-  defineHookListener('onStart', () => { /* open pools, prime caches, once at startup */ }),
-  defineHookListener('onTerminate', () => { /* flush and close, once at shutdown */ })
-]`}
-        />
+        <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
 
         <H3>Two scopes, dimension-bound</H3>
         <p>
           Hooks are scoped to the dimension they observe, which sorts them into two lifetimes:
         </p>
         <ul>
-          <li><strong>Global hooks</strong> fire once over the app's lifetime (<code>onInit</code>, <code>onStart</code>, <code>onTerminate</code>), plus the setup pair around the Blueprint (<code>onPreparingBlueprint</code>, <code>onBlueprintPrepared</code>). They live with the long-lived adapter.</li>
-          <li><strong>Per-intent hooks</strong> fire for every event, inside its ephemeral container (<code>onHandlingEvent</code>, <code>onProcessingKernelMiddleware</code>, <code>onExecutingEventHandler</code>, <code>onEventHandled</code>, <code>onExecutingErrorHandler</code>, <code>onPreparingResponse</code>), from the moment the context is created to when the response is sent and it is torn down.</li>
+          <li><strong>Global hooks</strong> fire once over the app's lifetime (<code>onStart</code>, <code>onStop</code>), plus the setup pair around the Blueprint (<code>onPreparingBlueprint</code>, <code>onBlueprintPrepared</code>). They live with the long-lived adapter.</li>
+          <li><strong>Per-intent hooks</strong> fire for every event, inside its ephemeral container (<code>onInit</code>, <code>onHandlingEvent</code>, <code>onProcessingKernelMiddleware</code>, <code>onExecutingEventHandler</code>, <code>onEventHandled</code>, <code>onExecutingErrorHandler</code>, <code>onPreparingResponse</code>, <code>onTerminate</code>), from the moment the context is created (<code>onInit</code>) to when the response is built and it is torn down (<code>onTerminate</code>). What each hook receives is on the <a href='/docs/essentials/hooks'>Hooks</a> page.</li>
         </ul>
         <Aphorism>Hooks exist to observe the lifecycle, not to alter it. To change what happens to an event, use middleware.</Aphorism>
 
@@ -110,8 +120,9 @@ export const hooks = [
         </Callout>
 
         <Callout kind='future' title='Long-lived vs per-event, again'>
-          <code>onStart</code>/<code>onTerminate</code> fire once, in the long-lived adapter's life;
-          the per-event hooks fire inside each ephemeral container. The lifecycle makes the two time
+          <code>onStart</code>/<code>onStop</code> fire once, in the long-lived adapter's life;
+          the per-event hooks, <code>onInit</code> and <code>onTerminate</code> included, fire inside each
+          ephemeral container. The lifecycle makes the two time
           scales, the process and the request, explicit and separately addressable.
         </Callout>
 

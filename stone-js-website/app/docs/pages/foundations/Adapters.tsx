@@ -1,10 +1,42 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, Pager } from '../../components/content'
 
 const PATH = '/docs/foundations/adapters'
+
+const DECL = `
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+import { Fetch } from '@stone-js/fetch-adapter'
+
+// Each decorator adds one adapter (one context) to the manifest.
+@NodeHttp()       // captures Node's IncomingMessage
+@AwsLambdaHttp()  // captures API Gateway events
+@Fetch()          // captures the Web-standard Request
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+`
+
+const IMP = `
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
+
+// Each blueprint adds one adapter (one context) to the manifest.
+export const Application = defineStoneApp({ name: 'tasks' }, [
+  routerBlueprint,
+  nodeHttpAdapterBlueprint,        // captures Node's IncomingMessage
+  awsLambdaHttpAdapterBlueprint,   // captures API Gateway events
+  fetchAdapterBlueprint            // captures the Web-standard Request
+])
+`
 
 /**
  * Foundations: adapters (the integration dimension).
@@ -57,13 +89,7 @@ export class Adapters implements IPage<ReactIncomingEvent> {
           decoherence, the messy translation from raw reality to clean intention, is confined here
           and never leaks inward.
         </p>
-        <Code file='app/Application.ts'>{`// Each decorator adds one adapter (one context) to the manifest.
-@NodeHttp()       // captures Node's IncomingMessage
-@AwsLambdaHttp()  // captures API Gateway events
-@Fetch()          // captures the Web-standard Request
-@Routing()
-@StoneApp({ name: 'tasks' })
-export class Application {}`}</Code>
+        <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
 
         <H2>Long-lived by design</H2>
         <p>

@@ -7,7 +7,7 @@ import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../..
 const PATH = '/docs/essentials/application'
 
 const DECL = `
-import { StoneApp } from '@stone-js/core'
+import { LogLevel, StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
@@ -15,18 +15,18 @@ import { NodeHttp } from '@stone-js/node-http-adapter'
 @Routing()
 @StoneApp({
   name: 'tasks',
-  logger: { level: 'info' }
+  logger: { level: LogLevel.INFO }
 })
 export class Application {}
 `
 
 const IMP = `
-import { defineStoneApp } from '@stone-js/core'
+import { LogLevel, defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
 
 export const App = defineStoneApp(
-  { name: 'tasks', logger: { level: 'info' } },
+  { name: 'tasks', logger: { level: LogLevel.INFO } },
   [routerBlueprint, nodeHttpAdapterBlueprint]
 )
 `
@@ -63,7 +63,7 @@ export class Application implements IPage<ReactIncomingEvent> {
         <H2>App options</H2>
         <PropsTable rows={[
           { name: 'name', type: 'string', desc: 'The application name, used in logs and tooling.' },
-          { name: 'logger', type: '{ level, ... }', default: "{ level: 'info' }", desc: 'Logger configuration (see Logging).' },
+          { name: 'logger', type: '{ level, ... }', default: "{ level: 'error' }", desc: 'Logger configuration (see Logging).' },
           { name: 'debug', type: 'boolean', default: 'false', desc: 'Verbose diagnostics and richer error output.' },
           { name: 'middleware', type: 'MixedPipe[]', desc: 'Global middleware for every event.' },
           { name: 'providers', type: 'MixedServiceProvider[]', desc: 'Service providers to register.' }

@@ -1,10 +1,37 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, Pager } from '../../components/content'
 
 const PATH = '/docs/foundations/build-phase'
+
+const DECL = `
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+@ConfigMiddleware()
+export class WithDefaults {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>) {
+    const { blueprint } = context
+    if (!blueprint.has('stone.tasks.pageSize')) {
+      blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+    }
+    return next(context)   // hand it to the next step
+  }
+}
+`
+
+const IMP = `
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withDefaults = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (!blueprint.has('stone.tasks.pageSize')) {
+    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+  }
+  return next(context)   // hand it to the next step
+})
+`
 
 /**
  * Foundations: blueprint as a pipeline (the build phase).
@@ -54,15 +81,7 @@ export class BuildPhase implements IPage<ReactIncomingEvent> {
           construction) and calls <code>next</code> to pass it on. It can inspect what previous steps
           decided and contribute accordingly.
         </p>
-        <Code file='app/steps.ts'>{`import { defineBlueprintMiddleware } from '@stone-js/core'
-
-export const withDefaults = defineBlueprintMiddleware((context, next) => {
-  const { blueprint } = context
-  if (!blueprint.has('stone.tasks.pageSize')) {
-    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
-  }
-  return next(context)   // hand it to the next step
-})`}</Code>
+        <CodeTabs file='app/steps.ts' decl={DECL} imp={IMP} />
 
         <H2>Why this matters for the ecosystem</H2>
         <p>

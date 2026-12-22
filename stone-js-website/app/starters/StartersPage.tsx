@@ -25,7 +25,7 @@ function Card ({ s, onAbout }: { s: Starter, onAbout: (s: Starter) => void }): J
         <span className='st-badge'>{s.target}</span>
         <span className='st-badge'>{s.paradigm}</span>
       </div>
-      <h3 className='st-title'>{s.title}</h3>
+      <h2 className='st-title'>{s.title}</h2>
       <button className='st-desc-toggle' aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? s.description : `${s.description.slice(0, 62)}${s.description.length > 62 ? '…' : ''}`}
         <span className='st-chev'>{open ? '−' : '+'}</span>
