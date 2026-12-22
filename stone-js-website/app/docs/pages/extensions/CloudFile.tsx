@@ -24,13 +24,15 @@ export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
 // Then configure it. defineConfig takes a function (or an object carrying \`configure\`):
 // handed a bare { filesystem: ... } fragment it silently configures nothing.
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
-  default: 's3',
-  disks: [
-    { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
-    { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
-  ]
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.filesystem', {
+    default: 's3',
+    disks: [
+      { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
+      { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
+    ]
+  })
+})
 `
 
 const CLIENT_DECL = `
@@ -54,10 +56,12 @@ const s3 = new S3Client({ region: 'eu-west-3', maxAttempts: 5 })   // yours: bui
 
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
-  default: 's3',
-  disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.filesystem', {
+    default: 's3',
+    disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
+  })
+})
 `
 
 /**

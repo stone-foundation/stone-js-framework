@@ -23,11 +23,105 @@ import { eventBusBlueprint } from '@stone-js/event-bus'
 export const App = defineStoneApp({ name: 'app' }, [eventBusBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.eventBus', {
-  default: 'cloud',
-  targets: ['local', 'cloud'],
-  connections: [{ name: 'cloud', driver: 'eventbridge', source: 'my.app' }]
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.eventBus', {
+    default: 'cloud',
+    targets: ['local', 'cloud'],
+    connections: [{ name: 'cloud', driver: 'eventbridge', source: 'my.app' }]
+  })
+})
+`
+
+const LISTEN_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { BusListener } from '@stone-js/event-bus'
+
+@BusListener({ source: 'detail-type' })   // which incoming property carries the routing key
+@AwsLambda()
+@StoneApp({ name: 'consumer' })
+export class Application {}
+`
+
+const LISTEN_IMP = `
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { keyRoutingBlueprint } from '@stone-js/router'
+import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+export const App = defineStoneApp(
+  { name: 'consumer' },
+  [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
+)
+
+// which incoming property carries the routing key
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.source', 'detail-type')
+})
+`
+
+const HANDLER_DECL = `
+import { BusHandler, OnBusEvent } from '@stone-js/event-bus'
+
+@BusHandler()
+export class Orders {
+  @OnBusEvent('order.shipped')   async onShipped (payload: { id: string }) { /* … */ }
+  @OnBusEvent('order.cancelled') async onCancelled (payload: { id: string }) { /* … */ }
+}
+`
+
+const HANDLER_IMP = `
+import { defineConfig, defineService } from '@stone-js/core'
+import { defineKeyRoute } from '@stone-js/router'
+
+export class Orders {
+  async onShipped (payload: { id: string }) { /* … */ }
+  async onCancelled (payload: { id: string }) { /* … */ }
+}
+
+// A class handler is a service, built by the container.
+export const OrdersService = defineService(Orders, { isClass: true, alias: 'orders' })
+
+// One key route per method, on the same class.
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [
+    defineKeyRoute('order.shipped', Orders, { isClass: true, action: 'onShipped' }),
+    defineKeyRoute('order.cancelled', Orders, { isClass: true, action: 'onCancelled' })
+  ])
+})
+`
+
+const EXTRACTOR_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { BusListener } from '@stone-js/event-bus'
+
+@BusListener({
+  extractor: (event) => {
+    const raw = event.metadata as { type: string, data: unknown }
+    return { key: raw.type, payload: raw.data }
+  }
+})
+@AwsLambda()
+@StoneApp({ name: 'consumer' })
+export class Application {}
+`
+
+const EXTRACTOR_IMP = `
+import { defineConfig, defineStoneApp, IncomingEvent } from '@stone-js/core'
+import { keyRoutingBlueprint } from '@stone-js/router'
+import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+export const App = defineStoneApp(
+  { name: 'consumer' },
+  [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
+)
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.extractor', (event: IncomingEvent) => {
+    const raw = event.metadata as { type: string, data: unknown }
+    return { key: raw.type, payload: raw.data }
+  })
+})
 `
 
 /**
@@ -137,20 +231,8 @@ async ship (order) {
           kernel event handler. Stack <code>@BusListener()</code> on a simple cloud adapter (here AWS
           Lambda); the adapter receives the event, the light router dispatches it.
         </p>
-        <Code file='app/Application.ts'>{`import { AwsLambda } from '@stone-js/aws-lambda-adapter'
-import { BusListener } from '@stone-js/event-bus'
-
-@BusListener({ source: 'detail-type' })   // which incoming property carries the routing key
-@AwsLambda()
-@StoneApp({ name: 'consumer' })
-export class Application {}`}</Code>
-        <Code file='app/Orders.ts'>{`import { BusHandler, OnBusEvent } from '@stone-js/event-bus'
-
-@BusHandler()
-export class Orders {
-  @OnBusEvent('order.shipped')   async onShipped (payload) { /* … */ }
-  @OnBusEvent('order.cancelled') async onCancelled (payload) { /* … */ }
-}`}</Code>
+        <CodeTabs file='app/Application.ts' decl={LISTEN_DECL} imp={LISTEN_IMP} />
+        <CodeTabs file='app/Orders.ts' decl={HANDLER_DECL} imp={HANDLER_IMP} />
 
         <H3>The routing key is configurable</H3>
         <p>
@@ -159,10 +241,7 @@ export class Orders {
           round-trips), and is never hard-coded: set another property, or pass a full
           <code> extractor</code> for any bus shape.
         </p>
-        <Code file='app/Application.ts'>{`@BusListener({ extractor: (event) => {
-  const raw = event.metadata
-  return { key: raw.type, payload: raw.data }
-}})`}</Code>
+        <CodeTabs file='app/Application.ts' decl={EXTRACTOR_DECL} imp={EXTRACTOR_IMP} />
 
         <Callout kind='note' title='emit → Lambda → handler, and → postToConnection'>
           The consumer function is the generic cloud adapter plus the key-router, no bespoke wiring.
