@@ -200,4 +200,47 @@ describe('RouteCollection', () => {
       expect(() => collection.hasNamedRoute('anon')).not.toThrow()
     })
   })
+
+  describe('RouteCollection – what a duplicate is, and how it is told', () => {
+    class Reports {}
+    // An arrow function written as a property takes the property's name; this one has none.
+    const anonymous = [() => {}][0]
+
+    it('should key a route by its method and its path, and nothing else', () => {
+      expect(RouteCollection.keyOf({ method: 'GET', path: '/a' })).toBe('GET./a')
+      expect(RouteCollection.keyOf({ method: 'GET', path: '/a', name: 'x', domain: 'd.test' } as any)).toBe('GET./a')
+    })
+
+    it('should call a second route a duplicate unless one of the two is the derived HEAD', () => {
+      expect(RouteCollection.isDuplicate(undefined, { method: 'GET' })).toBe(false)
+      expect(RouteCollection.isDuplicate({ method: 'GET' }, { method: 'GET' })).toBe(true)
+      expect(RouteCollection.isDuplicate({ isInternalHeader: true }, {})).toBe(false)
+      expect(RouteCollection.isDuplicate({}, { isInternalHeader: true })).toBe(false)
+    })
+
+    it.each([
+      ['a named function', { name: 'a.first', handler: function list () {} }, 'route "a.first" (list)'],
+      ['an anonymous function', { handler: anonymous }, 'an unnamed route (an anonymous function)'],
+      ['a class and its action', { handler: { module: Reports, action: 'list' } }, 'an unnamed route (Reports@list)'],
+      ['a class alone', { handler: { module: Reports } }, 'an unnamed route (Reports)'],
+      ['a redirect', { name: 'old', redirect: '/new' }, 'route "old" (a redirect)'],
+      ['something that is not a function', { handler: { module: 'x' } }, 'an unnamed route (a handler)'],
+      ['no handler at all', {}, 'an unnamed route (a handler)'],
+      ['a domain', { domain: 'a.test', handler: anonymous }, 'an unnamed route on a.test (an anonymous function)']
+    ])('should describe a route handled by %s', (_label, second, described) => {
+      const message = RouteCollection.duplicateMessage('GET./a', { name: 'first', handler: anonymous }, { ...second, method: 'GET', path: '/a' } as any)
+
+      expect(message).toContain('Duplicate route detected for "GET./a"')
+      expect(message).toContain('route "first" (an anonymous function)')
+      expect(message).toContain(described)
+      expect(message).toContain('both answer GET /a')
+    })
+
+    it('should throw that message when a route is added twice', () => {
+      collection.add(Route.create({ path: '/a', method: 'GET', name: 'one', handler: anonymous } as any))
+
+      expect(() => collection.add(Route.create({ path: '/a', method: 'GET', name: 'two', handler: anonymous } as any)))
+        .toThrow(/Duplicate route detected for "GET\.\/a".*route "one".*route "two"/)
+    })
+  })
 })
