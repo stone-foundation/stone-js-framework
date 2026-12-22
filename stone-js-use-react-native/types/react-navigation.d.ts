@@ -25,7 +25,15 @@
 // application importing the real packages gets the real types.
 
 declare module '@react-navigation/native' {
-  export const NavigationContainer: (props: { children?: any }) => any
+  export const NavigationContainer: (props: { children?: any, ref?: any, onReady?: () => void }) => any
+
+  /** What `StoneNativeStack` asks of the container: whether it can be navigated, and to go somewhere. */
+  export interface NavigationContainerRef {
+    isReady: () => boolean
+    navigate: (name: string, params?: Record<string, any>, options?: { pop?: boolean }) => void
+  }
+
+  export function useNavigationContainerRef (): NavigationContainerRef
 }
 
 declare module '@react-navigation/native-stack' {

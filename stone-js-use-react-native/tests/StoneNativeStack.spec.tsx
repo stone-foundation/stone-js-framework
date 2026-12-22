@@ -17,7 +17,10 @@ import { StoneContext, StoneContextType } from '@stone-js/use-react-core'
 const registered: Array<{ name: string, options: any, listeners: any, children: any }> = []
 let containerRendered = 0
 
-vi.mock('@react-navigation/native', () => ({
+// Only the container is replaced: the rest of the module is the package's stub, which is what a
+// component reaching for another export of `@react-navigation/native` finds under a test runner.
+vi.mock('@react-navigation/native', async (importOriginal) => ({
+  ...await importOriginal<object>(),
   NavigationContainer: ({ children }: any) => { containerRendered++; return children }
 }))
 
