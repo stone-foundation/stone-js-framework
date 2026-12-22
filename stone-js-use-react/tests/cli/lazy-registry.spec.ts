@@ -66,9 +66,9 @@ describe('the lazy registry of an imperative view', () => {
   it('loads a page: the factory the eager registry would hold', async () => {
     const HomePage = (): any => ({ render: ({ data }: any) => jsx('main', { children: data.message }) })
     const view = { HomePage, HomePageBlueprint: definePage(HomePage, { path: '/', layout: 'shell' }) }
-    const eager: any = view.HomePageBlueprint.stone?.router?.definitions?.[0]
+    const eager: any = (view.HomePageBlueprint as any).stone?.router?.definitions?.[0]
 
-    const { definitions } = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
+    const { definitions }: any = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
 
     expect(definitions).toHaveLength(1)
     expect(await loaderOf(definitions[0].handler.module, view)()).toBe(eager.handler.module)
@@ -81,7 +81,7 @@ describe('the lazy registry of an imperative view', () => {
     const HomePage = (): any => ({ render: () => jsx('main', { children: 'private factory' }) })
     const view = { HomePageBlueprint: definePage(HomePage, { path: '/' }) }
 
-    const { definitions } = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
+    const { definitions }: any = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
 
     expect(await render(definitions[0].handler as any, view)).toContain('private factory')
   })
@@ -90,7 +90,7 @@ describe('the lazy registry of an imperative view', () => {
     class HomePage { render (): any { return jsx('main', { children: 'class page' }) } }
     const view = { HomePage, HomePageBlueprint: definePage(HomePage, { path: '/', isClass: true }) }
 
-    const { definitions } = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
+    const { definitions }: any = generateImperativeLazyPages(view.HomePageBlueprint as any, VIEW, 'HomePageBlueprint')
 
     expect(await loaderOf(definitions[0].handler.module, view)()).toBe(HomePage)
     expect(definitions[0].handler).toMatchObject({ lazy: true, isClass: true })
@@ -103,17 +103,17 @@ describe('the lazy registry of an imperative view', () => {
       stone: {
         router: {
           definitions: [
-            ...definePage(First, { path: '/first' }).stone?.router?.definitions ?? [],
-            ...definePage(Second, { path: '/second' }).stone?.router?.definitions ?? []
+            ...(definePage(First, { path: '/first' }) as any).stone?.router?.definitions ?? [],
+            ...(definePage(Second, { path: '/second' }) as any).stone?.router?.definitions ?? []
           ]
         }
       }
     }
 
-    const { definitions } = generateImperativeLazyPages(blueprint as any, VIEW, 'Routes')
+    const { definitions }: any = generateImperativeLazyPages(blueprint as any, VIEW, 'Routes')
     const view = { Routes: blueprint }
 
-    expect(definitions.map(({ path }) => path)).toEqual(['/first', '/second'])
+    expect(definitions.map(({ path }: any) => path)).toEqual(['/first', '/second'])
     expect(await loaderOf(definitions[0].handler.module, view)()).toBe(First)
     expect(await loaderOf(definitions[1].handler.module, view)()).toBe(Second)
   })
@@ -121,7 +121,7 @@ describe('the lazy registry of an imperative view', () => {
   it('loads a layout: the factory the eager registry would hold', async () => {
     const Shell = (): any => ({ render: ({ children }: any) => jsx('div', { children: ['layout-header', children] }) })
     const view = { Shell, ShellBlueprint: definePageLayout(Shell, { name: 'shell' }) }
-    const eager: any = view.ShellBlueprint.stone?.useReact?.layouts?.shell
+    const eager: any = (view.ShellBlueprint as any).stone?.useReact?.layouts?.shell
 
     const { layouts } = generateImperativeLazyPages(view.ShellBlueprint as any, VIEW, 'ShellBlueprint')
 
