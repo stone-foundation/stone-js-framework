@@ -28,4 +28,69 @@ describe('a lazy component handler whose file could not be loaded', () => {
     expect(await dispatcher.getName(route)).toBe('LazyPage@handle')
     expect(loads).toBe(2)
   })
+
+  function lazyRoute (load: () => Promise<unknown>): { route: any, handler: any, loader: () => Promise<unknown> } {
+    const handler: any = { isClass: true, isComponent: true, lazy: true, action: 'handle', module: load }
+    return { route: { options: { path: '/page', method: 'GET', handler } }, handler, loader: load }
+  }
+
+  class ReportsPage { handle (): void {} }
+
+  it('leaves the handler lazy, with its loader, when the load failed, so nothing half resolved is left behind', async () => {
+    const { route, handler, loader } = lazyRoute(async () => { throw new Error('Failed to fetch dynamically imported module') })
+
+    await expect(new ComponentDispatcher({} as any).getName(route)).rejects.toThrow('Failed to fetch')
+
+    expect(handler.lazy).toBe(true)
+    expect(handler.module).toBe(loader)
+  })
+
+  it('loads a page once when it loads, and says the handler is resolved only together with its module', async () => {
+    let loads = 0
+    const { route, handler } = lazyRoute(async () => { loads += 1; return ReportsPage })
+    const dispatcher = new ComponentDispatcher({} as any)
+
+    expect(await dispatcher.getName(route)).toBe('ReportsPage@handle')
+    expect(handler.lazy).toBe(false)
+    expect(handler.module).toBe(ReportsPage)
+
+    expect(await dispatcher.getName(route)).toBe('ReportsPage@handle')
+    expect(await dispatcher.getName(route)).toBe('ReportsPage@handle')
+    expect(loads).toBe(1)
+  })
+
+  it('answers the real name to a second caller that asks while the page is still loading', async () => {
+    // The handler used to say `lazy: false` the moment the load started, so a caller that arrived
+    // before it finished took the loader for the module.
+    const releases: Array<() => void> = []
+    const { route, handler } = lazyRoute(async () => {
+      await new Promise<void>((resolve) => { releases.push(resolve) })
+      return ReportsPage
+    })
+    const dispatcher = new ComponentDispatcher({} as any)
+
+    const first = dispatcher.getName(route)
+    expect(handler.lazy).toBe(true)
+    const second = dispatcher.getName(route)
+    expect(handler.lazy).toBe(true)
+    releases.forEach((release) => release())
+
+    expect(await Promise.all([first, second])).toEqual(['ReportsPage@handle', 'ReportsPage@handle'])
+  })
+
+  it('recovers after more than one failure and then keeps the page', async () => {
+    let loads = 0
+    const { route } = lazyRoute(async () => {
+      loads += 1
+      if (loads < 3) { throw new Error(`attempt ${loads} failed`) }
+      return ReportsPage
+    })
+    const dispatcher = new ComponentDispatcher({} as any)
+
+    await expect(dispatcher.getName(route)).rejects.toThrow('attempt 1 failed')
+    await expect(dispatcher.getName(route)).rejects.toThrow('attempt 2 failed')
+    expect(await dispatcher.getName(route)).toBe('ReportsPage@handle')
+    expect(await dispatcher.getName(route)).toBe('ReportsPage@handle')
+    expect(loads).toBe(3)
+  })
 })
