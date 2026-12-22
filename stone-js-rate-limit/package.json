@@ -52,7 +52,8 @@
   },
   "peerDependencies": {
     "@stone-js/core": "workspace:*",
-    "ioredis": "^5.0.0"
+    "ioredis": "^5.0.0",
+    "@stone-js/router": "workspace:*"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"
@@ -93,6 +94,9 @@
   },
   "peerDependenciesMeta": {
     "ioredis": {
+      "optional": true
+    },
+    "@stone-js/router": {
       "optional": true
     }
   }

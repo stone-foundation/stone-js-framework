@@ -1,7 +1,7 @@
 import { contextFromEvent } from '../helpers'
 import { IResource } from '../declarations'
 import { RETURNS_KEY } from '../decorators/constants'
-import { ReturnsMetadata } from '../decorators/Returns'
+import { ReturnsInput, ReturnsMetadata } from '../decorators/Returns'
 import { ResourcesConfig } from '../options/ResourcesBlueprint'
 import {
   ClassType, IBlueprint, IContainer, IncomingEvent, NextMiddleware, OutgoingResponse,
@@ -12,7 +12,7 @@ import {
  * The shape a route's `resource` option may take: the resource itself, a class to resolve, or the
  * name of one registered under `stone.resources.registry`.
  */
-export type RouteResource = IResource<any, any> | string
+export type RouteResource = ReturnsInput
 
 /** A response whose payload can be read and replaced without disturbing the rest of it. */
 interface ContentBearing {
@@ -235,10 +235,10 @@ export class ResourceRouteMiddleware {
    */
   private resolve (entry: any): IResource<any, any> {
     if (typeof entry !== 'function') { return entry }
-    const ResourceClass = entry
+    const Resolved = entry
     // `resolve(Class, true)` uses the binding `@ApiResource` declared, and binds it as a singleton
     // when there is none, so a resource is built once with its dependencies wired either way.
-    return this.container?.resolve?.(ResourceClass, true) ?? new ResourceClass()
+    return this.container?.resolve?.(Resolved, true) ?? new Resolved()
   }
 }
 

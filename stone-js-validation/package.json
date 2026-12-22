@@ -55,7 +55,8 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:*",
+    "@stone-js/router": "workspace:*"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
@@ -92,5 +93,10 @@
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@stone-js/router": {
+      "optional": true
+    }
   }
 }

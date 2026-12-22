@@ -54,10 +54,14 @@
   "peerDependencies": {
     "@stone-js/core": "workspace:*",
     "@stone-js/http-core": "workspace:*",
-    "@stone-js/openapi": "workspace:*"
+    "@stone-js/openapi": "workspace:*",
+    "@stone-js/router": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@stone-js/openapi": {
+      "optional": true
+    },
+    "@stone-js/router": {
       "optional": true
     }
   },

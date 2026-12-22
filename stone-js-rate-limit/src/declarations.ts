@@ -118,7 +118,7 @@ export interface RateLimitRule {
    * across the group. Name a scope to make it the ceiling it looks like:
    *
    * ```ts
-   * @EventHandler('/api', { rateLimit: { max: 100, window: 60, scope: 'api' } })
+   * @EventHandler('/api', { rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' } })
    * ```
    *
    * It is not only for groups: any set of routes can share one budget by naming the same scope, which

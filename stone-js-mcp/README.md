@@ -103,7 +103,7 @@ single description of itself.
 | Field | Stated on the declaration | Otherwise derived from |
 |---|---|---|
 | `name` | `mcp: 'create-note'` or `mcp.name` | the route's `name` |
-| `description` | `mcp.description` | the route's `openapi` summary or description |
+| `description` | `mcp.description` | the route's `contract` summary or description |
 | `inputSchema` | `mcp.inputSchema` | the route's validation schema, converted; failing that, its path parameters |
 | `outputSchema` | `mcp.outputSchema` | nothing. A shape nobody promised is not sent |
 

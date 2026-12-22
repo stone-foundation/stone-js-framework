@@ -5,7 +5,7 @@ export type JsonSchema = Record<string, unknown>
  * What a route declares to become a tool.
  *
  * The short form names the tool and nothing else, which is enough when the route already documents
- * itself through `openapi`, `@Validate` or `@Returns`:
+ * itself through `contract`, `@Validate` or `@Returns`:
  *
  * ```ts
  * @Post('/notes', { mcp: 'create-note' })
@@ -26,7 +26,7 @@ export interface McpToolDeclaration {
   /**
    * What the tool does, in the words a model reads before deciding to call it.
    *
-   * Derived from the route's `openapi` summary or description when it is not stated here. A tool
+   * Derived from the route's `contract` summary or description when it is not stated here. A tool
    * with neither is still exposed, and says so in the log: an agent given a bare name will guess,
    * and guessing against a route that writes something is the failure worth seeing early.
    */
