@@ -16,7 +16,8 @@ class ReportSchema {
 }
 
 const toolsOf = async (validation: unknown): Promise<any[]> => {
-  const Application = defineStoneApp({ name: 'McpInputSchema' }, [httpCoreBlueprint, routerBlueprint, mcpBlueprint])
+  // The module that reads `validation` is enabled, as in an application that declares it on a route.
+  const Application = defineStoneApp({ name: 'McpInputSchema' }, [httpCoreBlueprint, routerBlueprint, mcpBlueprint, validationBlueprint])
   const Routes = defineRoutes([
     [() => ({ ok: true }), {
       path: '/orgs/:orgCode/report',
