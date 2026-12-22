@@ -1,6 +1,7 @@
 import {
   IncomingHttpEvent,
   OutgoingHttpResponse,
+  resolveUploadLimits,
   IncomingHttpEventOptions
 } from '@stone-js/http-core'
 import {
@@ -134,6 +135,10 @@ NodeHttpAdapterContext
    */
   protected constructor (blueprint: IBlueprint) {
     super(blueprint)
+
+    // At startup, not at the first upload: a limit nobody can read must stop the application, it must
+    // not wait for a client to find out that the limit was never there.
+    resolveUploadLimits(blueprint.get<Record<string, unknown>>('stone.http.files.upload.limits', {}))
 
     this.server = this.createServer()
     this.url = resolveListenUrl(blueprint.get('stone.adapter.url', DEFAULT_URL))

@@ -114,6 +114,35 @@ export const AppConfig = defineConfig({
 | `middleware[]`       | `AdapterMixedPipeType[]`                  | Middleware for request/response within the Stone.js lifecycle   |
 | `errorHandlers`      | `Record<string, MetaAdapterErrorHandler>` | Fine-grained adapter-level error handling                       |
 
+## File Uploads and Request Limits
+
+**Uploads are opt-in.** A `multipart/form-data` request is parsed only when `MetaFilesEventMiddleware` is part of the adapter middleware: a parsed file is written to a temporary file that stays on disk until your application moves or deletes it, so turning that on is a decision of the application, never a default. Without it, a multipart request is refused with **415** and a message that says how to enable the parser. It is never answered `200` with an empty body.
+
+```ts
+import { NodeHttp, MetaFilesEventMiddleware } from '@stone-js/node-http-adapter'
+
+@NodeHttp({ middleware: [MetaFilesEventMiddleware] })
+export class Application {}
+```
+
+An upload is bounded by `stone.http.files.upload.limits`. Sizes are a number of bytes or a string (`'512kb'`, `'10mb'`, `'1.5gb'`, any case), counts are numbers, and a limit left out keeps its default. A value that cannot be read stops the application at startup instead of lifting the limit.
+
+| Limit           | Default  | Meaning                                              |
+| --------------- | -------- | ---------------------------------------------------- |
+| `fileSize`      | `'10mb'` | The largest file.                                    |
+| `fieldSize`     | `'1mb'`  | The largest value of a form field.                   |
+| `fieldNameSize` | `100`    | The longest field name, in bytes.                    |
+| `files`         | `20`     | The most files in one request.                       |
+| `fields`        | `1000`   | The most form fields in one request.                 |
+| `parts`         | `1020`   | The most parts, files and fields together.           |
+
+```ts
+blueprint.set('stone.http.files.upload.limits.fileSize', '5mb')
+blueprint.set('stone.http.limits.maxCookies', 20)
+```
+
+A request that goes beyond an upload limit is answered **413**, and the temporary files already written for it are removed. `stone.http.limits` (`maxHeaders`, `maxCookies`, `0` to disable a check) is enforced on every request and answers **431**. A host that is not trusted and a cookie whose signature does not verify are answered **400**.
+
 ## Adapter Context Shape
 
 When middleware or integration hooks execute, they receive the following context object:

@@ -1,11 +1,12 @@
 import { tmpdir } from 'node:os'
-import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { readdirSync, rmSync } from 'node:fs'
 import { request as httpRequest, IncomingMessage, Server, ServerResponse } from 'node:http'
 import { signCookieValue, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { StoneFactory, stoneBlueprint, ILogger } from '@stone-js/core'
 import { nodeHttpAdapterBlueprint } from '../src/options/NodeHttpAdapterBlueprint'
-import { MetaFilesEventMiddleware } from '../src/middleware/FilesEventMiddleware'
+import { FilesEventMiddleware, MetaFilesEventMiddleware } from '../src/middleware/FilesEventMiddleware'
 
 /**
  * These tests run the real thing: the kernel, the Node HTTP adapter and a real server listening on
@@ -28,15 +29,36 @@ interface Booted {
 interface BootOptions {
   http?: Record<string, unknown>
   middleware?: unknown[]
+  kernelMiddleware?: unknown[]
   serverMiddleware?: Array<(req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => void>
 }
 
 const PREFIX = 'enforcement-test'
 const SECRET = 'a-very-strong-cookie-secret-of-at-least-32-chars'
 const opened: Server[] = []
+const PROCESS_EVENTS = ['SIGINT', 'SIGTERM', 'uncaughtException', 'unhandledRejection'] as const
+
+/**
+ * Run `start`, then take back the process listeners it added.
+ *
+ * Starting an adapter binds shutdown and crash handlers on the process, for the life of a real
+ * server. A test file that starts a dozen of them would pile those up, and the first SIGTERM of the
+ * test runner would then run every one of them.
+ */
+async function withoutProcessHandlers<T> (start: () => Promise<T>): Promise<T> {
+  // The overloads of `process.listeners` are per event name; the lookup itself is the same for all.
+  const listenersOf = (event: string): Function[] => process.listeners(event as 'SIGINT')
+  const before = PROCESS_EVENTS.map((event) => [event, listenersOf(event)] as const)
+
+  try {
+    return await start()
+  } finally {
+    before.forEach(([event, known]) => listenersOf(event).filter((l) => !known.includes(l)).forEach((l) => process.off(event as 'SIGINT', l as () => void)))
+  }
+}
 
 /** Boot an application on a real Node HTTP server whose handler echoes what it received. */
-async function boot ({ http = {}, middleware = [], serverMiddleware = [] }: BootOptions = {}): Promise<Booted> {
+async function boot ({ http = {}, middleware = [], kernelMiddleware = [], serverMiddleware = [] }: BootOptions = {}): Promise<Booted> {
   const logs: string[] = []
   const logger: ILogger = {
     info: () => {},
@@ -49,10 +71,16 @@ async function boot ({ http = {}, middleware = [], serverMiddleware = [] }: Boot
   const settings = { url: 'http://127.0.0.1:0', current: true, middleware, serverMiddleware }
   adapter.stone.adapters[0] = deepMerge(adapter.stone.adapters[0], settings) as any
 
-  const overrides = { stone: { logger: { resolver: () => logger }, http: deepMerge({ files: { upload: { prefix: PREFIX } } }, http) } }
+  const overrides = {
+    stone: {
+      kernel: { middleware: kernelMiddleware },
+      logger: { resolver: () => logger },
+      http: deepMerge({ files: { upload: { prefix: PREFIX } } }, http)
+    }
+  }
   const factory = StoneFactory.create<IncomingHttpEvent, OutgoingHttpResponse>({ modules: [stoneBlueprint, adapter, overrides] })
 
-  const server = await factory.handle<Server>(async (event: IncomingHttpEvent) => ({
+  const server = await withoutProcessHandlers(async () => await factory.handle<Server>(async (event: IncomingHttpEvent) => ({
     body: event.body,
     cookie: event.cookies.get('session')?.value,
     cookies: Object.keys(event.cookies.all()),
@@ -62,7 +90,7 @@ async function boot ({ http = {}, middleware = [], serverMiddleware = [] }: Boot
         files.map((file) => ({ name: file.getClientOriginalName(), content: file.getContent() }))
       ])
     )
-  }))
+  })))
 
   opened.push(server)
   return { server, logs }
@@ -76,16 +104,18 @@ async function send (
   const port = (server.address() as { port: number }).port
 
   return await new Promise((resolve, reject) => {
+    let answered = false
     const req = httpRequest({ host: '127.0.0.1', port, method, path: '/', headers }, (res) => {
+      answered = true
       const chunks: Buffer[] = []
       res.on('data', (chunk: Buffer) => chunks.push(chunk))
       res.on('end', () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString('utf-8'), headers: res.headers }))
     })
-    // A refused upload may answer before the client has finished sending: that is the point.
-    req.on('error', (error: NodeJS.ErrnoException) => {
-      if (error.code === 'EPIPE' || error.code === 'ECONNRESET') { return }
-      reject(error)
-    })
+    // A refused upload is answered before the client has finished sending: that is the point, and the
+    // connection may break under the client's feet once the answer is out. What matters is the answer.
+    const brokenPipe = (error: NodeJS.ErrnoException): boolean => error.code === 'EPIPE' || error.code === 'ECONNRESET'
+    req.on('socket', (socket) => socket.on('error', (error: NodeJS.ErrnoException) => { if (!brokenPipe(error)) { reject(error) } }))
+    req.on('error', (error: NodeJS.ErrnoException) => { if (!answered || !brokenPipe(error)) { reject(error) } })
     req.end(body)
   })
 }
@@ -113,6 +143,8 @@ function multipart (
 const leftovers = (): string[] => readdirSync(tmpdir()).filter((name) => name.startsWith(`${PREFIX}-`))
 
 afterAll(async () => {
+  // What a successful upload leaves on disk is the application's to move or delete: this one never does.
+  leftovers().forEach((name) => rmSync(join(tmpdir(), name), { force: true }))
   await Promise.all(opened.map(async (server) => await new Promise<void>((resolve) => {
     server.closeAllConnections()
     server.close(() => resolve())
@@ -145,6 +177,27 @@ describe('request limits are enforced', () => {
     const reply = await send(app, { headers })
 
     expect(reply.status).toBe(431)
+  })
+})
+
+describe('request limits run before the application\'s own middleware', () => {
+  it('refuses a request before any middleware of the application has seen it', async () => {
+    const seen: string[] = []
+    const applicationMiddleware = {
+      module: async (event: IncomingHttpEvent, next: (event: IncomingHttpEvent) => Promise<unknown>) => {
+        seen.push(event.method)
+        return await next(event)
+      },
+      priority: 10
+    }
+    const app = await boot({ http: { limits: { maxCookies: 1 } }, kernelMiddleware: [applicationMiddleware] })
+
+    const refused = await send(app, { headers: { cookie: 'a=1; b=2' } })
+    const accepted = await send(app, { headers: { cookie: 'a=1' } })
+
+    expect(refused.status).toBe(431)
+    expect(accepted.status).toBe(200)
+    expect(seen).toEqual(['GET'])
   })
 })
 
@@ -304,17 +357,66 @@ describe('upload limits are enforced', () => {
     expect(reply.status).toBe(413)
   })
 
+  it('answers 413 to a large upload instead of reading all of it', async () => {
+    const reply = await send(app, multipart({}, [{ field: 'doc', name: 'huge.txt', content: 'x'.repeat(5 * 1024 * 1024) }]))
+
+    expect(reply.status).toBe(413)
+  })
+
   it('leaves no temporary file behind when an upload is refused', async () => {
     const files = [
       { field: 'first', name: 'big.txt', content: 'x'.repeat(2000) },
       { field: 'second', name: 'small.txt', content: 'x' }
     ]
 
+    const before = leftovers()
+
     const reply = await send(app, multipart({}, files))
     await new Promise((resolve) => setTimeout(resolve, 100))
 
     expect(reply.status).toBe(413)
-    expect(leftovers()).toEqual([])
+    expect(leftovers()).toEqual(before)
+  })
+})
+
+describe('upload limits written the way an environment variable is', () => {
+  it('reads a count given as a string, and enforces it', async () => {
+    const app = await boot({ middleware: [MetaFilesEventMiddleware], http: { files: { upload: { limits: { files: '1', fileSize: '2MB' } } } } })
+    const files = (count: number): Array<{ field: string, name: string, content: string }> =>
+      Array.from({ length: count }, (_, index) => ({ field: `f${index}`, name: `f${index}.txt`, content: 'x' }))
+
+    expect((await send(app, multipart({}, files(1)))).status).toBe(200)
+    expect((await send(app, multipart({}, files(2)))).status).toBe(413)
+  })
+
+  it('names the key when a count is unreadable', async () => {
+    await expect(boot({ http: { files: { upload: { limits: { files: 'a few' } } } } }))
+      .rejects.toThrow(/stone\.http\.files\.upload\.limits\.files.*a few/s)
+  })
+})
+
+describe('a files parser of the application\'s own is a files parser', () => {
+  it('is recognised when it extends FilesEventMiddleware', async () => {
+    class AuditedFilesEventMiddleware extends FilesEventMiddleware {}
+    const app = await boot({ middleware: [{ module: AuditedFilesEventMiddleware, isClass: true }] })
+
+    const reply = await send(app, multipart({ title: 'hello' }, [{ field: 'doc', name: 'a.txt', content: 'file content' }]))
+
+    expect(reply.status).toBe(200)
+    expect(JSON.parse(reply.text).files.doc[0].content).toBe('file content')
+  })
+})
+
+describe('what the body parser already answered is kept', () => {
+  it('answers 413 to a JSON body beyond body.limit and 400 to invalid JSON', async () => {
+    const app = await boot({ http: { body: { limit: '1kb' } } })
+    const json = { 'content-type': 'application/json' }
+
+    const large = await send(app, { method: 'POST', headers: json, body: JSON.stringify({ text: 'x'.repeat(5000) }) })
+    const invalid = await send(app, { method: 'POST', headers: json, body: '{ not json' })
+
+    expect(large.status).toBe(413)
+    expect(invalid.status).toBe(400)
   })
 })
 
