@@ -71,11 +71,26 @@ describe('README: Usage', () => {
     expect(handle).toHaveBeenCalledTimes(1)
   })
 
-  // Not covered, and not circumvented: the Functions Framework decides between a promise-style and a
-  // callback-style CloudEvent function from `handler.length`, and the handler `run()` returns declares
-  // two parameters, so the framework waits for a callback that is never called. This needs a change
-  // in `src/GcpCloudFunctionsAdapter.ts`, which this change does not make.
-  it.todo('the handler that run() returns is accepted by the Functions Framework as a promise-style CloudEvent function')
+  it('the handler the snippet registers is a promise-style CloudEvent function, which the Functions Framework answers for', async () => {
+    @GcpCloudFunctions()
+    @StoneApp({ name: 'workers' })
+    class Application implements IEventHandler<IncomingEvent> {
+      async handle (event: IncomingEvent): Promise<void> {
+        if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+          // Handle the Pub/Sub message
+        }
+      }
+    }
+
+    const registered: Array<{ name: string, handler: any }> = []
+    const functions = { cloudEvent: (name: string, handler: any) => { registered.push({ name, handler }) } }
+
+    functions.cloudEvent('stone', await stoneApp({ modules: [Application] }).run())
+
+    // The Functions Framework takes a CloudEvent function that declares more than one parameter for a
+    // callback-style one, and then waits for a callback that Stone never calls (no HTTP response is sent).
+    expect(registered[0].handler.length).toBeLessThanOrEqual(1)
+  })
 })
 
 describe('README: Introduction, what the event carries', () => {
