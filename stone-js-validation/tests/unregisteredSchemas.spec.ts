@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { Config } from '@stone-js/config'
+import { refuseUnregisteredSchemas } from '../src/hooks/refuseUnregisteredSchemas'
 import { IBlueprint, SetupError, StoneApp, defineConfig, defineStoneApp } from '@stone-js/core'
 import { Validate } from '../src/decorators/Validate'
 import { Validation } from '../src/decorators/Validation'
@@ -87,12 +89,17 @@ describe('a route that names a rule set nobody registered stops the application 
     expect(error?.message).toContain('POST /users names `validation: \'userSet\'`')
   })
 
-  it('reads a route that names no method as the GET the router makes of it, and ignores what is not a definition', async () => {
-    const routes = defineRoutes([[() => 1, { path: '/orders', validation: 'createOrdre' }]] as never)
-    const noise = { stone: { router: { definitions: [null, 'orders', 42] } } }
+  it('reads a route that names no method as the GET the router makes of it, and ignores what is not a definition', () => {
+    // Read from the blueprint alone: the router refuses a `null` definition for its own reasons, and
+    // this is about what the check itself reads.
+    const blueprint = Config.create({
+      stone: { router: { definitions: [null, 'orders', 42, { path: '/orders', handler: () => 1, validation: 'createOrdre' }] } }
+    })
 
-    const error = await startError(noise, routes)
+    let error: Error | undefined
+    try { refuseUnregisteredSchemas({ blueprint } as never) } catch (e) { error = e as Error }
 
+    expect(error).toBeInstanceOf(SetupError)
     expect(error?.message).toContain('GET /orders names `validation: \'createOrdre\'`')
     expect(error?.message).not.toContain('null')
   })
