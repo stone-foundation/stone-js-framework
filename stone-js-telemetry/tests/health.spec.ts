@@ -148,3 +148,95 @@ describe('where the operational endpoints live, relative to the API version', ()
     definitions.forEach((definition) => expect(definition.prefix).toBe(false))
   })
 })
+
+describe('a check declared loosely still reports something a human can act on', () => {
+  it('names a check after its class or function when it did not name itself', async () => {
+    class QueueCheck { check (): boolean { return true } }
+    function diskCheck (): boolean { return true }
+    // An array element, so the arrow gets no inferred name and the fallback label is the only thing left.
+    const [anonymous] = [(): boolean => true]
+
+    const report = await runHealthChecks([
+      { module: QueueCheck, isClass: true },
+      { module: diskCheck },
+      { module: anonymous }
+    ])
+
+    expect(Object.keys(report.checks)).toEqual(['QueueCheck', 'diskCheck', 'check'])
+    expect(report.status).toBe('healthy')
+  })
+
+  it('builds a class check itself when nothing can build it for the caller', async () => {
+    class DatabaseCheck { check (): boolean { return false } }
+
+    // No container at all, and then a container that does not know the class: both end up building it.
+    const withoutContainer = await runHealthChecks([{ name: 'db', module: DatabaseCheck, isClass: true }])
+    const unknownToContainer = await runHealthChecks([{ name: 'db', module: DatabaseCheck, isClass: true }], () => undefined)
+
+    expect(withoutContainer.checks.db).toEqual({ healthy: false })
+    expect(unknownToContainer.checks.db).toEqual({ healthy: false })
+  })
+
+  it('hands a factory check the resolver, so the factory can reach what it needs', async () => {
+    const resolved: unknown[] = []
+    const resolver = (target: unknown): unknown => { resolved.push(target); return 'a client' }
+    const factory = (resolve: (target: unknown) => unknown) => () => resolve('db') === 'a client'
+
+    const report = await runHealthChecks([{ name: 'db', module: factory, isFactory: true }], resolver)
+
+    expect(report.checks.db.healthy).toBe(true)
+    expect(resolved).toEqual(['db'])
+  })
+
+  it('reads a check that answers nothing as healthy, since nothing claimed otherwise', async () => {
+    const report = await runHealthChecks([
+      { name: 'quiet', module: () => undefined },
+      { name: 'null', module: () => null }
+    ])
+
+    expect(report.checks.quiet).toEqual({ healthy: true })
+    expect(report.checks.null).toEqual({ healthy: true })
+  })
+
+  it('reads an answer that carries no verdict as healthy, rather than guessing a failure', async () => {
+    const report = await runHealthChecks([{ name: 'odd', module: () => ({ detail: 'no verdict given' }) }])
+
+    expect(report.checks.odd).toEqual({ healthy: true })
+  })
+
+  it('reports whatever a check threw, even when it is not an Error', async () => {
+    const report = await runHealthChecks([{ name: 'raw', module: () => { throw 'plain string' } }])
+
+    expect(report.checks.raw).toEqual({ healthy: false, detail: 'plain string' })
+  })
+
+  it('builds a class check through the container the handler was given', async () => {
+    class DatabaseCheck { check (): boolean { return true } }
+    const resolve = vi.fn(() => new DatabaseCheck())
+    const container: any = { resolve }
+    const checks = [{ name: 'database', module: DatabaseCheck, isClass: true }]
+
+    const response: any = await new HealthHandler({ blueprint: blueprintWith({ checks }), container }).handle({} as any)
+
+    expect(resolve).toHaveBeenCalledWith(DatabaseCheck, true)
+    expect(response.statusCode).toBe(200)
+  })
+
+  it('answers healthy when the application configured no health bucket at all', async () => {
+    const response: any = await new HealthHandler({ blueprint: blueprintWith(undefined) }).handle({} as any)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.content).toEqual({ status: 'healthy', checks: {} })
+  })
+
+  it('names a declared check after its class when no name is given', async () => {
+    const { getBlueprint } = await import('@stone-js/core')
+
+    @HealthCheck()
+    class CacheCheck { check (): boolean { return true } }
+
+    const declared: any = getBlueprint(CacheCheck as any)
+
+    expect(declared.stone.telemetry.health.checks[0].name).toBe('CacheCheck')
+  })
+})

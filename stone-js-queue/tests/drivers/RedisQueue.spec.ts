@@ -7,7 +7,7 @@ const h = vi.hoisted(() => {
     lpush: vi.fn(), zadd: vi.fn(), zrangebyscore: vi.fn(), zrem: vi.fn(),
     llen: vi.fn(), smembers: vi.fn(), sadd: vi.fn(), srem: vi.fn(), scan: vi.fn()
   }
-  const Ctor = vi.fn(() => client)
+  const Ctor = vi.fn(function () { return client })
   return { client, Ctor }
 })
 

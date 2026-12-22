@@ -121,6 +121,47 @@ describe('dom head application', () => {
       expect(doc.head.querySelectorAll('meta').length).toBe(0)
     })
 
+    it('leaves a link untouched when re-applied unchanged', () => {
+      applyHeadToDocument(doc, { links: [{ rel: 'stylesheet', href: '/a.css', media: 'print' }] })
+      const link = doc.head.querySelector('link[rel="stylesheet"]') as HTMLLinkElement
+      const setAttribute = vi.spyOn(link, 'setAttribute')
+
+      applyHeadToDocument(doc, { links: [{ rel: 'stylesheet', href: '/a.css', media: 'print' }] })
+
+      expect(setAttribute).not.toHaveBeenCalled()
+      expect(doc.head.querySelectorAll('link[rel="stylesheet"]')).toHaveLength(1)
+    })
+
+    it('leaves a script untouched when re-applied unchanged', () => {
+      applyHeadToDocument(doc, { scripts: [{ src: '/a.js', defer: true }] })
+      const script = doc.head.querySelector('script[src="/a.js"]') as HTMLScriptElement
+      const setAttribute = vi.spyOn(script, 'setAttribute')
+
+      applyHeadToDocument(doc, { scripts: [{ src: '/a.js', defer: true }] })
+
+      expect(setAttribute).not.toHaveBeenCalled()
+      expect(doc.head.querySelectorAll('script[src="/a.js"]')).toHaveLength(1)
+    })
+
+    it('does not duplicate an inline style that is already there, and needs neither type nor media', () => {
+      applyHeadToDocument(doc, { styles: [{ content: 'body { margin: 0 }' }] })
+      applyHeadToDocument(doc, { styles: [{ content: 'body { margin: 0 }' }] })
+
+      const styles = doc.head.querySelectorAll('style')
+      expect(styles).toHaveLength(1)
+      expect(styles[0].hasAttribute('type')).toBe(false)
+      expect(styles[0].hasAttribute('media')).toBe(false)
+    })
+
+    it('applies the head of a document that has no body yet, leaving body attributes out', () => {
+      doc.documentElement.removeChild(doc.body)
+
+      applyHeadToDocument(doc, { title: 'No body', bodyAttributes: { class: 'app' }, htmlAttributes: { lang: 'en' } })
+
+      expect(doc.title).toBe('No body')
+      expect(doc.documentElement.getAttribute('lang')).toBe('en')
+    })
+
     it('does not rewrite meta content if already matching', () => {
       applyHeadToDocument(doc, { metas: [{ name: 'keywords', content: 'a,b,c' }] })
       const el = doc.head.querySelector('meta[name="keywords"]')

@@ -163,7 +163,7 @@ export class LocalFileSystem implements FileSystem {
       .map((entry) => {
         // `parentPath` (Node 20.12+/22+) or the older `path`; the `base` fallback only matters on
         // Node versions lacking both and can't be exercised on a single runtime.
-        /* v8 ignore next */
+        /* v8 ignore next -- @preserve */
         const parent = (entry as any).parentPath ?? (entry as any).path ?? base
         return relative(this.root, join(parent, entry.name))
       })

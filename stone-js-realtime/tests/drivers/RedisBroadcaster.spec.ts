@@ -4,7 +4,7 @@ import { MemoryConnectionStore } from '../../src/drivers/MemoryConnectionStore'
 const h = vi.hoisted(() => {
   const sub: any = { on: vi.fn(), subscribe: vi.fn() }
   const pub: any = { publish: vi.fn(), duplicate: vi.fn(() => sub) }
-  const Ctor = vi.fn(() => pub)
+  const Ctor = vi.fn(function () { return pub })
   return { pub, sub, Ctor }
 })
 

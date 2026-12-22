@@ -67,7 +67,7 @@
     "co-body": "^6.2.0",
     "content-type": "^1.0.5",
     "mime": "^4.0.7",
-    "proxy-addr": "^2.0.7",
+    "proxy-addr": "^2.0.8",
     "raw-body": "^3.0.0",
     "statuses": "^2.0.1",
     "type-is": "^2.0.1"
@@ -87,7 +87,7 @@
     "@types/proxy-addr": "^2.0.3",
     "@types/statuses": "^2.0.5",
     "@types/type-is": "^1.6.7",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^4.1.12",
     "husky": "^9.1.7",
     "rimraf": "^6.0.1",
     "rollup": "^4.44.1",
@@ -97,7 +97,7 @@
     "typedoc": "^0.28.6",
     "typedoc-plugin-markdown": "^4.7.0",
     "typescript": "^5.6.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "ts-standard": {
     "globals": [

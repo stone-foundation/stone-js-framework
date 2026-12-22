@@ -1,4 +1,4 @@
-/* c8 ignore next */
+/* c8 ignore next -- @preserve */
 import { AdapterContext } from '@stone-js/core'
 import { BrowserContext, BrowserEvent, BrowserResponse } from '@stone-js/browser-adapter'
 import { IncomingBrowserEvent, IncomingBrowserEventOptions, OutgoingBrowserResponse } from '@stone-js/browser-core'

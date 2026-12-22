@@ -9,7 +9,7 @@ const { send, getSignedUrl, S3Client } = vi.hoisted(() => ({
 }))
 
 vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: S3Client.mockImplementation(() => ({ send })),
+  S3Client: S3Client.mockImplementation(function () { return { send } }),
   HeadObjectCommand: class { constructor (public readonly input: any) {} },
   GetObjectCommand: class { constructor (public readonly input: any) {} },
   PutObjectCommand: class { constructor (public readonly input: any) {} },

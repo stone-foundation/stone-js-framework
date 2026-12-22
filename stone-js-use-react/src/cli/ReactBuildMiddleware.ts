@@ -12,7 +12,7 @@ import { removeImportsVitePlugin } from './RemoveImportsVitePlugin'
 import { basePath, buildPath, distPath } from '@stone-js/filesystem'
 import { isNotEmpty, IBlueprint, ClassType, isStoneBlueprint } from '@stone-js/core'
 import { generateDeclarativeLazyPages, generateImperativeLazyPages, getViteConfig } from './react-utils'
-import { reactHtmlEntryPointTemplate, reactClientEntryPointTemplate, reactServerEntryPointTemplate } from './stubs'
+import { APP_MODULES_GLOB_EAGER, APP_MODULES_GLOB_LAZY, reactHtmlEntryPointTemplate, reactClientEntryPointTemplate, reactServerEntryPointTemplate } from './stubs'
 import { MetaAdapterErrorPage, MetaErrorPage, MetaPageLayout, ReactIncomingEvent, UseReactBlueprint } from '@stone-js/use-react-core'
 
 const { outputFileSync, moveSync, removeSync, readFileSync } = fsExtra
@@ -214,8 +214,8 @@ export const GenerateClientFileMiddleware = async (
   }
 
   const basePattern = basePath(!isLazy
-    ? context.blueprint.get('stone.builder.input.all', 'app/**/*.**')
-    : context.blueprint.get('stone.builder.input.app', 'app/**/*.{ts,js,mjs,json}'))
+    ? context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER)
+    : context.blueprint.get('stone.builder.input.app', APP_MODULES_GLOB_LAZY))
   const pattern = relative(buildPath('tmp'), basePattern)
 
   const isTypescript = isTypescriptApp(context.blueprint, context.event)
@@ -244,6 +244,22 @@ export const GenerateClientFileMiddleware = async (
 }
 
 /**
+ * Put the public environment script where the marker says, or take the marker out.
+ *
+ * Written once because it is now needed in three places, and because the one place that did not do
+ * it is the whole defect: an SSR document served `<!--env-js-->` verbatim to every visitor while the
+ * built `index.html` next to it carried the script. `window.process.env` was therefore empty in a
+ * server-rendered page, and nothing said so.
+ *
+ * @param html - The document to inject into.
+ * @param src - Where the generated script lives, or nothing when there is no public environment.
+ * @returns The document.
+ */
+export function injectEnvScript (html: string, src?: string): string {
+  return html.replace('<!--env-js-->', src === undefined ? '' : `<script src="${src}"></script>`)
+}
+
+/**
  * Generates a server file for all modules in the application.
  *
  * @param context The console context.
@@ -256,7 +272,7 @@ export const GenerateReactServerFileMiddleware = async (
 ): Promise<IBlueprint> => {
   const pattern = relative(
     buildPath('tmp'),
-    basePath(context.blueprint.get('stone.builder.input.all', 'app/**/*.**'))
+    basePath(context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER))
   )
   const printUrls = context.blueprint.get('stone.builder.server.printUrls', true)
 
@@ -276,9 +292,18 @@ export const GenerateReactServerFileMiddleware = async (
     .replace('%pattern%', pattern)
     .replace("'%printUrls%'", String(printUrls))
 
+  // The template is frozen into the server bundle here, so the environment script has to be in it
+  // BEFORE that happens. `GeneratePublicEnvFileMiddleware` runs three steps later and rewrites
+  // `dist/index.html`, which the client loads and the server never reads again: the server carried
+  // the raw marker for the life of the build.
+  const hasEnvFile = generatePublicEnvironmentsFile(context.blueprint, distPath('env'))
+
   outputFileSync(
     buildPath('tmp/template.mjs'),
-    `export const indexHtmlTemplate = \`${readFileSync(distPath('.stone/tmp/index.html'), 'utf-8')}\`;`,
+    `export const indexHtmlTemplate = \`${injectEnvScript(
+      readFileSync(distPath('.stone/tmp/index.html'), 'utf-8'),
+      hasEnvFile ? '/env/environments.js' : undefined
+    )}\`;`,
     'utf-8'
   )
 
@@ -431,10 +456,7 @@ export const GeneratePublicEnvFileMiddleware = async (
 
   outputFileSync(
     distPath('index.html'),
-    content.replace(
-      '<!--env-js-->',
-      hasEnvFile ? '<script src="/env/environments.js"></script>' : ''
-    ),
+    injectEnvScript(content, hasEnvFile ? '/env/environments.js' : undefined),
     'utf-8'
   )
 

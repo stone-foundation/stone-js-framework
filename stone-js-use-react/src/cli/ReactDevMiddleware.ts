@@ -2,9 +2,11 @@ import {
   viteDevServerTemplate,
   reactHtmlEntryPointTemplate,
   reactConsoleEntryPointTemplate,
+  APP_MODULES_GLOB_EAGER,
   reactClientEntryPointTemplate
 } from './stubs'
 import { applyPluginInjections, ConsoleContext, generatePublicEnvironmentsFile, isTypescriptApp, setCache } from '@stone-js/cli'
+import { injectEnvScript } from './ReactBuildMiddleware'
 import fsExtra from 'fs-extra'
 import { relative } from 'node:path'
 import { build, mergeConfig } from 'vite'
@@ -30,7 +32,7 @@ export const GenerateEntryPointFileMiddleware = async (
 ): Promise<IBlueprint> => {
   const pattern = relative(
     buildPath(),
-    basePath(context.blueprint.get('stone.builder.input.all', 'app/**/*.**'))
+    basePath(context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER))
   )
 
   const isTypescript = isTypescriptApp(context.blueprint, context.event)
@@ -117,10 +119,9 @@ export const GeneratePublicEnvFileDevMiddleware = async (
 
   outputFileSync(
     buildPath('index.html'),
-    content.replace(
-      '<!--env-js-->',
-      hasEnvFile ? '<script src="environments.js"></script>' : ''
-    ),
+    // The same injection the build does, through the same function: three places wrote this by hand
+    // and one of them was wrong for the life of a release.
+    injectEnvScript(content, hasEnvFile ? 'environments.js' : undefined),
     'utf-8'
   )
 
@@ -140,7 +141,7 @@ export const GenerateReactConsoleFileMiddleware = async (
 ): Promise<IBlueprint> => {
   const pattern = relative(
     buildPath(),
-    basePath(context.blueprint.get('stone.builder.input.all', 'app/**/*.**'))
+    basePath(context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER))
   )
 
   const isTypescript = isTypescriptApp(context.blueprint, context.event)
@@ -176,7 +177,7 @@ export const BuildConsoleAppMiddleware = async (
   next: NextPipe<ConsoleContext, IBlueprint>
 ): Promise<IBlueprint> => {
   const userConfig = await getViteConfig('build', 'production')
-  const pattern = context.blueprint.get('stone.builder.input.all', 'app/**/*.**')
+  const pattern = context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER)
   const filename = isTypescriptApp(context.blueprint, context.event) ? 'index.console.ts' : 'index.console.mjs'
   const customInput = {
     build: {

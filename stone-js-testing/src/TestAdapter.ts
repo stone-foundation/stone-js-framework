@@ -64,8 +64,10 @@ TestAdapterContext
     })
 
     // The wrapper's `respond` is a required-by-type placeholder that is never invoked: this
-    // adapter overrides `buildRawResponse` to return the outgoing response directly.
+    // adapter overrides `buildRawResponse` to return the outgoing response directly, so the builder
+    // is never built and its resolver never runs.
     const rawResponseBuilder = AdapterEventBuilder.create<Record<PropertyKey, unknown>, IRawResponseWrapper<OutgoingResponse>>({
+      /* v8 ignore next -- the builder is required by the type and never built, see above. @preserve */
       resolver: () => ({ respond: () => undefined as unknown as OutgoingResponse })
     })
 

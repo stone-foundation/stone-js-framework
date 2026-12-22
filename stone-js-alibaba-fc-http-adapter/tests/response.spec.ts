@@ -38,6 +38,27 @@ describe('RawResponseWrapper', () => {
     expect(resp.headers['Set-Cookie']).toEqual(['a=1', 'b=2'])
   })
 
+  it('hands a string or a Buffer to send() as it is', () => {
+    const resp = fcResponse()
+    const buffer = Buffer.from('raw')
+
+    RawResponseWrapper.create(resp, { status: 200, body: buffer }).respond()
+    expect(resp.body).toBe(buffer)
+
+    RawResponseWrapper.create(resp, { status: 200, body: 'text' }).respond()
+    expect(resp.body).toBe('text')
+  })
+
+  it('copies an ArrayBuffer into a Buffer and writes anything else as text', () => {
+    const resp = fcResponse()
+
+    RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([4, 5]).buffer }).respond()
+    expect(Array.from(resp.body as Buffer)).toEqual([4, 5])
+
+    RawResponseWrapper.create(resp, { status: 200, body: 42 as any }).respond()
+    expect(resp.body).toBe('42')
+  })
+
   it('coerces byte bodies to a Buffer for send()', () => {
     const resp = fcResponse()
     RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([1, 2, 3]) }).respond()
@@ -86,6 +107,31 @@ describe('ServerResponseMiddleware', () => {
     await mw.handle(makeContext({ outgoing: { statusCode: 404, content: new Uint8Array([1]) } }), (async () => b) as any)
     expect(b.data.statusText).toBe('Not Found')
     expect(b.data.body).toBeInstanceOf(Uint8Array)
+  })
+
+  it('serialises an object body as JSON and sends nothing for an empty one', async () => {
+    const mw = new ServerResponseMiddleware()
+    const withContent = builder()
+    await mw.handle(makeContext({ outgoing: { content: { ok: true } } }), (async () => withContent) as any)
+    expect(withContent.data.body).toBe('{"ok":true}')
+
+    const withoutContent = builder()
+    await mw.handle(makeContext({ outgoing: { content: null } }), (async () => withoutContent) as any)
+    expect(withoutContent.data.body).toBeNull()
+  })
+
+  it('passes an ArrayBuffer through, answers 500 without a status, and finds no cookies without getSetCookie', async () => {
+    const mw = new ServerResponseMiddleware()
+    const bytes = new Uint8Array([1]).buffer
+    const b = builder()
+    const headers: any = new Headers({ 'x-a': '1' })
+    headers.getSetCookie = undefined
+
+    await mw.handle(makeContext({ outgoing: { statusCode: undefined, content: bytes, headers } }), (async () => b) as any)
+
+    expect(b.data.status).toBe(500)
+    expect(b.data.body).toBe(bytes)
+    expect(b.data.cookies).toEqual([])
   })
 
   it('throws when the context is incomplete', async () => {
