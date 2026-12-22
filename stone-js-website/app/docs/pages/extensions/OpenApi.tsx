@@ -303,14 +303,16 @@ export const routes = defineRoutes([
         </p>
 
         <Callout kind='future' title='The contract agents read too'>
-          The same document that documents your API for humans describes it for machines. Paired with
-          the MCP adapter, an agent can discover and call your endpoints from the contract you already
-          generate.
+          The same document that documents your API for humans describes it for machines. The{' '}
+          <code>@stone-js/mcp</code> module goes one step further: a route that says so becomes a
+          tool an agent can call, and the arguments of the tool come from the validation schema the
+          route already declares.
         </Callout>
 
         <SeeAlso links={[
           { title: 'Resources', path: '/docs/extensions/resources' },
           { title: 'Validation', path: '/docs/extensions/validation' },
+          { title: 'MCP server', path: '/docs/extensions/mcp-server' },
           { title: 'MCP dev server', path: '/docs/extensions/mcp' }
         ]} />
         <Pager {...siblings(PATH)} />

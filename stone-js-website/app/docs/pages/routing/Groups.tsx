@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/groups'
@@ -74,7 +74,7 @@ export class Groups implements IPage<ReactIncomingEvent> {
           <li><strong>Path prefix</strong>: each child path is appended to the group's base path.</li>
           <li><strong>Middleware</strong>: runs for every route in the group (a child can opt out with <code>excludeMiddleware</code>, naming the very function the group holds).</li>
           <li><strong>Constraints & defaults</strong>: <code>rules</code> and <code>defaults</code> cascade to children.</li>
-          <li><strong>Domain & protocol</strong>: restrict a whole group to a host or scheme.</li>
+          <li><strong>Domain & protocol policy</strong>: <code>domain</code> and <code>protocolPolicy</code> set on a group restrict every route in it to a host and a protocol (<StoneLink to='/docs/routing/matching'>Matching & precedence</StoneLink>).</li>
         </ul>
 
         <Callout kind='note' title='Groups can nest'>

@@ -137,9 +137,9 @@ export class DomainContext implements IPage<ReactIncomingEvent> {
         </p>
         <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
         <p>
-          Nothing in that code names a server. Give it a Node adapter and it is a REST API; give it
-          an MCP adapter and the same two methods become tools an agent can call. The domain did
-          not change; the context did.
+          Nothing in that code names a server. Give it a Node adapter and it is a REST API; add the
+          {' '}<code>@stone-js/mcp</code> module and the routes that say so become tools an agent can
+          call, through the same chain that guards them. The domain did not change; the context did.
         </p>
 
         <Callout kind='note' title='The dependency arrow points inward'>
