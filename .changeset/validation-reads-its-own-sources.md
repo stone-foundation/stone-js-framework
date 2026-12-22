@@ -6,7 +6,7 @@ fix(validation): validate() reads the body, the query and the route parameters a
 
 `validate()` and `validateEvent()` read every rule with `event.get(key)`. That broke the form the README, the site and the isomorphic-validation starter all teach, in two layers.
 
-The first layer is when. `event.get()` asks the route for its parameters first, and the router bound the route only after its middleware had run, so `validate()` as a route middleware answered `RouterError: Event is not bound` on the first request, a 500 on a valid body as well as on an invalid one. From the second request on, it read the route parameters of the request before. The router now gives its middleware the parameters of the request being served (see the `@stone-js/router` fix of the same release).
+The first layer is when. `event.get()` asks the route for its parameters first, and the router bound the route only after its middleware had run, so `validate()` as a route middleware answered `RouterError: Event is not bound` on every request, a 500 on a valid body as well as on an invalid one. The router now gives its middleware the parameters of the request being served (see the `@stone-js/router` fix of the same release).
 
 The second layer was hidden under the first. `validate({ body: NewTask })` calls `event.get('body')`, which looks for a field **named** `body` inside the body. A valid body has none, so once the first defect was out of the way every valid body was rejected, and a body that wrapped itself in a `body` field was accepted instead. The route-level `validation` option never had this problem, because it already read whole sources.
 
