@@ -550,6 +550,64 @@ describe('getStoneBuilderConfig', () => {
 
     expect(result).toEqual(builder)
   })
+
+  describe('what a setting carries', () => {
+    // An object that is what it is by its prototype: a validator, a Zod schema, a client. The merge
+    // used to rebuild it as a plain copy of its own properties, so it kept its data and lost its
+    // methods, and whatever read it later found "an unrecognized object".
+    class Schema {
+      readonly rules: string[] = ['required']
+      validate (value: unknown): boolean { return value !== undefined }
+    }
+
+    it('hands over an instance of a class as it is, not as a plain copy', async () => {
+      const schema = new Schema()
+      vi.mocked(importModule).mockResolvedValue({ default: { custom: { tools: [{ name: 'greet', inputSchema: { who: schema } }] } } })
+
+      const result: any = await getStoneBuilderConfig()
+
+      const carried = result.custom.tools[0].inputSchema.who
+      expect(carried).toBe(schema)
+      expect(carried).toBeInstanceOf(Schema)
+      expect(carried.validate('x')).toBe(true)
+    })
+
+    it('keeps other special objects by reference too', async () => {
+      const when = new Date(0)
+      const table = new Map([['a', 1]])
+      vi.mocked(importModule).mockResolvedValue({ default: { custom: { when, table } } })
+
+      const result: any = await getStoneBuilderConfig()
+
+      expect(result.custom.when).toBe(when)
+      expect(result.custom.table).toBe(table)
+    })
+
+    it('still merges plain objects into the defaults and concatenates arrays', async () => {
+      const plugin = { name: 'mine' }
+      vi.mocked(importModule).mockResolvedValue({
+        default: { plugins: [plugin], assets: { aliases: { '@mine': 'mine' } }, watcher: { ignored: ['tmp/**'] } }
+      })
+
+      const result: any = await getStoneBuilderConfig()
+
+      expect(result.plugins).toEqual([plugin])
+      expect(result.assets.dir).toBe(builder.assets?.dir)
+      expect(result.assets.aliases).toEqual({ ...builder.assets?.aliases, '@mine': 'mine' })
+      expect(result.watcher.ignored).toEqual([...(builder.watcher?.ignored ?? []), 'tmp/**'])
+    })
+
+    it('does not hand the defaults themselves to the caller', async () => {
+      vi.mocked(importModule).mockResolvedValue({ default: { custom: true } })
+
+      const result: any = await getStoneBuilderConfig()
+      result.assets.aliases['@scratch'] = 'scratch'
+      result.watcher.ignored.push('scratch/**')
+
+      expect(builder.assets?.aliases).not.toHaveProperty('@scratch')
+      expect(builder.watcher?.ignored).not.toContain('scratch/**')
+    })
+  })
 })
 
 describe('setupProcessSignalHandlers', () => {

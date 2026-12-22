@@ -1,57 +1,103 @@
+import { Chalk } from 'chalk'
+import { Config } from '@stone-js/config'
+import { IncomingEvent } from '@stone-js/core'
 import { PrintBannerHook } from '../src/PrintBannerHook'
+import { CommandOutput } from '@stone-js/node-cli-adapter'
 
-/** A chainable no-op formatter: callable, gettable, and string-coercible (returns ''). */
-const chain: any = new Proxy(function () { return chain }, {
-  apply: () => chain,
-  get: (_t, prop) => (prop === Symbol.toPrimitive || prop === 'toString' || prop === 'valueOf') ? (() => '') : chain
-})
+/**
+ * Everything here runs the real hook against a real blueprint, a real event and a real
+ * `CommandOutput`. The only stand-in is the console at the very edge: it records what the hook
+ * wrote instead of writing it to the terminal, which is what a process's standard output is.
+ */
+
+/** A console that keeps what was logged, one entry per `console.log` call. */
+const recordingConsole = (): { stdConsole: Console, lines: string[] } => {
+  const lines: string[] = []
+  return { lines, stdConsole: { log: (value: unknown = '') => lines.push(String(value)) } as unknown as Console }
+}
+
+/**
+ * A `CommandOutput` on that console, with colours off so the assertions read the real text. The
+ * banner never starts a spinner, so the spinner factory is left out.
+ */
+const outputOn = (stdConsole: Console): CommandOutput => {
+  return CommandOutput.create({ stdConsole, smartConsole: undefined as never, format: new Chalk({ level: 0 }) as never })
+}
+
+/** The commands the CLI knows about when this one runs, as the adapter's blueprint carries them. */
+const commands = [
+  { module: class Build {}, isClass: true, options: { name: 'build', alias: ['prod'] } },
+  { module: class Serve {}, isClass: true, options: { name: 'serve', alias: 'dev' } },
+  // A command that serves a protocol on its standard output (a stdio MCP server, a language server).
+  { module: class Protocol {}, isClass: true, options: { name: 'protocol', alias: ['p', 'proto'], reservesStdout: true } }
+]
+
+/** A blueprint like the one the kernel hands the hook, with the registered commands and a version. */
+const blueprintWith = (version?: string): Config => {
+  return Config.create({ stone: { adapter: { commands }, builder: version === undefined ? {} : { version } } })
+}
+
+/** The event a command line becomes: its first word is the task. */
+const eventFor = (task: string | undefined): IncomingEvent => {
+  return IncomingEvent.create({ source: { platform: 'node_console', rawEvent: {}, rawContext: {} } as never, metadata: { _task: task } })
+}
+
+/** Run the hook for one command line and return what reached the console. */
+const runHook = (task: string | undefined, version?: string): string[] => {
+  const { stdConsole, lines } = recordingConsole()
+  PrintBannerHook({ commandOutput: outputOn(stdConsole), blueprint: blueprintWith(version), event: eventFor(task) })
+  return lines
+}
+
+const bannerCount = (lines: string[]): number => lines.filter((line) => line.includes('The continuum framework')).length
 
 describe('PrintBannerHook', () => {
-  it('resolves the version from the blueprint and emits the signature banner', () => {
-    const shown: unknown[] = []
-    const commandOutput: any = {
-      show: (s: unknown = '') => shown.push(s),
-      breakLine: vi.fn(),
-      format: chain
-    }
-    const blueprint: any = { get: vi.fn(() => '1.2.3') }
+  it('prints the banner, once, for a command that does not own standard output', () => {
+    const lines = runHook('build')
 
-    PrintBannerHook({ commandOutput, blueprint })
+    expect(bannerCount(lines)).toBe(1)
+    expect(lines.join('\n')).toContain('● Stone.js')
+  })
 
-    expect(blueprint.get).toHaveBeenCalledWith('stone.builder.version', '')
-    // The banner emits several lines (the portal logo + the wordmark rule + subtitle).
-    expect(shown.length).toBeGreaterThan(3)
+  it('prints it for a command reached through any of its aliases', () => {
+    expect(bannerCount(runHook('prod'))).toBe(1)
+    expect(bannerCount(runHook('dev'))).toBe(1)
+  })
+
+  it('prints it when no command is named at all', () => {
+    expect(bannerCount(runHook(undefined))).toBe(1)
+  })
+
+  it('prints nothing for a command that declares it reserves standard output', () => {
+    // The banner is text on stdout. For a command whose stdout is a protocol, the first byte a client
+    // reads must belong to the protocol, so the command says so and the CLI keeps out of the way.
+    expect(runHook('protocol')).toEqual([])
+  })
+
+  it('prints nothing when that command is reached through its alias', () => {
+    expect(runHook('p')).toEqual([])
+    expect(runHook('proto')).toEqual([])
+  })
+
+  it('does not let one command\'s declaration silence its neighbours', () => {
+    expect(bannerCount(runHook('build'))).toBe(1)
+    expect(bannerCount(runHook('serve'))).toBe(1)
+  })
+
+  it('shows the version the blueprint carries', () => {
+    expect(runHook('build', '1.2.3').join('\n')).toMatch(/Stone\.js\s+v1\.2\.3/)
   })
 
   it('falls back to the CLI version when the blueprint carries none', () => {
-    const shown: string[] = []
-    // A transparent chalk stand-in: every style is chainable and every call carries the text
-    // through untouched (`format.hex(c).bold(x)`, `format.gray(x)`), so the assertion reads the
-    // real banner text instead of a stubbed-out empty string.
-    const tint = (value = ''): any => new Proxy(function () {}, {
-      apply: (_t, _this, args: string[]) => tint(args[0] ?? value),
-      get: (_t, prop) => (prop === Symbol.toPrimitive || prop === 'toString' || prop === 'valueOf')
-        ? (() => value)
-        : tint(value)
-    })
-    const plain: any = tint()
-    const commandOutput: any = {
-      show: (s: string = '') => shown.push(String(s)),
-      breakLine: vi.fn(),
-      format: plain
-    }
-    const blueprint: any = { get: vi.fn(() => '') }
-
-    PrintBannerHook({ commandOutput, blueprint })
-
     // `stone init` runs before any project exists, so the framework's own version is what the
     // banner must show: an empty slot told the user nothing.
-    expect(shown.join('\n')).toMatch(/Stone\.js\s+v\d+\.\d+\.\d+/)
+    expect(runHook('build').join('\n')).toMatch(/Stone\.js\s+v\d+\.\d+\.\d+/)
   })
 
-  it('does not throw when no version is configured', () => {
-    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
-    const blueprint: any = { get: vi.fn(() => '') }
-    expect(() => PrintBannerHook({ commandOutput, blueprint })).not.toThrow()
+  it('does not throw when no command is registered', () => {
+    const { stdConsole } = recordingConsole()
+    const blueprint = Config.create({ stone: {} })
+
+    expect(() => PrintBannerHook({ commandOutput: outputOn(stdConsole), blueprint, event: eventFor('build') })).not.toThrow()
   })
 })
