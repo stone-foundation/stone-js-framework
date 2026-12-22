@@ -46,15 +46,17 @@
     "doc": "typedoc",
     "clean": "rimraf dist",
     "build": "rollup -c",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage",
+    "test": "vitest run && npm run test:types",
+    "test:cvg": "vitest run --coverage && npm run test:types",
     "test:text": "npm run test:cvg -- --coverage.reporter=text",
     "test:html": "npm run test:cvg -- --coverage.reporter=html",
     "test:clover": "npm run test:cvg -- --coverage.reporter=clover",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:*",
+    "@stone-js/router": "workspace:*"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
@@ -64,6 +66,7 @@
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/core": "workspace:*",
+    "@stone-js/router": "workspace:*",
     "@types/node": "^24.0.7",
     "@vitest/coverage-v8": "^4.1.12",
     "husky": "^9.1.7",
@@ -90,5 +93,10 @@
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@stone-js/router": {
+      "optional": true
+    }
   }
 }

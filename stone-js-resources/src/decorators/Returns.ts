@@ -3,10 +3,16 @@ import { RETURNS_KEY } from './constants'
 import { addMetadata, methodDecoratorLegacyWrapper } from '@stone-js/core'
 
 /**
- * What a handler declares it exposes: a resource, or the alias of a resource class registered with
- * `@ApiResource`.
+ * A resource class, which may be named instead of an instance. The container resolves it, so its
+ * constructor receives the services it asked for.
  */
-export type ReturnsInput = IResource<any, any> | string
+type ResourceClass = new (...args: any[]) => IResource<any, any>
+
+/**
+ * What a handler declares it exposes: a resource, a resource class, or the alias of a resource class
+ * registered with `@ApiResource`.
+ */
+export type ReturnsInput = IResource<any, any> | ResourceClass | string
 
 /**
  * What `@Returns` records for one handler method.
@@ -23,6 +29,7 @@ export interface ReturnsMetadata {
  *
  * ```ts
  * @Returns(userResource)   // the resource itself
+ * @Returns(UserResource)   // its class, resolved through the container
  * @Returns('user')         // a registered resource class
  * ```
  *

@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    /* What a strict application turns on, checked against the BUILT declarations, the way a consumer
+       sees them. The key this module adds to a route is an option an application WRITES, and a
+       runtime test cannot see a type that accepts what it should refuse, or refuses what it should
+       accept. */
+    "strict": true,
+    "strictFunctionTypes": true,
+    "exactOptionalPropertyTypes": true,
+    "paths": { "@stone-js/rate-limit": ["./dist/index.d.ts"] }
+  },
+  "include": ["types-tests/**/*.ts"]
+}

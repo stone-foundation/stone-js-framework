@@ -18,7 +18,7 @@ interface ToolDeclarationEntry {
  * the tool, because the tool call is dispatched to that route.
  *
  * Everything else is derivation, and every source of it is optional. A route that declares a
- * validation schema gets an input schema for free. One that carries an `openapi` summary gets a
+ * validation schema gets an input schema for free. One that carries a `contract` summary gets a
  * description for free. An application using neither still gets tools, built from what a route
  * always has: a path, a method, and its parameters. That degradation is the point, not a fallback:
  * this module must not require a stack to be useful.

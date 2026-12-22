@@ -68,6 +68,8 @@ sendCode (event: IncomingHttpEvent) { … }
 
 `by` is required. The only default it could have is `'address'`, and that is the one thing this module argues against, so a rule that omitted the word would quietly mean the opposite of what is recommended here. Whoever wants the address writes `'address'`.
 
+With `@stone-js/router` installed, a rule that omits `by`, names an option this module does not have, or is not a rule at all fails `tsc` where the route is written as a definition (`defineRoute`, `defineRoutes`, or the `definitions` of a router's configuration). The options a route decorator takes (`@Post(path, options)`) are not type-checked yet.
+
 On a group, which every child inherits:
 
 ```ts
