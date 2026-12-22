@@ -294,6 +294,19 @@ npm i nodemailer           # the SMTP channel`}</Code>
           when a channel is added. That is the whole reason this is a declaration rather than a service
           call: a coupling that does not exist cannot become a cycle.
         </p>
+        <p>
+          That router has to be on. Enable it with <code>@KeyRouting()</code>, with{' '}
+          <code>@BusListener()</code> from <code>@stone-js/event-bus</code> (the same decorator), or
+          with <code>keyRoutingBlueprint</code>, whichever blueprint is listed first. Without it
+          the notice is declared and hears nothing: the event reaches the application&apos;s own
+          handler, and nobody is told. <a href='/docs/routing/key-routing'>Key routing</a> says how an
+          incoming event gets its key.
+        </p>
+        <Callout kind='note' title='One handler per event'>
+          The key router keeps one handler for each key. Two notices that name the same event do not
+          both run: the one registered last answers and the other is lost, with no error. A{' '}
+          <code>@OnKey</code> handler on the same key replaces the notice as well.
+        </Callout>
         <Callout kind='important' title='A body per channel'>
           <p>
             A text message is not an email: one has a subject and room to explain, the other a hundred
@@ -340,7 +353,7 @@ await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true 
         <H2>Channels</H2>
         <PropsTable nameHeader='channel' rows={[
           { name: 'log', type: 'built-in', desc: 'The zero-config default. Writes the message where you write everything else and reaches nobody. Right in development and in tests, and not a channel anywhere else.' },
-          { name: 'in-app', type: 'realtime', desc: "Broadcasts on the recipient's own realtime channel, so an open tab receives it. Needs @stone-js/realtime." },
+          { name: 'in-app', type: 'realtime', desc: "Broadcasts a notification event on the recipient's own realtime channel, user.<id>.notifications, so an open tab receives it. Needs @stone-js/realtime enabled: without it the delivery fails, is not retried, and says that the channel needs a realtime broadcaster." },
           { name: 'smtp', type: 'nodemailer', desc: "Email over SMTP. SMTP rather than a provider's API, so one channel reaches all of them without this package choosing a vendor for you." }
         ]} />
         <p>
@@ -392,6 +405,12 @@ await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true 
           Deciding who learns what is fast. Reaching a mail provider is not, and a request that waits
           for one is a request that times out on the endpoint the user is watching. The worker runs the
           same code the inline path runs, so a retry means exactly what the first attempt meant.
+        </p>
+        <p>
+          With <code>@stone-js/queue</code> enabled, whichever blueprint is listed first,{' '}
+          <code>notify()</code> answers <code>queued: true</code> and nothing has been delivered yet.
+          The worker delivers it, and the open tab receives it then, not before. Running a worker is
+          the queue&apos;s business: see <a href='/docs/extensions/queue'>Queue</a>.
         </p>
         <p>
           Without a queue, delivery happens in the request, which is right for development and says so
