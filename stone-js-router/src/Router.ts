@@ -39,6 +39,8 @@ export class Router<
   private routes: RouteCollection<IncomingEventType, OutgoingResponseType>
   /** Peeked routes, one per event, so asking twice matches once. Weak, so an event owns its entry. */
   private readonly peekedRoutes = new WeakMap<object, Route<IncomingEventType, OutgoingResponseType>>()
+  /** The events `getBoundRoute` has bound, so it binds once. Weak, like the routes. */
+  private readonly boundPeeks = new WeakSet<object>()
 
   /**
    * Factory method for creating a router instance.
@@ -444,21 +446,79 @@ export class Router<
    * The route this event resolves to, bound, from any layer.
    *
    * Before routing (a kernel or group middleware), no route exists on the event yet, and the models
-   * a route binds are resolved only after the route middleware have run. Reading a parameter
-   * therefore took a three-line dance everywhere: find the route, bind it, read it. This is that
-   * dance, done once and remembered per event. It binds fully, models included: from a route
-   * middleware, where the raw parameters are already on the event, `event.get(name)` is the cheaper
-   * read.
+   * a route binds are resolved only after the route middleware have run. Reading what a bound route
+   * holds therefore took a three-line dance everywhere: find the route, bind it, read it. This is
+   * that dance, done once and remembered per event.
+   *
+   * It binds fully, models included, and a model is a lookup: the router resolves the models again at
+   * dispatch, and a route middleware that calls this replaces, for the middleware after it, the raw
+   * value of a bound parameter by its model. To read a parameter, {@link findParam} looks nothing up
+   * and changes nothing, which is why it is the one to ask.
    *
    * It is a peek, not a dispatch: nothing is emitted, `currentRoute` is untouched, and the router's
-   * own resolution later proceeds exactly as if nobody had looked. The event's already-resolved route
-   * is reused when there is one, so asking after routing costs one map lookup.
+   * own resolution later proceeds as if nobody had looked, but for the lookups above. The event's
+   * already-resolved route is reused when there is one, so asking after routing costs one map lookup.
    *
    * @param event - The incoming event.
    * @returns The bound route.
    * @throws {RouteNotFoundError} When no route matches the event.
    */
   async getBoundRoute (event: IncomingEventType): Promise<Route<IncomingEventType, OutgoingResponseType>> {
+    const route = this.peekRoute(event)
+
+    if (!this.boundPeeks.has(event)) {
+      await route.bind(event)
+      this.boundPeeks.add(event)
+    }
+
+    return route
+  }
+
+  /**
+   * One parameter of the route this event resolves to, from any layer.
+   *
+   * The common case of reading a route: a group middleware reading the `orgCode` its guard needs, a
+   * locale middleware reading `:lang`. Named alongside {@link findRoute}, because `find*` is the
+   * family that takes an event and may match, where {@link getParam} reads the already-dispatched
+   * current route.
+   *
+   * It answers the value the URI carried (or the declared default), and that is all: a model binding
+   * is not resolved here. Resolving a model is a lookup, which belongs after the route middleware,
+   * where the guards that may refuse the caller have had their turn, and once, at dispatch. So the
+   * parameter of a bound route (`:user`) is its raw value (`'42'`) from here, from a route middleware
+   * and from a kernel middleware alike, and the handler is the one that receives the model. Nothing
+   * is stored on the route either: a route middleware reads the same parameters before and after.
+   *
+   * A parameter of a route that does not exist is simply absent, so a miss answers the fallback
+   * rather than throwing: deciding that a request is a 404 is the router's job at dispatch, not the
+   * caller's at peek.
+   *
+   * @param event - The incoming event.
+   * @param name - The parameter to read.
+   * @param fallback - What to answer when the route has no such parameter, or no route matches.
+   * @returns The parameter's raw value, or the fallback.
+   */
+  async findParam<TReturn = unknown> (
+    event: IncomingEventType,
+    name: string,
+    fallback?: TReturn
+  ): Promise<TReturn | undefined> {
+    try {
+      return this.peekRoute(event).peekParams(event)[name] as TReturn ?? fallback
+    } catch (error) {
+      if (error instanceof RouteNotFoundError) { return fallback }
+      throw error
+    }
+  }
+
+  /**
+   * The route an event resolves to, matched once per event, for the peeks.
+   *
+   * @param event - The incoming event.
+   * @returns The event's own route when it has one, else the one that matches it.
+   * @throws {RouteNotFoundError} When no route matches the event.
+   */
+  private peekRoute (event: IncomingEventType): Route<IncomingEventType, OutgoingResponseType> {
     const peeked = this.peekedRoutes.get(event)
     if (peeked !== undefined) { return peeked }
 
@@ -469,40 +529,9 @@ export class Router<
       route = this.routes.match(event)
     }
 
-    await route.bind(event)
     this.peekedRoutes.set(event, route)
 
     return route
-  }
-
-  /**
-   * One parameter of the route this event resolves to, from any layer.
-   *
-   * The sugar over {@link getBoundRoute} for the common case: a group middleware reading the
-   * `orgCode` its guard needs, a locale middleware reading `:lang`. Named alongside
-   * {@link findRoute}, because `find*` is the family that takes an event and may match, where
-   * {@link getParam} reads the already-dispatched current route.
-   *
-   * A parameter of a route that does not exist is simply absent, so a miss answers the fallback
-   * rather than throwing: deciding that a request is a 404 is the router's job at dispatch, not the
-   * caller's at peek.
-   *
-   * @param event - The incoming event.
-   * @param name - The parameter to read.
-   * @param fallback - What to answer when the route has no such parameter, or no route matches.
-   * @returns The parameter's value, or the fallback.
-   */
-  async findParam<TReturn = unknown> (
-    event: IncomingEventType,
-    name: string,
-    fallback?: TReturn
-  ): Promise<TReturn | undefined> {
-    try {
-      return (await this.getBoundRoute(event)).getParam<TReturn>(name, fallback as TReturn)
-    } catch (error) {
-      if (error instanceof RouteNotFoundError) { return fallback }
-      throw error
-    }
   }
 
   /**
