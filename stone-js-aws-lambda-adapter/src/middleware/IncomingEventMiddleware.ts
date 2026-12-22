@@ -1,3 +1,4 @@
+import { isPlainObject } from '@stone-js/config'
 import { NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { AWS_LAMBDA_PLATFORM } from '../constants'
 import { AwsLambdaAdapterError } from '../errors/AwsLambdaAdapterError'
@@ -7,10 +8,16 @@ import { AwsLambdaAdapterContext, AwsLambdaAdapterResponseBuilder } from '../dec
  * Middleware for handling incoming events and transforming them into Stone.js events.
  *
  * This class processes incoming events, extracting relevant data and forwards them to the next middleware in the pipeline.
+ * On the way back it gives the Lambda runtime what the handler returned.
  */
 export class IncomingEventMiddleware {
   /**
    * Handles the incoming event, processes it, and invokes the next middleware in the pipeline.
+   *
+   * When the handler returns an object, its properties become the Lambda response, so a queue
+   * consumer can answer `{ batchItemFailures: [...] }` and a function invoked directly can return
+   * its result. A handler that returns nothing, or something that is not an object, leaves the
+   * response empty.
    *
    * @param context - The adapter context containing the raw event, execution context, and other data.
    * @param next - The next middleware to be invoked in the pipeline.
@@ -27,7 +34,14 @@ export class IncomingEventMiddleware {
       .add('metadata', context.rawEvent)
       .add('source', this.getSource(context))
 
-    return await next(context)
+    const rawResponseBuilder = await next(context)
+    const returned = context.outgoingResponse?.content
+
+    if (isPlainObject(returned)) {
+      Object.entries(returned).forEach(([key, value]) => rawResponseBuilder.add(key, value))
+    }
+
+    return rawResponseBuilder
   }
 
   /**
