@@ -55,6 +55,12 @@ export class OrderService {
 - `local` uses the app's own `EventEmitter` (used, never modified).
 - `cloud` publishes through the driver (EventBridge `PutEvents`).
 
+### When a target fails
+
+`emit` waits for every target, in order, and **every target is attempted**: a target that fails never keeps the next ones from receiving the event. Once all have been tried, `emit` rejects: with the target's own error when one target failed, or with an `AggregateError` (one error per failed target, in target order) when several did.
+
+EventBridge answers `PutEvents` with HTTP 200 even when it refuses an event (throttling, a malformed entry). The driver reads the verdict in the response, and `emit` rejects with an `EventBusError` whose `code` is the entry's `ErrorCode` and whose `metadata` carries `ErrorCode`, `ErrorMessage` and the response `Entries`.
+
 ## Listen (on any cloud adapter)
 
 The listener side is the light key-router from `@stone-js/router`: `@BusListener`, `@BusHandler` and
