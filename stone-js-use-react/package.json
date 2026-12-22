@@ -74,7 +74,7 @@
     "@stone-js/use-react-core": "workspace:*",
     "@stone-js/use-view": "workspace:*",
     "@vitejs/plugin-react": "^4.3.4",
-    "browserslist": "^4.28.7",
+    "browserslist": "^4.28.9",
     "fs-extra": "^11.2.0",
     "glob": "^15.0.9",
     "vite": "^6.4.6",

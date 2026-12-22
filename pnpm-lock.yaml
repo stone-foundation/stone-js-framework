@@ -4326,7 +4326,7 @@ importers:
         specifier: ^4.3.4
         version: 4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.6.1)(yaml@2.9.0))
       browserslist:
-        specifier: ^4.28.7
+        specifier: ^4.28.9
         version: 4.30.0
       fs-extra:
         specifier: ^11.2.0
