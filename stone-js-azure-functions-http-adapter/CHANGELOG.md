@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.20
+
+### Patch Changes
+
+- Updated dependencies [998a38c]
+  - @stone-js/filesystem@0.8.20
+  - @stone-js/http-core@0.8.20
+  - @stone-js/core@0.8.20
+  - @stone-js/config@0.8.20
+
 ## 0.8.19
 
 ### Patch Changes

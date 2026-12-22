@@ -1,5 +1,171 @@
 # Changelog
 
+## 0.8.20
+
+### Patch Changes
+
+- 998a38c: fix(deps): the dependencies that shipped with known advisories are raised
+
+  Advisories have been published against versions that the packages and the lockfiles pinned. The ones
+  that reach an application or a developer's machine through a published package are fixed here.
+
+  - **`@stone-js/cli`**: `simple-git` 3 to 4 (critical: the unsafe-operation guard did not block every
+    way of running a command through Git configuration), `vite` to 6.4.6 (critical: the development
+    server could be reached over the network and made to run code), `cross-spawn` to 7.1.1 and `glob`
+    to 15. `simple-git` 4 no longer has a default export, so the CLI imports `{ simpleGit }`; the
+    scaffolder is now tested against a real `git`, not a stub that would accept any export.
+  - **`@stone-js/aws-lambda-http-adapter`, `gcp-cloud-functions-http-adapter`, `node-http-adapter`,
+    `tencent-scf-http-adapter`**: `proxy-addr` to 2.0.8 (critical: an IPv4-mapped IPv6 address let a
+    client spoof the address the application trusts).
+  - **`@stone-js/use-react`**: `vite` 6.4.6, `browserslist` 4.28.7 and `glob` 15.
+  - **`@stone-js/i18n`**: `i18next` 25 to 26.3.4 (prototype corruption in `deepExtend`) and `glob` 15.
+    i18next 26 removed `initImmediate` and `showSupportNotice`; the manager asks for `initAsync: false`
+    and no longer needs the notice option. The instance is still ready and silent when `create()`
+    returns.
+  - **`@stone-js/notifications`**: the development dependency moves to `nodemailer` 10.1.4. The peer
+    range accepts `^9.1.1 || ^10.1.4`: nodemailer 10 needs Node 20, and the package still supports
+    Node 18. The nodemailer 9 line has no fix for several advisories, so an application that can run
+    Node 20 should use 10. The tests now talk to the real library over a socket.
+  - **`@stone-js/mcp-dev`**: `@modelcontextprotocol/sdk` 1.32 (six advisories: tasks not tied to their
+    session, an unbounded request, bearer tokens accepted from another issuer, credentials sent to an
+    unverified server) and `zod` 4. A tool's `inputSchema` is typed `ZodRawShapeCompat`, so a shape
+    written with Zod 3 or Zod 4 is accepted.
+  - **`@stone-js/filesystem`**, **`@stone-js/create`**, **`@stone-js/use-react-native`**: `glob` 15 and
+    `cross-spawn` 7.1.1.
+
+  The test toolchain moves to Vitest 4, whose `tinypool` replaces a version with a critical
+  prototype-pollution flaw. Transitive packages without a patched release in their own major are raised
+  through `pnpm.overrides`.
+
+  TypeDoc accepts TypeScript up to 6.0. The website and the scaffolder declared none, so pnpm installed
+  the latest one for their peers, 7.0.2, and the website build failed on `ts.SyntaxKind`. Both now
+  declare `^5.9.3`.
+
+- 51fa353: fix(use-react): the generated entry takes modules, not everything under `app/`
+
+  The client, server and dev entries globbed `app/**/*.**` and eagerly imported the result. That takes images, stylesheets and JSON, and **i18n catalogues above all**: they live at the conventional `app/i18n`, they are meant to load one locale at a time, and a static import always wins over a dynamic one. So an application with lazy i18n shipped every catalogue of every locale in its entry chunk, and the only sign was a wall of Rollup warnings inside a build log.
+
+  Reported by a pilot with 68 catalogues in two languages, whose entry chunk carried 860 KB of translations a given reader would never read.
+
+  **Reproduced without any i18n at all**, which is what says where the defect is: two JSON files under `app/i18n` in the published React starter, and both strings land in the entry chunk. Nothing imported them.
+
+  The entries now glob modules: `app/**/*.{ts,tsx,js,jsx,mjs}` when pages are bundled with everything else, `app/**/*.{ts,js,mjs}` when they come through their own module. Written once, used at the five places that generate an entry, so they cannot drift apart again. An entry spreads each module's exports into `stoneApp({ modules })`, so a data file swept in was not only weight in the chunk, it was junk in the module list.
+
+  `stone.builder.input.all` and `stone.builder.input.app` still override, as before. One correction to the report: **they are read.** Measured on the starter, setting `input.all` does move the catalogues out of the entry. An application seeing no effect from it is almost certainly carrying its own exported `client.ts` whose glob is written out literally instead of `%pattern%`: the generator replaces the placeholder, and a file without one keeps whatever it was exported with, forever.
+
+- 00f45f8: fix(use-react-native): the root component works, and the published subpaths carry their types
+
+  Two defects in the renderer's public surface, both found by a pilot running the framework on a
+  device, and both invisible from inside this repository.
+
+  **`StoneNativeApp` could not be mounted where the documentation says to mount it.** It reads the
+  screen stack through the service container, and the container is scoped to an event.
+  `registerRootComponent` mounts the root before any event exists and outside every one that follows,
+  so there is no container there: the first render threw `useStone(): no Stone context found` and the
+  application red-screened at boot. Every starter mounts it exactly that way.
+
+  Nothing caught it because every test in this package supplied a context, and `expo export` proves a
+  bundle, never a boot. A component that cannot work without a context passed its suite by always
+  being given one.
+
+  The stack is now published where the build phase decides it, so a component outside every event can
+  reach the same object. This is not a second source of truth: a navigation stack spans events by
+  nature and was already a singleton on the blueprint. Inside a screen the container still wins,
+  because inside an event it is authoritative. The new tests mount the root with no context above it,
+  which is the case that ships.
+
+  **Four published subpaths declared a `types` file that does not exist**: `@stone-js/use-react/cli`,
+  and `use-react-native`'s `cli`, `metro` and `navigation`. A single-entry build whose source sits in
+  a folder emits a folder, so `src/navigation/index.ts` becomes `dist/navigation/index.d.ts` and never
+  `dist/navigation.d.ts`. The code resolved, so nothing failed; only the types were missing, and
+  `StoneNativeStack`, the navigator the documentation recommends, imported as `any` with untyped
+  options.
+
+  A new `check:exports` runs in CI and fails when an `exports` target points at a file that is not
+  there. It was verified by putting the broken path back and watching it refuse.
+
+- 4b115a9: fix(use-react): `stone dev` starts again for a React application
+
+  The generated dev-server entry imported `runDevServer` from `@stone-js/cli`. Both runners moved into this package when it took over the React build, and the template kept naming the package it had left, so every `stone dev` of a React application died before a single line of the application ran:
+
+  ```
+  import { runDevServer } from '@stone-js/cli'
+  SyntaxError: The requested module '@stone-js/cli' does not provide an export named 'runDevServer'
+  ```
+
+  Reproduced on the published starter, and it has been broken since the build moved, not since the last release. Nothing caught it because no test starts a dev server, and the generated file is only ever executed by one. The two tests that covered this template asserted the import **as a string**, which is why they stayed green through the move; they now check the specifier and the name against the module itself, so renaming or moving a runner fails in the suite instead of at the first `stone dev` somebody runs.
+
+- 4b115a9: chore(security): eight advisories published since the last release
+
+  The lockfile audit refused, on both lockfiles, without a single dependency having changed here: the advisories are new, which is the whole reason that gate follows the lockfiles rather than a list somebody maintains.
+
+  `browserslist` is the one that mattered, because it is a **direct** dependency of `@stone-js/use-react` and its two advisories are rated high (unbounded memory growth, and a crash through a prototype write). The declared range already allowed the patch, so refreshing was enough.
+
+  The rest are transitive and pinned through `pnpm.overrides`, each in the lockfile that owns it, since a nested lockfile does not inherit the root's: `fast-uri` moved from `>=4.1.2` to `>=4.1.3` (three high advisories), `qs` to `>=6.16.0`, and `@xmldom/xmldom` to `>=0.8.15` and `>=0.9.12` in the monorepo starter, where two branches of it coexist under Expo and each needed its own pin.
+
+  Nothing in the framework's own code changes.
+
+- c142c6e: fix(use-react): a server-rendered page carries the public environment script
+
+  An SSR document served `<!--env-js-->` verbatim to every visitor, while the built `index.html` sitting next to it carried `<script src="/env/environments.js">`. So `window.process.env` was empty on a page rendered by the server and populated on the same page rendered by the client, and nothing said so.
+
+  Reported by a pilot as reproducible. It is, and the build pipeline says why without needing a build:
+
+  ```
+  6  GenerateReactServerFileMiddleware   reads dist/.stone/tmp/index.html and freezes it into the server bundle
+  7  BuildReactServerAppMiddleware       bundles the server, marker and all
+  8  BuildReactCleaningMiddleware        moves that same file to dist/index.html
+  9  GeneratePublicEnvFileMiddleware     replaces the marker in dist/index.html
+  ```
+
+  The template is captured at step 6 and the marker is replaced at step 9, on a file the server never reads again. The client got the script; the server kept the comment, for the life of the build.
+
+  The injection now happens where the template is captured, before it is frozen into the bundle. And it is one function used by the three places that do it, because three hand-written copies of one replacement is how one of them stayed wrong through a release.
+
+  The end-to-end run on a real SSR application with a `.env.public` is the one check I could not perform here; the pipeline order and a unit test are what this rests on.
+
+- 4b115a9: feat(use-react): a link addressed by route name, and the hook behind it
+
+  ```tsx
+  <StoneLink name='notes.show' params={{ id: note.id }}>Read it</StoneLink>
+  <StoneLink name='notes.index' query={{ page: 2 }} hash='top'>Page 2</StoneLink>
+  ```
+
+  `StoneLink` took a path, as `href` or `to`. Writing a path in a component makes the component own something the router owns: the day the path changes, every link that spelled it out is wrong, and nothing says so. A link that names a route cannot go stale, and a name nobody declared says so in the console instead of rendering a broken address that looks fine.
+
+  Everything `router.generate()` accepts is a prop: `params`, `query`, `hash`, `protocol` and `withDomain`. The generation is the router's own, so a link and a redirect built from the same name cannot disagree.
+
+  **The resolution lives in `@stone-js/use-react-core`, as `useLink`.** An anchor is a browser element and a route name is not: a React Native application has no `<a>` and needs exactly what the hook returns, so only the rendering belongs to this package.
+
+  ```ts
+  const { href, isCurrent, navigate } = useLink({
+    name: "notes.show",
+    params: { id },
+  });
+  ```
+
+  **A parameterised link is highlighted correctly for the first time.** The selected class compared the generated `/notes/42` against the current route's pattern `/notes/:id`, which are never equal, so a link to any route with a parameter was never marked current. A named link is compared by name and by the parameters it named; one that names no parameter is current for every value of them, which is what a navigation highlight wants. A raw address is still compared against the current path.
+
+  `href` and `to` keep working, with `to` still accepting either a path or `NavigateOptions`: nothing to change in an existing application. `name` is the one to write now, and the props are a union, so the compiler asks for one of the three instead of letting a link render with nothing to point at.
+
+  One more thing the tests caught: the failure path resolves the bound logger, or falls back to `console`, and never the static `Logger`, which throws when it has not been initialised. Warning about a broken link must not break the page.
+
+- Updated dependencies [998a38c]
+- Updated dependencies [e3eaa2d]
+- Updated dependencies [4b115a9]
+  - @stone-js/cli@0.8.20
+  - @stone-js/filesystem@0.8.20
+  - @stone-js/use-react-core@0.8.20
+  - @stone-js/http-core@0.8.20
+  - @stone-js/core@0.8.20
+  - @stone-js/pipeline@0.8.20
+  - @stone-js/config@0.8.20
+  - @stone-js/router@0.8.20
+  - @stone-js/browser-core@0.8.20
+  - @stone-js/browser-adapter@0.8.20
+  - @stone-js/node-cli-adapter@0.8.20
+  - @stone-js/use-view@0.8.20
+
 ## 0.8.19
 
 ### Patch Changes
