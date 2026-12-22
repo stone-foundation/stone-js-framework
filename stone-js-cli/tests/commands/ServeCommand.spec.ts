@@ -136,7 +136,9 @@ describe('ServeCommand', () => {
     const cmd = new ServeCommand(context)
     await cmd.handle(event)
 
-    (pmCreate.mock.calls[0] as any[])[0].onExit(null, 'SIGKILL')
+    const [{ onExit }] = pmCreate.mock.calls[0] as any[]
+
+    onExit(null, 'SIGKILL')
 
     expect(context.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('SIGKILL'))
     expect(context.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('Waiting for changes'))
@@ -164,7 +166,8 @@ describe('ServeCommand', () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
 
     await new ServeCommand(context).handle(event)
-    (pmCreate.mock.calls[0] as any[])[0].onExit(null, signal)
+    const [{ onExit }] = pmCreate.mock.calls[0] as any[]
+    onExit(null, signal)
 
     expect(exitSpy).toHaveBeenCalledWith(0)
     expect(context.commandOutput.error).not.toHaveBeenCalled()
@@ -175,7 +178,8 @@ describe('ServeCommand', () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
 
     await new ServeCommand(context).handle(event)
-    (pmCreate.mock.calls[0] as any[])[0].onExit(null, signal)
+    const [{ onExit }] = pmCreate.mock.calls[0] as any[]
+    onExit(null, signal)
 
     expect(context.commandOutput.error).toHaveBeenCalledWith(expect.stringContaining(signal))
     expect(exitSpy).toHaveBeenCalledWith(status)
