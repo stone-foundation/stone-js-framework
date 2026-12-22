@@ -80,7 +80,7 @@ export class UploadController {
   // 2. After the direct upload succeeds, the client records the pointer.
   @Post('/complete')
   async complete (event) {
-    const { key, title } = event.get('body')
+    const { key, title } = event.getBody()
     return this.files.save({ key, title })   // record the pointer, not the file
   }
 }`}</Code>

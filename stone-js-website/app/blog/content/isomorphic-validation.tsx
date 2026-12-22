@@ -69,7 +69,7 @@ export const NewTask = z.object({ title: z.string().min(1).max(120) })
 export class TaskController {
   @Post('/', { middleware: [validate({ body: NewTask })] })
   create (event) {
-    return this.tasks.add(event.get('body'))   // reaches here only if body matched NewTask
+    return this.tasks.add(event.getBody())   // reaches here only if body matched NewTask
   }
 }`}</Code>
 

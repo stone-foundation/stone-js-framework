@@ -17,7 +17,7 @@ export const NewTask = z.object({ title: z.string().min(1).max(120) })
 export class TaskController {
   @Post('/', { middleware: [validate({ body: NewTask })] })
   create (event) {
-    return this.tasks.add(event.get('body'))   // reaches here only if body matched NewTask
+    return this.tasks.add(event.getBody())   // reaches here only if body matched NewTask
   }
 }
 `
@@ -30,7 +30,7 @@ export const NewTask = z.object({ title: z.string().min(1).max(120) })
 
 const create = ({ tasks }) => (event) => {
   validateEvent(event, { body: NewTask })       // throws ValidationError (422) on mismatch
-  return tasks.add(event.get('body'))
+  return tasks.add(event.getBody())
 }
 `
 

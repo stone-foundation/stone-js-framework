@@ -106,7 +106,7 @@ export class Definitions implements IPage<ReactIncomingEvent> {
         </p>
         <Code file='app/TasksController.ts'>{`@Post('/tasks', { response: { type: 'json', status: 201 } })
 create (event: IncomingHttpEvent): Task {
-  return this.tasks.add(event.get('body'))   // the payload, nothing else
+  return this.tasks.add(event.getBody())   // the payload, nothing else
 }
 
 @Delete('/tasks/:id', { response: { type: 'no-content' } })

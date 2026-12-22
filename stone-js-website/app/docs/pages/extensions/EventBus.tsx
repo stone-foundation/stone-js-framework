@@ -117,7 +117,7 @@ export class Orders {
           <code> extractor</code> for any bus shape.
         </p>
         <Code file='app/Application.ts'>{`@BusListener({ extractor: (event) => {
-  const raw = event.get('metadata', {})
+  const raw = event.metadata
   return { key: raw.type, payload: raw.data }
 }})`}</Code>
 
