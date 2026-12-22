@@ -2,12 +2,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
 /** The real CLI entry point, the one `npx stone` runs. It loads the built `dist/`. */
 const CLI = resolve(here, '../../bin/stone.mjs')
+
+/** What the CLI entry point loads, and so what has to be built before these tests can run. */
+const CLI_DIST = resolve(here, '../../dist/index.js')
 
 /** The packages a project resolves `@stone-js/*` from: the CLI's own dependencies. */
 const NODE_MODULES = resolve(here, '../../node_modules')
@@ -66,6 +69,10 @@ export interface Project {
  * @returns The project.
  */
 export function createProject (files: Record<string, string>): Project {
+  if (!existsSync(CLI_DIST)) {
+    throw new Error('These tests run the real CLI, which loads dist/. Build the packages first: `pnpm run build:ci`.')
+  }
+
   const root = mkdtempSync(join(tmpdir(), 'stone-env-'))
 
   for (const [path, content] of Object.entries({ ...BASE_FILES, ...files })) {

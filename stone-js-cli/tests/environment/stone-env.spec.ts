@@ -9,21 +9,32 @@ import { APP_DECLARATION, Project, createProject, envOfBuild, envOfDev } from '.
  * the defect lived in how they fit together: each one was correct on its own.
  */
 
-/** An application configuration that pins the environment, written in the imperative paradigm. */
-const pinned = (env: string): string => [
-  "import { defineConfig } from '@stone-js/core'",
+/**
+ * An application configuration that pins the environment, written in the imperative paradigm.
+ *
+ * It is the snippet the Environment page of the documentation teaches, minus the type annotations,
+ * so what the page promises is what these tests run.
+ *
+ * @param env - The `Environment` member to pin.
+ */
+const pinned = (env: 'Production' | 'Development'): string => [
+  "import { defineConfig, Environment } from '@stone-js/core'",
   '',
-  `export const Pin = defineConfig((blueprint) => { blueprint.set('stone.env', '${env}') })`,
+  'export const Pin = defineConfig((blueprint) => {',
+  `  blueprint.set('stone.env', Environment.${env})`,
+  '})',
   ''
 ].join('\n')
 
 /** The same, written in the declarative paradigm. */
-const pinnedWithDecorator = (env: string): string => [
-  "import { Configuration } from '@stone-js/core'",
+const pinnedWithDecorator = (env: 'Production' | 'Development'): string => [
+  "import { Configuration, Environment } from '@stone-js/core'",
   '',
   '@Configuration()',
   'export class Pin {',
-  `  configure (blueprint) { blueprint.set('stone.env', '${env}') }`,
+  '  configure (blueprint) {',
+  `    blueprint.set('stone.env', Environment.${env})`,
+  '  }',
   '}',
   ''
 ].join('\n')
@@ -57,25 +68,25 @@ describe('stone.env follows the command', () => {
 
   describe('a value the application sets itself', () => {
     it('stays production under `stone dev`, set by a configuration', async () => {
-      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinned('production') })
+      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinned('Production') })
 
       expect(await envOfDev(project)).toBe('production')
     }, 90_000)
 
     it('stays production under `stone dev`, set by a decorated configuration', async () => {
-      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinnedWithDecorator('production') })
+      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinnedWithDecorator('Production') })
 
       expect(await envOfDev(project)).toBe('production')
     }, 90_000)
 
     it('stays development in a production build, set by a configuration', () => {
-      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinned('development') })
+      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinned('Development') })
 
       expect(envOfBuild(project)).toBe('development')
     }, 90_000)
 
     it('stays development in a production build, set by a decorated configuration', () => {
-      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinnedWithDecorator('development') })
+      project = createProject({ 'app/App.mjs': APP_DECLARATION, 'app/Pin.mjs': pinnedWithDecorator('Development') })
 
       expect(envOfBuild(project)).toBe('development')
     }, 90_000)
@@ -109,7 +120,7 @@ describe('stone.env follows the command', () => {
       // The environment has to be contributed at the lowest configuration priority instead.
       project = createProject({
         'app/App.mjs': APP_DECLARATION,
-        'app/Pin.mjs': pinned('production'),
+        'app/Pin.mjs': pinned('Production'),
         'stone.config.mjs': [
           'export default {',
           "  plugins: [{ name: 'raw', onPrepare: (context) => { context.addBlueprint(\"blueprint.set('stone.env', 'development')\") } }]",
