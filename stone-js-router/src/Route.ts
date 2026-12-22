@@ -472,7 +472,7 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
    */
   captureParams (event: IncomingEventType): void {
     this.eventUrl = event.url
-    this.routeParams = this.captureParameters(event)
+    this.routeParams = this.peekParams(event)
     this.eventQuery = Object.fromEntries(event.query?.entries() ?? [])
   }
 
@@ -679,15 +679,20 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
   }
 
   /**
-   * The parameters as the URI carried them (and their aliases), with the defaults filled in.
+   * The parameters as the URI carried them (and their aliases), with the defaults filled in, read
+   * without touching the route.
    *
-   * No model is resolved and nothing is required: a parameter the URI did not carry is `undefined`
-   * here, and it is {@link bindParameters} that refuses it.
+   * What {@link captureParams} hands the route, answered instead of stored. No model is resolved and
+   * nothing is required: a parameter the URI did not carry is `undefined` here, and it is
+   * {@link bind} that refuses it. Reading a parameter ahead of the dispatch (`Router.findParam`) is a
+   * question to ask, not a step to take: it must neither look a model up nor replace the parameters a
+   * route middleware reads from the route.
    *
    * @param event - The incoming event.
    * @returns The raw parameters.
+   * @throws {RouterError} If the event has no `getUri` method.
    */
-  private captureParameters (event: IncomingEventType): RouteParams {
+  peekParams (event: IncomingEventType): RouteParams {
     const params: RouteParams = {}
     const groups = this.uriGroups(event)
 
