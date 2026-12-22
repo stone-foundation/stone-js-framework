@@ -73,6 +73,15 @@ export const AppConfig = defineConfig({
 })
 ```
 
+### Request bodies
+
+The adapter reads the body according to its `Content-Type` (JSON, text, urlencoded, binary). A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error:
+
+| The request | The adapter answers |
+| ----------- | ------------------- |
+| A JSON body that is not valid JSON | `400 Bad Request` |
+| A body larger than `stone.http.body.limit` (`100kb` by default) | `413 Payload Too Large` |
+
 ## What It Enables
 
 * **Serverless by Design**
