@@ -92,8 +92,13 @@ GcpCloudFunctionsAdapterContext
   public async run<ExecutionResultType = GcpCloudFunctionsEventHandlerFunction>(): Promise<ExecutionResultType> {
     await this.onStart()
 
-    const handler = async (rawEvent: GcpCloudFunctionsEvent, executionContext?: GcpCloudFunctionsContext): Promise<RawResponse> => {
-      return await this.eventListener(rawEvent, executionContext)
+    // The Functions Framework reads `handler.length` to choose how it waits for the function: a
+    // CloudEvent function that declares more than one parameter is callback-style, the framework hands
+    // it a callback and sends no response until it is called, which this handler never does. So the
+    // handler declares one parameter, the event, and takes the optional 1st-gen background context
+    // (the second argument of `(data, context)`) from the rest, which `length` does not count.
+    const handler = async (rawEvent: GcpCloudFunctionsEvent, ...rest: [GcpCloudFunctionsContext?]): Promise<RawResponse> => {
+      return await this.eventListener(rawEvent, rest[0])
     }
 
     return handler as ExecutionResultType
