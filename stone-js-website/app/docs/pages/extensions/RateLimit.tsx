@@ -23,11 +23,13 @@ import { rateLimitBlueprint } from '@stone-js/rate-limit'
 export const App = defineStoneApp({ name: 'app' }, [rateLimitBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.rateLimit', {
-  default: 'shared',
-  limiters: [{ name: 'shared', driver: 'redis', url: 'redis://localhost:6379' }],
-  trustedAddressHeaders: ['cloudfront-viewer-address']
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit', {
+    default: 'shared',
+    limiters: [{ name: 'shared', driver: 'redis', url: 'redis://localhost:6379' }],
+    trustedAddressHeaders: ['cloudfront-viewer-address']
+  })
+})
 `
 
 const ROUTE_DECL = `
@@ -41,25 +43,163 @@ export class AuthController {
 `
 
 const ROUTE_IMP = `
-import { defineRoutes } from '@stone-js/router'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
 
 // AuthController: a plain class with a sendCode method.
-export const routes = defineRoutes([
-  [AuthController, { path: '/auth/code', method: 'POST', action: 'sendCode', isClass: true,
-    rateLimit: { max: 3, window: 900, by: 'email' } }]
-])
+export const routes = defineRoutes([{
+  path: '/auth/code',
+  method: 'POST',
+  rateLimit: { max: 3, window: 900, by: 'email' },
+  handler: defineEventHandler(AuthController, { isClass: true, action: 'sendCode' })
+}])
 `
 
-const CUSTOM_LIMITER = `
-blueprint.set('stone.rateLimit', {
+const GROUP_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/api', { rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' } })
+export class ApiHandler {
+  @Get('/notes', { rateLimit: { max: 20, window: 60, by: 'address' } })
+  notes (event: IncomingHttpEvent) { /* ... */ }
+}
+`
+
+const GROUP_IMP = `
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// ApiHandler: a plain class with a notes method.
+export const routes = defineRoutes([{
+  path: '/api',
+  rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' },
+  children: [
+    {
+      path: '/notes',
+      method: 'GET',
+      rateLimit: { max: 20, window: 60, by: 'address' },
+      handler: defineEventHandler(ApiHandler, { isClass: true, action: 'notes' })
+    }
+  ]
+}])
+`
+
+const BY_DECL = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler()
+export class AuthController {
+  @Post('/auth/code', {
+    rateLimit: { max: 3, window: 900, by: (event: IncomingHttpEvent) => event.getHeader('x-account') }
+  })
+  sendCode (event: IncomingHttpEvent) { /* ... */ }
+}
+`
+
+const BY_IMP = `
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// AuthController: a plain class with a sendCode method.
+export const routes = defineRoutes([{
+  path: '/auth/code',
+  method: 'POST',
+  rateLimit: { max: 3, window: 900, by: (event: IncomingHttpEvent) => event.getHeader('x-account') },
+  handler: defineEventHandler(AuthController, { isClass: true, action: 'sendCode' })
+}])
+`
+
+const PRINCIPAL_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({ principal: (event: IncomingHttpEvent) => event.getUser<{ userId: string }>()?.userId })
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const PRINCIPAL_IMP = `
+import { defineConfig } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit.principal', (event: IncomingHttpEvent) => event.getUser<{ userId: string }>()?.userId)
+})
+`
+
+const TRUSTED_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({ trustedAddressHeaders: ['cloudfront-viewer-address'] })
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const TRUSTED_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])
+})
+`
+
+const LIMITER_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({
   default: 'table',
   limiters: [{
     name: 'table',
     factory: () => ({
-      hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+      hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
     })
   }]
 })
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const LIMITER_IMP = `
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit', {
+    default: 'table',
+    limiters: [{
+      name: 'table',
+      factory: () => ({
+        hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
+      })
+    }]
+  })
+})
+`
+
+const MANUAL = `
+import { hashSubject, RateLimitError, RateLimitManager, retryAfterSeconds } from '@stone-js/rate-limit'
+
+export class SendCode {
+  private readonly rateLimit: RateLimitManager
+
+  constructor ({ rateLimit }: { rateLimit: RateLimitManager }) { this.rateLimit = rateLimit }
+
+  async handle (event: IncomingEvent) {
+    // Three per mailbox per fifteen minutes. The window is in milliseconds here.
+    const hit = await this.rateLimit.hit(\`send-code:\${hashSubject(event.get('email'))}\`, 3, 900_000)
+
+    if (!hit.allowed) {
+      throw new RateLimitError('Too many requests.', {
+        limit: 3,
+        resetAt: hit.resetAt,
+        retryAfter: retryAfterSeconds(hit.resetAt)
+      })
+    }
+
+    /* ... */
+  }
+}
 `
 
 /**
@@ -118,11 +258,7 @@ npm i ioredis   # only for the shared Redis limiter`}</Code>
           A budget on a group holds for every route under it, alongside each route's own. Both promises
           are kept, counted separately, and enforced group-first.
         </p>
-        <Code file='app/ApiHandler.ts'>{`@EventHandler('/api', { rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' } })
-export class ApiHandler {
-  @Get('/notes', { rateLimit: { max: 20, window: 60, by: 'address' } })
-  notes (event: IncomingHttpEvent) { /* ... */ }
-}`}</Code>
+        <CodeTabs file='app/ApiHandler.ts' decl={GROUP_DECL} imp={GROUP_IMP} />
         <Callout kind='important' title='Why the group names a scope'>
           <p>
             A rule declared on a group is copied onto each child, and at enforcement time nothing
@@ -132,19 +268,34 @@ export class ApiHandler {
           </p>
         </Callout>
 
+        <H3>On the handler method</H3>
+        <p>
+          <code>@Throttle({'{ max, window, by }'})</code> on a handler method declares the same rule
+          there instead of on the route, and the same router middleware enforces it. A route that
+          carries a <code>rateLimit</code> of its own, or inherits a group's, takes precedence, and the
+          {' '}<code>@Throttle</code> on its method is then ignored. Prefer the route: it is the one
+          description of itself, and a group can compose its budget on top.
+        </p>
+
         <H3>Without a router</H3>
         <p>
-          A command, a queue consumer or a single-handler application has no route to declare on.
-          <code> @Throttle</code> declares the budget on the handler method itself, and the global rule
-          covers everything that declares nothing.
+          A budget declared on a route, on a group, with <code>@Throttle</code> or as the{' '}
+          <code>global</code> rule is enforced by a middleware that lives on the router. An
+          application with no router, such as a command, a queue consumer or a single-handler
+          application, has nothing that reads those declarations: they limit nothing, and say
+          nothing. There the limiter is called by hand. The manager is injected as{' '}
+          <code>rateLimit</code> (or <code>rateLimiter</code>), and <code>hit</code> counts one
+          request against a key and says whether it may proceed.
         </p>
-        <Code file='app/AuthController.ts'>{`import { Throttle } from '@stone-js/rate-limit'
-
-class AuthController {
-  @Throttle({ max: 3, window: 900, by: 'email' })
-  sendCode (event: IncomingEvent) { /* ... */ }
-}`}</Code>
-
+        <Code file='app/SendCode.ts'>{MANUAL.trim()}</Code>
+        <p>
+          <code>hit(key, limit, windowMs)</code> answers <code>{'{ allowed, remaining, resetAt }'}</code>
+          {' '}and nothing else: it throws nothing, sets no header, hashes no key and runs no backstop,
+          so a refusal is yours to raise, and a subject is yours to hash. Its window is in
+          milliseconds, where a rule's is in seconds. A fourth argument names which configured limiter
+          counts it. In a command, the thrown <code>RateLimitError</code> is a failed run: its message
+          on stderr and exit status <code>1</code>.
+        </p>
         <H2>What a rule says</H2>
         <PropsTable rows={[
           { name: 'max', type: 'number', required: true, desc: 'How many requests the window allows.' },
@@ -201,9 +352,7 @@ class AuthController {
           then the query. Anything else is a function, which is the honest answer, because an
           application knows where its subject lives and this module would only be guessing.
         </p>
-        <Code file='app/AuthController.ts'>{`@Post('/auth/code', {
-  rateLimit: { max: 3, window: 900, by: (event) => event.getHeader('x-account') }
-})`}</Code>
+        <CodeTabs file='app/AuthController.ts' decl={BY_DECL} imp={BY_IMP} />
         <p>
           A subject read never breaks the route. Whatever fails, a resolver that throws included, the
           request falls back to the address bucket at the backstop and a warning names the rule that
@@ -216,7 +365,7 @@ class AuthController {
           a principal yet unless the application resolved one earlier. Say where yours lives, and the
           ordering stops mattering.
         </p>
-        <Code file='app/AppConfig.ts'>{`blueprint.set('stone.rateLimit.principal', (event) => event.getUser()?.userId)`}</Code>
+        <CodeTabs file='app/Application.ts' decl={PRINCIPAL_DECL} imp={PRINCIPAL_IMP} />
         <p>
           The default reads <code>event.getUser?.()</code> and takes its <code>id</code>,
           <code> sub</code> or <code>userId</code>. With nothing to bill, the rule falls back to the
@@ -241,7 +390,7 @@ class AuthController {
           atomically through a conditional write has what it needs to express the condition, and pays
           nothing for a refusal. Declare it with the other limiters, through a <code>factory</code>.
         </p>
-        <Code file='app/AppConfig.ts'>{CUSTOM_LIMITER.trim()}</Code>
+        <CodeTabs file='app/Application.ts' decl={LIMITER_DECL} imp={LIMITER_IMP} />
         <Callout kind='note' title='Why config and not a provider'>
           The container is an execution context, rebuilt for every event. A limiter registered
           imperatively during one event is gone for the next, and an application should not have to
@@ -257,10 +406,17 @@ class AuthController {
           maps it to its own error envelope without importing this package into its error handler.
         </p>
         <p>
-          Within budget, the response carries <code>RateLimit-Limit</code>,
-          <code> RateLimit-Remaining</code> and <code>RateLimit-Reset</code>, reporting the budget
-          closest to being exceeded. Set <code>stone.rateLimit.headers</code> to <code>false</code> to
-          publish nothing.
+          Within budget, a response the handler built with a response helper (<code>jsonHttpResponse</code>,
+          {' '}<code>noContentHttpResponse</code>, any <code>OutgoingHttpResponse</code>) carries
+          {' '}<code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and{' '}
+          <code>RateLimit-Reset</code>, reporting the budget closest to being exceeded. Set{' '}
+          <code>stone.rateLimit.headers</code> to <code>false</code> to publish nothing.
+        </p>
+        <p>
+          A handler that returns a string or a plain object has no response yet when the middleware
+          runs, so its request is counted and refused all the same, but the three headers are not
+          published. A handler that returns nothing, <code>undefined</code> or <code>null</code>,
+          answers an empty <code>200</code>, exactly like the same route without a budget.
         </p>
 
         <H2>Behind a proxy</H2>
@@ -271,7 +427,7 @@ class AuthController {
             your own edge guarantees through <code>trustedAddressHeaders</code>, in order of preference.
           </p>
         </Callout>
-        <Code file='app/AppConfig.ts'>{`blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])`}</Code>
+        <CodeTabs file='app/Application.ts' decl={TRUSTED_DECL} imp={TRUSTED_IMP} />
         <p>
           Whatever the address comes from, the port is stripped before it becomes a key. A port is
           per connection, so leaving it in gives each connection its own budget: a limiter that fires
