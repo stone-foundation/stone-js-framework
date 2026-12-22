@@ -419,12 +419,18 @@ export class ThrottleRouteMiddleware {
   /**
    * Tell the caller where it stands, when the response can carry headers.
    *
-   * @param response - What the handler answered.
+   * `next` answers whatever the handler returned, and the kernel turns that into a response only after
+   * the route middleware have run. A handler with nothing to say returns `undefined` or `null`, which the
+   * platform resolves to an empty success: there is nothing to put headers on, and reading one from it
+   * would turn a valid answer into a 500 for the sole reason that the route carries a budget. Whatever
+   * cannot carry headers is returned as it came.
+   *
+   * @param response - What the handler answered, which is not always a response yet.
    * @param spent - What the last counted hit reported.
-   * @returns The response.
+   * @returns The response, untouched when it cannot carry headers.
    */
   private publish (response: OutgoingResponse, spent?: Budget): OutgoingResponse {
-    const setHeader = (response as unknown as { setHeader?: (name: string, value: string) => unknown }).setHeader
+    const setHeader = (response as unknown as { setHeader?: (name: string, value: string) => unknown } | null | undefined)?.setHeader
 
     if (spent === undefined || this.options().headers === false || typeof setHeader !== 'function') {
       return response
