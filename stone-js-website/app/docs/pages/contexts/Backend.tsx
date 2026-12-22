@@ -129,9 +129,14 @@ node app tasks:list`}</Code>
 
         <H2>What the backend context gives you</H2>
         <ul>
-          <li><strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies, static files.</li>
+          <li><strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies.</li>
           <li><strong>node-cli-adapter</strong>: the same handlers, invoked as commands, for jobs and tooling.</li>
-          <li><strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay identical.</li>
+          <li>
+            <strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay
+            identical. It holds the static file middleware too, which a React SSR build registers for
+            you; a backend-only app serves no file
+            (<a href='/docs/adapters/node-http#static-files'>Static files</a>).
+          </li>
         </ul>
 
         <Callout kind='note' title='http-core is not Node-specific'>

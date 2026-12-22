@@ -53,7 +53,10 @@ export function Logo () {
         <p>
           Files that must ship verbatim at the site root, <code>robots.txt</code>, <code>llms.txt</code>,
           a <code>CNAME</code>, favicons, go in <code>public/</code>. It is copied as-is to the build
-          output; nothing processes it.
+          output; nothing processes it. In an SSR build the Node server answers for those files from
+          that output, wherever it is started from, so <code>/robots.txt</code> is served from
+          {' '}<code>dist/robots.txt</code>. See{' '}
+          <a href='/docs/adapters/node-http#static-files'>Static files</a> on the Node HTTP adapter.
         </p>
         <PropsTable nameHeader='Location' rows={[
           { name: 'assets/css/index.css', type: 'entry CSS', desc: 'Auto-linked application stylesheet.' },

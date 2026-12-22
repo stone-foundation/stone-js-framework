@@ -28,6 +28,27 @@ export const App = defineStoneApp(
 )
 `
 
+const ROOT_DECL = `
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class StaticFilesConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.files.rootDir', getString('STATIC_DIR', '/srv/public'))
+  }
+}
+`
+
+const ROOT_IMP = `
+import { getString } from '@stone-js/env'
+import { defineConfig } from '@stone-js/core'
+
+export const StaticFilesConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.files.rootDir', getString('STATIC_DIR', '/srv/public'))
+})
+`
+
 /**
  * Adapters: Node HTTP.
  */
@@ -99,6 +120,39 @@ curl localhost:8080/tasks   # your routes, served`}</Code>
           actually answer.
         </Callout>
 
+        <H2>Static files</H2>
+        <p>
+          The adapter does not serve files itself. Files are served by <code>StaticFileMiddleware</code>,
+          from <code>@stone-js/http-core</code>: it answers a request with the file at that path under
+          one directory, and passes every other request on. A React SSR build registers it for you, so
+          the client bundle, the stylesheet, <code>index.html</code> and what you put in
+          {' '}<code>public/</code> are answered by the server itself. An application without a React
+          SSR build serves no file until it registers that middleware.
+        </p>
+        <PropsTable nameHeader='Key' rows={[
+          { name: 'stone.http.files.rootDir', type: 'string', default: 'the build directory', desc: 'The one directory files are served from. In an SSR build, the directory of the generated server entry, which is the build output (dist/).' }
+        ]} />
+        <p>
+          The generated entry sets that key from <code>import.meta.url</code> when the server starts, so
+          it follows <code>dist/</code> wherever it is. Start the server from the project root, from
+          {' '}<code>dist/</code> or from any other directory, or copy <code>dist/</code> into an image
+          or onto another machine: the same files are served. The project around it is not: its
+          {' '}<code>package.json</code>, your sources and a <code>.env</code> answer 404.
+        </p>
+        <p>
+          Set the key yourself only when the files live somewhere else, a volume that holds the client
+          build for instance. What you set wins over the build's value, and it replaces it: the server
+          then serves that directory and no other, so that directory has to hold the client files too.
+        </p>
+        <CodeTabs file='app/StaticFilesConfiguration.ts' decl={ROOT_DECL} imp={ROOT_IMP} />
+        <Callout kind='important' title='Outside a React SSR build, name the directory'>
+          If you register <code>StaticFileMiddleware</code> (<code>MetaStaticFileMiddleware</code>)
+          yourself and set no <code>stone.http.files.rootDir</code>, it falls back on the
+          process's working directory: started from the project root, it serves the project,
+          {' '}<code>package.json</code> included. That default belongs to <code>@stone-js/http-core</code>;
+          the SSR build avoids it by setting the key, so in any other application set it explicitly.
+        </Callout>
+
         <H2>Deploy</H2>
         <p>
           Build and run the Node output behind your process manager or container. Because the domain is
@@ -108,10 +162,17 @@ curl localhost:8080/tasks   # your routes, served`}</Code>
         <Code file='terminal' lang='bash'>{`npm run build      # produces the Node server
 node dist/server.mjs`}</Code>
         <p>
-          A minimal production container: multi-stage so only the runtime and pruned dependencies ship.
+          <code>dist/</code> is the whole deployable. Start it from the project root, from
+          {' '}<code>dist/</code> or from any other directory, or copy it to another machine: it needs
+          neither your sources nor a <code>node_modules</code> beside it, because the build bundles your
+          dependencies into it.
+        </p>
+        <p>
+          A minimal production container: multi-stage, and the runtime stage carries only
+          {' '}<code>dist/</code>.
         </p>
         <Code file='Dockerfile' lang='docker'>{`# --- build stage ---
-FROM node:20-slim AS build
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -119,18 +180,23 @@ COPY . .
 RUN npm run build                       # -> dist/server.mjs
 
 # --- runtime stage ---
-FROM node:20-slim
+FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
 # Tells the server which port to listen on, and with it to bind every interface rather than
 # loopback, which nothing outside the container can reach. A platform that injects its own PORT
 # overrides this one.
 ENV PORT=8080
-COPY package*.json ./
-RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 EXPOSE 8080
 CMD ["node", "dist/server.mjs"]`}</Code>
+        <Callout kind='note' title='The one exception: peer and optional dependencies'>
+          What you list under <code>dependencies</code> is bundled. What your own
+          {' '}<code>package.json</code> lists under <code>peerDependencies</code> or
+          {' '}<code>optionalDependencies</code> is left out of a Node server build, and the server then
+          stops at start with <code>Cannot find package</code> until it is installed. If your
+          application declares either, add an install step for them to the runtime stage.
+        </Callout>
 
         <Callout kind='note' title='Stack it with the CLI'>
           Add <code>@NodeConsole()</code> alongside and the same domain answers CLI commands too, from
@@ -139,6 +205,7 @@ CMD ["node", "dist/server.mjs"]`}</Code>
 
         <SeeAlso links={[
           { title: 'Backend context', path: '/docs/contexts/backend' },
+          { title: 'Assets', path: '/docs/frontend/assets' },
           { title: 'Node CLI', path: '/docs/adapters/node-cli' },
           { title: 'Incoming event', path: '/docs/essentials/incoming-event' }
         ]} />
