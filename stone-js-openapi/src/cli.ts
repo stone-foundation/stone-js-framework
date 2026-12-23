@@ -5,8 +5,13 @@ import type { StoneCliPlugin, StonePluginContext } from '@stone-js/cli'
 /**
  * Where the plugin writes its generated types, relative to the build directory (`.stone`).
  *
- * The file carries only type declarations, so it is safe to import from both the browser entry and
- * the server entry without pulling in any runtime code.
+ * The file carries only type declarations, and it is deliberately not contributed to the application
+ * with `context.addModule`. A contributed module is imported by the generated entry and bundled with
+ * it, and a server bundle only parses JavaScript: a TypeScript file of pure declarations stopped every
+ * backend build with `Expected '{', got 'interface'`. It also gained nothing, because types are erased
+ * before anything runs, so the entry had nothing to take from it. The developer imports the types from
+ * their own code (`import type { paths } from '../.stone/plugins/openapi-types'`), where the bundler or
+ * the type checker removes the import.
  */
 export const GENERATED_MODULE = 'plugins/openapi-types.ts'
 
@@ -120,7 +125,7 @@ async function fetchJson (url: string): Promise<unknown> {
  *
  * At build time (and in dev) it reads an OpenAPI or Swagger document from a
  * path or URL, generates TypeScript type definitions with `openapi-typescript`,
- * and writes them into `.stone/tmp/`. The types describe every request body,
+ * and writes them into `.stone/plugins/`. The types describe every request body,
  * response, and parameter the API exposes, so the frontend never hand-writes a
  * shape its own backend already defined.
  *
@@ -156,9 +161,7 @@ export function openapiCliPlugin (options: OpenapiCliPluginOptions = {}): StoneC
 
       if (schema === undefined) { return }
 
-      const types = await generateTypes(schema)
-      context.writeFile(GENERATED_MODULE, types)
-      context.addModule(`./${GENERATED_MODULE}`)
+      context.writeFile(GENERATED_MODULE, await generateTypes(schema))
     }
   }
 }
