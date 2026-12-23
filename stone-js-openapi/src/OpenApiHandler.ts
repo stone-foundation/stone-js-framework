@@ -189,18 +189,39 @@ export class OpenApiHandler {
    * Duck-typed on the event so this module never depends on an HTTP layer: the kernel is agnostic,
    * and so is this handler.
    *
+   * The port is the caller's, and an adapter may not have kept it. The Node adapter builds `event.url`
+   * from the hostname alone, so the origin read from it names no port and a document fetched from
+   * `localhost:8080` advertised `http://localhost`, which is a server nobody listens on. The `Host`
+   * header still carries what the caller used, so the port is read from it, and only the port: the
+   * hostname stays the one the adapter validated, and a header naming another host is ignored.
+   *
    * @param event - The incoming event.
    * @returns The origin, or `/` when the event carries no URL.
    */
   private originOf (event: IncomingEvent): string {
-    const url = (event as unknown as { url?: URL | string }).url
+    const { url, headers } = event as unknown as { url?: URL | string, headers?: Record<string, unknown> }
     if (url === undefined) { return '/' }
     try {
-      return new URL(String(url)).origin
+      const origin = new URL(String(url))
+      if (origin.port === '') { origin.port = portOf(headers?.host, origin.hostname) }
+      return origin.origin
     } catch {
       return '/'
     }
   }
+}
+
+/**
+ * The port a `Host` header names for a given hostname.
+ *
+ * @param host - The `Host` header, as the caller sent it.
+ * @param hostname - The hostname the event's URL carries.
+ * @returns The port, or an empty string when the header names none, or names another host.
+ */
+function portOf (host: unknown, hostname: string): string {
+  const [, named, port] = /^(\[[0-9a-f:]+\]|[^:\s]+):(\d{1,5})$/i.exec(typeof host === 'string' ? host.trim() : '') ?? []
+
+  return named?.toLowerCase() === hostname ? port : ''
 }
 
 /** Default path of the JSON document. */

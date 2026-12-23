@@ -30,6 +30,14 @@ export interface OpenApiServer {
 export interface OpenApiResponse {
   description: string
   schema?: SchemaInput
+  /**
+   * Whether the response is a collection: a JSON array of `schema`, not one `schema`.
+   *
+   * Derived for a `GET` that lists a resource, when the router also serves one item below it (`/tasks`
+   * next to `/tasks/:id`). State it for a list the router gives no sign of, or state `false` where the
+   * derivation read a list that is not one.
+   */
+  collection?: boolean
 }
 
 /** A single operation (one method on one path). */
@@ -77,5 +85,9 @@ export interface OpenApiDocument {
   servers?: OpenApiServer[]
   tags?: Array<{ name: string, description?: string }>
   paths: Record<string, Record<string, unknown>>
-  components?: { schemas: Record<string, JsonSchema> }
+  components?: {
+    schemas: Record<string, JsonSchema>
+    /** The security schemes operations require, defined whenever one does. */
+    securitySchemes?: Record<string, Record<string, unknown>>
+  }
 }
