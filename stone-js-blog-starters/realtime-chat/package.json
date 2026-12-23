@@ -33,9 +33,9 @@
     "@stone-js/cli": "^0.8.20",
     "@types/node": "^24.0.7",
     "@types/ws": "^8.5.10",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "~4.0.18",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "vitest": "~4.0.18"
   }
 }
