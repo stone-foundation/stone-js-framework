@@ -104,6 +104,18 @@
           "uploads"
         ],
         "path": "signed-url-uploads"
+      },
+      {
+        "value": "spec-driven",
+        "title": "Spec-driven development",
+        "description": "Write the spec first: numbered acceptance criteria, a schema, acceptance tests on the real kernel, a committed OpenAPI contract and a traceability check, with rules for your coding agent.",
+        "tags": [
+          "spec-driven",
+          "testing",
+          "openapi",
+          "agents"
+        ],
+        "path": "spec-driven"
       }
     ]
   },
@@ -127,6 +139,7 @@
     "openapi-contract",
     "realtime-chat",
     "signed-url-uploads",
+    "spec-driven",
     "stateless-auth"
   ],
   "publishConfig": {
