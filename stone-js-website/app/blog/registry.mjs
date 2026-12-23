@@ -25,6 +25,16 @@
 /** @type {Article[]} */
 export const ARTICLES = [
   {
+    slug: 'spec-driven-development',
+    title: 'Spec-driven development: make what the agent writes easy to verify',
+    date: '2026-12-23',
+    author: 'Evens Pierre',
+    excerpt: 'Vibe coding is fine for a throwaway and fragile for software that must last. Write the intent first as something checkable, a spec with criteria and a schema, and let the real kernel verify what an agent writes. One feature carried through the whole loop, and an honest list of what exists and what is planned.',
+    tags: ['spec-driven', 'agents', 'testing', 'ai'],
+    starter: null,
+    locale: 'en'
+  },
+  {
     slug: 'stateless-auth-at-the-edge',
     title: 'Stateless auth at the edge',
     date: '2026-07-22',
