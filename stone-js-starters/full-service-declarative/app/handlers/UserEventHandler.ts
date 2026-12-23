@@ -5,6 +5,7 @@ import { UPLOADS_DIRECTORY, uploadedFilePath } from '../security/uploads'
 import { User, UserProfile, UserResponse } from '../models/User'
 import { IncomingHttpEvent, JsonHttpResponse, NoContentHttpResponse } from '@stone-js/http-core'
 import { Delete, EventHandler, Get, Patch, Post } from '@stone-js/router'
+import { parseLimit } from '../helpers/query'
 
 /**
  * User Event Handler Options
@@ -46,7 +47,7 @@ export class UserEventHandler {
   @Get('/', { name: 'list' })
   @JsonHttpResponse(200)
   async list (event: IncomingHttpEvent): Promise<UserResponse[]> {
-    return await this.userService.list(event.get<number>('limit', 10))
+    return await this.userService.list(parseLimit(event.query.get('limit')))
   }
 
   /**

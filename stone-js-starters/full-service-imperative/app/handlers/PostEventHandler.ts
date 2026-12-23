@@ -5,6 +5,7 @@ import { IPostService } from '../services/contracts/IPostService'
 import { postResolveRouteBinding } from '../services/PostService'
 import { defineRoutes, DELETE, GET, PATCH, POST } from '@stone-js/router'
 import { IncomingHttpEvent, noContentHttpResponse, OutgoingHttpResponse } from '@stone-js/http-core'
+import { parseLimit } from '../helpers/query'
 
 /**
  * Post Event Handler Options
@@ -19,7 +20,7 @@ export interface PostEventHandlerOptions {
  */
 export function factoryPostListEventHandler ({ postService }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<PostResponse[]> {
-    return await postService.list(event.get<number>('limit', 10))
+    return await postService.list(parseLimit(event.query.get('limit')))
   }
 }
 
@@ -30,7 +31,7 @@ export function factoryPostListByAuthorEventHandler ({ postService }: PostEventH
   return async function (event: IncomingHttpEvent): Promise<PostResponse[]> {
     return await postService.listByAuthor(
       event.getParam<number>('authorId', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 }

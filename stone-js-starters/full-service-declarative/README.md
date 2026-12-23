@@ -80,6 +80,13 @@ holds these promises:
   a new post or comment.
 - `GET /users/:id/avatar` serves a file from `public/uploads` only: a stored avatar that is not a plain
   file name, or no avatar at all, is a `404`.
+- A new post takes a title and a content, and a new comment a content, each a non-empty string: a
+  missing field, an empty one, a number, a list or an object is a `400`, and nothing is stored.
+- A list route reads its `limit` from the query string and nowhere else: a whole number from 1 to 100,
+  and `10` when it is missing or is not a whole number (`abc`, `-5`, `2.5`). A `limit` in the body does
+  nothing, and a number above 100 is cut to 100. The `list-users` and `list-sessions` commands take the
+  same `--limit`. `GET /` greets the `name` of the query string, cut to 64 characters, and `Stone` when
+  there is none.
 - A token stops working when its session is closed: after `POST /logout` the same token is refused.
 - A session lasts as long as its token: `security.jwt.expiresIn`, in seconds, 3600 by default. A token
   is also refused once the expiry of its session has passed, and signing in again then opens a new

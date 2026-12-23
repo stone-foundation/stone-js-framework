@@ -6,6 +6,7 @@ import { CommentService } from '../services/CommentService'
 import { CommentModel, CommentResponse } from '../models/Comment'
 import { Delete, EventHandler, Get, Post } from '@stone-js/router'
 import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+import { parseLimit } from '../helpers/query'
 
 /**
  * Comment Event Handler Options
@@ -42,7 +43,7 @@ export class CommentEventHandler {
   @Get('/', { name: 'list' })
   @JsonHttpResponse(200)
   async list (event: IncomingHttpEvent): Promise<CommentResponse[]> {
-    return await this.commentService.list(event.get<number>('limit', 10))
+    return await this.commentService.list(parseLimit(event.query.get('limit')))
   }
 
   /**
@@ -53,7 +54,7 @@ export class CommentEventHandler {
   async listByPost (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await this.commentService.listByPost(
       event.getParam<number>('postId', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 
@@ -65,7 +66,7 @@ export class CommentEventHandler {
   async listByAuthor (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await this.commentService.listByAuthor(
       event.getParam<number>('authorId', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 

@@ -2,6 +2,7 @@ import { UserService } from '../services/UserService'
 import { SessionService } from '../services/SessionService'
 import { ILogger, IncomingEvent, isEmpty } from '@stone-js/core'
 import { Command, CommandBuilder, ICommandHandler } from '@stone-js/node-cli-adapter'
+import { DEFAULT_LIMIT, parseLimit } from '../helpers/query'
 
 /**
  * ListSessionsCommandOptions
@@ -30,7 +31,7 @@ export interface ListSessionsCommandOptions {
       .option('limit', {
         alias: 'l',
         type: 'number',
-        default: false,
+        default: DEFAULT_LIMIT,
         desc: 'Number of sessions to list'
       })
   }
@@ -58,8 +59,9 @@ export class ListSessionsCommand implements ICommandHandler<IncomingEvent> {
    * @param event - Incoming event
    */
   async handle (event: IncomingEvent): Promise<void> {
-    const email = event.get<number>('email')
-    const limit = event.get<number>('limit', 10)
+    const email = event.get<string>('email')
+    // What the operator typed after the command name: a number from yargs, never a field of a request.
+    const limit = parseLimit(event.get('limit'))
     const user = isEmpty(email) ? undefined : await this.userService.findByEmail({ email })
     const sessions = isEmpty(user)
       ? await this.sessionService.list(limit)

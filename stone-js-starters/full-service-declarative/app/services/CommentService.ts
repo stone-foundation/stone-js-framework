@@ -1,9 +1,10 @@
-import { NotFoundError } from '@stone-js/http-core'
+import { BadRequestError, NotFoundError } from '@stone-js/http-core'
 import { User } from '../models/User'
 import { assertOwner } from '../security/ownership'
 import { Comment, CommentModel } from '../models/Comment'
 import { IContainer, isNotEmpty, Service } from '@stone-js/core'
 import { CommentRepository } from '../repositories/CommentRepository'
+import { isFilled } from '../helpers/input'
 
 /**
  * Comment Service Options
@@ -87,8 +88,13 @@ export class CommentService {
    * Only the content, the author and the post are taken: the id and the date are the server's.
    *
    * @param payload - The comment data to create.
+   * @throws BadRequestError if the content is missing or is not a non-empty string.
    */
   async create ({ content, authorId, postId }: Pick<CommentModel, 'content' | 'authorId' | 'postId'>): Promise<bigint | undefined> {
+    if (!isFilled(content)) {
+      throw new BadRequestError('A content is required')
+    }
+
     return await this.commentRepository.create({ content, authorId, postId, createdAt: Date.now() })
   }
 

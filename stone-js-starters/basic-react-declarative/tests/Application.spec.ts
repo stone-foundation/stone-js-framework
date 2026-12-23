@@ -21,6 +21,16 @@ describe('Pages', () => {
     expect(response.html()).toContain('Ada')
   })
 
+  it('takes the name from the address only: what the event carries as metadata does not name the page', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(makeIncomingBrowserEvent({ url: '/', metadata: { name: 'Mallory' } }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.html()).toContain('World')
+    expect(response.html()).not.toContain('Mallory')
+  })
+
   it('renders without a name', async () => {
     const app = await createTestApp()
 

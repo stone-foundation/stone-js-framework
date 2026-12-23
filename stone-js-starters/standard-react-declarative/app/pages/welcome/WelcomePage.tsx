@@ -18,6 +18,12 @@ export interface ResponseData {
 }
 
 /**
+ * The name of the caller: the path names it (`/Ada`, as the route says), and so may the query string
+ * (`?name=Ada`). Nothing else does.
+ */
+const nameOf = (event: ReactIncomingEvent): string => event.getParam<string>('name') ?? event.query.get('name') ?? 'World'
+
+/**
  * Welcome Page component.
  */
 @Page('/:name?')
@@ -40,7 +46,7 @@ export class WelcomePage implements IPage<ReactIncomingEvent> {
    * @returns A welcome message
   */
   handle (event: ReactIncomingEvent): ResponseData {
-    return this.welcomeService.welcome(event.get<string>('name', 'World'))
+    return this.welcomeService.welcome(nameOf(event))
   }
 
   /**
@@ -50,7 +56,7 @@ export class WelcomePage implements IPage<ReactIncomingEvent> {
    */
   head ({ event }: PageHeadContext): Promiseable<HeadContext> {
     return {
-      title: `${String(event.get<string>('name', 'World'))} · Welcome to Stone.js`,
+      title: `${nameOf(event)} · Welcome to Stone.js`,
       description: 'A universal Stone.js application. Write your domain once; Stone.js is the context that runs it anywhere.',
       metas: [
         { name: 'author', content: 'Stone.js' },
