@@ -15,7 +15,7 @@ export class Agents implements IPage<ReactIncomingEvent> {
   head (): HeadContext {
     return {
       title: 'Agents',
-      description: 'The next execution context. Serve your coding agent the framework and your app with `stone mcp`; exposing the running domain as tools is coming.'
+      description: 'Agents are a context like any other. Serve your coding agent the framework and your app with `stone mcp`, and expose your routes as tools an agent can call with `@stone-js/mcp`.'
     }
   }
 
@@ -42,9 +42,10 @@ export class Agents implements IPage<ReactIncomingEvent> {
           incarnation={
             <p>
               There are two agents here: the one that <em>calls</em> your app at run time, and the
-              coding agent that <em>builds</em> it with you. Both are contexts. The one that ships
-              today is the builder: <code>@stone-js/mcp-dev</code> serves it the framework and your
-              app; exposing the running domain as tools is the next context, coming.
+              coding agent that <em>builds</em> it with you. Both are contexts, and both ship:
+              {' '}<code>@stone-js/mcp-dev</code> serves the builder the framework and your app, and
+              {' '}<code>@stone-js/mcp</code> turns the routes you mark into tools the running app
+              offers.
             </p>
           }
         />
@@ -80,12 +81,20 @@ agent → stone_search { query: "how do adapters collapse at runtime" }`}</Code>
           whole mental model at once.
         </p>
 
+        <H2>Let an agent call your app</H2>
+        <p>
+          <code>@stone-js/mcp</code> is a module you enable with <code>@Mcp()</code>. It adds one{' '}
+          <code>POST /mcp</code> endpoint and turns each route that carries an <code>mcp</code> option
+          into a tool: the same handlers your REST API serves, resolved by the same kernel. A tool call
+          is a real request to the route, so what guards the route, its validation and its
+          middleware, guards the tool, and a refusal comes back as a result the agent can read. It
+          needs no stream and no session, so it runs wherever the app runs. The{' '}
+          <strong>Agent-native patterns</strong> page carries a complete example that runs.
+        </p>
         <Callout kind='future' title='Your running domain as tools'>
-          The next agent context: exposing your live domain to agents as MCP tools, the same handlers
-          your REST API serves, resolved by the same kernel over MCP's web transport. Not a bespoke
-          adapter, one more context over the domain you already wrote. Because Stone.js already
-          modelled every runtime as a context, agents fall into place as one more dimension, not a
-          retrofit.
+          Because Stone.js already modelled every runtime as a context, agents fall into place as one
+          more dimension, not a retrofit: a tool is a route that said so, with nothing registered
+          twice and nothing described twice.
         </Callout>
 
         <Callout kind='note' title='The division of labour'>
@@ -94,6 +103,7 @@ agent → stone_search { query: "how do adapters collapse at runtime" }`}</Code>
         </Callout>
 
         <SeeAlso links={[
+          { title: 'MCP server', path: '/docs/extensions/mcp-server' },
           { title: 'MCP dev server', path: '/docs/extensions/mcp' },
           { title: 'Agent-native patterns', path: '/docs/frontier/agent-native' }
         ]} />
