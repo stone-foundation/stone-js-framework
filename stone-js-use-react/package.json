@@ -101,6 +101,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/cli": "workspace:*",
     "@stone-js/node-cli-adapter": "workspace:*",
+    "@stone-js/node-http-adapter": "workspace:*",
     "@testing-library/react": "^16.3.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.0.7",
