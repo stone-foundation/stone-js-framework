@@ -42,8 +42,13 @@ beforeAll(async () => {
     received.push({ method: request.method, url: request.url, authorization: request.headers.authorization })
     response.setHeader('Content-Type', 'application/json')
 
-    if (request.url?.startsWith('/users/me') === true) return response.end(JSON.stringify(users[0]))
-    if (request.url?.startsWith('/posts') === true) return response.end(JSON.stringify(posts))
+    const url = request.url ?? ''
+    const post = posts.find((candidate) => url === `/posts/${candidate.id}`)
+
+    if (url.startsWith('/users/me')) return response.end(JSON.stringify(users[0]))
+    if (url === `/users/${users[0].id}`) return response.end(JSON.stringify(users[0]))
+    if (post !== undefined) return response.end(JSON.stringify(post))
+    if (url.startsWith('/posts?')) return response.end(JSON.stringify(posts))
 
     response.statusCode = 404
     response.end('{}')
@@ -136,5 +141,58 @@ describe('Private pages', () => {
       { method: 'GET', url: '/users/me', authorization: 'Bearer test-token' },
       { method: 'GET', url: '/posts?limit=10', authorization: 'Bearer test-token' }
     ])
+  })
+
+  it('show the post that the path names, fetched by id on behalf of the visitor', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/7', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('Hello from the API')
+    expect(html).toContain('Posts are loaded from the blog API.')
+    expect(received).toContainEqual({ method: 'GET', url: '/posts/7', authorization: 'Bearer test-token' })
+  })
+
+  it('show the edit form of the post that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/7/edit', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('<h1>Hello from the API</h1>')
+    expect(html).toContain('value="Hello from the API"')
+  })
+
+  it('show the user that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/users/1', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('Ada Lovelace')
+    expect(html).toContain('ada@example.com')
+    expect(received).toContainEqual({ method: 'GET', url: '/users/1', authorization: 'Bearer test-token' })
+  })
+
+  it('show the edit form of the user that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/users/1/edit', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('value="ada@example.com"')
+  })
+
+  it('say that a post does not exist when the API does not know it', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/99', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+
+    expect(response.statusCode).toBe(404)
   })
 })

@@ -46,9 +46,15 @@ beforeAll(async () => {
       return response.end('{}')
     }
 
-    if (request.url?.startsWith('/users/me') === true) return response.end(JSON.stringify(users[0]))
-    if (request.url?.startsWith('/users') === true) return response.end(JSON.stringify(users))
-    if (request.url?.startsWith('/posts') === true) return response.end(JSON.stringify(posts))
+    const url = request.url ?? ''
+    const user = users.find((candidate) => url === `/users/${candidate.id}`)
+    const post = posts.find((candidate) => url === `/posts/${candidate.id}`)
+
+    if (url.startsWith('/users/me')) return response.end(JSON.stringify(users[0]))
+    if (user !== undefined) return response.end(JSON.stringify(user))
+    if (url.startsWith('/users')) return response.end(JSON.stringify(users))
+    if (post !== undefined) return response.end(JSON.stringify(post))
+    if (url.startsWith('/posts')) return response.end(JSON.stringify(posts))
 
     response.statusCode = 404
     response.end('{}')
@@ -149,5 +155,51 @@ describe('Private pages', () => {
       { method: 'GET', url: '/users/me', authorization: 'Bearer test-token' },
       { method: 'GET', url: '/users?limit=10', authorization: 'Bearer test-token' }
     ])
+  })
+
+  it('show the post that the path names, fetched by id on behalf of the visitor', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/8', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('Second.')
+    expect(html).toContain('Grace Hopper')
+    expect(html).not.toContain('First.')
+    expect(received).toContainEqual({ method: 'GET', url: '/posts/8', authorization: 'Bearer test-token' })
+  })
+
+  it('show the edit form of the post that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/8/edit', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('>Second.</textarea>')
+    expect(html).not.toContain('First.')
+  })
+
+  it('show the user that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/users/2', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('Grace Hopper')
+    expect(received).toContainEqual({ method: 'GET', url: '/users/2', authorization: 'Bearer test-token' })
+  })
+
+  it('show the edit form of the user that the path names', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/users/2/edit', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+    const html = response.html()
+
+    expect(response.statusCode).toBe(200)
+    expect(html).toContain('value="Grace Hopper"')
+    expect(html).toContain('value="grace@example.com"')
   })
 })

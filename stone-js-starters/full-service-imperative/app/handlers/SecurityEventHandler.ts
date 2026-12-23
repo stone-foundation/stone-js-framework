@@ -30,7 +30,7 @@ export function factoryLoginEventHandler ({ securityService }: SecurityEventHand
 export function factoryLogoutEventHandler ({ securityService }: SecurityEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<void> {
     await securityService.logout(
-      event.get<string>('Authorization', '').replace('Bearer ', '')
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
   }
 }
@@ -41,7 +41,7 @@ export function factoryLogoutEventHandler ({ securityService }: SecurityEventHan
 export function factoryRefreshEventHandler ({ securityService }: SecurityEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<UserToken> {
     return await securityService.refresh(
-      event.get<string>('Authorization', '').replace('Bearer ', '')
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
   }
 }

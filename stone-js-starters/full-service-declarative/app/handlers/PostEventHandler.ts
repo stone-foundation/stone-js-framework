@@ -51,7 +51,7 @@ export class PostEventHandler {
   @JsonHttpResponse(200)
   async listByAuthor (event: IncomingHttpEvent): Promise<PostResponse[]> {
     return await this.postService.listByAuthor(
-      event.get<number>('id', 0),
+      event.getParam<number>('id', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -61,7 +61,7 @@ export class PostEventHandler {
    */
   @Get('/:post@id(\\d+)', { bindings: { post: PostService } })
   show (event: IncomingHttpEvent): PostResponse {
-    return event.get<PostResponse>('post', {} as unknown as PostResponse)
+    return event.getParam<PostResponse>('post', {} as unknown as PostResponse)
   }
 
   /**
@@ -83,9 +83,9 @@ export class PostEventHandler {
   @Patch('/:id', { rules: { id: /\d+/ } })
   @JsonHttpResponse(204)
   async update (event: IncomingHttpEvent): Promise<void> {
-    const updated = await this.postService.update(event.get<number>('id', 0), event.getBody<PostModel>({} as any))
+    const updated = await this.postService.update(event.getParam<number>('id', 0), event.getBody<PostModel>({} as any))
     if (!updated) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.get<number>('id'))}`)
+      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
     }
   }
 
@@ -94,11 +94,11 @@ export class PostEventHandler {
    */
   @Delete('/:id', { rules: { id: /\d+/ } })
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    const deleted = await this.postService.delete(event.get<number>('id', 0))
+    const deleted = await this.postService.delete(event.getParam<number>('id', 0))
     if (!deleted) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.get<number>('id'))}`)
+      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
     }
-    this.logger.info(`Post deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    this.logger.info(`Post deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 }
