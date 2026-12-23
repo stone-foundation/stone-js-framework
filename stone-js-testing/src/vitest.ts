@@ -110,7 +110,8 @@ export function decoratorsPlugin (): DecoratorsPlugin {
     enforce: 'pre',
     async transform (code, id) {
       // A runner appends a query to a module it reloads, and a virtual module's id starts with NUL.
-      const file = id.replace(/\?.*$/, '')
+      const query = id.indexOf('?')
+      const file = query === -1 ? id : id.slice(0, query)
 
       if (!TYPESCRIPT_MODULE.test(file) || file.includes('/node_modules/') || file.startsWith('\0') || !code.includes('@')) {
         return null

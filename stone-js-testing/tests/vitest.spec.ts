@@ -124,6 +124,13 @@ describe('decoratorsPlugin()', () => {
     expect(output?.code).not.toMatch(/^@Service/m)
   })
 
+  it('cuts the query at its first question mark, however many follow', async () => {
+    const output = await run(SOURCE, `${FILE}?${'?'.repeat(100000)}`)
+
+    expect(output?.code).not.toMatch(/^@Service/m)
+    expect(await run(SOURCE, '?'.repeat(100000))).toBeNull()
+  })
+
   it('reads the extension of a module in any of the TypeScript spellings', async () => {
     for (const id of ['/project/app/Greeter.mts', '/project/app/Greeter.cts']) {
       expect((await run(SOURCE, id))?.code).not.toMatch(/^@Service/m)
