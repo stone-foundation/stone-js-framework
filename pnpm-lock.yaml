@@ -1195,6 +1195,9 @@ importers:
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
