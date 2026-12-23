@@ -52,23 +52,58 @@ export function isObjectLike (value: unknown): value is object {
 }
 
 /**
+ * Copy a plain object or array, depth first, and give a cycle back to its own copy.
+ *
+ * `ancestors` holds the structures being copied on the way down to this one (not every structure
+ * seen), so a shared sub-object is copied once per place it appears while a cycle ends where it
+ * closes instead of recursing for ever.
+ *
+ * @param value - A plain object or an array.
+ * @param ancestors - The sources being copied, each mapped to its copy.
+ * @returns The copy.
+ */
+function copyStructure (value: unknown[] | Record<PropertyKey, unknown>, ancestors: Map<object, unknown>): unknown {
+  const known = ancestors.get(value)
+  if (known !== undefined) { return known }
+
+  const out: any = Array.isArray(value) ? [] : {}
+  ancestors.set(value, out)
+
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => { out[index] = isStructure(item) ? copyStructure(item, ancestors) : item })
+  } else {
+    for (const key of Object.keys(value)) {
+      if (POLLUTION_KEYS.has(key)) { continue }
+      const item = value[key]
+      out[key] = isStructure(item) ? copyStructure(item, ancestors) : item
+    }
+  }
+
+  ancestors.delete(value)
+  return out
+}
+
+/**
+ * Is the value something `cloneValue` copies (an array or a plain object)?
+ *
+ * @param value - The value to test.
+ * @returns True for arrays and plain objects.
+ */
+function isStructure (value: unknown): value is unknown[] | Record<PropertyKey, unknown> {
+  return Array.isArray(value) || isPlainObject(value)
+}
+
+/**
  * Deep-clone plain objects and arrays; keep special objects (Date, Map, Set, class
  * instances, functions) and primitives by reference.
+ *
+ * A cycle made of plain objects and arrays is copied as a cycle.
  *
  * @param value - The value to clone.
  * @returns A structural clone.
  */
 export function cloneValue<T> (value: T): T {
-  if (Array.isArray(value)) { return value.map((v) => cloneValue(v)) as unknown as T }
-  if (isPlainObject(value)) {
-    const out: Record<PropertyKey, unknown> = {}
-    for (const key of Object.keys(value)) {
-      if (POLLUTION_KEYS.has(key)) { continue }
-      out[key] = cloneValue((value as Record<PropertyKey, unknown>)[key])
-    }
-    return out as unknown as T
-  }
-  return value
+  return (isStructure(value) ? copyStructure(value, new Map()) : value) as T
 }
 
 /**
@@ -136,13 +171,16 @@ export function setPath (obj: object, key: PropertyKey | PropertyKey[], value: u
  * other value (Date, Map, Set, class instance, primitive) is replaced by the source
  * (cloned for plain structures, kept by reference otherwise). Pollution keys are skipped.
  *
+ * What comes from `source` is always a copy, so the result never shares a plain object or an array
+ * with it. What comes from `target` and is left untouched by the merge is shared with `target`.
+ *
  * @param target - The base value.
  * @param source - The overriding value.
  * @returns The merged value.
  */
 export function deepMerge<T> (target: T, source: unknown): T {
   if (Array.isArray(target) && Array.isArray(source)) {
-    return [...target, ...source] as unknown as T
+    return [...target, ...cloneValue(source)] as unknown as T
   }
 
   if (isPlainObject(target) && isPlainObject(source)) {
