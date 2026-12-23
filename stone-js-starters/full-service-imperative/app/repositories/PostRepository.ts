@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
 import { posts, users } from '../database/schema'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
-import { defineStone, isNotEmpty } from '@stone-js/core'
+import { defineStone } from '@stone-js/core'
 import { IPostRepository } from './contracts/IPostRepository'
 import { Post, PostCreateModel, PostModel } from '../models/Post'
 
@@ -88,7 +88,7 @@ export function factoryPostRepository ({ database }: PostRepositoryOptions): IPo
      */
     async update (postId: number, post: Partial<PostModel>): Promise<boolean> {
       const result = await database.update(posts).set(post).where(eq(posts.id, postId))
-      return isNotEmpty<bigint>(result.lastInsertRowid) && result.lastInsertRowid > 0
+      return result.rowsAffected > 0
     },
 
     /**
@@ -99,7 +99,7 @@ export function factoryPostRepository ({ database }: PostRepositoryOptions): IPo
      */
     async delete (postId: number): Promise<boolean> {
       const result = await database.delete(posts).where(eq(posts.id, postId)).run()
-      return isNotEmpty<bigint>(result.lastInsertRowid) && result.lastInsertRowid > 0
+      return result.rowsAffected > 0
     },
 
     /**

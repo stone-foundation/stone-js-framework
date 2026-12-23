@@ -1,4 +1,5 @@
-import { Post, PostCreateModel, PostModel } from '../../models/Post'
+import { User } from '../../models/User'
+import { Post, PostCreateModel, PostUpdateRequest } from '../../models/Post'
 
 /**
  * Post Service contract
@@ -36,18 +37,23 @@ export interface IPostService {
   create: (payload: Omit<PostCreateModel, 'id'>) => Promise<bigint | undefined>
 
   /**
-   * Update an existing post.
+   * Update an existing post. Only the author may, and only the title and the content.
    *
+   * @param actor - The signed-in user who asks.
    * @param id - The ID of the post.
    * @param payload - The post data to update.
-   * @returns `true` if the update was successful.
+   * @throws NotFoundError if the post does not exist.
+   * @throws ForbiddenError if the actor is not the author.
    */
-  update: (id: number, payload: Partial<PostModel>) => Promise<boolean>
+  update: (actor: User | undefined, id: number, payload: PostUpdateRequest) => Promise<void>
 
   /**
-   * Delete a post.
+   * Delete a post. Only the author may.
    *
+   * @param actor - The signed-in user who asks.
    * @param id - The ID of the post.
+   * @throws NotFoundError if the post does not exist.
+   * @throws ForbiddenError if the actor is not the author.
    */
-  delete: (id: number) => Promise<boolean>
+  delete: (actor: User | undefined, id: number) => Promise<void>
 }

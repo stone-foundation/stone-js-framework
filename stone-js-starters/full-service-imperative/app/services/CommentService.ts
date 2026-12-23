@@ -1,5 +1,7 @@
 import { NotFoundError } from '@stone-js/http-core'
 import { DependencyResolver } from '@stone-js/router'
+import { User } from '../models/User'
+import { assertOwner } from '../security/ownership'
 import { Comment, CommentModel } from '../models/Comment'
 import { defineService, isNotEmpty } from '@stone-js/core'
 import { ICommentService } from './contracts/ICommentService'
@@ -70,23 +72,39 @@ export function factoryCommentService ({ commentRepository }: CommentServiceOpti
     /**
      * Update an existing comment.
      *
+     * Only the author may update it, and only the content. No route exposes it yet; when one does,
+     * the guard is already here.
+     *
+     * @param actor - The signed-in user who asks.
      * @param id - The ID of the comment.
      * @param payload - The comment data to update.
-     * @returns The updated comment.
+     * @throws NotFoundError if the comment does not exist.
+     * @throws ForbiddenError if the actor is not the author.
      */
-    async update (id: number, payload: Partial<CommentModel>): Promise<Comment> {
-      const comment: Comment | undefined = await commentRepository.update(id, payload)
-      if (isNotEmpty<CommentModel>(comment)) return comment
-      throw new NotFoundError(`Comment with ID ${id} not found`)
+    async update (actor: User | undefined, id: number, payload: Partial<CommentModel>): Promise<void> {
+      const comment = await this.findById(id)
+      assertOwner(actor, comment.author.id, 'comments')
+
+      if (typeof payload.content === 'string') {
+        await commentRepository.update(id, { content: payload.content })
+      }
     },
 
     /**
      * Delete a comment.
      *
+     * Only the author may delete it.
+     *
+     * @param actor - The signed-in user who asks.
      * @param id - The ID of the comment.
+     * @throws NotFoundError if the comment does not exist.
+     * @throws ForbiddenError if the actor is not the author.
      */
-    async delete (id: number): Promise<boolean> {
-      return await commentRepository.delete(id)
+    async delete (actor: User | undefined, id: number): Promise<void> {
+      const comment = await this.findById(id)
+      assertOwner(actor, comment.author.id, 'comments')
+
+      await commentRepository.delete(id)
     }
   }
 }

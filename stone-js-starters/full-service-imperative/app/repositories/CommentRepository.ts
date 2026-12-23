@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { comments, users } from '../database/schema'
-import { defineStone, isNotEmpty } from '@stone-js/core'
+import { defineStone } from '@stone-js/core'
 import { ICommentRepository } from './contracts/ICommentRepository'
 import { Comment, CommentCreateModel, CommentModel } from '../models/Comment'
 
@@ -118,7 +118,7 @@ export function factoryCommentRepository ({ database }: CommentRepositoryOptions
      */
     async delete (commentId: number): Promise<boolean> {
       const result = await database.delete(comments).where(eq(comments.id, commentId)).run()
-      return isNotEmpty<bigint>(result.lastInsertRowid) && result.lastInsertRowid > 0
+      return result.rowsAffected > 0
     },
 
     /**

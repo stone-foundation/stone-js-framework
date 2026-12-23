@@ -6,7 +6,7 @@ import { BadCredentialsError } from '../errors/CredentialsError'
 import { IUserRepository } from '../repositories/contracts/IUserRepository'
 import { defineService, IBlueprint, isEmpty, isNotEmpty } from '@stone-js/core'
 import { BadRequestError, IncomingHttpEvent, UnauthorizedError } from '@stone-js/http-core'
-import { UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
+import { User, toUser, UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
 
 /**
  * Security Service Options
@@ -79,14 +79,20 @@ export function factorySecurityService ({ blueprint, userRepository, sessionServ
     /**
      * Authenticate a user
      *
+     * The token alone is not enough: it is signed and stays valid until it expires, so the session it
+     * names is read again, and a session that a logout closed refuses the token.
+     *
      * @param token - The token to authenticate
-     * @returns The authenticated user
+     * @returns The authenticated user, without its password hash
     */
-    async authenticate (token: string, ip: string, userAgent?: string): Promise<UserModel> {
+    async authenticate (token: string, ip: string, userAgent?: string): Promise<User> {
       const payload = this.verifyToken(token)
       const user = await userRepository.findById(payload.user.id)
+      const session = await sessionService.getById(payload.session.id)
 
-      if (payload.session.ip !== ip) {
+      if (isEmpty(session) || isNotEmpty(session.closedAt)) {
+        throw new UnauthorizedError('Session closed')
+      } else if (payload.session.ip !== ip) {
         throw new UnauthorizedError('Invalid IP address')
       } else if (payload.session.userAgent !== userAgent) {
         throw new UnauthorizedError('Invalid user agent')
@@ -96,7 +102,7 @@ export function factorySecurityService ({ blueprint, userRepository, sessionServ
 
       await sessionService.updateLastActivity(payload.session)
 
-      return user
+      return toUser(user)
     },
 
     /**
@@ -117,6 +123,7 @@ export function factorySecurityService ({ blueprint, userRepository, sessionServ
      * @returns `true` if the password matches, otherwise `false`.
      */
     async comparePassword (password: string, hashedPassword?: string | null): Promise<boolean> {
+      if (typeof password !== 'string') return false
       return await bcrypt.compare(password, hashedPassword ?? '')
     },
 
@@ -198,19 +205,31 @@ export function factorySecurityService ({ blueprint, userRepository, sessionServ
     /**
      * Change the user password
      *
-     * @param user - The user to change the password
-     * @param password - The password to change
+     * The current password must be right, and the new one is hashed before it is stored, exactly as
+     * `register` does: the database never holds a password as it was typed.
+     *
+     * @param actor - The signed-in user who changes their password
+     * @param payload - The current password and the new one
     */
-    async changePassword (user?: UserModel, password?: UserChangePassword): Promise<void> {
-      if (isEmpty(user)) {
+    async changePassword (actor?: User, payload?: UserChangePassword): Promise<void> {
+      if (isEmpty(actor)) {
         throw new UnauthorizedError('User not found')
       }
 
-      if (isEmpty(password) || !(await this.comparePassword(password.password, user.password))) {
+      const user = await userRepository.findById(actor.id)
+
+      if (isEmpty(user) || isEmpty(payload) || !(await this.comparePassword(payload.password, user.password))) {
         throw new UnauthorizedError('Invalid user password')
       }
 
-      await userRepository.update(user.id, { password: password.newPassword })
+      if (typeof payload.newPassword !== 'string' || payload.newPassword === '') {
+        throw new BadRequestError('The new password is required')
+      }
+
+      await userRepository.update(user.id, {
+        password: await this.hashPassword(payload.newPassword),
+        updatedAt: Date.now()
+      })
     }
   }
 }

@@ -93,10 +93,12 @@ export class CommentEventHandler {
 
   /**
    * Delete a comment
+   *
+   * The service decides who may: only the author.
    */
   @Delete('/:id', { rules: { id: /\d+/ } })
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await this.commentService.delete(event.getParam<number>('id', 0))
+    await this.commentService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     this.logger.info(`Comment deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }

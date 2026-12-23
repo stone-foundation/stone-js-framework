@@ -1,10 +1,10 @@
 import { User } from '../models/User'
-import { PostModel, PostResponse } from '../models/Post'
+import { PostModel, PostResponse, PostUpdateRequest } from '../models/Post'
 import { FunctionalEventHandler, ILogger } from '@stone-js/core'
 import { IPostService } from '../services/contracts/IPostService'
 import { postResolveRouteBinding } from '../services/PostService'
 import { defineRoutes, DELETE, GET, PATCH, POST } from '@stone-js/router'
-import { IncomingHttpEvent, InternalServerError } from '@stone-js/http-core'
+import { IncomingHttpEvent, noContentHttpResponse, OutgoingHttpResponse } from '@stone-js/http-core'
 
 /**
  * Post Event Handler Options
@@ -60,25 +60,29 @@ export function factoryPostCreateEventHandler ({ postService }: PostEventHandler
 
 /**
  * Update a post
+ *
+ * The service decides who may: only the author, and only the title and the content.
  */
 export function factoryPostUpdateEventHandler ({ postService }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<void> {
-    const updated = await postService.update(event.getParam<number>('id', 0), event.getBody<PostModel>({} as any))
-    if (!updated) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
-    }
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
+    await postService.update(
+      event.getUser<User>(),
+      Number(event.getParam<number>('id', 0)),
+      event.getBody<PostUpdateRequest>({})
+    )
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 
 /**
  * Delete a post
+ *
+ * The service decides who may: only the author.
  */
 export function factoryPostDeleteEventHandler ({ postService, logger }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    const deleted = await postService.delete(event.getParam<number>('id', 0))
-    if (!deleted) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
-    }
+    await postService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     logger.info(`Post deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }

@@ -288,7 +288,7 @@ export class Application {
   @Hook('onPreparingResponse')
   onPreparingResponse ({ response }: { response: OutgoingHttpResponse }): void {
     console.log('Preparing response...')
-    console.log('Response headers', response.headers)
+    console.log('Response header names', [...response.headers.keys()])
   }
 
   /**
@@ -299,11 +299,14 @@ export class Application {
   @Hook('onResponsePrepared')
   onResponsePrepared ({ response }: { response: OutgoingHttpResponse }): void {
     console.log('Response prepared...')
-    console.log('Response headers', response.headers)
+    console.log('Response header names', [...response.headers.keys()])
   }
 
   /**
    * Run after handling each event
+   *
+   * It prints header names, never header values: `Authorization` and `Cookie` carry credentials, and a
+   * log is read by far more people than a request.
    *
    * @param context - The pipeline context
    */
@@ -312,8 +315,8 @@ export class Application {
     { event, response }: { event: IncomingHttpEvent, response: OutgoingHttpResponse }
   ): void {
     console.log('Event handled...')
-    console.log('Event headers', event.headers)
-    console.log('Response headers', response.headers)
+    console.log('Event header names', Object.keys(event.headers))
+    console.log('Response header names', [...response.headers.keys()])
   }
 
   /**

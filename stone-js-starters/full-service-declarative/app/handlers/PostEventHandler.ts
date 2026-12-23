@@ -1,9 +1,9 @@
 import { User } from '../models/User'
 import { ILogger } from '@stone-js/core'
 import { PostService } from '../services/PostService'
-import { PostModel, PostResponse } from '../models/Post'
+import { PostModel, PostResponse, PostUpdateRequest } from '../models/Post'
 import { Delete, EventHandler, Get, Patch, Post } from '@stone-js/router'
-import { IncomingHttpEvent, InternalServerError, JsonHttpResponse } from '@stone-js/http-core'
+import { IncomingHttpEvent, JsonHttpResponse, NoContentHttpResponse } from '@stone-js/http-core'
 
 /**
  * Post Event Handler Options
@@ -79,25 +79,27 @@ export class PostEventHandler {
 
   /**
    * Update a post
+   *
+   * The service decides who may: only the author, and only the title and the content.
    */
   @Patch('/:id', { rules: { id: /\d+/ } })
-  @JsonHttpResponse(204)
+  @NoContentHttpResponse({ 'content-type': 'application/json' })
   async update (event: IncomingHttpEvent): Promise<void> {
-    const updated = await this.postService.update(event.getParam<number>('id', 0), event.getBody<PostModel>({} as any))
-    if (!updated) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
-    }
+    await this.postService.update(
+      event.getUser<User>(),
+      Number(event.getParam<number>('id', 0)),
+      event.getBody<PostUpdateRequest>({})
+    )
   }
 
   /**
    * Delete a post
+   *
+   * The service decides who may: only the author.
    */
   @Delete('/:id', { rules: { id: /\d+/ } })
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    const deleted = await this.postService.delete(event.getParam<number>('id', 0))
-    if (!deleted) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
-    }
+    await this.postService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     this.logger.info(`Post deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }

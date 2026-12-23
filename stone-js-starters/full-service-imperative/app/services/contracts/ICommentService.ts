@@ -1,3 +1,4 @@
+import { User } from '../../models/User'
 import { Comment, CommentModel } from '../../models/Comment'
 
 /**
@@ -44,19 +45,23 @@ export interface ICommentService {
   create: (payload: Omit<CommentModel, 'id'>) => Promise<bigint | undefined>
 
   /**
-   * Update an existing comment.
+   * Update an existing comment. Only the author may, and only the content.
    *
+   * @param actor - The signed-in user who asks.
    * @param id - The ID of the comment.
    * @param payload - The comment data to update.
-   * @returns The updated comment.
    * @throws NotFoundError if comment is not found.
+   * @throws ForbiddenError if the actor is not the author.
    */
-  update: (id: number, payload: Partial<CommentModel>) => Promise<Comment>
+  update: (actor: User | undefined, id: number, payload: Partial<CommentModel>) => Promise<void>
 
   /**
-   * Delete a comment.
+   * Delete a comment. Only the author may.
    *
+   * @param actor - The signed-in user who asks.
    * @param id - The ID of the comment.
+   * @throws NotFoundError if comment is not found.
+   * @throws ForbiddenError if the actor is not the author.
    */
-  delete: (id: number) => Promise<boolean>
+  delete: (actor: User | undefined, id: number) => Promise<void>
 }

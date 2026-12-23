@@ -8,6 +8,6 @@ export default defineConfig({
   dialect: 'sqlite',
   schema: './app/database/schema.ts',
   dbCredentials: {
-    url: process.env.DB_FILE_NAME ?? 'file:local.db'
+    url: process.env.DATABASE_URL ?? 'file:local.db'
   },
 })
