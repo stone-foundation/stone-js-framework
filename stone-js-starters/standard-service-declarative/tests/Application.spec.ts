@@ -19,6 +19,26 @@ describe('Application', () => {
     expect(response.json()).toMatchObject({ message: expect.stringContaining('Ada') })
   })
 
+  it('greets the name in the path, as the route says, and the name in the query string too', async () => {
+    const app = await createTestApp()
+
+    const inPath = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/Grace' }))
+    const inQuery = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/?name=Ada' }))
+
+    expect(inPath.json()).toMatchObject({ message: expect.stringContaining('Grace') })
+    expect(inQuery.json()).toMatchObject({ message: expect.stringContaining('Ada') })
+  })
+
+  it('does not take the name from a body: a request does not get to name itself that way', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/', body: { name: 'Mallory' } }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ message: expect.stringContaining('World') })
+    expect(JSON.stringify(response.json())).not.toContain('Mallory')
+  })
+
   it('answers when nobody says who they are', async () => {
     const app = await createTestApp()
 

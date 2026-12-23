@@ -9,6 +9,7 @@ import { UserAvatar } from '../../../components/UserAvatar/UserAvatar'
 import { PostWidget } from '../../../components/PostWidget/PostWidget'
 import { IPostService } from '../../../services/contracts/IPostService'
 import { IUserService } from '../../../services/contracts/IUserService'
+import { parseLimit } from '../../../helpers/query'
 import { IPage, ReactIncomingEvent, PageRenderContext, definePage, HeadContext, IRouter } from '@stone-js/use-react'
 
 /**
@@ -39,7 +40,7 @@ export const ShowUserPage = ({ router, logger, postService }: ShowUserPageOption
    * @returns List of posts.
    */
   async handle (event: ReactIncomingEvent): Promise<Post[]> {
-    return await postService.list(event.get<number>('limit', 10))
+    return await postService.list(parseLimit(event.query.get('limit')))
   },
 
   /**

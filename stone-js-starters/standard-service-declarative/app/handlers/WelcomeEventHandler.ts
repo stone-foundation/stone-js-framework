@@ -40,6 +40,7 @@ export class WelcomeEventHandler {
   @Get('/:name?')
   @JsonHttpResponse(200)
   welcome (event: IncomingHttpEvent): WelcomeResponse {
-    return this.welcomeService.welcome(event.get<string>('name', 'World'))
+    // The path names the caller (`/Ada`, as the route says), and so may the query string (`?name=Ada`). A body does not.
+    return this.welcomeService.welcome(event.getParam<string>('name') ?? event.query.get('name') ?? 'World')
   }
 }

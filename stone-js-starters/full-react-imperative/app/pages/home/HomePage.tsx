@@ -1,6 +1,7 @@
 import { JSX } from 'react'
 import { Post } from '../../models/Post'
 import { IPostService } from '../../services/contracts/IPostService'
+import { parseLimit } from '../../helpers/query'
 import { IPage, ReactIncomingEvent, HeadContext, definePage, StoneLink, PageRenderContext } from '@stone-js/use-react'
 
 /**
@@ -29,7 +30,7 @@ export const HomePage = ({ postService }: HomePageOptions): IPage<ReactIncomingE
    */
   async handle (event: ReactIncomingEvent): Promise<Post[]> {
     try {
-      return await postService.list(event.get<number>('limit', 10))
+      return await postService.list(parseLimit(event.query.get('limit')))
     } catch {
       // The welcome hero is public: render gracefully even when the API is unreachable.
       return []

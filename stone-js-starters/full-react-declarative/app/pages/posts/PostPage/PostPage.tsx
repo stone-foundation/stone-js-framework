@@ -2,6 +2,7 @@ import { JSX } from 'react'
 import { Post } from '../../../models/Post'
 import { PostService } from '../../../services/PostService'
 import { PostItem } from '../../../components/PostItem/PostItem'
+import { parseLimit } from '../../../helpers/query'
 import { IPage, Page, PageRenderContext, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 
 /**
@@ -34,7 +35,7 @@ export class PostPage implements IPage<ReactIncomingEvent> {
    * @returns List of posts.
    */
   async handle (event: ReactIncomingEvent): Promise<Post[]> {
-    return await this.postService.list(event.get<number>('limit', 10))
+    return await this.postService.list(parseLimit(event.query.get('limit')))
   }
 
   /**

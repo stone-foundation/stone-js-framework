@@ -4,6 +4,7 @@ import { PostService } from '../services/PostService'
 import { PostModel, PostResponse, PostUpdateRequest } from '../models/Post'
 import { Delete, EventHandler, Get, Patch, Post } from '@stone-js/router'
 import { IncomingHttpEvent, JsonHttpResponse, NoContentHttpResponse } from '@stone-js/http-core'
+import { parseLimit } from '../helpers/query'
 
 /**
  * Post Event Handler Options
@@ -41,7 +42,7 @@ export class PostEventHandler {
   @Get('/', { name: 'list' })
   @JsonHttpResponse(200)
   async list (event: IncomingHttpEvent): Promise<PostResponse[]> {
-    return await this.postService.list(event.get<number>('limit', 10))
+    return await this.postService.list(parseLimit(event.query.get('limit')))
   }
 
   /**
@@ -52,7 +53,7 @@ export class PostEventHandler {
   async listByAuthor (event: IncomingHttpEvent): Promise<PostResponse[]> {
     return await this.postService.listByAuthor(
       event.getParam<number>('id', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 

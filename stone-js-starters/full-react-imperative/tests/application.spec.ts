@@ -294,3 +294,52 @@ describe('Changing the password', () => {
     expect(JSON.parse(lastBody)).toEqual({ password: 'old-passphrase', newPassword: 'new-passphrase', confirmPassword: 'new-passphrase' })
   })
 })
+
+describe('What a page reads from its address', () => {
+  // Each page asks the API for a list, and the size of that list is the `limit` of the address: a number
+  // from 1 to 100, and 10 when the address does not say. Whatever else is in the address never reaches the API.
+  const pages: Array<[string, string, boolean]> = [
+    ['/', '/posts', false],
+    ['/users', '/users', true],
+    ['/users/1', '/posts', true]
+  ]
+
+  const limitAsked = async (address: string, listPath: string, signedIn: boolean, body?: Record<string, unknown>): Promise<string | undefined> => {
+    received.length = 0
+    const app = await createTestApp()
+    const event = makeIncomingHttpEvent({ method: 'GET', url: address, body })
+    if (signedIn) event.cookies.add('token', { tokenType: 'Bearer', scope: '', stage: 'test', accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 })
+
+    await app.send(event)
+
+    return received.find((call) => call.url?.startsWith(`${listPath}?`))?.url?.slice(listPath.length + 1)
+  }
+
+  describe.each(pages)('%s', (path, listPath, signedIn) => {
+    it('asks the API for as many items as the query string says', async () => {
+      expect(await limitAsked(`${path}?limit=2`, listPath, signedIn)).toBe('limit=2')
+      expect(await limitAsked(`${path}?limit=50`, listPath, signedIn)).toBe('limit=50')
+    })
+
+    it('asks for ten when the address does not say', async () => {
+      expect(await limitAsked(path, listPath, signedIn)).toBe('limit=10')
+    })
+
+    it.each(['abc', '-5', '1e9', '', '2.5', '2abc'])('asks for ten when the limit is %j, which is not a whole number', async (limit) => {
+      expect(await limitAsked(`${path}?limit=${limit}`, listPath, signedIn)).toBe('limit=10')
+    })
+
+    it('asks for a hundred at the most, and one at the least', async () => {
+      expect(await limitAsked(`${path}?limit=1000000`, listPath, signedIn)).toBe('limit=100')
+      expect(await limitAsked(`${path}?limit=0`, listPath, signedIn)).toBe('limit=1')
+    })
+
+    it('never lets the limit carry another parameter to the API', async () => {
+      expect(await limitAsked(`${path}?limit=2%26role=admin`, listPath, signedIn)).toBe('limit=10')
+    })
+
+    it('does not take the limit from a body', async () => {
+      expect(await limitAsked(path, listPath, signedIn, { limit: 1 })).toBe('limit=10')
+    })
+  })
+})

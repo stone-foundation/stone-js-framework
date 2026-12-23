@@ -6,6 +6,7 @@ import { IUserService } from '../services/contracts/IUserService'
 import { userResolveRouteBinding } from '../services/UserService'
 import { UPLOADS_DIRECTORY, uploadedFilePath } from '../security/uploads'
 import { defineRoutes, DELETE, GET, PATCH, POST } from '@stone-js/router'
+import { parseLimit } from '../helpers/query'
 
 /**
  * User Event Handler Options
@@ -20,7 +21,7 @@ export interface UserEventHandlerOptions {
 */
 export function factoryUserListEventHandler ({ userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<UserResponse[]> {
-    return await userService.list(event.get<number>('limit', 10))
+    return await userService.list(parseLimit(event.query.get('limit')))
   }
 }
 

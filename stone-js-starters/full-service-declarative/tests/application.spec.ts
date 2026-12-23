@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { pushSQLiteSchema } from 'drizzle-kit/api'
-import { createTestApp, TestClient } from '@stone-js/testing'
+import { createTestApp, makeIncomingEvent, TestClient } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import * as schema from '../app/database/schema'
 import { DatabaseClient } from '../app/database/DatabaseClient'
@@ -640,6 +640,166 @@ describe('Application', () => {
           expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
         })
       })
+    })
+  })
+
+  describe('what it reads', () => {
+    const bulk = 120
+    const withoutLimit = 10
+    const largest = 100
+    let readerToken: string
+    let readerId: number
+    let bulkPostId: number
+
+    // Every list route is asked about the same thing: a reader who owns more rows than the largest page.
+    const lists: Array<[string, () => string]> = [
+      ['GET /posts', () => '/posts'],
+      ['GET /posts/authors/:id', () => `/posts/authors/${readerId}`],
+      ['GET /comments', () => '/comments'],
+      ['GET /comments/posts/:id', () => `/comments/posts/${bulkPostId}`],
+      ['GET /comments/authors/:id', () => `/comments/authors/${readerId}`],
+      ['GET /users', () => '/users']
+    ]
+
+    const sequence = `with recursive n(i) as (select 1 union all select i + 1 from n where i < ${bulk})`
+
+    const rowsOf = async (route: () => string, query: string, options: { body?: Record<string, unknown> } = {}): Promise<number> => {
+      const response = await send('GET', `${route()}${query}`, { ...options, headers: { Authorization: `Bearer ${readerToken}` } })
+
+      expect(response.statusCode).toBe(200)
+      return response.json().length
+    }
+
+    beforeAll(async () => {
+      readerToken = await signUp('Reader', 'reader@example.test', 'reader-passphrase')
+      readerId = (await as(readerToken, 'GET', '/users/me')).json().id
+      await stored(`${sequence} insert into users (name, email, created_at, updated_at) select 'Bulk ' || i, 'bulk-' || i || '@example.test', 1, 1 from n`)
+      await stored(`${sequence} insert into posts (title, content, created_at, updated_at, author_id) select 'Bulk post ' || i, 'Bulk', 1, 1, ? from n`, [readerId])
+      bulkPostId = Number((await stored("select id from posts where title = 'Bulk post 1'"))[0].id)
+      await stored(`${sequence} insert into comments (content, created_at, author_id, post_id) select 'Bulk comment ' || i, 1, ?, ? from n`, [readerId, bulkPostId])
+    })
+
+    afterAll(async () => {
+      await stored("delete from comments where content like 'Bulk comment %'")
+      await stored("delete from posts where title like 'Bulk post %'")
+      await stored("delete from users where email like 'bulk-%@example.test'")
+    })
+
+    describe.each(lists)('%s', (_route, route) => {
+      it('returns as many rows as the query string asks for', async () => {
+        expect(await rowsOf(route, '?limit=1')).toBe(1)
+        expect(await rowsOf(route, '?limit=2')).toBe(2)
+        expect(await rowsOf(route, '?limit=50')).toBe(50)
+      })
+
+      it('returns ten rows when the request does not say', async () => {
+        expect(await rowsOf(route, '')).toBe(withoutLimit)
+      })
+
+      it.each(['abc', '-5', '1e9', '', '2.5', '2abc', '0x10', 'NaN', 'Infinity', '%202', '2%20'])('returns ten rows when the limit is %j, which is not a whole number', async (limit) => {
+        expect(await rowsOf(route, `?limit=${limit}`)).toBe(withoutLimit)
+      })
+
+      it('never returns more than a hundred rows, and at least one', async () => {
+        expect(await rowsOf(route, '?limit=101')).toBe(largest)
+        expect(await rowsOf(route, '?limit=1000000')).toBe(largest)
+        expect(await rowsOf(route, `?limit=${'9'.repeat(30)}`)).toBe(largest)
+        expect(await rowsOf(route, '?limit=0')).toBe(1)
+      })
+
+      it('does not take the limit from the body: only the query string says it', async () => {
+        expect(await rowsOf(route, '', { body: { limit: 1 } })).toBe(withoutLimit)
+        expect(await rowsOf(route, '?limit=3', { body: { limit: 1 } })).toBe(3)
+      })
+    })
+
+    // A command is run by the operator, and what they type after its name is what the command reads.
+    // The event is the one the console adapter builds: the options as yargs parsed them, and the task.
+    describe('the commands', () => {
+      let console_: TestClient
+
+      const printed = async (task: string, options: Record<string, unknown> = {}): Promise<Array<Record<string, unknown>>> => {
+        let table: Array<Record<string, unknown>> = []
+        const spies: Array<{ mockRestore: () => void }> = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined))
+        spies.push(vi.spyOn(console, 'table').mockImplementation((data: Array<Record<string, unknown>>) => { table = data }))
+
+        try {
+          await console_.send(makeIncomingEvent({ _task: task, ...options }))
+        } finally {
+          spies.forEach((spy) => spy.mockRestore())
+        }
+
+        return table
+      }
+
+      beforeAll(async () => {
+        console_ = await createTestApp({ platform: 'node_console' })
+        await stored(`${sequence} insert into sessions (ip, uuid, created_at, expires_at, last_activity_at, user_id) select '127.0.0.1', 'bulk-session-' || i, 1, 1, 1, ? from n`, [readerId])
+      })
+
+      afterAll(async () => {
+        await stored("delete from sessions where uuid like 'bulk-session-%'")
+      })
+
+      it.each(['list-users', 'list-sessions'])('%s lists as many rows as the operator asks for', async (task) => {
+        expect(await printed(task, { limit: 1 })).toHaveLength(1)
+        expect(await printed(task, { limit: 2 })).toHaveLength(2)
+        expect(await printed(task, { limit: 50 })).toHaveLength(50)
+      })
+
+      it.each(['list-users', 'list-sessions'])('%s lists ten rows when the operator gives no limit: yargs hands it the default', async (task) => {
+        expect(await printed(task, { limit: 10 })).toHaveLength(withoutLimit)
+        expect(await printed(task, { limit: false })).toHaveLength(withoutLimit)
+        expect(await printed(task)).toHaveLength(withoutLimit)
+      })
+
+      it.each(['list-users', 'list-sessions'])('%s lists ten rows when the limit is not a whole number from zero up: yargs gives null for a word', async (task) => {
+        expect(await printed(task, { limit: null })).toHaveLength(withoutLimit)
+        expect(await printed(task, { limit: Number.NaN })).toHaveLength(withoutLimit)
+        expect(await printed(task, { limit: -5 })).toHaveLength(withoutLimit)
+        expect(await printed(task, { limit: 2.5 })).toHaveLength(withoutLimit)
+      })
+
+      it.each(['list-users', 'list-sessions'])('%s never lists more than a hundred rows, and at least one', async (task) => {
+        expect(await printed(task, { limit: 101 })).toHaveLength(largest)
+        expect(await printed(task, { limit: 1e9 })).toHaveLength(largest)
+        expect(await printed(task, { limit: 0 })).toHaveLength(1)
+      })
+
+      it('list-sessions lists the sessions of the user that the email names, and nobody else', async () => {
+        const sessions = await printed('list-sessions', { email: 'reader@example.test', limit: 3 })
+
+        expect(sessions).toHaveLength(3)
+        expect(sessions.every((session) => session.userId === readerId)).toBe(true)
+      })
+    })
+  })
+
+  describe('the welcome route', () => {
+    const greeting = async (query: string, body?: Record<string, unknown>): Promise<string> => {
+      const response = await send('GET', `/${query}`, { body })
+
+      expect(response.statusCode).toBe(200)
+      return response.json().message
+    }
+
+    it('greets the name that the query string gives', async () => {
+      expect(await greeting('?name=Ada')).toBe('Hello Ada! Welcome to Stone.js.')
+    })
+
+    it('greets Stone when the query string names nobody', async () => {
+      expect(await greeting('')).toBe('Hello Stone! Welcome to Stone.js.')
+      expect(await greeting('?name=')).toBe('Hello Stone! Welcome to Stone.js.')
+    })
+
+    it('does not take the name from the body', async () => {
+      expect(await greeting('', { name: 'Mallory' })).toBe('Hello Stone! Welcome to Stone.js.')
+    })
+
+    it('keeps the name short: a name of five hundred letters is cut', async () => {
+      const message = await greeting(`?name=${'x'.repeat(500)}`)
+
+      expect(message).toBe(`Hello ${'x'.repeat(64)}! Welcome to Stone.js.`)
     })
   })
 })
