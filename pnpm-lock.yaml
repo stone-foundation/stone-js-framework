@@ -4213,6 +4213,9 @@ importers:
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1
+      esbuild:
+        specifier: ^0.25.0 || ^0.27.0 || ^0.28.0
+        version: 0.25.12
     devDependencies:
       '@commitlint/cli':
         specifier: ^19.8.1
