@@ -117,10 +117,12 @@ jobs:
   # where a server-rendered page shipped the literal `<!--env-js-->` marker instead of the public
   # environment script, on both the SSR and the SSG paths, while every unit test passed.
   #
-  # This builds four lab applications with the packages from the Build job and reads back what they
-  # serve: a CSR page, two generated SSG pages, an SSR response fetched over HTTP, and a JSON route
-  # from the API application. Roughly twenty seconds. The same script runs locally through
-  # `pnpm run smoke:ci`, and through `pnpm run verify`, so the two cannot drift.
+  # This builds five lab applications with the packages from the Build job and reads back what they
+  # serve: a CSR page, two generated SSG pages, SSR responses fetched over HTTP (one application of
+  # pages only, one of pages and a controller), and a JSON route from the API application. The
+  # servers are started from the project root and from `dist`, every stylesheet and script a page
+  # links must load, and the server's own bundle must not. Under a minute. The same script runs
+  # locally through `pnpm run smoke:ci`, and through `pnpm run verify`, so the two cannot drift.
   smoke:
     name: Smoke (built applications)
     needs: build

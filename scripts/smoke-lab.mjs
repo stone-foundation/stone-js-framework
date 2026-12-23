@@ -58,6 +58,18 @@ const APPS = [
     routes: [{ path: '/', html: true, rendered: true }]
   },
   {
+    // Pages AND a controller in one application: the shape of most real ones, and the one a
+    // page-only application never exercises (the server has to answer both, from one build).
+    pkg: '@stone-js/lab-ssr-mixed',
+    dir: 'stone-js-lab/apps/ssr-mixed',
+    kind: 'server',
+    env: false,
+    routes: [
+      { path: '/', html: true, rendered: true },
+      { path: '/tasks', json: true, contains: '"title"' }
+    ]
+  },
+  {
     pkg: '@stone-js/lab-rest-api',
     dir: 'stone-js-lab/apps/rest-api',
     kind: 'server',
@@ -155,6 +167,34 @@ async function stopServer (child) {
   if (child.exitCode === null) { child.kill('SIGKILL') }
 }
 
+/**
+ * The files a document needs from the server that rendered it: its stylesheets, scripts and
+ * preloads, as the paths a browser would ask for. Absolute URLs and protocol-relative ones are not
+ * the server's.
+ */
+function linkedAssets (html) {
+  const urls = [
+    ...html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/g),
+    ...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)
+  ].map((match) => match[1])
+
+  return [...new Set(urls.filter((url) => url.startsWith('/') && !url.startsWith('//')))]
+}
+
+/**
+ * The server's own files in a build, as the paths a request would use: the entry, the chunks it
+ * loads, and the source maps of both. They are the application's code, so nobody but the process
+ * running it has any business reading them.
+ */
+function serverFiles (app) {
+  const dist = path.join(root, app.dir, 'dist')
+  const assets = path.join(dist, 'assets')
+  const chunks = fs.existsSync(assets) ? fs.readdirSync(assets).filter((name) => name.startsWith('server-')).map((name) => `/assets/${name}`) : []
+  const entry = ['server.mjs', 'server.mjs.map'].filter((name) => fs.existsSync(path.join(dist, name))).map((name) => `/${name}`)
+
+  return [...entry, ...chunks]
+}
+
 /** Reads back the pages a build wrote to disk. */
 function readStatic (app) {
   for (const page of app.pages) {
@@ -170,21 +210,19 @@ function readStatic (app) {
   }
 }
 
-/** Boots the built application and asks it for its pages. */
-async function serveAndRead (app) {
+/**
+ * Boots the built application from one working directory and asks it for what a browser would.
+ *
+ * The page is only half of it: a page that renders while its stylesheet and scripts do not load is
+ * a blank page, so every asset the document links is fetched too. And the server must not hand out
+ * its own code, which sits in the same folder as the assets it does serve.
+ */
+async function serveFrom (app, cwd) {
   const server = path.join(root, app.dir, 'dist', 'server.mjs')
-
-  if (!fs.existsSync(server)) {
-    check('server.mjs: generated', false, 'not found')
-    return
-  }
-
-  check('server.mjs: generated', true)
-
   const port = await freePort()
   const output = []
   const child = spawn(process.execPath, [server], {
-    cwd: path.join(root, app.dir),
+    cwd,
     env: { ...process.env, PORT: String(port), NODE_ENV: 'production' },
     stdio: ['ignore', 'pipe', 'pipe']
   })
@@ -209,14 +247,48 @@ async function serveAndRead (app) {
 
       check(`GET ${route.path}: 200`, response.status === 200, `got ${response.status}`)
 
-      if (route.html === true) { assertDocument(`GET ${route.path}`, body, app, route.rendered) }
-
       if (route.json === true) {
         check(`GET ${route.path}: answers ${route.contains}`, body.includes(route.contains), body.slice(0, 120))
       }
+
+      if (route.html !== true) { continue }
+
+      assertDocument(`GET ${route.path}`, body, app, route.rendered)
+
+      for (const asset of linkedAssets(body)) {
+        const served = await fetch(`${base}${asset}`, { signal: AbortSignal.timeout(10_000) })
+        const bytes = (await served.arrayBuffer()).byteLength
+
+        check(`GET ${asset}: the page's own asset is served`, served.status === 200 && bytes > 0, `got ${served.status}, ${bytes} bytes`)
+      }
+    }
+
+    for (const file of serverFiles(app)) {
+      const response = await fetch(`${base}${file}`, { signal: AbortSignal.timeout(10_000) })
+
+      check(`GET ${file}: the server's own code is not served`, response.status === 404, `got ${response.status}`)
     }
   } finally {
     await stopServer(child)
+  }
+}
+
+/**
+ * Boots the built application the two ways it gets run: from the project root, as `node
+ * dist/server.mjs` in a checkout or a script, and from `dist`, as a container that copies only the
+ * build does. What the server serves must not depend on where it was started.
+ */
+async function serveAndRead (app) {
+  if (!fs.existsSync(path.join(root, app.dir, 'dist', 'server.mjs'))) {
+    check('server.mjs: generated', false, 'not found')
+    return
+  }
+
+  check('server.mjs: generated', true)
+
+  for (const [where, cwd] of [['the project root', path.join(root, app.dir)], ['dist', path.join(root, app.dir, 'dist')]]) {
+    console.log(`    from ${where}`)
+    await serveFrom(app, cwd)
   }
 }
 
