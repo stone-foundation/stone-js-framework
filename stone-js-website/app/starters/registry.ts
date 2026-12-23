@@ -108,7 +108,7 @@ export const STARTERS: Starter[] = [
     author: 'Stone Foundation',
     authorUrl: GH,
     description: 'A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.',
-    about: 'The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    about: 'The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. One process holds the sockets, so the memory driver does not span several servers. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'real-time-features'
   },
   {
