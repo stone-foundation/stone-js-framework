@@ -81,10 +81,35 @@ describe('a duplicate route', () => {
   })
 })
 
-describe('the routes the collection holds', () => {
+describe('what makes two routes the same route', () => {
   const create = (options: Record<string, unknown>): Route => Route.create({
     method: 'GET', path: '/tasks', handler: () => ({} as any), ...options
   } as any)
+
+  it('is the method, the path, the domain and the protocol', () => {
+    const collection = RouteCollection.create([
+      create({}),
+      create({ method: 'POST' }),
+      create({ path: '/archive' }),
+      create({ domain: 'one.example.com' }),
+      create({ domain: 'two.example.com' }),
+      create({ protocol: 'https' }),
+      create({ protocol: 'http' }),
+      create({ domain: 'one.example.com', protocol: 'https' })
+    ])
+
+    expect(collection.size).toBe(8)
+    // Every one of them is still reachable by its method: none overwrote another.
+    expect(collection.getRoutesByMethod('GET')).toHaveLength(7)
+    expect(collection.getRoutesByMethod('POST')).toHaveLength(1)
+  })
+
+  it('names the host and the protocol when they are what the routes share', () => {
+    const collection = RouteCollection.create([create({ domain: 'one.example.com', protocol: 'https' })])
+
+    expect(() => collection.add(create({ domain: 'one.example.com', protocol: 'https' })))
+      .toThrow('Duplicate route detected for GET /tasks on one.example.com over https:')
+  })
 
   it('still lets an explicit HEAD route replace the one derived from a GET', () => {
     const collection = RouteCollection.create([

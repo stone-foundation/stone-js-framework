@@ -67,12 +67,31 @@ describe('routes that are not duplicates', () => {
       // Same path, another method.
       on(TasksController, 'list', '/tasks'),
       on(TasksController, 'create', '/tasks', { method: 'POST' }),
-      on(HealthController, 'check', '/health')
+      // Same method and path, another host: each host reaches its own handler.
+      on(ArchiveController, 'index', '/', { domain: 'archive.example.com' }),
+      on(HealthController, 'check', '/', { domain: 'app.example.com' }),
+      // Same path, another protocol.
+      on(HealthController, 'check', '/secure', { protocol: 'https' }),
+      on(ArchiveController, 'index', '/secure', { protocol: 'http' })
     ])
 
-    expect((await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/tasks' }))).json()).toEqual({ from: 'TasksController' })
+    const get = async (url: string): Promise<any> => await app.send(makeIncomingHttpEvent({ method: 'GET', url }))
+
+    expect((await get('/tasks')).json()).toEqual({ from: 'TasksController' })
     expect((await app.send(makeIncomingHttpEvent({ method: 'POST', url: '/tasks' }))).statusCode).toBe(201)
-    expect((await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/health' }))).json()).toEqual({ ok: true })
+    expect((await get('http://archive.example.com/')).json()).toEqual({ from: 'ArchiveController' })
+    expect((await get('http://app.example.com/')).json()).toEqual({ ok: true })
+  })
+
+  it('boot when one route declares several hosts', async () => {
+    const app = await bootWith([
+      on(ArchiveController, 'index', '/', { domain: ['one.example.com', 'two.example.com'] })
+    ])
+
+    for (const host of ['one.example.com', 'two.example.com']) {
+      const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: `http://${host}/` }))
+      expect(response.json()).toEqual({ from: 'ArchiveController' })
+    }
   })
 
   it('boot when two groups declare the same route under different prefixes', async () => {

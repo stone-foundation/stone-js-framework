@@ -188,7 +188,7 @@ export class RouteCollection<
       throw new RouterError(
         `Duplicate route detected for ${this.describe(route)}: it is declared by ` +
         `${this.nameHandler(existing)} and ${this.nameHandler(route)}. ` +
-        'Two routes cannot share the same method and path: change one of them.'
+        'Two routes cannot share the same method, path, domain and protocol: change one of them.'
       )
     }
 
@@ -201,7 +201,7 @@ export class RouteCollection<
 
     if (method !== undefined && path !== undefined) {
       !this.methodList.has(method) && this.methodList.set(method, new Map())
-      this.methodList.get(method)?.set(path, route)
+      this.methodList.get(method)?.set(this.identify(route), route)
     }
   }
 
@@ -278,12 +278,29 @@ export class RouteCollection<
     )
   }
 
+  /**
+   * What makes a route the same route: its method, its path, and the domain and protocol it is
+   * constrained to. The host and the protocol are matchers like the method is, so two routes that
+   * share a path and a method and answer for different hosts are two routes, not one declared twice.
+   */
   private identify (route: Route<IncomingEventType, OutgoingResponseType>): string {
-    return `${String(route.getOption('method'))}.${String(route.getOption('path'))}`
+    return [
+      String(route.getOption('method')),
+      String(route.getOption('path')),
+      String(route.getOption('domain') ?? ''),
+      String(route.getOption('protocol') ?? '')
+    ].join('\u0000')
   }
 
   private describe (route: Route<IncomingEventType, OutgoingResponseType>): string {
-    return `${String(route.getOption('method'))} ${String(route.getOption('path'))}`
+    const domain = route.getOption<string>('domain')
+    const protocol = route.getOption<string>('protocol')
+
+    return [
+      `${String(route.getOption('method'))} ${String(route.getOption('path'))}`,
+      domain !== undefined ? `on ${domain}` : undefined,
+      protocol !== undefined ? `over ${protocol}` : undefined
+    ].filter(Boolean).join(' ')
   }
 
   /**
