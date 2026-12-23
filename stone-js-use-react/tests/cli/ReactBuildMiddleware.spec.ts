@@ -447,8 +447,11 @@ describe('GenerateReactServerFileMiddleware', () => {
     expect(serverContent).toContain('import { indexHtmlTemplate }')
     expect(serverContent).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent'")
     // The assets are served from the folder the bundle is in, wherever the process was started.
-    expect(serverContent).toContain('import { dirname as stoneDirname } from \'node:path\'')
-    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', stoneDirname(stoneFileURLToPath(import.meta.url)))")
+    expect(serverContent).toContain('import { dirname as stoneDirname, join as stoneJoin } from \'node:path\'')
+    expect(serverContent).toContain('const stoneHere = stoneDirname(stoneFileURLToPath(import.meta.url));')
+    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', stoneHere);")
+    // The bundle that sits beside them is not served: added to what the application configures.
+    expect(serverContent).toContain("blueprint.add('stone.http.files.ignore', [stoneJoin(stoneHere, 'server.mjs*'), stoneJoin(stoneHere, 'assets/server-*.mjs*')]);")
     expect(serverContent).not.toContain('%pattern%')
     expect(serverContent).not.toContain('%printUrls%')
   })
