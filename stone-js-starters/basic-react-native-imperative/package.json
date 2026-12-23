@@ -38,10 +38,10 @@
     "@stone-js/cli": "^0.8.20",
     "@stone-js/testing": "^0.8.20",
     "@types/react": "~19.2.2",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "~4.0.18",
     "babel-preset-expo": "^57.0.7",
     "typescript": "~6.0.3",
     "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "vitest": "~4.0.18"
   }
 }
