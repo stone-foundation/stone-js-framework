@@ -62,35 +62,50 @@ export class IsomorphicValidation implements IPage<ReactIncomingEvent> {
         <Code file='app/schemas.ts'>{`import { z } from 'zod'
 
 export const NewTask = z.object({ title: z.string().min(1).max(120), done: z.boolean().optional() })
-export type NewTaskInput = z.infer<typeof NewTask>`}</Code>
+export type NewTaskInput = z.infer<typeof NewTask>
+
+// What the API answers with: the input, completed.
+export interface Task { id: number, title: string, done: boolean }`}</Code>
 
         <h2>Guard the route</h2>
         <p>
           Enable the module once, on the application. After that a route states what it accepts in its
           own options, next to the path it belongs to.
         </p>
-        <Code file='app/Application.ts'>{`import { StoneApp } from '@stone-js/core'
-import { Routing } from '@stone-js/router'
+        <Code file='app/Application.ts'>{`import { Routing } from '@stone-js/router'
 import { Validation } from '@stone-js/validation'
 import { NodeHttp } from '@stone-js/node-http-adapter'
+import { LogLevel, StoneApp } from '@stone-js/core'
 
 @Validation()
 @Routing()
 @NodeHttp({ default: true })
-@StoneApp({ name: 'Tasks' })
+@StoneApp({ name: 'IsomorphicValidation', logger: { level: LogLevel.INFO } })
 export class Application {}`}</Code>
-        <Code file='app/TaskController.ts'>{`import { NewTask, NewTaskInput } from './schemas'
-import { EventHandler, Post } from '@stone-js/router'
+        <Code file='app/TaskController.ts'>{`import { TaskStore } from './TaskStore'
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { NewTask, NewTaskInput, Task } from './schemas'
 import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
 
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly taskStore: TaskStore
+
+  constructor ({ taskStore }: { taskStore: TaskStore }) {
+    this.taskStore = taskStore
+  }
+
+  @Get('/')
+  @JsonHttpResponse(200)
+  list (): Task[] {
+    return this.taskStore.all()
+  }
+
   @Post('/', { validation: NewTask })         // one schema means the body
   @JsonHttpResponse(201)
-  create (event: IncomingHttpEvent) {
+  create (event: IncomingHttpEvent): Task {
     // Reached only if the body matched NewTask. This is the parsed value, not the raw body.
-    const task = event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput
-    return { id: crypto.randomUUID(), ...task }   // store it with a service of your own
+    return this.taskStore.add(event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput)
   }
 }`}</Code>
         <p>
@@ -110,38 +125,94 @@ export class TaskController {
           computed.
         </p>
 
+        <p>
+          The controller hands the checked input to <code>TaskStore</code>. Stone.js keeps nothing
+          between two events, so a task cannot live in a field of the controller or of a service: it
+          lives in a store the application chooses. The starter backs this one with an array, so there
+          is nothing to provision. It is lost on restart and not shared between instances: replace the
+          body of <code>add</code> and <code>all</code> with your database, and the controller and the
+          schema do not change.
+        </p>
+        <Code file='app/TaskStore.ts'>{`import { Service } from '@stone-js/core'
+import { NewTaskInput, Task } from './schemas'
+
+// In the memory of this process, outside the class on purpose: a field on a service would be
+// empty on the next request.
+const rows: Task[] = []
+
+@Service({ alias: 'taskStore' })
+export class TaskStore {
+  add (input: NewTaskInput): Task {
+    const task: Task = { id: rows.length + 1, title: input.title, done: input.done ?? false }
+    rows.push(task)
+    return task
+  }
+
+  all (): Task[] {
+    return [...rows]
+  }
+}`}</Code>
+
         <h2>Reuse it in the form</h2>
         <p>
           Enabling the module also registers the <code>validator</code> service, so a component resolves
           it with <code>useService</code> and hands it the exact same <code>NewTask</code>. A value the
-          form accepts is a value the API accepts, because the same object decides both.
+          form accepts is a value the API accepts, because the same object decides both. The component
+          imports the schema file, never the controller.
         </p>
-        <Code file='app/pages/NewTaskForm.tsx' lang='tsx'>{`import { useState } from 'react'
+        <Code file='frontend/NewTaskForm.tsx' lang='tsx'>{`import { JSX, FormEvent, useState } from 'react'
 import { useService } from '@stone-js/use-react'
 import { Validator } from '@stone-js/validation'
-import { NewTask } from '../schemas'
+import { NewTask, Task } from '../app/schemas'
 
-export function NewTaskForm () {
+export function NewTaskForm ({ onCreated }: { onCreated?: (task: Task) => void }): JSX.Element {
   const validator = useService<Validator>('validator')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const submit = async (values: unknown): Promise<void> => {
+  const submit = async (values: unknown): Promise<boolean> => {
     const result = validator.validate(NewTask, values)   // never throws: inspect result.success
 
     if (!result.success) {
+      // On the form an issue's path is the field name (title); the API prefixes it with its source (body.title).
       setErrors(Object.fromEntries(result.issues.map(({ path, message }) => [path.join('.'), message])))
-      return
+      return false
     }
 
     setErrors({})
-    await fetch('/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(result.value) })
+
+    try {
+      const response = await fetch('/tasks', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(result.value)
+      })
+
+      if (!response.ok) {
+        setErrors({ form: 'The server refused the task.' })
+        return false
+      }
+
+      onCreated?.(await response.json() as Task)
+      return true
+    } catch {
+      setErrors({ form: 'The server could not be reached.' })
+      return false
+    }
+  }
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    const form = event.currentTarget
+    void submit(Object.fromEntries(new FormData(form))).then((created) => { if (created) form.reset() })
   }
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void submit(Object.fromEntries(new FormData(event.currentTarget))) }}>
-      <input name='title' />
+    <form onSubmit={onSubmit} noValidate>
+      <label htmlFor='title'>New task</label>
+      <input id='title' name='title' aria-invalid={errors.title !== undefined} />
       {errors.title !== undefined && <p role='alert'>{errors.title}</p>}
-      <button>Add task</button>
+      {errors.form !== undefined && <p role='alert'>{errors.form}</p>}
+      <button type='submit'>Add task</button>
     </form>
   )
 }`}</Code>
@@ -153,6 +224,17 @@ export function NewTaskForm () {
           its own library directly (<code>NewTask.safeParse(values)</code> for Zod), but going through
           the service gives you one result shape on both sides.
         </p>
+        <p>
+          The form sits in <code>frontend/</code>, outside <code>app/</code> on purpose: it is not part
+          of the API build, and it reaches the schema only through the file that holds it. The starter
+          ships the component and not a page around it, because on 0.8.20 an application that also
+          enables <code>@UseReact()</code> answers every error response, this <code>422</code>{' '}
+          included, with the HTML error page instead of the JSON. So the API stays a service, and the
+          form is a component you mount in your React application, which calls it: add{' '}
+          <code>@Validation()</code> to that application so <code>useService(&apos;validator&apos;)</code>{' '}
+          resolves, share <code>app/schemas.ts</code> with it (a copy or a workspace package: it is a
+          plain value), and serve both from one origin or put a proxy in front.
+        </p>
 
         <h2>A precise failure, in one handler</h2>
         <p>
@@ -161,15 +243,18 @@ export function NewTaskForm () {
           error handler turns it into a <code>422</code> with the issues keyed by field:
         </p>
         <Code file='app/ValidationErrorHandler.ts'>{`import { ValidationError } from '@stone-js/validation'
-import { ErrorHandler, IErrorHandler } from '@stone-js/core'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { ErrorHandler, IErrorHandler, Promiseable } from '@stone-js/core'
+import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-core'
 
 @ErrorHandler({ error: ['ValidationError'] })
 export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> {
-  handle (error: ValidationError) {
+  handle (error: ValidationError, _event: IncomingHttpEvent): Promiseable<unknown> {
     return {
-      statusCode: 422,
-      content: { message: error.message, errors: error.toIssuesRecord() }
+      statusCode: HTTP_UNPROCESSABLE_ENTITY,
+      content: {
+        message: 'The given data failed validation.',
+        errors: error.toIssuesRecord()
+      }
     }
   }
 }`}</Code>
@@ -207,7 +292,10 @@ export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> 
 
         <p>
           The takeaway: write the shape once in a file both sides import, put it on the route, register
-          one handler for <code>ValidationError</code>, and call the same schema from the form. The full
+          one handler for <code>ValidationError</code>, and call the same schema from the form. The{' '}
+          <code>isomorphic-validation</code> starter below is this article as a running app: the API in{' '}
+          <code>app/</code>, the form in <code>frontend/</code>, and tests that send real events to the
+          real application and render the form in a DOM wired to it. The full
           API, including schema classes registered by name and the other places a schema can be
           declared, is in
           {' '}<StoneLink to='/docs/extensions/validation'>Validation</StoneLink>; turning an error into a

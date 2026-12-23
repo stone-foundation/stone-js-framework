@@ -67,14 +67,14 @@ export class StatelessAuthAtTheEdge implements IPage<ReactIncomingEvent> {
           decorator is the only line that names where the app runs.
         </p>
         <Code file='app/Application.ts'>{`import { Auth } from '@stone-js/auth'
-import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { NodeHttp } from '@stone-js/node-http-adapter'
+import { StoneApp, LogLevel } from '@stone-js/core'
 
 @Auth()                        // verifies the Bearer token of every request that carries one
 @Routing()
 @NodeHttp({ default: true })   // swap this line to change where the app runs
-@StoneApp({ name: 'tasks' })
+@StoneApp({ name: 'StatelessAuth', logger: { level: LogLevel.INFO } })
 export class Application {}`}</Code>
         <Code file='app/configurations/AuthConfiguration.ts'>{`import { getString } from '@stone-js/env'
 import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
@@ -90,16 +90,35 @@ export class AuthConfiguration implements IConfiguration {
   }
 }`}</Code>
         <p>
-          Use a long random value for the secret. When another service issues the tokens, replace
-          {' '}<code>secret</code> with <code>publicKey</code> (a PEM) or <code>jwksUri</code> and set
-          {' '}<code>issuer</code>, <code>audience</code> and <code>algorithms</code> to what that service
-          puts in its tokens. To try the example locally, mint a token the way an issuer would:
+          There is no default secret, on purpose: a default would be a published key that lets anyone
+          forge a token. With <code>JWT_SECRET</code> unset the app does not boot, it stops with{' '}
+          <code>EnvError: Value for JWT_SECRET is required.</code> Use a long random value, for
+          example <code>export JWT_SECRET=$(openssl rand -hex 32)</code>. When another service issues the
+          tokens, replace <code>secret</code> with <code>publicKey</code> (a PEM) or{' '}
+          <code>jwksUri</code> and set <code>issuer</code>, <code>audience</code> and{' '}
+          <code>algorithms</code> to what that service puts in its tokens.
         </p>
-        <Code file='scripts/mint.ts'>{`import { Authenticator } from '@stone-js/auth'
+        <p>
+          The app only verifies. It never issues a token, and it has no login endpoint: an endpoint that
+          signs a token for whoever asks would be a way to forge one. Tokens come from the service that
+          knows who the caller is. To try the example locally, this script stands in for that service,
+          with the same secret, issuer and audience (run it with the same <code>JWT_SECRET</code>
+          exported: <code>npm run token</code>):
+        </p>
+        <Code file='scripts/mint.mjs'>{`import { Authenticator } from '@stone-js/auth'
 
-const issuer = Authenticator.create({ secret: process.env.JWT_SECRET, issuer: 'https://issuer.example', audience: 'tasks-api' })
+const secret = process.env.JWT_SECRET
 
-console.log(await issuer.sign({ sub: 'ana', scope: 'tasks:read tasks:write' }))   // valid for one hour`}</Code>
+if (secret === undefined || secret === '') {
+  console.error('JWT_SECRET is not set. Export the secret the app verifies with.')
+  process.exit(1)
+}
+
+const [subject = 'ana', scope = 'tasks:read tasks:write'] = process.argv.slice(2)
+
+const issuer = Authenticator.create({ secret, issuer: 'https://issuer.example', audience: 'tasks-api' })
+
+console.log(await issuer.sign({ sub: subject, scope }))   // valid for one hour`}</Code>
 
         <h2>Guards are middleware</h2>
         <p>
@@ -108,28 +127,40 @@ console.log(await issuer.sign({ sub: 'ana', scope: 'tasks:read tasks:write' })) 
           demands OAuth scopes, rejecting a missing one with a <code>403</code>. The verified principal
           is then on the event.
         </p>
-        <Code file='app/TaskController.ts'>{`import { IncomingHttpEvent } from '@stone-js/http-core'
-import { EventHandler, Get, Post } from '@stone-js/router'
+        <Code file='app/TaskController.ts'>{`import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
 import { JwtClaims, requireAuth, requireScopes } from '@stone-js/auth'
 
 @EventHandler('/tasks')
 export class TaskController {
   @Get('/', { middleware: [requireAuth()] })                  // 401 when anonymous
-  list (event: IncomingHttpEvent) {
+  list (event: IncomingHttpEvent): { owner: string | undefined, tasks: unknown[] } {
     const user = event.getUser<JwtClaims>()                   // the verified principal
     return { owner: user.sub, tasks: [] }                     // read your own store here
   }
 
   @Post('/', { middleware: [requireScopes('tasks:write')] })  // 401 anonymous, 403 without the scope
-  create (event: IncomingHttpEvent) {
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent): { created: string, by: string | undefined } {
     const user = event.getUser<JwtClaims>()
-    return { created: event.get<string>('title'), by: user.sub }
+    const { title = 'untitled' } = event.getBody<{ title?: string }>({})
+    return { created: title, by: user.sub }                   // write to your own store here
   }
 }`}</Code>
-        <Code file='terminal' lang='bash'>{`curl -i localhost:8080/tasks                                   # 401  no token
+        <p>
+          Start the app (<code>npm run dev</code>, on port 8080 or <code>PORT</code>), then mint two
+          tokens and call it:
+        </p>
+        <Code file='terminal' lang='bash'>{`TOKEN=$(npm run --silent token)                        # ana, scopes tasks:read tasks:write, valid for one hour
+READ_ONLY=$(npm run --silent token -- bob tasks:read)  # npm run token -- <subject> "<scopes>"
+
+curl -i localhost:8080/tasks                                   # 401  no token
 curl -i localhost:8080/tasks -H "authorization: Bearer $TOKEN" # 200  valid token
 curl -i localhost:8080/tasks -H "authorization: Bearer nope"   # 401  invalid token
-curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $READ_ONLY_TOKEN"  # 403  no tasks:write`}</Code>
+curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $READ_ONLY" \\
+     -H 'content-type: application/json' -d '{"title":"Ship it"}'   # 403  no tasks:write
+curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $TOKEN" \\
+     -H 'content-type: application/json' -d '{"title":"Ship it"}'   # 201  {"created":"Ship it","by":"ana"}`}</Code>
         <p>
           The same requirement can be declared on the route instead of wired as middleware:
           {' '}<code>{"@Get('/', { auth: true })"}</code> or <code>{"@Post('/', { auth: 'tasks:write' })"}</code>.
@@ -138,8 +169,20 @@ curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $READ_ONLY_TOKEN"
           protected. One difference to know: the option is read by a middleware that
           {' '}<code>@Auth()</code> registers, so in an app that does not enable it the option is
           silently ignored and the route answers everyone. <code>requireAuth()</code> and
-          {' '}<code>requireScopes()</code> fail closed there, with a <code>401</code>.
+          {' '}<code>requireScopes()</code> fail closed there, with a <code>401</code>. The starter uses
+          the option on <code>GET /me</code>, which answers the verified principal:
         </p>
+        <Code file='app/ProfileController.ts'>{`import { JwtClaims } from '@stone-js/auth'
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/me')
+export class ProfileController {
+  @Get('/', { auth: true })
+  me (event: IncomingHttpEvent): JwtClaims {
+    return event.getUser<JwtClaims>()   // the claims of the token, never event.get('user')
+  }
+}`}</Code>
 
         <h2>Read the caller with getUser</h2>
         <p>

@@ -42,8 +42,12 @@ export class OneDomainThreeRuntimes implements IPage<ReactIncomingEvent> {
         <h2>The domain names no runtime</h2>
         <p>
           The example is a task controller. It imports the router and the HTTP event type, and nothing
-          that belongs to Node, Lambda or fetch.
+          that belongs to Node, Lambda or fetch. The packages the snippets import, for the three
+          runtimes and their tests:
         </p>
+        <Code file='terminal' lang='bash'>{`npm i @stone-js/core @stone-js/router @stone-js/http-core
+npm i @stone-js/node-http-adapter @stone-js/aws-lambda-http-adapter @stone-js/fetch-adapter @stone-js/edge-adapter
+npm i -D @stone-js/cli @stone-js/testing`}</Code>
         <Code file='app/TaskController.ts'>{`import { EventHandler, Get, Post } from '@stone-js/router'
 import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
 
@@ -102,9 +106,13 @@ export class Application {}`}</Code>
         <ol>
           <li>If only one adapter is declared, it runs.</li>
           <li>Otherwise the adapter marked <code>current: true</code>.</li>
-          <li>Otherwise the adapter whose alias or platform <code>stone.adapter</code> names.</li>
+          <li>Otherwise the adapter whose alias or platform <code>stone.adapter</code> names. A build entry sets it, and so does <code>createTestApp({'{ platform }'})</code>, below.</li>
           <li>Otherwise the adapter marked <code>default: true</code>.</li>
         </ol>
+        <p>
+          An adapter is mandatory. When none of the four applies, the app does not boot: it fails
+          with an <code>IntegrationError</code> saying that no adapter resolver was provided.
+        </p>
         <p>
           You rarely set any of that, because the adapters carry their own defaults. The Node adapter
           becomes the default when no other adapter claims it, and the Lambda adapter claims it when
@@ -150,7 +158,17 @@ export default serveCloudflare({ modules: [Application, TaskController] })`}</Co
           returning the shape that host expects: <code>serveVercel</code>, <code>serveNetlify</code>,
           {' '}<code>serveBun</code>, <code>serveDeno</code> (which calls <code>Deno.serve</code> itself)
           and <code>serveFetch</code> for any other fetch host. The modules are listed by hand, because
-          the helper does not scan <code>app/</code>. Bundle the entry with your host's own tooling.
+          the helper does not scan <code>app/</code>. Bundle the entry with your host's own tooling,
+          with one condition on it.
+        </p>
+        <p>
+          Whatever bundles the entry has to compile Stone.js's decorators as the 2023-11 proposal.
+          The CLI's build does, for <code>dist/server.mjs</code>. A host's bundler does only if
+          you let it. If it reads a <code>tsconfig.json</code> with <code>experimentalDecorators: true</code>
+          {' '}(the starters set it, for the typings), it emits the legacy form, and the entry fails at
+          boot with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>.
+          Give the edge build a tsconfig without that flag. esbuild, for one, then lowers the
+          2023-11 form for any target below <code>esnext</code>.
         </p>
 
         <h2>The same test, on every runtime</h2>
@@ -180,6 +198,12 @@ describe.each([NODE_HTTP_PLATFORM, AWS_LAMBDA_HTTP_PLATFORM, FETCH_PLATFORM])('o
           the kernel a ready event, and the translation of the raw one is the adapter's, which a real
           deploy exercises.
         </p>
+        <p>
+          Name only platforms the manifest declares. Asked for one it does not declare,
+          {' '}<code>createTestApp</code> boots the app's own default instead and the test passes on
+          the wrong runtime, which is why the manifest above keeps <code>@Fetch()</code> even though the
+          edge entry brings that adapter itself.
+        </p>
 
         <h2>Why it matters</h2>
         <ul>
@@ -193,7 +217,7 @@ describe.each([NODE_HTTP_PLATFORM, AWS_LAMBDA_HTTP_PLATFORM, FETCH_PLATFORM])('o
           <li><strong>The platforms stay different.</strong> The domain is portable. The limits, timeouts and services around a Lambda function or an edge worker are not, and they remain yours to handle.</li>
           <li><strong>The edge bundle still imports Node built-ins.</strong> The HTTP layer and some of its dependencies use <code>node:crypto</code>, <code>node:fs</code> and <code>node:path</code>, among others, so the host has to provide Node compatibility. Check that against the host you target. The fetch handler follows the Web <code>Request</code> and <code>Response</code> contract those hosts call, so test on the host you ship to.</li>
           <li><strong>Nothing is kept between events.</strong> Each event gets a fresh container, so anything that must outlive a request (a session, a counter, a cache) belongs in a store you choose, one the runtime can reach.</li>
-          <li><strong>The browser is a fourth context with its own build.</strong> The starter below uses it.</li>
+          <li><strong>The browser is another context, with its own build.</strong> <code>@stone-js/browser-adapter</code> is built for the client, separately from the server bundle, so it is outside this tour.</li>
         </ul>
 
         <p>
@@ -203,10 +227,9 @@ describe.each([NODE_HTTP_PLATFORM, AWS_LAMBDA_HTTP_PLATFORM, FETCH_PLATFORM])('o
           {' '}<StoneLink to='/docs/foundations/superposition'>Superposition and collapse</StoneLink>;
           each deploy is in the <StoneLink to='/docs/adapters/fetch'>Fetch</StoneLink> and
           {' '}<StoneLink to='/docs/adapters/aws-lambda'>AWS Lambda</StoneLink> pages, and the per-platform
-          suite in <StoneLink to='/docs/extensions/testing'>Testing</StoneLink>. The
-          {' '}<StoneLink to='/starters'>Continuum Showcase</StoneLink> starter shows the same pages on
-          two contexts, a Node server and the browser. The Lambda and edge entries above are what you
-          add to reach the others.
+          suite in <StoneLink to='/docs/extensions/testing'>Testing</StoneLink>. Start from the
+          controller and the manifest above, add the packages for the platforms you target, and
+          run the suite on each before you deploy to any.
         </p>
       </ArticleLayout>
     )

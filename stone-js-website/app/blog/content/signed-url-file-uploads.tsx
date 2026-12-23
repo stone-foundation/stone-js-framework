@@ -72,6 +72,9 @@ import { FileSystem, SignedUpload, SignedUrlCapable, supportsSignedUrls } from '
 const MAX_BYTES = 2 * 1024 ** 3
 const ALLOWED_TYPES = ['video/mp4', 'video/webm']
 
+// The only shape of key /sign hands out: \`uploads/\` and a UUID, nothing the client picks.
+const UPLOAD_KEY = /^uploads\\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
 @EventHandler('/uploads')
 export class UploadController {
   private readonly fileSystem: FileSystem
@@ -102,7 +105,7 @@ export class UploadController {
   async complete (event: IncomingHttpEvent): Promise<FileRecord> {
     const { key, title } = event.getBody<{ key: string, title: string }>({ key: '', title: '' })
 
-    if (typeof key !== 'string' || !key.startsWith('uploads/') || !(await this.fileSystem.exists(key))) {
+    if (typeof key !== 'string' || !UPLOAD_KEY.test(key) || !(await this.fileSystem.exists(key))) {
       throw new BadRequestError('No such upload.')
     }
 
@@ -115,7 +118,7 @@ export class UploadController {
     return await this.files.save({ key, title, size, contentType: mimeType })
   }
 
-  // The local disk cannot sign anything: fail clearly, not on a missing method.
+  // The local disk cannot sign anything: that is a server misconfiguration (500), not a bad request.
   private signer (): FileSystem & SignedUrlCapable {
     if (!supportsSignedUrls(this.fileSystem)) {
       throw new Error('The default disk cannot sign URLs. Configure an s3, gcs or azure disk.')
@@ -162,10 +165,14 @@ export class Files {
           Three choices in the handlers are deliberate. The server picks the key, so a client cannot
           choose which object it overwrites. <code>contentLength</code> pins the size the client
           announced, as far as the provider allows (next section). And <code>/complete</code> asks the
-          bucket instead of believing the client. Nothing in your API remembers the upload between the
-          two calls: the object in the bucket is the state, and <code>/complete</code> reads it back.
-          A refused request answers a plain <code>400</code>: the message of a
-          <code> BadRequestError</code> goes to the log, not to the client.
+          bucket instead of believing the client, and only for a key of the exact shape{' '}
+          <code>/sign</code> hands out: a check on the prefix alone would let{' '}
+          <code>uploads/../secrets/passwords</code> or any other object under <code>uploads/</code>{' '}
+          through. Nothing in your API remembers the upload between the two calls: the object in the
+          bucket is the state, and <code>/complete</code> reads it back. A refused request answers a
+          plain <code>400</code>: the message of a <code>BadRequestError</code> goes to the log, not to
+          the client. A bucket that cannot be read is not a bad request, so it answers <code>5xx</code>,
+          and so does a disk that cannot sign.
         </p>
 
         <h2>What a signed URL grants</h2>
@@ -184,7 +191,7 @@ export class Files {
         <ul>
           <li><strong>S3 and S3-compatible.</strong> The method, the key and the expiry, plus the <code>Content-Length</code> header when you pass <code>contentLength</code>, so a body of another length no longer matches. The content type is returned in <code>headers</code> for the client to send, but it is not signed: the signed headers are <code>content-length</code> and <code>host</code>, so S3 does not enforce it.</li>
           <li><strong>Google Cloud Storage.</strong> The method, the key, the expiry and the <code>content-type</code> header when you pass <code>contentType</code>, so another type no longer matches. <code>contentLength</code> is ignored.</li>
-          <li><strong>Azure Blob.</strong> A SAS with write permission on one blob and an expiry. <code>contentType</code> is put in the SAS as a response header for reads, not as a rule on the upload, and <code>contentLength</code> is ignored. The client must send the <code>x-ms-blob-type</code> header the driver returns.</li>
+          <li><strong>Azure Blob.</strong> A SAS with create and write permission (<code>sp=cw</code>) on one blob and an expiry. <code>contentType</code> is put in the SAS as a response header for reads (<code>rsct</code>), not as a rule on the upload, and <code>contentLength</code> is ignored. The client must send the <code>x-ms-blob-type</code> header the driver returns.</li>
         </ul>
         <p>
           So the portable rule is: the signature limits who can write where, and for how long; your
@@ -210,15 +217,27 @@ npm i @aws-sdk/client-s3 @aws-sdk/s3-request-presigner   # S3 and S3-compatible
           Then declare one disk. The default filesystem is bound as <code>fileSystem</code>, which is
           the name the controller destructures:
         </p>
-        <Code file='app/Application.ts'>{`import { StoneApp } from '@stone-js/core'
+        <Code file='app/Application.ts'>{`import { getString } from '@stone-js/env'
+import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { CloudFile } from '@stone-js/cloud-file'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
+// See the gotcha below: ask the AWS SDK for a checksum only when an operation requires one.
+process.env.AWS_REQUEST_CHECKSUM_CALCULATION ??= 'WHEN_REQUIRED'
+
+// Only for an S3-compatible store (R2, MinIO, Spaces...). Leave it unset for AWS S3.
+const endpoint = getString('UPLOADS_ENDPOINT', '')
+
 @Routing()
-@CloudFile({ driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
+@CloudFile({
+  driver: 's3',
+  bucket: getString('UPLOADS_BUCKET', 'uploads'),
+  region: getString('AWS_REGION', 'eu-west-3'),
+  ...(endpoint === '' ? {} : { endpoint, forcePathStyle: true })
+})
 @NodeHttp({ default: true })
-@StoneApp({ name: 'uploads' })
+@StoneApp({ name: 'SignedUrlUploads' })
 export class Application {}`}</Code>
         <p>
           Credentials come from the SDK's default chain (environment, role) unless you pass
@@ -235,8 +254,9 @@ export class Application {}`}</Code>
           One gotcha with recent AWS SDKs. From <code>@aws-sdk/client-s3</code> 3.729, the upload URL
           the S3 driver signs carries <code>x-amz-checksum-crc32=AAAAAA==</code>, the checksum of an
           empty body, and S3 holds a real upload to it and refuses it. Until the driver stops adding
-          it, start the app with <code>AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED</code> and the
-          parameter is gone from the URL. This applies to the S3-compatible stores too.
+          it, set <code>AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED</code>, as the first lines of{' '}
+          <code>Application.ts</code> do, and the parameter is gone from the URL. This applies to the
+          S3-compatible stores too.
         </p>
 
         <h2>What this does not do</h2>
@@ -248,6 +268,7 @@ export class Application {}`}</Code>
           <li><strong>Split or resume.</strong> A signed target is one <code>PUT</code> per file. There is no multipart or resumable upload.</li>
           <li><strong>Clean up.</strong> The URL expires, but an object that was uploaded and never confirmed stays in the bucket. Expire a staging prefix with a lifecycle rule at the provider.</li>
           <li><strong>Notify you.</strong> The module does not listen to storage events. The client calling <code>/complete</code> is the signal.</li>
+          <li><strong>Make a repeat harmless.</strong> Calling <code>/complete</code> twice for the same key saves two records. Make <code>save</code> idempotent on <code>key</code>.</li>
         </ul>
 
         <h2>Why it matters</h2>
@@ -258,13 +279,21 @@ export class Application {}`}</Code>
         </ul>
 
         <p>
-          Sign narrowly, then verify against the bucket: that is the whole recipe. The
-          <code> signed-url-uploads</code> starter below wires the same two endpoints on an S3 disk;
-          install the SDK from the step above before you run it. To test both endpoints without a
-          bucket, <code>{'createTestApp({ bindings: { fileSystem } })'}</code> swaps the disk for a fake
-          (see <StoneLink to='/docs/extensions/testing'>Testing</StoneLink>). The full option list is
-          in <StoneLink to='/docs/extensions/cloud-file'>Cloud File</StoneLink>, the disk contract is
-          in <StoneLink to='/docs/essentials/filesystem'>Filesystem &amp; storage</StoneLink>, and
+          Sign narrowly, then verify against the bucket: that is the whole recipe. The{' '}
+          <code>signed-url-uploads</code> starter below wires the same two endpoints on an S3 disk. It
+          lists the AWS SDK packages as dependencies, so <code>npm install</code> is enough, and it
+          reads the bucket from <code>UPLOADS_BUCKET</code>. Its tests boot the real application with
+          the real S3 driver and presigner, and replace only the storage with a small S3 stand-in on a
+          local port that checks the signature of the presigned <code>PUT</code>. No AWS account is
+          involved. They show that a body of another length is refused by storage, that an{' '}
+          <code>application/zip</code> body sent to a <code>video/mp4</code> target is stored anyway
+          (the signature does not bind the type on S3) and that <code>/complete</code> then deletes it
+          and answers <code>400</code>, and that keys the server never handed out are refused before
+          the bucket is asked. To test the endpoints on a disk that cannot sign,{' '}
+          <code>{'createTestApp({ bindings: { fileSystem } })'}</code> swaps the disk (see{' '}
+          <StoneLink to='/docs/extensions/testing'>Testing</StoneLink>). The full option list is in{' '}
+          <StoneLink to='/docs/extensions/cloud-file'>Cloud File</StoneLink>, the disk contract is in{' '}
+          <StoneLink to='/docs/essentials/filesystem'>Filesystem &amp; storage</StoneLink>, and
           <StoneLink to='/docs/extensions/validation'> Validation</StoneLink> is the place to check the
           <code> title</code> before it reaches your store.
         </p>

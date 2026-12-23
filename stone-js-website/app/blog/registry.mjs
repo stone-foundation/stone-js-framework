@@ -43,7 +43,7 @@ export const ARTICLES = [
     excerpt: 'One controller, unchanged, running as a Node server, an AWS Lambda function and an edge fetch handler. Not three apps: three runtimes.',
     tags: ['architecture', 'adapters', 'cloud-native'],
     ogImage: '/og/one-domain-three-runtimes.jpg',
-    starter: 'continuum-showcase',
+    starter: null,
     locale: 'en'
   },
   {
@@ -84,7 +84,7 @@ export const ARTICLES = [
     title: 'Give your coding agent Stone.js superpowers',
     date: '2026-07-22',
     author: 'Evens Pierre',
-    excerpt: 'One command, `stone mcp`, gives your coding agent the framework’s knowledge, a read-only view of your app and your own tools. A second module, `@stone-js/mcp`, turns your routes into tools an agent can call.',
+    excerpt: 'One command, `stone mcp`, gives your coding agent the framework’s knowledge, a read-only snapshot of your app and your own tools. A second module, `@stone-js/mcp`, turns your routes into tools an agent can call.',
     tags: ['agents', 'mcp', 'ai'],
     ogImage: '/og/agent-superpowers.jpg',
     starter: 'agent-superpowers',

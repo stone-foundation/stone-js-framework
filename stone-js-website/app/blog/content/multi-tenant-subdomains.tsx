@@ -36,13 +36,25 @@ export class MultiTenantSubdomains implements IPage<ReactIncomingEvent> {
           tenant derived from a header any client can set is a tenant any client can choose. The Node
           HTTP adapter and the AWS Lambda HTTP adapter derive the host the same way.
         </p>
-        <Code file='app/ProxyConfiguration.ts'>{`import { Configuration, IBlueprint } from '@stone-js/core'
+        <p>
+          The starter reads that list from the environment, so the address range of your load balancer
+          is deployment configuration and not code:{' '}
+          <code>TRUSTED_PROXY_IPS=10.0.0.0/8</code>, comma separated. Left empty, no forwarded header
+          is believed, and a forwarded host that names no tenant is a 404 like any other.
+        </p>
+        <Code file='app/ProxyConfiguration.ts'>{`import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
 
 @Configuration()
-export class ProxyConfiguration {
+export class ProxyConfiguration implements IConfiguration {
   configure (blueprint: IBlueprint): void {
     // Your load balancer's address range. Empty by default: no forwarded header is believed.
-    blueprint.set('stone.http.proxies.trustedIp', ['10.0.0.0/8'])
+    const trustedIp = getString('TRUSTED_PROXY_IPS', '')
+      .split(',')
+      .map((range) => range.trim())
+      .filter((range) => range !== '')
+
+    blueprint.set('stone.http.proxies.trustedIp', trustedIp)
   }
 }`}</Code>
 
@@ -59,8 +71,19 @@ export class ProxyConfiguration {
         <h2>Resolve it once, in a guard</h2>
         <p>
           The guard turns the host into a tenant, rejects a host that maps to nobody, and stores the
-          tenant on the event. Nothing else in the app parses a host. The lookup below is an in-memory
-          table standing in for your tenant store.
+          tenant on the event. Nothing else in the app parses a host. The application is only the
+          router and an adapter:
+        </p>
+        <Code file='app/Application.ts'>{`import { StoneApp, LogLevel } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Routing()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'MultiTenant', logger: { level: LogLevel.INFO } })
+export class Application {}`}</Code>
+        <p>
+          The lookup below is a table standing in for your tenant store.
         </p>
         <Code file='app/TenantService.ts'>{`import { Service } from '@stone-js/core'
 
@@ -72,7 +95,8 @@ export interface Tenant {
 
 /**
  * Stands in for your tenant table: in a real app this is a database or a cache you choose.
- * Stone.js keeps nothing between events, so a shared store is always yours.
+ * Stone.js keeps nothing between events, so a shared store is always yours. The table below is
+ * constant data, rebuilt with the service on every event: it is not state.
  */
 @Service({ alias: 'tenantService' })
 export class TenantService {
@@ -146,7 +170,9 @@ export class TenantController {
           A route can be scoped to a host with <code>domain</code>. A route with a literal host answers
           on that host, which is how an admin surface stays apart from the tenant one. Declare it on
           the route itself, as below: in 0.8.20 a <code>domain</code> set on the controller is not
-          applied to its routes, which then answer on every host.
+          applied to its routes, which then answer on every host. A host pattern such as{' '}
+          <code>{'{tenant}.example.com'}</code> does not capture a route parameter either, which is why
+          the guard reads <code>event.hostname</code>.
         </p>
         <Code file='app/AdminController.ts'>{`import { EventHandler, Get } from '@stone-js/router'
 import { JsonHttpResponse } from '@stone-js/http-core'
@@ -168,8 +194,9 @@ export class AdminController {
         <p>
           The <code>@stone-js/testing</code> package boots the real app in memory and sends an event
           through the full kernel, so a test can send the same path to several hosts and read what each
-          one gets. Write the host without a port: a route's <code>domain</code> is compared with the
-          host as it is written.
+          one gets. Write the host without a port in a test event: one built with a port is compared
+          with the port, and a route's <code>domain</code> then does not match. A real request whose{' '}
+          <code>Host</code> header carries a port still matches.
         </p>
         <Code file='tests/tenants.spec.ts'>{`import { createTestApp, TestResponse } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
@@ -208,7 +235,7 @@ describe('tenant by subdomain', () => {
         <ul>
           <li><strong>It routes, it does not isolate your data.</strong> The guard tells every handler which tenant is calling. Keeping one tenant out of another's rows is the job of your queries: every read and write carries the tenant id.</li>
           <li><strong>Nothing is kept between requests.</strong> The tenant lives on one event and is gone with it. A per-tenant cache, quota counter or settings store belongs to a store or driver you choose, and the guard's lookup runs on every request.</li>
-          <li><strong>A host is a filter, not part of a route's identity.</strong> The same method and path cannot be declared for two hosts, so give each surface its own paths, as <code>/admin</code> above.</li>
+          <li><strong>A host is a filter, not part of a route's identity.</strong> The same method and path cannot be declared for two hosts: the router refuses the duplicate and every request then answers <code>500</code>. Give each surface its own paths, as <code>/admin</code> above.</li>
           <li><strong>A host is not a credential.</strong> <code>domain</code> keeps the admin routes off the tenant hosts, it does not authenticate anyone. Guard those routes with auth as well.</li>
           <li><strong>The wildcard is infrastructure.</strong> Pointing <code>*.example.com</code> at your deployment, and a certificate that covers it, are DNS and TLS work outside the framework.</li>
         </ul>
@@ -221,7 +248,9 @@ describe('tenant by subdomain', () => {
         </ul>
 
         <p>
-          Scoping a route to a host, and how the router chooses between routes, is in{' '}
+          The <code>multi-tenant</code> starter below is this article as a running app, with tests that
+          send one event per host through the real kernel. Scoping a route to a host, and how the
+          router chooses between routes, is in{' '}
           <StoneLink to='/docs/routing/matching'>Matching and precedence</StoneLink>. Attaching the
           guard to one route or a whole group is in{' '}
           <StoneLink to='/docs/routing/middleware'>Route middleware</StoneLink>, and the testing

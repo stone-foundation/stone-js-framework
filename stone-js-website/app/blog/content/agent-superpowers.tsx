@@ -35,7 +35,7 @@ export class AgentSuperpowers implements IPage<ReactIncomingEvent> {
         <Diagram
           layout='hub'
           height={370}
-          caption='@stone-js/mcp-dev: one `stone mcp` process gives your coding agent the framework’s knowledge, a read-only view of this app, and the tools you declare.'
+          caption='@stone-js/mcp-dev: one `stone mcp` process gives your coding agent the framework’s knowledge, a read-only snapshot of this app, and the tools you declare.'
           nodes={[
             { label: 'stone mcp', sub: 'MCP server (stdio)', kind: 'core' },
             { label: 'Framework knowledge', sub: 'stone_search · stone_concept', kind: 'client' },
@@ -70,7 +70,7 @@ npx stone mcp --init`}</Code>
         <Code file='agent session (abridged)' lang='text'>{`agent -> stone_search { "query": "adapter" }
 stone <- [ { "kind": "concept", "title": "Adapter (Integration)", "text": "One package per platform. …" }, … ]
 agent -> stone_app
-stone <- { "name": "tasks", "env": "development", "platform": "node_http", "counts": { … } }`}</Code>
+stone <- { "name": "agent-superpowers", "platform": "node_http", "counts": { … }, … }`}</Code>
         <p>
           <code>stone_search</code> is a plain text match: a keyword such as <code>adapter</code>
           {' '}finds things, a whole question finds nothing.
@@ -78,12 +78,18 @@ stone <- { "name": "tasks", "env": "development", "platform": "node_http", "coun
 
         <h2>Run stone dev once, so it sees your app</h2>
         <p>
-          The view of your app is the configuration it resolved the last time it started under
-          {' '}<code>stone dev</code>. On a <code>dev</code>, <code>serve</code> or <code>preview</code>
-          {' '}build, the plugin adds a start hook that writes it to <code>.stone/app-context.json</code>,
-          and <code>stone mcp</code> reads that file. No port, no extra route, and nothing in a
-          production build. Before the first start the server can only describe the CLI’s own boot,
-          which has none of your routes, and <code>stone_describes</code> says so.
+          The view of your app is a snapshot: the configuration it resolved the last time it started
+          under <code>stone dev</code>. On a <code>dev</code>, <code>serve</code> or{' '}
+          <code>preview</code> build, the plugin adds a start hook that writes it to{' '}
+          <code>.stone/app-context.json</code>, and <code>stone mcp</code> reads that file once, when it
+          starts. Nothing is live: after you change the app, start it again and restart the MCP server
+          from your agent. No port, no extra route, and nothing in a production build.
+        </p>
+        <p>
+          Before the first start the server can only describe the CLI’s own boot, which has none of
+          your routes, and <code>stone_describes</code> says so (<code>{'"source": "console-boot"'}</code>).
+          After it, it answers <code>{'"source": "running-app"'}</code> and <code>stone_routes</code> lists
+          your routes.
         </p>
 
         <h2>Add your own tools and skills</h2>
@@ -105,6 +111,10 @@ export default defineBuilderConfig({
   }
 })`}</Code>
         <p>
+          On 0.8.20, declare them without arguments: a tool with an <code>inputSchema</code> stops{' '}
+          <code>stone mcp</code> from starting.
+        </p>
+        <p>
           The package also ships <a href='https://agentskills.io'>Agent Skills</a> (conventions,
           routing, adapters): the tools say what your app declares, the skills say how to build in
           Stone.js. For Claude Code:
@@ -117,7 +127,9 @@ cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/`}</Code>
           To let an agent <em>use</em> your app, install <code>@stone-js/mcp</code> (plus
           {' '}<code>@stone-js/openapi</code>, optional, to derive tool arguments from your validation
           schemas). Each guard option on a route is read by its own module, so enable the ones you
-          use.
+          use. The example below carries all of them. The <code>agent-superpowers</code> starter keeps
+          the plain version: the same two routes as tools, with no guard and a hand-written{' '}
+          <code>inputSchema</code>, and says so before you expose its <code>/mcp</code>.
         </p>
         <Code file='app/Application.ts'>{`import { StoneApp } from '@stone-js/core'
 import { Mcp } from '@stone-js/mcp'
@@ -174,7 +186,7 @@ export class TaskController {
         </p>
         <ul>
           <li>No token: the tool answers <code>Authentication required.</code> where the route answers <code>401</code> over HTTP.</li>
-          <li>A title the schema rejects: <code>The given data failed validation.</code> The argument list itself is derived from that schema.</li>
+          <li>A title the schema rejects: <code>The given data failed validation.</code> With <code>@stone-js/openapi</code> installed, the argument list itself is derived from that schema (without it, a tool announces no arguments).</li>
           <li>The 21st <code>create-task</code> in a minute from one user: <code>Too many requests.</code> The budget belongs to the route, so HTTP calls and tool calls spend the same one.</li>
         </ul>
         <p>
@@ -187,7 +199,7 @@ export class TaskController {
         <ul>
           <li><strong><code>stone mcp</code> reads your app, it never calls it.</strong> It is development tooling and adds nothing to a production build.</li>
           <li><strong>The knowledge is a curated map, not the API reference.</strong> For detail the agent still needs the docs, the skills and your code.</li>
-          <li><strong>The view of your app is a snapshot,</strong> read-only, as of its last start under <code>stone dev</code>. Redaction goes by key name: a password inside a URL under an ordinary key is not caught.</li>
+          <li><strong>The view of your app is a snapshot,</strong> read-only, as of its last start under <code>stone dev</code>, and read once when <code>stone mcp</code> starts. Redaction goes by key name: a password inside a URL under an ordinary key is not caught. On 0.8.20, <code>stone_routes</code> lists the two routes of a controller as children of its prefix, with methods that read <code>[max-depth]</code>.</li>
           <li><strong>No route is a tool unless it says <code>mcp</code>,</strong> but <code>tools/list</code> shows every caller the whole catalogue; the guards act at call time. To keep the list private, protect the endpoint: <code>{'@Mcp({ route: { auth: true } })'}</code> answers an anonymous caller with <code>401</code>.</li>
           <li><strong>A refusal is a message,</strong> not the structured list of failed fields.</li>
         </ul>
