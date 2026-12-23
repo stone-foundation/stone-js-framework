@@ -224,9 +224,14 @@ export class GcsFileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed target to upload to `path` (direct-to-storage `PUT`).
    *
+   * The V4 signature binds the object, the `PUT` method and the expiry, and the `Content-Type` header
+   * when `contentType` is given: the client must send the value in the returned `headers`. It does
+   * not bind the size: `contentLength` is not used by this driver, so the application checks the
+   * size (and anything it did not sign) on the object once it is uploaded.
+   *
    * @param path - The destination object path.
-   * @param options - Expiry and the content type to bind into the signature.
-   * @returns The signed upload target.
+   * @param options - Expiry, and the content type to bind into the signature.
+   * @returns The signed upload target: the client must send the returned `headers` unchanged.
    */
   async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
     const expiresIn = options.expiresIn ?? this.expiresIn

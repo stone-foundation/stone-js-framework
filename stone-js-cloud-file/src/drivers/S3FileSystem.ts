@@ -265,27 +265,42 @@ export class S3FileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed target to upload to `path` (direct-to-storage `PUT`).
    *
-   * The URL carries no `x-amz-checksum-*` parameter, so the client may upload any content to it.
-   * That holds for the client the driver builds; a `client` the application supplies signs as the
+   * What the signature binds, so that a `PUT` which departs from it is refused by the store
+   * (`SignatureDoesNotMatch`, 403):
+   *
+   * - the object key, the `PUT` method and the expiry, always;
+   * - the `Content-Type`, when `contentType` is given: the client must send exactly the value in the
+   *   returned `headers`, and a request with another type, or none, is refused;
+   * - the `Content-Length`, when `contentLength` is given: a body of another length is refused. The
+   *   HTTP client sets this header from the body, so it is not in the returned `headers`.
+   *
+   * With no `contentType` nothing about the type is signed, and the store keeps whatever the client
+   * sends. The URL carries no `x-amz-checksum-*` parameter, so the client may upload any content to it;
+   * that holds for the client the driver builds, a `client` the application supplies signs as the
    * application configured it (see `requestChecksumCalculation` in the AWS SDK).
    *
    * @param path - The destination object path.
-   * @param options - Expiry and the content type to bind into the signature.
-   * @returns The signed upload target.
+   * @param options - Expiry, and the content type and length to bind into the signature.
+   * @returns The signed upload target: the client must send the returned `headers` unchanged.
    */
   async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
     const { PutObjectCommand } = await this.sdk()
     const { getSignedUrl } = await this.presigner()
     const expiresIn = options.expiresIn ?? this.expiresIn
+    const contentType = typeof options.contentType === 'string' ? options.contentType : undefined
     const command = new PutObjectCommand({
       Bucket: this.bucket,
       Key: this.key(path),
-      ContentType: options.contentType,
+      ContentType: contentType,
       ContentLength: options.contentLength
     })
-    const url = await getSignedUrl(await this.client(), command, { expiresIn })
+    // The presigner leaves `content-type` out of what it signs, so a signed URL would let the client
+    // upload any type. `signableHeaders` is its switch to sign a header it would otherwise skip.
+    const url = await getSignedUrl(await this.client(), command, contentType === undefined
+      ? { expiresIn }
+      : { expiresIn, signableHeaders: new Set(['content-type']) })
     const headers: Record<string, string> = {}
-    if (typeof options.contentType === 'string') { headers['content-type'] = options.contentType }
+    if (contentType !== undefined) { headers['content-type'] = contentType }
     return { url, method: 'PUT', headers, expiresIn }
   }
 
