@@ -2,7 +2,7 @@
   "name": "openapi-contract",
   "private": true,
   "version": "1.0.0",
-  "description": "Stone.js starter: generate a public OpenAPI contract from the Zod schemas you already validate with, and serve it with Swagger UI.",
+  "description": "Stone.js starter: a public OpenAPI contract read off the routes you already declare (validation schema, resource, route options), served with Swagger UI.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
   "type": "module",
@@ -14,15 +14,18 @@
     "build": "stone build",
     "preview": "stone preview dist/server.mjs",
     "typings": "stone typings",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage"
+    "openapi": "stone openapi export -o openapi.json",
+    "test": "stone test",
+    "test:cvg": "stone test --coverage"
   },
   "dependencies": {
     "@stone-js/core": "^0.8.20",
+    "@stone-js/env": "^0.8.20",
     "@stone-js/http-core": "^0.8.20",
     "@stone-js/node-cli-adapter": "^0.8.20",
     "@stone-js/node-http-adapter": "^0.8.20",
     "@stone-js/openapi": "^0.8.20",
+    "@stone-js/resources": "^0.8.20",
     "@stone-js/router": "^0.8.20",
     "@stone-js/validation": "^0.8.20",
     "zod": "^4.6.6"
@@ -32,8 +35,10 @@
     "@babel/preset-env": "^7.26.9",
     "@babel/preset-typescript": "^7.27.0",
     "@stone-js/cli": "^0.8.20",
+    "@stone-js/testing": "^0.8.20",
     "@types/node": "^24.0.7",
     "@vitest/coverage-v8": "^4.1.12",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
   }
 }
