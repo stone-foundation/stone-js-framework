@@ -821,6 +821,19 @@ describe('Application', () => {
         expect(sessions).toHaveLength(3)
         expect(sessions.every((session) => session.userId === readerId)).toBe(true)
       })
+
+      it('runs a command without an error in the log, and the kernel answers it: the demo hooks work for a console event too', async () => {
+        let answer: any
+
+        const log = await captureConsole(async () => { answer = await console_.send(makeIncomingEvent({ _task: 'list-users', limit: 2 })) })
+
+        // The hooks of the starter run for this event as for any other, and none of them fails on it.
+        expect(log).not.toMatch(/TypeError|is not a function|Cannot read properties|Executing error handler/)
+        expect(answer).toBeDefined()
+        expect(answer.statusCode).toBe(0)
+        expect(log).toContain('Preparing response...')
+        expect(log).toContain('Event handled...')
+      })
     })
   })
 
