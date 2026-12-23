@@ -102,7 +102,8 @@ export class SecurityEventHandler {
   async changePassword (event: IncomingHttpEvent): Promise<void> {
     await this.securityService.changePassword(
       event.getUser<User>(),
-      event.getBody<UserChangePassword>()
+      event.getBody<UserChangePassword>(),
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
   }
 }

@@ -59,6 +59,33 @@ describe('Application', () => {
     return (await send('POST', '/login', { body: { email, password } })).json().accessToken
   }
 
+  /**
+   * Signs an existing account in from a device, which is a user agent of its own: one device, one
+   * session. Returns a function that sends requests as that device, with the token it was given.
+   */
+  const signInFrom = async (email: string, password: string, device: string): Promise<(method: string, url: string, body?: Record<string, unknown>) => Promise<any>> => {
+    const login = await send('POST', '/login', { body: { email, password }, headers: { 'user-agent': device } })
+    expect(login.statusCode).toBe(200)
+    const token: string = login.json().accessToken
+    return async (method, url, body) => await send(method, url, { body, headers: { Authorization: `Bearer ${token}`, 'user-agent': device } })
+  }
+
+  /** Runs `action` while everything written to the console is collected, and returns what was written. */
+  const captureConsole = async (action: () => Promise<void>): Promise<string> => {
+    const written: string[] = []
+    const spies = (['log', 'info', 'warn', 'error', 'debug', 'table'] as const).map((method) => {
+      return vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { written.push(inspect(args, { depth: 8 })) })
+    })
+
+    try {
+      await action()
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+
+    return written.join('\n')
+  }
+
   /** Reads the database file itself, to see what was stored and not only what was answered. */
   const stored = async (sql: string, args: Array<string | number> = []): Promise<Array<Record<string, unknown>>> => {
     const client = createClient({ url: databaseUrl })
@@ -269,6 +296,28 @@ describe('Application', () => {
       expect((await send('POST', '/login', { body: { email: 'barbara@example.test', password: 'barbara-passphrase' } })).statusCode).toBe(200)
     })
 
+    it('closes the other sessions of the user when it changes, and keeps the one that changed it', async () => {
+      const email = 'hedy@example.test'
+      await signUp('Hedy', email, 'hedy-passphrase')
+      const phone = await signInFrom(email, 'hedy-passphrase', 'phone')
+      const laptop = await signInFrom(email, 'hedy-passphrase', 'laptop')
+      expect((await phone('GET', '/users/me')).statusCode).toBe(200)
+      expect((await laptop('GET', '/users/me')).statusCode).toBe(200)
+
+      // A change that is refused closes nothing.
+      expect((await laptop('POST', '/change-password', { password: 'not-my-password', newPassword: 'hedy-new-passphrase' })).statusCode).toBe(401)
+      expect((await phone('GET', '/users/me')).statusCode).toBe(200)
+
+      expect((await laptop('POST', '/change-password', { password: 'hedy-passphrase', newPassword: 'hedy-new-passphrase' })).statusCode).toBe(204)
+
+      // The caller stays signed in, the other device is signed out.
+      expect((await laptop('GET', '/users/me')).statusCode).toBe(200)
+      expect((await phone('GET', '/users/me')).statusCode).toBe(401)
+      const open = await stored('select user_agent from sessions join users on users.id = sessions.user_id where email = ? and closed_at is null', [email])
+      expect(open).toEqual([{ user_agent: 'laptop' }])
+      expect((await send('POST', '/login', { body: { email, password: 'hedy-new-passphrase' } })).statusCode).toBe(200)
+    })
+
     it('is never taken as typed from a user that a route creates or updates', async () => {
       const created = await asAda('POST', '/users', { name: 'Edsger', email: 'edsger@example.test', password: 'plain-text-secret' })
       const [edsger] = await stored('select password from users where email = ?', ['edsger@example.test'])
@@ -361,24 +410,25 @@ describe('Application', () => {
   describe('what it logs', () => {
     it('never writes the credential, whatever the demo hooks print', async () => {
       const forged = 'forged.credential.value'
-      const written: string[] = []
-      const spies = (['log', 'info', 'warn', 'error', 'debug', 'table'] as const).map((method) => {
-        return vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { written.push(inspect(args, { depth: 8 })) })
-      })
-
-      try {
+      const output = await captureConsole(async () => {
         expect((await asAda('GET', '/users/me')).statusCode).toBe(200)
         expect((await as(forged, 'GET', '/users/me')).statusCode).toBe(401)
-      } finally {
-        spies.forEach((spy) => spy.mockRestore())
-      }
-
-      const output = written.join('\n')
+      })
 
       expect(output).toContain('Event handled')
       expect(output).not.toContain(accessToken)
       expect(output).not.toContain(forged)
       expect(output).not.toMatch(/Bearer/i)
+    })
+
+    it('runs each demo hook under its own name: every kernel middleware that starts is also reported as processed', async () => {
+      const output = await captureConsole(async () => {
+        expect((await asAda('GET', '/users/me')).statusCode).toBe(200)
+      })
+      const times = (line: string): number => output.split(line).length - 1
+
+      expect(times('Processing kernel middleware...')).toBeGreaterThan(0)
+      expect(times('Kernel middleware processed...')).toBe(times('Processing kernel middleware...'))
     })
   })
 
@@ -404,6 +454,80 @@ describe('Application', () => {
     it('is read from the header again to log out', async () => {
       expect((await asAda('POST', '/logout')).statusCode).toBe(204)
       expect((await asAda('GET', '/users/me')).statusCode).toBe(401)
+    })
+
+    describe('lifetime', () => {
+      const email = 'katherine@example.test'
+      const password = 'katherine-passphrase'
+
+      /** Runs `action` with the clock held by the test: only `Date` is faked, so I/O and hashing still run. */
+      const withClock = async (start: Date, action: (travelTo: (milliseconds: number) => void) => Promise<void>): Promise<void> => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(start)
+
+        try {
+          await action((milliseconds) => vi.setSystemTime(start.getTime() + milliseconds))
+        } finally {
+          vi.useRealTimers()
+        }
+      }
+
+      const sessionsOf = async (address: string): Promise<Array<Record<string, any>>> => {
+        return await stored('select sessions.* from sessions join users on users.id = sessions.user_id where email = ? order by sessions.id', [address]) as Array<Record<string, any>>
+      }
+
+      it('is as long as its token: from the sign-in, and from each refresh', async () => {
+        await withClock(new Date('2031-03-04T10:00:00Z'), async (travelTo) => {
+          expect((await send('POST', '/register', { body: { name: 'Katherine', email, password } })).statusCode).toBe(204)
+          const login = await send('POST', '/login', { body: { email, password } })
+          const { accessToken: token, expiresIn } = login.json()
+          const [opened] = await sessionsOf(email)
+
+          // `expiresIn` is the lifetime of the token in seconds, the session says it in milliseconds.
+          expect(opened.expires_at - opened.created_at).toBe(expiresIn * 1000)
+
+          travelTo(20 * 60 * 1000)
+          expect((await as(token, 'POST', '/refresh')).statusCode).toBe(200)
+
+          const [refreshed] = await sessionsOf(email)
+          expect(refreshed.expires_at).toBe(Date.now() + expiresIn * 1000)
+        })
+      })
+
+      it('is refused when its expiry has passed, even while the token is still signed and not expired', async () => {
+        const token = await signUp('Annie', 'annie@example.test', 'annie-passphrase')
+        expect((await as(token, 'GET', '/users/me')).statusCode).toBe(200)
+
+        await stored('update sessions set expires_at = ? where user_id = (select id from users where email = ?)', [Date.now() - 1000, 'annie@example.test'])
+
+        expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
+        expect((await as(token, 'POST', '/refresh')).statusCode).toBe(401)
+      })
+
+      it('lets a token work for its whole lifetime and no longer, and a new sign-in then opens a new session', async () => {
+        const start = new Date('2031-06-01T08:00:00Z')
+
+        await withClock(start, async (travelTo) => {
+          await signUp('Mary', 'mary@example.test', 'mary-passphrase')
+          const login = await send('POST', '/login', { body: { email: 'mary@example.test', password: 'mary-passphrase' } })
+          const { accessToken: token, expiresIn } = login.json()
+          const lifetime = expiresIn * 1000
+
+          travelTo(lifetime - 60 * 1000)
+          expect((await as(token, 'GET', '/users/me')).statusCode).toBe(200)
+
+          travelTo(lifetime + 60 * 1000)
+          expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
+          expect(await sessionsOf('mary@example.test')).toHaveLength(1)
+
+          const again = await send('POST', '/login', { body: { email: 'mary@example.test', password: 'mary-passphrase' } })
+
+          expect(again.statusCode).toBe(200)
+          expect(await sessionsOf('mary@example.test')).toHaveLength(2)
+          expect((await as(again.json().accessToken, 'GET', '/users/me')).statusCode).toBe(200)
+          expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
+        })
+      })
     })
   })
 })

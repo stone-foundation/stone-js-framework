@@ -46,10 +46,12 @@ export const SecurityClient = ({ axios, httpClient: client }: SecurityClientOpti
     /**
      * Change the user password
      *
+     * The API changes a password with `POST /change-password`: there is no PATCH route for it.
+     *
      * @param password - The password to change
      */
     async changePassword (password: UserChangePassword): Promise<void> {
-      await client.patch('/change-password', password)
+      await client.post('/change-password', password)
     }
   }
 }

@@ -1,7 +1,10 @@
 import { AddressInfo } from 'node:net'
 import { createServer, Server } from 'node:http'
-import { createTestApp } from '@stone-js/testing'
+import { createElement } from 'react'
+import { definePage } from '@stone-js/use-react'
+import { createTestApp, discoverAppModules } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
+import { ISecurityService } from '../app/services/contracts/ISecurityService'
 
 /**
  * The whole application, booted in memory and asked real questions.
@@ -31,8 +34,11 @@ const posts = [
 /** What the API was asked since the last test: method, url and the `Authorization` header. */
 const received: Array<{ method?: string, url?: string, authorization?: string }> = []
 
-/** When true the API answers 500 to everything, as it would while it is down. */
-let apiIsDown = false
+/** The body of the last request the API received, as text. */
+let lastBody = ''
+
+/** When set, the API answers this status to everything, as an API that is down, refuses or fails would. */
+let apiStatus: number | undefined
 
 let api: Server
 
@@ -41,12 +47,24 @@ beforeAll(async () => {
     received.push({ method: request.method, url: request.url, authorization: request.headers.authorization })
     response.setHeader('Content-Type', 'application/json')
 
-    if (apiIsDown) {
-      response.statusCode = 500
+    if (apiStatus !== undefined) {
+      response.statusCode = apiStatus
       return response.end('{}')
     }
 
     const url = request.url ?? ''
+
+    // The API changes a password with `POST /change-password`. Any other method is a route it does not have.
+    if (request.method === 'POST' && url === '/change-password') {
+      lastBody = ''
+      request.on('data', (chunk) => { lastBody += String(chunk) })
+      request.on('end', () => {
+        response.statusCode = 204
+        response.end()
+      })
+      return
+    }
+
     const user = users.find((candidate) => url === `/users/${candidate.id}`)
     const post = posts.find((candidate) => url === `/posts/${candidate.id}`)
 
@@ -72,7 +90,8 @@ afterAll(async () => {
 })
 
 beforeEach(() => {
-  apiIsDown = false
+  apiStatus = undefined
+  lastBody = ''
   received.length = 0
 })
 
@@ -97,7 +116,7 @@ describe('Public pages', () => {
   })
 
   it('still renders the home page when the API is down', async () => {
-    apiIsDown = true
+    apiStatus = 500
     const app = await createTestApp()
 
     const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/' }))
@@ -210,5 +229,68 @@ describe('Private pages', () => {
 
     expect(response.statusCode).toBe(404)
     expect(response.html()).toContain('Page not found: /posts/99')
+  })
+})
+
+describe('When the API refuses or fails', () => {
+  const token = { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }
+
+  it('answers 401 and the unauthorized page when the API does not accept the token', async () => {
+    apiStatus = 401
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/8', token))
+
+    expect(response.statusCode).toBe(401)
+    expect(response.html()).toContain('I think you&#x27;re an alien! Eh ?')
+  })
+
+  it('answers 403 and the forbidden page when the API forbids what was asked', async () => {
+    apiStatus = 403
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/8', token))
+
+    expect(response.statusCode).toBe(403)
+    expect(response.html()).toContain('I think you&#x27;re not supposed to be here! Eh ?')
+  })
+
+  it('answers 500 and the default error page when the API fails', async () => {
+    apiStatus = 500
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/8', token))
+
+    expect(response.statusCode).toBe(500)
+    expect(response.html()).toContain('Oops! Something went wrong!')
+  })
+})
+
+describe('Changing the password', () => {
+  /**
+   * No page of this starter submits `ChangePasswordForm`, so the test brings a page of its own that
+   * asks the application's real `securityService` to change the password, inside a real event: the
+   * real container, the real client, the visitor's token and a real HTTP call to the API.
+   */
+  const probe = definePage(
+    ({ securityService }: { securityService: ISecurityService }) => ({
+      async handle (): Promise<{ changed: boolean }> {
+        await securityService.changePassword({ password: 'old-passphrase', newPassword: 'new-passphrase', confirmPassword: 'new-passphrase' })
+        return { changed: true }
+      },
+      render: () => createElement('p', null, 'password changed')
+    }),
+    { path: '/probe/change-password' }
+  )
+
+  it('calls the route the API has, POST /change-password, with the visitor token and the passwords', async () => {
+    const app = await createTestApp({ modules: [...await discoverAppModules(), probe] })
+
+    const response = await app.send(getAs('/probe/change-password', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.html()).toContain('password changed')
+    expect(received).toContainEqual({ method: 'POST', url: '/change-password', authorization: 'Bearer test-token' })
+    expect(JSON.parse(lastBody)).toEqual({ password: 'old-passphrase', newPassword: 'new-passphrase', confirmPassword: 'new-passphrase' })
   })
 })
