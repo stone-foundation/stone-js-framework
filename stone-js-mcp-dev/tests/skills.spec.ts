@@ -20,7 +20,10 @@ const KNOWN_SKILLS = [
   'stone-js-mobile',
   'stone-js-modules',
   'stone-js-react',
+  'stone-js-review',
   'stone-js-routing',
+  'stone-js-spec-driven',
+  'stone-js-spec-writing',
   'stone-js-testing',
   'stone-js-validation-and-errors'
 ]

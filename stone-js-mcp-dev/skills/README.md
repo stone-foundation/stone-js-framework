@@ -24,6 +24,17 @@ Start with `stone-js`: it holds the model every other skill builds on, and an in
 | `stone-js-validation-and-errors` | Validating input, writing error handlers, or choosing the status and body of a failure. |
 | `stone-js-auth` | Requiring a login or a scope, or letting a caller touch only their own records. |
 
+### Spec-driven development
+
+The spec says what correct means; the agent derives the schema, the tests and the code from it, and a
+reviewer judges the result against it. The three skills are one loop: write, implement, verify.
+
+| Skill | Use it when |
+|---|---|
+| `stone-js-spec-writing` | A feature is described in words, or a spec or its acceptance criteria must be written, reviewed or tightened. |
+| `stone-js-spec-driven` | Implementing a feature from a spec in `specs/`: the schema, acceptance tests first, the code, then the gates. |
+| `stone-js-review` | Reviewing or approving a change written against a spec, or any generated change whose green tests are not trusted. |
+
 ### Build, run and test
 
 | Skill | Use it when |

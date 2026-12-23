@@ -171,6 +171,7 @@ The typings and the run time are deliberately different, and that is a permanent
 | `stone-js-adapters`, `stone-js-faas` | where the app runs: Node, edge, Lambda, other clouds |
 | `stone-js-react`, `stone-js-mobile`, `stone-js-i18n` | views, native apps, translations |
 | `stone-js-modules` | the official modules (cache, queue, realtime, mail, and the rest) |
+| `stone-js-spec-writing`, `stone-js-spec-driven`, `stone-js-review` | working from a written spec: writing it, implementing it test first, reviewing the result |
 
 ## Working with the live app
 
