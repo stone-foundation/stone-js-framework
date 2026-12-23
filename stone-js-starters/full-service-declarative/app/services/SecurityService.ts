@@ -6,14 +6,7 @@ import { BadCredentialsError } from '../errors/CredentialsError'
 import { IBlueprint, isEmpty, isNotEmpty, Service } from '@stone-js/core'
 import { BadRequestError, IncomingHttpEvent, UnauthorizedError } from '@stone-js/http-core'
 import { User, toUser, UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
-
-/**
- * Tells whether a value is a non-empty string.
- *
- * @param value - The value of a request field
- * @returns `true` for a non-empty string
- */
-const isFilled = (value: unknown): value is string => typeof value === 'string' && value !== ''
+import { isFilled } from '../helpers/input'
 
 /**
  * Security Service Options

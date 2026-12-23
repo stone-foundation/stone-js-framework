@@ -449,6 +449,55 @@ describe('Application', () => {
       expect(await count('users')).toBe(before)
     })
 
+    it.each([
+      ['without a title', { content: 'Body' }],
+      ['without a content', { title: 'Title' }],
+      ['with empty fields', { title: '', content: '' }],
+      ['with a number as the title', { title: 5, content: 'Body' }],
+      ['with a list as the content', { title: 'Title', content: ['Body'] }],
+      ['with an object as the title', { title: { $ne: '' }, content: 'Body' }]
+    ])('refuses to create a post %s with a 400, and stores nothing', async (_case, body) => {
+      const before = await count('posts')
+
+      const response = await asAda('POST', '/posts', body)
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({ errors: { message: 'A title and a content are required' } })
+      expect(await count('posts')).toBe(before)
+    })
+
+    it('refuses to create a post from a request with no body', async () => {
+      const before = await count('posts')
+
+      expect((await asAda('POST', '/posts')).statusCode).toBe(400)
+      expect(await count('posts')).toBe(before)
+    })
+
+    it.each([
+      ['without a content', {}],
+      ['with an empty content', { content: '' }],
+      ['with a number as the content', { content: 5 }],
+      ['with a list as the content', { content: ['Nice'] }],
+      ['with an object as the content', { content: { $ne: '' } }]
+    ])('refuses to create a comment %s with a 400, and stores nothing', async (_case, body) => {
+      const postId: number = (await asAda('POST', '/posts', { title: 'To comment', content: 'Body' })).json().id
+      const before = await count('comments')
+
+      const response = await asAda('POST', `/comments/posts/${postId}`, body)
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({ errors: { message: 'A content is required' } })
+      expect(await count('comments')).toBe(before)
+    })
+
+    it('refuses to create a comment from a request with no body', async () => {
+      const postId: number = (await asAda('POST', '/posts', { title: 'To comment', content: 'Body' })).json().id
+      const before = await count('comments')
+
+      expect((await asAda('POST', `/comments/posts/${postId}`)).statusCode).toBe(400)
+      expect(await count('comments')).toBe(before)
+    })
+
     it('gives a new post and a new comment the id the server chooses, and the author the request is signed by', async () => {
       const post = await asAda('POST', '/posts', { title: 'Claimed', content: 'Body', id: 7777, authorId: 99999 })
       const postId: number = post.json().id

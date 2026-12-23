@@ -1,4 +1,4 @@
-import { NotFoundError } from '@stone-js/http-core'
+import { BadRequestError, NotFoundError } from '@stone-js/http-core'
 import { DependencyResolver } from '@stone-js/router'
 import { IPostService } from './contracts/IPostService'
 import { defineService, isNotEmpty } from '@stone-js/core'
@@ -6,6 +6,7 @@ import { User } from '../models/User'
 import { assertOwner } from '../security/ownership'
 import { Post, PostCreateModel, PostModel, PostUpdateRequest } from '../models/Post'
 import { IPostRepository } from '../repositories/contracts/IPostRepository'
+import { isFilled } from '../helpers/input'
 
 /**
  * Post Service Options
@@ -56,8 +57,13 @@ export function factoryPostService ({ postRepository }: PostServiceOptions): IPo
      * Only the title, the content and the author are taken: the id and the dates are the server's.
      *
      * @param payload - The post data to create.
+     * @throws BadRequestError if the title or the content is missing or is not a non-empty string.
      */
     async create ({ title, content, authorId }: Pick<PostCreateModel, 'title' | 'content' | 'authorId'>): Promise<bigint | undefined> {
+      if (!isFilled(title) || !isFilled(content)) {
+        throw new BadRequestError('A title and a content are required')
+      }
+
       return await postRepository.create({ title, content, authorId, createdAt: Date.now(), updatedAt: Date.now() })
     },
 
