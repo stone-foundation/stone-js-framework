@@ -187,12 +187,15 @@ export function getHostname (
 
   if (hostname === undefined) return hostname
 
-  const match = /\[([0-9a-fA-F:]+)\]/.exec(hostname) ?? undefined
+  // The bracketed literal must be the whole value, with an optional port. Searched for anywhere in it,
+  // `evil.com[::1]` was read as `[::1]` and what stood around the bracket was thrown away.
+  hostname = hostname.trim()
+  const match = /^\[([0-9a-fA-F:]+)\](?::\d+)?$/.exec(hostname) ?? undefined
 
   if (match !== undefined) {
     hostname = `[${match[1]}]`
   } else {
-    hostname = hostname.trim().replace(/:\d+$/, '').toLowerCase()
+    hostname = hostname.replace(/:\d+$/, '').toLowerCase()
   }
 
   if (!isValidHostname(hostname)) {

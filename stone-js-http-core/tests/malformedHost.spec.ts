@@ -23,4 +23,18 @@ describe('a Host that is not a host', () => {
     expect(getHostname('127.0.0.1', { host: '[::1]:8080' }, NO_PROXY)).toBe('[::1]')
     expect(getHostname('127.0.0.1', { host: 'Sub.Example.COM' }, NO_PROXY)).toBe('sub.example.com')
   })
+
+  it('is refused when junk surrounds a bracketed IPv6 literal, instead of being rewritten into the literal', () => {
+    // `evil.com[::1]` used to be read as `[::1]`: the bracket was searched for anywhere in the value, and
+    // what stood around it was thrown away.
+    for (const host of ['evil.com[::1]', '[::1]/x', '[::1]:abc', '[::1]x', 'a[::1]:80']) {
+      expect(() => getHostname('127.0.0.1', { host }, NO_PROXY), `Host: ${JSON.stringify(host)}`).toThrow(BadRequestError)
+    }
+  })
+
+  it('keeps an IPv6 literal with or without a port, and surrounding spaces', () => {
+    expect(getHostname('127.0.0.1', { host: '[::1]' }, NO_PROXY)).toBe('[::1]')
+    expect(getHostname('127.0.0.1', { host: '[2001:DB8::1]:443' }, NO_PROXY)).toBe('[2001:DB8::1]')
+    expect(getHostname('127.0.0.1', { host: '  [::1]:8080 ' }, NO_PROXY)).toBe('[::1]')
+  })
 })
