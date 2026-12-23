@@ -167,6 +167,11 @@ Si le paquet doit sortir dans la release lockstep, l'ajouter au bloc `"fixed"` d
 - ⚠️ `docs/` dans chaque module = sortie TypeDoc, **détruite à chaque build** (`rimraf docs`).
   Ne jamais y stocker de contenu durable.
 - ⚠️ Garde stale-dts dans `rollup.config.mjs` : `input: ['dist/**/*.d.ts', '!dist/index.d.ts']`.
+- ⚠️ `npm pack` **ne livre jamais un `.gitignore`**. Les paquets de starters (`stone-js-starters`,
+  `stone-js-blog-starters`) le font passer sous le nom `_gitignore` : `prepack` le copie à côté
+  (`scripts/stage-starter-gitignore.mjs stage`), `postpack` retire la copie, et `materializeStarter`
+  (`@stone-js/cli`) lui rend son nom à la création du projet. Le `.gitignore` racine ignore `_gitignore` :
+  un pack interrompu ne laisse rien de visible pour git. Ne jamais committer de `_gitignore`.
 
 ## 7. CI / Sonar
 
