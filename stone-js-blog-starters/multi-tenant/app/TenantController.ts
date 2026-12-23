@@ -1,33 +1,20 @@
+import { Tenant } from './TenantService'
+import { MetaResolveTenant } from './ResolveTenant'
 import { EventHandler, Get } from '@stone-js/router'
-import { TenantService, TenantDashboard } from './TenantService'
 import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
-
-export interface TenantControllerOptions {
-  tenantService: TenantService
-}
 
 /**
  * TenantController
  *
- * The whole controller is scoped to a wildcard subdomain: `{tenant}.example.com`. The tenant is
- * captured from the host during matching, so every route below reads it off the event like any
- * other parameter, no header parsing, no per-request lookup middleware.
- *
- * @EventHandler(path, { domain }) groups routes under a host constraint (`@Controller` is an alias).
+ * The guard covers the whole controller, so a handler here always has a tenant and never looks at a
+ * host. `acme.example.com/dashboard` and `globex.example.com/dashboard` run this same code.
  */
-@EventHandler('/', { domain: '{tenant}.example.com' })
+@EventHandler('/', { middleware: [MetaResolveTenant] })
 export class TenantController {
-  private readonly tenantService: TenantService
-
-  constructor ({ tenantService }: TenantControllerOptions) {
-    this.tenantService = tenantService
-  }
-
-  /** The tenant's dashboard, resolved from the subdomain in the host. */
+  /** The tenant's dashboard, for the tenant the guard resolved from the host. */
   @Get('/dashboard')
   @JsonHttpResponse(200)
-  dashboard (event: IncomingHttpEvent): TenantDashboard {
-    const tenant = event.get<string>('tenant', 'unknown') // from the host, not the path
-    return this.tenantService.dashboard(tenant)
+  dashboard (event: IncomingHttpEvent): Tenant {
+    return event.getMetadataValue<Tenant>('tenant') as Tenant
   }
 }
