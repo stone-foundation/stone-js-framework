@@ -2724,6 +2724,64 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
 
+  stone-js-lab/apps/ssr-mixed:
+    dependencies:
+      '@stone-js/browser-adapter':
+        specifier: workspace:*
+        version: link:../../../stone-js-browser-adapter
+      '@stone-js/core':
+        specifier: workspace:*
+        version: link:../../../stone-js-core
+      '@stone-js/node-cli-adapter':
+        specifier: workspace:*
+        version: link:../../../stone-js-node-cli-adapter
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../../../stone-js-node-http-adapter
+      '@stone-js/router':
+        specifier: workspace:*
+        version: link:../../../stone-js-router
+      '@stone-js/use-react':
+        specifier: workspace:*
+        version: link:../../../stone-js-use-react
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@babel/plugin-proposal-decorators':
+        specifier: ^7.29.17
+        version: 7.29.17(@babel/core@7.29.7)
+      '@babel/preset-env':
+        specifier: ^7.29.20
+        version: 7.29.20(@babel/core@7.29.7)
+      '@babel/preset-typescript':
+        specifier: ^7.29.17
+        version: 7.29.17(@babel/core@7.29.7)
+      '@stone-js/cli':
+        specifier: workspace:*
+        version: link:../../../stone-js-cli
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../../../stone-js-http-core
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../../../stone-js-testing
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@24.19.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.0))
+
   stone-js-mcp:
     dependencies:
       '@stone-js/config':

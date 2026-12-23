@@ -260,6 +260,13 @@ export function injectEnvScript (html: string, src?: string): string {
 }
 
 /**
+ * What the server build writes, as patterns relative to the folder it writes to: the entry, the
+ * chunks it loads, and their source maps. The names are the ones `BuildReactServerAppMiddleware`
+ * gives them.
+ */
+const SERVER_BUNDLE_PATTERNS: readonly string[] = ['server.mjs*', 'assets/server-*.mjs*']
+
+/**
  * The link to the application's entry stylesheet, or nothing when the application has none.
  *
  * The template used to link `stone.builder.input.mainCSS` unconditionally, as an absolute path on the
@@ -331,9 +338,20 @@ export const GenerateReactServerFileMiddleware = async (
   // bundle only when it is started from inside `dist/`. From anywhere else (the project root, a
   // container's `/app`) it served the project instead (`package.json`, the sources) and none of the
   // assets the page links to. The bundle knows where it is: the assets are beside it.
-  content = `import { indexHtmlTemplate } from './template.mjs';\nimport { dirname as stoneDirname } from 'node:path';\nimport { fileURLToPath as stoneFileURLToPath } from 'node:url';\n ${content}`.replace(
+  //
+  // The bundle is beside them too: the client and the server are written to the same folder, so the
+  // server also served `server.mjs`, the chunks it loads and their source maps. The server build
+  // names its output (`entryFileNames` and `chunkFileNames` in `BuildReactServerAppMiddleware`) and
+  // writes nothing else, so these patterns are all of it, and never a client asset. They are added,
+  // not set: what the application configures stays, and an `ignore` of its own adds to them.
+  content = `import { indexHtmlTemplate } from './template.mjs';\nimport { dirname as stoneDirname, join as stoneJoin } from 'node:path';\nimport { fileURLToPath as stoneFileURLToPath } from 'node:url';\n ${content}`.replace(
     '// %blueprint%',
-    "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);\n    blueprint.setIf('stone.http.files.rootDir', stoneDirname(stoneFileURLToPath(import.meta.url)));"
+    [
+      "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);",
+      'const stoneHere = stoneDirname(stoneFileURLToPath(import.meta.url));',
+      "blueprint.setIf('stone.http.files.rootDir', stoneHere);",
+      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `stoneJoin(stoneHere, '${pattern}')`).join(', ')}]);`
+    ].join('\n    ')
   )
 
   outputFileSync(buildPath(filename), content, 'utf-8')

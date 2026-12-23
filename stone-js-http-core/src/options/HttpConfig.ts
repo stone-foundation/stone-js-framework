@@ -159,6 +159,12 @@ export interface HttpConfig {
      */
     rootDir?: string
     /**
+     * Files the static file middleware never serves, as paths or patterns (`*` within a path
+     * segment, `**` across segments), relative to `rootDir` unless they are absolute. Dotfiles are
+     * never served either, unless `download.dotfiles` is `'allow'`.
+     */
+    ignore?: string[]
+    /**
      * The list of accepted file extensions.
      */
     extensions?: string[]
