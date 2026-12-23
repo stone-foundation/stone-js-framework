@@ -14,7 +14,7 @@ export function generateLlmsTxt (base: KnowledgeBase = knowledgeBase): string {
 
   return `# ${base.name}
 
-> ${base.tagline} (v${base.version})
+> ${base.tagline} (checked against the ${base.version} series)
 
 ## Core concepts
 

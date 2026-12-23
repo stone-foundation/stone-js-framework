@@ -98,15 +98,15 @@ understands the app you are building, not just the framework:
 
 | Tool | What it returns |
 |---|---|
-| `stone_app` | App name, env, active platform, and counts of routes/commands/providers/adapters. |
-| `stone_routes` | The route tree (path, methods, name, handler, middleware). |
+| `stone_app` | App name, `env` (the `stone.env` the app resolved), `nodeEnv` (the `NODE_ENV` it booted with, from the snapshot), active platform, and counts of routes (not route groups), commands, providers and adapters. |
+| `stone_routes` | Every route as the router answers it: one entry per method and path, with its full path (router prefix and controller path applied), name, `Class@action` handler, middleware and route options. A controller's actions are listed as routes, not as a tree to walk. |
 | `stone_commands` | The CLI commands (name, alias, args, description). |
 | `stone_adapters` | Registered adapters (platform, alias, default/current) and the active platform. |
 | `stone_providers` | The service providers. |
 | `stone_kernel` | The kernel pipeline: event handler, middleware, error handlers. |
 | `stone_key_routes` | Key-routing definitions (event-bus / realtime): key to handler. |
 | `stone_config` | A resolved `stone.*` config value by dotted key (secrets redacted); omit the key to list them. |
-| `stone_describes` | Which application the answers above describe, and how the server knows. |
+| `stone_describes` | Which application the answers above describe, how the server knows, which answers do not depend on the platform, which do, and anything the snapshot had to cut. |
 
 #### Which application, exactly
 
@@ -133,7 +133,24 @@ not need.
 
 Run `stone dev` once and the agent sees the real thing: the platform you actually run, your adapters,
 your resolved config. Until then the MCP server answers from its own boot and says so through
-`stone_describes`, naming which answers not to trust rather than pretending.
+`stone_describes`, which separates what a console boot gets right from what it cannot know:
+`stone_routes`, `stone_providers` and `stone_key_routes` read the same whatever the platform, while
+`stone_app`, `stone_commands`, `stone_adapters`, `stone_kernel` and `stone_config` describe a console
+application and each carries the reason.
+
+The tools read the snapshot on every call, so an agent session that started before your first
+`stone dev` (or that outlives a restart of it) sees the new snapshot without restarting `stone mcp`.
+
+`stone_app` reports two environments, and they can differ. `env` is `stone.env`, the value your
+application resolved. `nodeEnv` is the `NODE_ENV` the process had when it wrote the snapshot. Until
+the CLI sets `stone.env` itself under `stone dev`, an app that does not set it resolves the framework
+default, `production`, whatever `NODE_ENV` says; reading both is how you notice.
+
+The snapshot is bounded, and what it cuts is reported, never silent. A very deep or very large
+value, a circular reference, or a long string is replaced by a marker (`[truncated: ...]`,
+`[circular: <path>]`), each cut is recorded under `truncated` in the snapshot, and
+`stone_describes` lists the first ones. Route definitions are flattened before the cap applies, so a
+controller's routes are never what gets cut.
 
 Configure it in `stone.config.mjs` under `mcpDev` (server name, instructions, your own tools).
 Opt out of publishing with `mcpDev: { publishContext: false }`: nothing is generated at all,
@@ -149,22 +166,37 @@ with `mcpDev: { publishContext: true | false }`.
 
 ### Your own tools
 
-Add project-specific tools (they run in-process, so they receive their arguments directly). Set the
-server name, `instructions`, or enable the GitHub report tools under `stone.mcpDev`:
+Add project-specific tools in `stone.config.mjs` (they run in-process, so they receive their arguments
+directly). Declare `inputSchema` for any tool that reads its arguments: a tool that publishes no schema
+is advertised as taking none, and the agent's client drops what it would have sent. It is either a Zod
+shape or a plain JSON Schema object, which needs no schema library:
 
-```ts
-import { McpDev } from '@stone-js/mcp-dev'
+```js
+// stone.config.mjs
+import { defineBuilderConfig } from '@stone-js/cli'
 
-@McpDev({
-  name: 'my-app-dev',
-  tools: [
-    { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
-  ],
-  report: { token: process.env.GITHUB_TOKEN!, repo: 'my-org/my-app' }
+export default defineBuilderConfig({
+  mcpDev: {
+    name: 'my-app-dev',
+    tools: [
+      {
+        name: 'db_schema',
+        description: 'Return the schema of one table',
+        inputSchema: {
+          type: 'object',
+          properties: { table: { type: 'string', description: 'The table name' } },
+          required: ['table']
+        },
+        handler: ({ table }) => readSchema(table)
+      }
+    ],
+    report: { token: process.env.GITHUB_TOKEN, repo: 'my-org/my-app' } // enables the GitHub report tools
+  }
 })
-@StoneApp({ name: 'my-app' })
-export class Application {}
 ```
+
+A tool whose `inputSchema` is neither a Zod shape nor a readable JSON Schema makes `stone mcp` fail at
+startup with an error that names the tool, instead of starting a server that cannot announce it.
 
 The knowledge base and `llms.txt` helpers are also exported directly (`stoneMcpTools`,
 `searchKnowledge`, `generateLlmsTxt`, `generateLlmsFullTxt`) if you want to serve them elsewhere.

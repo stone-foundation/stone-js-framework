@@ -73,7 +73,7 @@ describe('which application the tools describe', () => {
     const { describes } = resolveSource(blueprintOf({ 'stone.adapter.platform': 'console' }), root)
 
     expect(describes).toMatchObject({ source: 'console-boot', platform: 'console' })
-    expect(describes.unreliable).toEqual(['stone_adapters', 'stone_config'])
+    expect(Object.keys(describes.platformDependent as object)).toEqual(expect.arrayContaining(['stone_adapters', 'stone_config', 'stone_kernel']))
   })
 
   it('answers the question through a tool, so an agent can ask it', () => {

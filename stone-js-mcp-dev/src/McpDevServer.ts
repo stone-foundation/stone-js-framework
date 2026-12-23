@@ -1,4 +1,6 @@
+import { z } from 'zod'
 import { hasMcpJson } from './mcpJson'
+import { McpDevError } from './errors/McpDevError'
 import { stoneMcpTools, createReportTools } from './tools'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { McpDevLogger, McpDevOptions, McpToolDef } from './declarations'
@@ -79,13 +81,63 @@ export function createToolCallback (
   }
 }
 
+/** Whether a value is a Zod schema (any version) rather than data. */
+const isZodSchema = (value: unknown): boolean => typeof value === 'object' && value !== null && ('_zod' in value || '_def' in value)
+
+/**
+ * Whether a declared `inputSchema` is a JSON Schema.
+ *
+ * A Zod raw shape is an object whose values are Zod schemas, so its `type` key (if it has one) holds a
+ * schema, never a string; a JSON Schema's `type` names a type, and its `properties` hold plain
+ * descriptions. That is what tells them apart without guessing.
+ *
+ * @param schema - The declared schema.
+ * @returns `true` for a JSON Schema.
+ */
+function isJsonSchema (schema: unknown): schema is Record<string, unknown> {
+  if (typeof schema !== 'object' || schema === null || isZodSchema(schema)) { return false }
+
+  const { type, properties } = schema as { type?: unknown, properties?: unknown }
+  const describesProperties = typeof properties === 'object' && properties !== null && !Object.values(properties).some(isZodSchema)
+
+  return typeof type === 'string' || Array.isArray(type) || describesProperties
+}
+
+/**
+ * The schema the SDK takes for a tool.
+ *
+ * The SDK describes a tool's arguments with Zod, but a tool declared in `stone.config.mjs` is plain
+ * data and has no reason to import a schema library, so a JSON Schema is accepted as well and read into
+ * the Zod schema the SDK announces and validates with. Anything else is passed through as it is.
+ *
+ * @param tool - The tool definition.
+ * @returns The schema for the SDK, or `undefined` for a tool that takes no arguments.
+ * @throws {McpDevError} If a JSON Schema cannot be read.
+ */
+function toolSchema (tool: McpToolDef): McpToolDef['inputSchema'] {
+  if (!isJsonSchema(tool.inputSchema)) { return tool.inputSchema }
+
+  // Arguments are always an object: a schema that lists `properties` and says no more means that.
+  const schema: unknown = { type: 'object', ...tool.inputSchema }
+
+  try {
+    return z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) as unknown as McpToolDef['inputSchema']
+  } catch (error: unknown) {
+    throw new McpDevError(`Tool "${tool.name}": its inputSchema is a JSON Schema this server cannot read (${(error as Error).message}).`)
+  }
+}
+
 /**
  * Build a fully-configured MCP server: advertise the instructions and register every resolved tool
  * with its logging callback. The handlers run in-process (dev/knowledge helpers, not the domain).
  *
+ * A tool that cannot be registered stops the server with an error that names it, rather than with the
+ * SDK's, which does not: the client only ever sees the connection close.
+ *
  * @param options - The dev-server options.
  * @param log - The activity logger.
  * @returns The configured MCP server.
+ * @throws {McpDevError} If a tool's `inputSchema` is neither a Zod schema nor a JSON Schema.
  */
 export function buildMcpServer (options: McpDevOptions, log: McpDevLogger): McpServer {
   const server = new McpServer(
@@ -94,14 +146,20 @@ export function buildMcpServer (options: McpDevOptions, log: McpDevLogger): McpS
   )
 
   for (const tool of resolveTools(options)) {
-    // A tool with no schema is registered with none at all, rather than with an empty one: both are
-    // advertised as taking no arguments, but the empty shape reads like a declared contract when it
-    // is the absence of one.
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: tool.inputSchema as never },
-      createToolCallback(tool, log) as never
-    )
+    const inputSchema = toolSchema(tool)
+
+    try {
+      // A tool with no schema is registered with none at all, rather than with an empty one: both are
+      // advertised as taking no arguments, but the empty shape reads like a declared contract when it
+      // is the absence of one.
+      server.registerTool(
+        tool.name,
+        { description: tool.description, inputSchema: inputSchema as never },
+        createToolCallback(tool, log) as never
+      )
+    } catch (error: unknown) {
+      throw new McpDevError(`Tool "${tool.name}" was not registered: its inputSchema must be a Zod schema or a JSON Schema object (${(error as Error).message}).`)
+    }
   }
 
   return server
