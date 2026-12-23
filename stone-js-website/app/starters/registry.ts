@@ -93,9 +93,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-starters/continuum-showcase`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'The full Continuum tour: one domain running across every context.',
-    about: 'A guided showcase of the Continuum Architecture: the same domain served over HTTP, on the edge, as a CLI and as agent tools, with both paradigms side by side. The best place to feel "your app exists in every runtime, until you run it".',
-    blogSlug: 'one-domain-three-runtimes'
+    description: 'A React app that exercises the head, Open Graph and structured-data APIs.',
+    about: 'A small test bed for the frontend features of the 1.0 line: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime.'
   },
   {
     id: 'realtime-chat',
@@ -108,8 +107,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/realtime-chat`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Channels, presence and broadcast over WebSockets, ready to run.',
-    about: 'The realtime recipe as a runnable app: @NodeWs bridges sockets to the kernel, @Realtime broadcasts, and a @RealtimeGateway handles connect / disconnect / message. This is an opt-in blog starter kept out of the default listing: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command). Switch the driver to redis to scale across nodes; the same gateway runs unchanged on the AWS API Gateway WebSocket adapter.',
+    description: 'A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.',
+    about: 'The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'real-time-features'
   },
   {
@@ -123,8 +122,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/multi-tenant`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Capture the tenant from the subdomain and scope every request to it.',
-    about: 'Multi-tenancy as routing: a controller scoped to {tenant}.example.com captures the tenant from the host during matching, and every handler reads it off the event, no header parsing, no lookup middleware. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'Resolve the tenant from the subdomain once, in a guard, and scope the request to it.',
+    about: 'acme.example.com and globex.example.com run the same handler and answer with different data. A guard reads the host once, stores the tenant on the event and lets the request through; an unknown host answers 404 before any handler runs, and nothing in the query string, the body or a header can pick the tenant. Behind a load balancer, you list its address range with TRUSTED_PROXY_IPS. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'multi-tenant-subdomains'
   },
   {
@@ -138,8 +137,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/isomorphic-validation`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'One schema, enforced at the API boundary and reusable on the form.',
-    about: 'Write the shape of the data once as a Zod schema: validate({ body: NewTask }) gates the route and rejects a malformed body with a 422 before the handler runs, while the same schema validates the frontend form, so the API and UI can never drift. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'One Zod schema, enforced by the API and reused by the form.',
+    about: 'The shape of a task is written once, as a Zod value. The route names it, @Post(\'/\', { validation: NewTask }), and the @Validation() module refuses a malformed body with a 422 that lists every issue before your handler runs. The form checks its values with the same schema through the validator service, so a value the form accepts is a value the API accepts. Any Standard Schema library works. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'isomorphic-validation'
   },
   {
@@ -153,8 +152,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/stateless-auth`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Verify a JWT at the boundary and guard routes, no session store.',
-    about: 'Identity established once at the edge: a kernel middleware verifies the Bearer token on every request, then requireAuth() (401) and requireScopes(...) (403) guard routes. Nothing touches a session store, so the same code runs on Node, serverless and the edge. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'Verify a JWT at the boundary and guard routes, with no session store.',
+    about: '@Auth() verifies a signed Bearer token before routing and the verified principal rides the event. The route option { auth: true }, requireAuth() (401) and requireScopes() (403) decide who gets in. The key, issuer, audience and algorithms are pinned in a configuration, and there is no default secret: the app does not boot without JWT_SECRET. Tokens are issued elsewhere, and scripts/mint.mjs stands in for the issuer locally. Nothing is stored between requests, so the same code scales without a session table. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'stateless-auth-at-the-edge'
   },
   {
@@ -168,8 +167,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/agent-superpowers`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Give your coding agent Stone.js superpowers: `stone mcp` serves the framework + your app.',
-    about: 'One command, stone mcp, starts an MCP server (stdio) that gives your coding agent the framework knowledge (stone_search, stone_brief) AND a read-only view of this app (stone_routes, stone_app, stone_config), plus any tools you declare, so it stops guessing. `npx stone mcp --init` writes .mcp.json and your agent starts the server itself; the package also ships Agent Skills. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'A tasks API served to two agents: the one that builds it and the one that uses it.',
+    about: 'Shows both MCP modules. @stone-js/mcp-dev is a dev dependency (nothing in app/, nothing in a production build): stone mcp gives your coding agent the framework knowledge and a read-only view of this app, taken from the snapshot the app writes to .stone/app-context.json when it starts. @stone-js/mcp serves the agent that uses your app: @Mcp() on the application and an mcp option on a route make that route a tool. npx stone mcp --init writes .mcp.json. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'agent-superpowers'
   },
   {
@@ -183,8 +182,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/openapi-contract`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Generate an OpenAPI document from your Zod schemas, served with Swagger UI.',
-    about: 'A hand-written OpenAPI spec drifts immediately. Here OpenApiGenerator derives the document from the same Zod schema the API validates with, so the contract stays a view of the code; GET /openapi.json serves it to tools and agents, GET /docs serves a Swagger UI for humans. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'A public API contract read off the routes and schemas you already declare.',
+    about: 'A spec kept beside the code is a second description of the same API. Here the route declares what it accepts and what it answers (a Zod body schema, a TaskResource, the @OpenApi module), and the document is derived when it is requested: GET /openapi.json for tools and agents, GET /docs for a Swagger UI. A copy of the contract is committed as openapi.json, written by npm run openapi, and a test fails when the document the app derives and that file differ. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'openapi-from-your-schemas'
   },
   {
@@ -198,8 +197,8 @@ export const STARTERS: Starter[] = [
     repo: `${GH}/stone-js-framework/tree/main/stone-js-blog-starters/signed-url-uploads`,
     author: 'Stone Foundation',
     authorUrl: GH,
-    description: 'Upload straight to the bucket with signed URLs, the bytes never touch your function.',
-    about: 'Large files should not travel through your function. @CloudFile injects the agnostic fileSystem; /sign mints a short-lived temporaryUploadUrl so the client PUTs straight to the bucket, /complete stores only the metadata, and /:id/url mints a private read URL. S3-compatible: AWS, R2, MinIO, Spaces. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
+    description: 'Upload straight to the bucket with signed URLs; the bytes never touch your API.',
+    about: 'Large files should not travel through your function. POST /uploads/sign checks the announced type and size and answers a short-lived signed PUT target for one key the server makes. The client sends the bytes to the bucket. POST /uploads/complete accepts only a key of that shape, asks the bucket whether the object exists, reads its size and type, and deletes and refuses what is too big or not allowed. Works with S3 and S3-compatible stores; the signature does not bind the content type on S3, which is why /complete checks it. Tested against a local fake S3. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command).',
     blogSlug: 'signed-url-file-uploads'
   },
   ...official()
