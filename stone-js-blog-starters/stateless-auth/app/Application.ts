@@ -1,22 +1,22 @@
 import { Auth } from '@stone-js/auth'
 import { Routing } from '@stone-js/router'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 import { StoneApp, LogLevel } from '@stone-js/core'
 
 /**
  * Application
  *
- * The stateless-auth app entry point.
+ * `@Auth()` registers the authentication service and the kernel middleware that verifies the
+ * `Authorization: Bearer` token of every request that carries one. How tokens are signed and what
+ * they must claim is set in `configurations/AuthConfiguration`. Guards (`requireAuth()`,
+ * `requireScopes()`, or the `auth` route option) then decide, route by route, who gets in.
  *
- * @Routing() enables the universal router; @Auth() adds the service provider and the kernel
- * middleware that verifies the Bearer token on every request. The signing strategy is configured
- * separately (see configurations/AuthConfiguration), and guards then enforce access per route.
- * Nothing touches a session store, so the same code runs on Node, serverless and the edge.
+ * The adapter decorator is the only line that names where the app runs: swap `@NodeHttp` for another
+ * HTTP adapter and nothing else changes. Nothing is stored between requests, so there is no session
+ * to look up.
  */
 @Auth()
 @Routing()
-@NodeConsole()
 @NodeHttp({ default: true })
 @StoneApp({ name: 'StatelessAuth', logger: { level: LogLevel.INFO } })
 export class Application {}
