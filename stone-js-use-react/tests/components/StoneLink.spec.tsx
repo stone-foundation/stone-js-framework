@@ -269,8 +269,11 @@ describe('a link that names its route', () => {
       getOption: (key: string) => (key === 'name' ? 'notes.show' : undefined)
     }
 
+    mockGenerate.mockReturnValueOnce('/notes/42')
+
     const { getByRole } = renderWithContext(
-      <StoneLink name='notes.show' params={{ id: 42 }} selectedClass='on'>Read it</StoneLink>
+      <StoneLink name='notes.show' params={{ id: 42 }} selectedClass='on'>Read it</StoneLink>,
+      '/notes/42'
     )
 
     const link = getByRole('link')
@@ -286,8 +289,11 @@ describe('a link that names its route', () => {
       getOption: (key: string) => (key === 'name' ? 'notes.show' : undefined)
     }
 
+    mockGenerate.mockReturnValueOnce('/notes/42')
+
     const { getByRole } = renderWithContext(
-      <StoneLink name='notes.show' params={{ id: 42 }} selectedClass='on'>Read it</StoneLink>
+      <StoneLink name='notes.show' params={{ id: 42 }} selectedClass='on'>Read it</StoneLink>,
+      '/notes/7'
     )
 
     expect(getByRole('link').className).not.toContain('on')
