@@ -1,21 +1,29 @@
 // @vitest-environment node
 import fsExtra from 'fs-extra'
+import { existsSync as fileExists } from 'node:fs'
 import { build as viteBuild } from 'vite'
-import { generatePublicEnvironmentsFile, isTypescriptApp, setCache } from '@stone-js/cli'
-import { reactClientEntryPointTemplate, reactConsoleEntryPointTemplate } from '../../src/cli/stubs'
-import { GenerateEntryPointFileMiddleware, BuildConsoleAppMiddleware, GenerateDevHtmlTemplateFileMiddleware, GenerateDevServerMiddleware, GeneratePublicEnvFileDevMiddleware, GenerateReactConsoleFileMiddleware } from '../../src/cli/ReactDevMiddleware'
+import { generatePublicEnvironmentsFile, isSSR, isTypescriptApp, setCache } from '@stone-js/cli'
+import { reactClientEntryPointTemplate, reactConsoleEntryPointTemplate, viteDevServerTemplate } from '../../src/cli/stubs'
+import { GenerateEntryPointFileMiddleware, BuildConsoleAppMiddleware, GenerateDevHtmlTemplateFileMiddleware, GenerateDevServerMiddleware, GenerateSsrDevEntryFileMiddleware, GeneratePublicEnvFileDevMiddleware, GenerateReactConsoleFileMiddleware } from '../../src/cli/ReactDevMiddleware'
 
-const { outputFileSync, existsSync, readFileSync } = fsExtra
+const { outputFileSync, existsSync, readFileSync, removeSync } = fsExtra
 
 vi.mock('fs-extra', async () => {
   return {
     default: {
       outputFileSync: vi.fn(),
       existsSync: vi.fn(),
-      readFileSync: vi.fn()
+      readFileSync: vi.fn(),
+      removeSync: vi.fn()
     }
   }
 })
+
+// The entry stylesheet's presence is read from the disk, as `node:fs` sees it.
+vi.mock('node:fs', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  existsSync: vi.fn().mockReturnValue(false)
+}))
 
 vi.mock('@stone-js/filesystem', async () => ({
   basePath: vi.fn((p?: string) => `/base/${p ?? ''}`),
@@ -37,6 +45,7 @@ vi.mock('../../src/cli/stubs', async (importOriginal) => ({
 vi.mock('@stone-js/cli', async (mod) => ({
   ...(await mod<Record<string, unknown>>()),
   isTypescriptApp: vi.fn().mockReturnValue(true),
+  isSSR: vi.fn().mockReturnValue(false),
   generatePublicEnvironmentsFile: vi.fn().mockReturnValue(true),
   setCache: vi.fn()
 }))
@@ -64,6 +73,8 @@ describe('ReactDevMiddleware', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(isTypescriptApp).mockReturnValue(true)
+    vi.mocked(isSSR).mockReturnValue(false)
+    vi.mocked(fileExists).mockReturnValue(false)
   })
 
   it('should run GenerateEntryPointFileMiddleware', async () => {
@@ -114,6 +125,29 @@ describe('ReactDevMiddleware', () => {
     )
   })
 
+  it('should load the client from the root, because the document is served at any path', async () => {
+    vi.mocked(existsSync).mockReturnValue(false)
+
+    await GenerateDevHtmlTemplateFileMiddleware(createContext(), next)
+
+    // No stylesheet in this application: no link either.
+    expect(outputFileSync).toHaveBeenCalledWith('/build/index.html', '<html><script type="module" src="/index.ts"></script></html>', 'utf-8')
+  })
+
+  it('should link the entry stylesheet when the application has one', async () => {
+    vi.mocked(existsSync).mockReturnValue(false)
+    vi.mocked(fileExists).mockReturnValue(true)
+    vi.mocked(isTypescriptApp).mockReturnValue(false)
+
+    await GenerateDevHtmlTemplateFileMiddleware(createContext(), next)
+
+    expect(outputFileSync).toHaveBeenCalledWith(
+      '/build/index.html',
+      '<html><script type="module" src="/index.mjs"></script><link rel="stylesheet" href="/base//assets/css/index.css" /></html>',
+      'utf-8'
+    )
+  })
+
   it('should run GenerateDevHtmlTemplateFileMiddleware for JavaScript', async () => {
     vi.mocked(existsSync).mockReturnValue(true)
     vi.mocked(isTypescriptApp).mockReturnValue(false)
@@ -139,7 +173,7 @@ describe('ReactDevMiddleware', () => {
 
     expect(outputFileSync).toHaveBeenCalledWith(
       '/build/index.html',
-      expect.stringContaining('<script src="environments.js"></script>'),
+      expect.stringContaining('<script src="/environments.js"></script>'),
       'utf-8'
     )
   })
@@ -164,11 +198,84 @@ describe('ReactDevMiddleware', () => {
 
     await GenerateDevServerMiddleware(context, next)
 
+    expect(viteDevServerTemplate).toHaveBeenCalledWith('runDevServer')
     expect(outputFileSync).toHaveBeenCalledWith(
       '/build/server.mjs',
       '// server',
       'utf-8'
     )
+  })
+
+  it('should run the application itself under GenerateDevServerMiddleware when it has a server side', async () => {
+    vi.mocked(isSSR).mockReturnValue(true)
+
+    await GenerateDevServerMiddleware(createContext(), next)
+
+    expect(viteDevServerTemplate).toHaveBeenCalledWith('runSsrDevServer')
+  })
+
+  describe('GenerateSsrDevEntryFileMiddleware', () => {
+    it('should leave a client-only application alone', async () => {
+      await GenerateSsrDevEntryFileMiddleware(createContext(), next)
+
+      expect(outputFileSync).not.toHaveBeenCalled()
+      expect(removeSync).not.toHaveBeenCalled()
+      expect(next).toHaveBeenCalled()
+    })
+
+    it('should generate the server entry from the stub, with the dev template and the public folder', async () => {
+      vi.mocked(isSSR).mockReturnValue(true)
+      vi.mocked(existsSync).mockReturnValue(false)
+
+      await GenerateSsrDevEntryFileMiddleware(createContext({ 'stone.builder.input.all': 'app/**/*' }), next)
+
+      expect(removeSync).toHaveBeenCalledWith('/build/server.dev.mjs')
+      expect(outputFileSync).toHaveBeenCalledTimes(1)
+
+      const [path, content] = vi.mocked(outputFileSync).mock.calls[0] as unknown as [string, string, string]
+
+      expect(path).toBe('/build/server.dev.ts')
+      expect(content.startsWith("import { indexHtmlTemplate } from './template.dev.mjs';")).toBe(true)
+      expect(content).toContain("import.meta.glob('../base/app/**/*'")
+      expect(content).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);")
+      // The static files are the project's `public/` folder: the working directory is the project.
+      expect(content).toContain('blueprint.setIf(\'stone.http.files.rootDir\', "/base/public");')
+      // The URLs are printed by the first boot only, and the entry reads which boot it is.
+      expect(content).toContain("blueprint.setIf('stone.adapter.printUrls', process.env.STONE_DEV_PRINT_URLS !== 'false')")
+      expect(content).not.toMatch(/%(pattern|printUrls|blueprint)%/)
+      expect(next).toHaveBeenCalled()
+    })
+
+    it('should honor the public folder the application configured', async () => {
+      vi.mocked(isSSR).mockReturnValue(true)
+      vi.mocked(existsSync).mockReturnValue(false)
+
+      await GenerateSsrDevEntryFileMiddleware(createContext({ 'stone.builder.public': 'static' }), next)
+
+      const [, content] = vi.mocked(outputFileSync).mock.calls[0] as unknown as [string, string, string]
+
+      expect(content).toContain('"/base/static"')
+    })
+
+    it('should start from the application\'s own server file for JavaScript', async () => {
+      vi.mocked(isSSR).mockReturnValue(true)
+      vi.mocked(isTypescriptApp).mockReturnValue(false)
+      vi.mocked(existsSync).mockReturnValue(true)
+      vi.mocked(readFileSync).mockReturnValue("// custom server %pattern%\nconfigure(() => { // %blueprint%\n})\nprintUrls: '%printUrls%'")
+
+      await GenerateSsrDevEntryFileMiddleware(createContext({ 'stone.builder.input.all': 'app/**/*' }), next)
+
+      expect(readFileSync).toHaveBeenCalledWith('/base/server.mjs', 'utf-8')
+      // One entry at a time: the other language's is not left behind for the runner to find.
+      expect(removeSync).toHaveBeenCalledWith('/build/server.dev.ts')
+
+      const [path, content] = vi.mocked(outputFileSync).mock.calls[0] as unknown as [string, string, string]
+
+      expect(path).toBe('/build/server.dev.mjs')
+      expect(content).toContain('// custom server ../base/app/**/*')
+      expect(content).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);")
+      expect(content).toContain("printUrls: process.env.STONE_DEV_PRINT_URLS !== 'false'")
+    })
   })
 
   it('should run GenerateReactConsoleFileMiddleware', async () => {

@@ -260,6 +260,25 @@ export function injectEnvScript (html: string, src?: string): string {
 }
 
 /**
+ * The link to the application's entry stylesheet, or nothing when the application has none.
+ *
+ * The template used to link `stone.builder.input.mainCSS` unconditionally, as an absolute path on the
+ * disk of whoever ran the build. Vite rewrites that to the hashed asset when the file exists, and
+ * leaves it exactly as written when it does not: an application without `assets/css/index.css`
+ * (the conventional place, not a required one) shipped a `<link href="/Users/…/index.css">` in its
+ * `index.html` and in the server's template, which no browser can load and which names the
+ * developer's directories. The entry stylesheet is optional; a link to nothing is not.
+ *
+ * @param blueprint - The blueprint.
+ * @returns The `<link>` tag, or an empty string.
+ */
+export function stylesheetLink (blueprint: IBlueprint): string {
+  const path = basePath(blueprint.get('stone.builder.input.mainCSS', '/assets/css/index.css'))
+
+  return existsSync(path) ? `<link rel="stylesheet" href="${path}" />` : ''
+}
+
+/**
  * Generates a server file for all modules in the application.
  *
  * @param context The console context.
@@ -307,9 +326,14 @@ export const GenerateReactServerFileMiddleware = async (
     'utf-8'
   )
 
-  content = `import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
+  // The server serves the client assets itself (the kernel's static file middleware, registered by
+  // this package), and a static root left unset is the working directory: the files next to the
+  // bundle only when it is started from inside `dist/`. From anywhere else (the project root, a
+  // container's `/app`) it served the project instead (`package.json`, the sources) and none of the
+  // assets the page links to. The bundle knows where it is: the assets are beside it.
+  content = `import { indexHtmlTemplate } from './template.mjs';\nimport { dirname as stoneDirname } from 'node:path';\nimport { fileURLToPath as stoneFileURLToPath } from 'node:url';\n ${content}`.replace(
     '// %blueprint%',
-    'blueprint.setIf(\'stone.useReact.htmlTemplateContent\', indexHtmlTemplate);'
+    "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);\n    blueprint.setIf('stone.http.files.rootDir', stoneDirname(stoneFileURLToPath(import.meta.url)));"
   )
 
   outputFileSync(buildPath(filename), content, 'utf-8')
@@ -329,10 +353,9 @@ export const GenerateIndexHtmlFileMiddleware = async (
   next: NextPipe<ConsoleContext, IBlueprint>
 ): Promise<IBlueprint> => {
   const jsEntryPoint = isTypescriptApp(context.blueprint, context.event) ? 'index.ts' : 'index.mjs'
-  const cssEntryPoint = context.blueprint.get('stone.builder.input.mainCSS', '/assets/css/index.css')
 
   const mainjs = `<script type="module" src="${jsEntryPoint}"></script>`
-  const mainCSS = `<link rel="stylesheet" href="${basePath(cssEntryPoint)}" />`
+  const mainCSS = stylesheetLink(context.blueprint)
 
   let content = existsSync(basePath('index.html'))
     ? readFileSync(basePath('index.html'), 'utf-8')
