@@ -80,6 +80,104 @@ Or add the entry yourself (Claude Code, Cursor, Claude Desktop, …):
 
 `.mcp.json` can be committed or `.gitignore`d per developer.
 
+### Install for your assistant in one command
+
+Name your assistant and one command sets up everything it needs, inside your project:
+
+```bash
+npx stone mcp --init --claude
+```
+
+> Needs a version of `@stone-js/mcp-dev` newer than 0.8.20. On 0.8.20, `--init` only writes `.mcp.json`.
+
+For each assistant it does three things:
+
+1. **Registers the server** in the assistant's own project config (a merge: your other servers, your
+   formatting and your line endings are kept).
+2. **Copies the Stone.js skills** from this package into the assistant's skills folder. The skills are
+   discovered when you run the command, so a skill added in a later version is installed too.
+3. **Writes a context file**, in the file the assistant reads at the start of a session (`CLAUDE.md`,
+   `AGENTS.md`, ...), with what the assistant needs to work on *this* project: the app, its `@stone-js/*`
+   modules and adapters, the scripts and `stone test`, where the skills are and when to open each one,
+   the tools of this MCP server, and the rules that prevent the known traps. It is built from your
+   `package.json`, your `tsconfig.json` and the framework's own knowledge base, with no network.
+
+| Flag | MCP server entry | Skills | Context file |
+|---|---|---|---|
+| `--claude` | `.mcp.json` | `.claude/skills/` | `CLAUDE.md` |
+| `--cursor` | `.cursor/mcp.json` | `.cursor/skills/` | `.cursor/rules/stone-js.mdc` (always applied) |
+| `--codex` | `.codex/config.toml` | `.agents/skills/` | `AGENTS.md` |
+| `--copilot` | `.mcp.json` | `.github/skills/` | `.github/copilot-instructions.md` |
+| `--gemini` | `.gemini/settings.json` | `.gemini/skills/` | `GEMINI.md` |
+| `--antigravity` | `.agents/mcp_config.json` | `.agents/skills/` | `AGENTS.md` |
+| `--agents` | `.mcp.json` | `.agents/skills/` | `AGENTS.md` |
+| `--all` | every row above | | |
+
+Flags combine (`--claude --cursor`), and a file two assistants share is written once.
+`--agents` is the neutral choice: [`AGENTS.md`](https://agents.md) and `.agents/skills/` are read by
+several assistants, which makes it the way to cover one that has no flag of its own. Windsurf has
+no flag yet, because its project-level MCP file could not be confirmed from its documentation. Its
+documentation does say it reads `AGENTS.md` and `.agents/skills/`, so `--agents` covers the context
+file and the skills, and you register the server in Windsurf's own settings.
+
+Each path in the table is the one the assistant's own documentation gives:
+[Claude Code](https://code.claude.com/docs/en/skills) (also [memory](https://code.claude.com/docs/en/memory)
+and [MCP](https://code.claude.com/docs/en/mcp)), [Cursor](https://cursor.com/docs/rules)
+(also [skills](https://cursor.com/docs/skills) and [MCP](https://cursor.com/docs/mcp)),
+[Codex](https://developers.openai.com/codex/skills) (also [AGENTS.md](https://developers.openai.com/codex/guides/agents-md)
+and [MCP](https://developers.openai.com/codex/mcp)), GitHub Copilot in VS Code
+([instructions](https://code.visualstudio.com/docs/copilot/customization/custom-instructions),
+[skills](https://code.visualstudio.com/docs/copilot/customization/agent-skills) and
+[MCP](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)),
+[Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) and
+[Antigravity CLI](https://antigravity.google/docs/mcp?tab=cli), the successor Google announced for it.
+Those pages move: if one of them disagrees with the table, the page is right, and an issue is welcome.
+
+A few things to know about what the assistants do with the files:
+
+- **Claude Code** asks you to approve a project-scoped server from `.mcp.json` the first time.
+- **Codex** reads `.codex/config.toml` only for a project you have marked as trusted. To register the
+  server for yourself instead, run `codex mcp add stone -- npx stone mcp`.
+- **Restart your assistant session** after the first install so it picks the files up.
+- **Run the command again after you upgrade** `@stone-js/mcp-dev`: it refreshes the skills and the
+  managed block of the context file.
+
+#### What it will and will not touch
+
+- **Only files inside your project.** A path that leaves it, including through a symlink, is
+  refused. Nothing is ever deleted that you wrote.
+- **The context file is yours.** The command owns one block between
+  `<!-- stone-js:begin (managed by stone mcp --init, version X) -->` and `<!-- stone-js:end -->`.
+  Text above and below it is never touched. A file that has no block gets one appended after a blank
+  line, a missing file is created with only the block, and your line endings (LF or CRLF) are kept.
+  If the markers are damaged (a begin with no end, two begins, an end first) the command refuses and
+  asks you to fix them instead of guessing.
+- **Skills carry a stamp.** Each installed skill folder holds a `.stone-js-install.json` with the
+  package version and a hash of every file it copied. A folder with the stamp is updated; a file you
+  edited inside it is kept and reported. A folder **without** our stamp (a skill with the same name that
+  you wrote, or copied by hand) is skipped with a message: add `--force` to take it over, which replaces
+  only the files this package ships.
+- **Running it twice changes nothing.** The second run is byte-identical and says `unchanged`.
+- **It decides everything before it writes anything.** If any target is refused (a damaged marker, a
+  `.mcp.json` that is not valid JSON, a path outside the project), nothing is written and the exit code
+  is not 0.
+- **`--dry-run`** prints what would be created, updated, skipped or refused, and writes nothing.
+
+```text
+$ npx stone mcp --init --claude
+mcp: installing for claude
+  created      .mcp.json
+  created      CLAUDE.md
+  created      .claude/skills/stone-js
+  created      .claude/skills/stone-js-adapters
+  created      .claude/skills/stone-js-routing
+mcp: 5 created
+mcp: restart your assistant session so it picks the new files up
+```
+
+`--init` with no assistant flag is unchanged: it only writes `.mcp.json`. `--dry-run` and `--force` need
+an assistant, and a flag with no `--init` is an error rather than something silently ignored.
+
 ### Framework-knowledge tools
 
 | Tool | What it returns |
@@ -206,13 +304,17 @@ The knowledge base and `llms.txt` helpers are also exported directly (`stoneMcpT
 The package ships [Agent Skills](https://agentskills.io) (`stone-js`, `stone-js-routing`,
 `stone-js-adapters`) under [`skills/`](./skills): portable `SKILL.md` folders that teach a
 skills-compatible agent the framework's conventions on demand. They complement the MCP tools (the
-tools introspect the app; the skills say how to build it). Copy the ones you want into your agent's
-skills directory:
+tools introspect the app; the skills say how to build it).
+
+Let the command put them where your assistant reads them (see
+[Install for your assistant in one command](#install-for-your-assistant-in-one-command)):
 
 ```bash
-mkdir -p .claude/skills
-cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
+npx stone mcp --init --claude
 ```
+
+That needs a version newer than 0.8.20. By hand, copy the folders you want into your assistant's
+skills directory, for example `cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/`.
 
 ## Documentation
 

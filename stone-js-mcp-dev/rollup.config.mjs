@@ -14,7 +14,13 @@ export default createRollupConfig({
   builds: [
     // Node build: the full module (CLI command, MCP server, introspection, fs). Excludes the
     // browser stubs; the public `dist/index.d.ts` barrel is emitted here.
-    { input: ['src/**/*.ts', '!src/cli.ts'], file: 'dist/index.js', barrel: { exclude: ['cli'] } },
+    // `src/assistants` is the machinery behind `stone mcp --init <assistant>`: the command bundles
+    // it, and nothing else is meant to call it, so it is neither an entry nor on the barrel.
+    {
+      input: ['src/**/*.ts', '!src/cli.ts', '!src/assistants/**'],
+      file: 'dist/index.js',
+      barrel: { exclude: ['cli', 'assistants/'] }
+    },
     // The build-time CLI plugin (`./cli`): it participates in the build, so it never belongs to the
     // runtime bundle an application ships.
     // `multiEntry: false` because auto-discovery reads this bundle's DEFAULT export, and

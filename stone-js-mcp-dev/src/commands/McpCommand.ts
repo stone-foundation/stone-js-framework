@@ -1,7 +1,9 @@
 import { initMcpJson } from '../mcpJson'
 import { McpDevError } from '../errors/McpDevError'
-import { startMcpDevServer } from '../McpDevServer'
+import { readInitRequest } from '../assistants/options'
+import { initForAssistants } from '../assistants/install'
 import { createIntrospectionTools } from '../introspection'
+import { resolveTools, startMcpDevServer } from '../McpDevServer'
 import { IBlueprint, IContainer, IncomingEvent } from '@stone-js/core'
 import { CommandOptions, IArgv, McpDevOptions } from '../declarations'
 
@@ -14,7 +16,17 @@ export const mcpCommandOptions: CommandOptions = {
   desc: 'Start an MCP server (stdio) exposing Stone.js knowledge + your app + your tools to a coding agent',
   options: (yargs: IArgv) => {
     return yargs
-      .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit' })
+      .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit. With an assistant flag, install for that assistant instead' })
+      .option('claude', { type: 'boolean', desc: 'With --init: .mcp.json, .claude/skills/ and CLAUDE.md for Claude Code' })
+      .option('cursor', { type: 'boolean', desc: 'With --init: .cursor/mcp.json, .cursor/skills/ and .cursor/rules/stone-js.mdc for Cursor' })
+      .option('codex', { type: 'boolean', desc: 'With --init: .codex/config.toml, .agents/skills/ and AGENTS.md for Codex' })
+      .option('copilot', { type: 'boolean', desc: 'With --init: .mcp.json, .github/skills/ and .github/copilot-instructions.md for GitHub Copilot in VS Code' })
+      .option('gemini', { type: 'boolean', desc: 'With --init: .gemini/settings.json, .gemini/skills/ and GEMINI.md for Gemini CLI' })
+      .option('antigravity', { type: 'boolean', desc: 'With --init: .agents/mcp_config.json, .agents/skills/ and AGENTS.md for Antigravity CLI' })
+      .option('agents', { type: 'boolean', desc: 'With --init: .mcp.json, .agents/skills/ and AGENTS.md, the convention several assistants read' })
+      .option('all', { type: 'boolean', desc: 'With --init: install for every assistant above' })
+      .option('dry-run', { type: 'boolean', desc: 'With --init and an assistant: print what would be done and write nothing' })
+      .option('force', { type: 'boolean', desc: 'With --init and an assistant: take over a skill folder that was not installed by this command' })
       .option('name', { type: 'string', desc: 'Override the MCP server name' })
       .option('quiet', { type: 'boolean', desc: 'Silence the stderr activity log' })
   }
@@ -46,13 +58,26 @@ export class McpCommand {
   async handle (event: IncomingEvent): Promise<void> {
     const blueprint = this.container.make<IBlueprint>('blueprint')
 
+    const options = blueprint.get<McpDevOptions>('stone.builder.mcpDev', {})
+    // Read first, so an option that only means something with --init is an error here too, not ignored.
+    const request = readInitRequest(event)
+
     if (event.getMetadataValue<boolean>('init', false)) {
-      const { file, changed } = initMcpJson(process.cwd())
-      process.stderr.write(changed ? `mcp: registered this server in ${file}\n` : `mcp: ${file} already registers this server\n`)
+      if (request === undefined) {
+        const { file, changed } = initMcpJson(process.cwd())
+        process.stderr.write(changed ? `mcp: registered this server in ${file}\n` : `mcp: ${file} already registers this server\n`)
+        return
+      }
+
+      // The tools the context file lists are the ones this server registers, taken from its own registry.
+      const tools = resolveTools({ ...options, tools: [...createIntrospectionTools(blueprint), ...(options.tools ?? [])] })
+        .map(({ name, description }) => ({ name, description: description ?? '' }))
+      const result = initForAssistants({ root: process.cwd(), ...request, tools })
+      process.stderr.write(result.text)
+      if (result.refused) { throw new McpDevError('stone mcp --init was refused: see above. Nothing was written.') }
       return
     }
 
-    const options = blueprint.get<McpDevOptions>('stone.builder.mcpDev', {})
     const name = event.getMetadataValue<string | undefined>('name', options.name)
     const quiet = event.getMetadataValue<boolean>('quiet', options.quiet ?? false)
     const tools = [...createIntrospectionTools(blueprint), ...(options.tools ?? [])]
