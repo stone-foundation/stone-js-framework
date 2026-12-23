@@ -2,7 +2,7 @@ import { ILogger } from '@stone-js/core'
 import { EventHandler, Post } from '@stone-js/router'
 import { SecurityService } from '../services/SecurityService'
 import { IncomingHttpEvent, NoContentHttpResponse } from '@stone-js/http-core'
-import { UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
+import { User, UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
 
 /**
  * Security Event Handler Options
@@ -101,7 +101,7 @@ export class SecurityEventHandler {
   @NoContentHttpResponse({ 'content-type': 'application/json' })
   async changePassword (event: IncomingHttpEvent): Promise<void> {
     await this.securityService.changePassword(
-      event.getUser(),
+      event.getUser<User>(),
       event.getBody<UserChangePassword>()
     )
   }

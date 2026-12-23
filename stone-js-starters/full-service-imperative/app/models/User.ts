@@ -16,8 +16,33 @@ export interface UserModel {
 
 /**
  * User Interface
+ *
+ * What a route may show of a user: a stored user without its password hash.
 */
 export interface User extends Omit<UserModel, 'password'> {}
+
+/**
+ * Drops the password hash from a stored user.
+ *
+ * The services that hand a user to a route call it, so a route cannot show a hash by forgetting to
+ * delete it. Only the security service reads the stored hash, to compare it.
+ *
+ * @param user - The stored user
+ * @returns The same user without its password
+ */
+export const toUser = ({ password, ...user }: UserModel): User => user
+
+/**
+ * User Profile Interface
+ *
+ * The only fields of a user that a request may set. The id, the creation date and the password are
+ * never taken from a request: a password is set by `register` and `change-password`, which hash it.
+*/
+export interface UserProfile {
+  name?: string
+  email?: string
+  avatar?: string | null
+}
 
 /**
  * User Response Interface

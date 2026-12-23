@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -17,14 +18,23 @@ import { DatabaseClient } from '../app/database/DatabaseClient'
  * passes the application works; if it fails the application is broken. That is the only kind of test
  * worth shipping in a starter: the previous one stubbed out the framework's own decorators, which
  * meant it could pass while nothing worked.
+ *
+ * Besides the routes, the suite holds the promises a user account makes: a password is never shown
+ * and never stored as it was typed, a logged-out token stops working, and nobody changes what
+ * somebody else owns. The twin starter runs the same suite.
  */
 describe('Application', () => {
   const userAgent = 'starter-test'
   const credentials = { name: 'Ada', email: 'ada@example.test', password: 'a-long-passphrase' }
+  const hash = /^\$2[aby]\$\d+\$/
 
   let app: TestClient
   let directory: string
+  let databaseUrl: string
   let accessToken: string
+  let graceToken: string
+  let adaId: number
+  let graceId: number
 
   const send = async (method: string, url: string, options: { body?: Record<string, unknown>, headers?: Record<string, string> } = {}): Promise<any> => {
     return await app.send(makeIncomingHttpEvent({
@@ -35,31 +45,46 @@ describe('Application', () => {
     }))
   }
 
-  // Both twins agree that an update or a logout succeeds with an empty answer, not on whether it is 200 or 204.
-  const expectSuccess = (response: { statusCode: number }): void => {
-    expect(response.statusCode).toBeGreaterThanOrEqual(200)
-    expect(response.statusCode).toBeLessThan(300)
+  const as = async (token: string, method: string, url: string, body?: Record<string, unknown>): Promise<any> => {
+    return await send(method, url, { body, headers: { Authorization: `Bearer ${token}` } })
   }
 
-  const asAda = async (method: string, url: string, body?: Record<string, unknown>): Promise<any> => {
-    return await send(method, url, { body, headers: { Authorization: `Bearer ${accessToken}` } })
+  const asAda = async (method: string, url: string, body?: Record<string, unknown>): Promise<any> => await as(accessToken, method, url, body)
+
+  const asGrace = async (method: string, url: string, body?: Record<string, unknown>): Promise<any> => await as(graceToken, method, url, body)
+
+  /** Registers an account and signs it in, the way a visitor does. */
+  const signUp = async (name: string, email: string, password: string): Promise<string> => {
+    expect((await send('POST', '/register', { body: { name, email, password } })).statusCode).toBe(204)
+    return (await send('POST', '/login', { body: { email, password } })).json().accessToken
+  }
+
+  /** Reads the database file itself, to see what was stored and not only what was answered. */
+  const stored = async (sql: string, args: Array<string | number> = []): Promise<Array<Record<string, unknown>>> => {
+    const client = createClient({ url: databaseUrl })
+    try {
+      return (await client.execute({ sql, args })).rows as unknown as Array<Record<string, unknown>>
+    } finally {
+      client.close()
+    }
   }
 
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), 'full-service-'))
-    const url = `file:${join(directory, 'test.db')}`
+    databaseUrl = `file:${join(directory, 'test.db')}`
 
-    const client = createClient({ url })
+    const client = createClient({ url: databaseUrl })
     const { apply } = await pushSQLiteSchema(schema, drizzle(client))
     await apply()
     client.close()
 
-    process.env.DATABASE_URL = url
+    process.env.DATABASE_URL = databaseUrl
     app = await createTestApp()
 
-    await send('POST', '/register', { body: credentials })
-    const login = await send('POST', '/login', { body: { email: credentials.email, password: credentials.password } })
-    accessToken = login.json().accessToken
+    accessToken = await signUp(credentials.name, credentials.email, credentials.password)
+    graceToken = await signUp('Grace', 'grace@example.test', 'another-passphrase')
+    adaId = (await asAda('GET', '/users/me')).json().id
+    graceId = (await asGrace('GET', '/users/me')).json().id
   })
 
   afterAll(async () => {
@@ -130,11 +155,9 @@ describe('Application', () => {
     })
 
     it('lists posts, and the posts of one author', async () => {
-      const { id: authorId } = (await asAda('GET', '/users/me')).json()
-
       const all = await asAda('GET', '/posts?limit=5')
-      const byAuthor = await asAda('GET', `/posts/authors/${authorId}`)
-      const byStranger = await asAda('GET', `/posts/authors/${authorId + 100}`)
+      const byAuthor = await asAda('GET', `/posts/authors/${adaId}`)
+      const byStranger = await asAda('GET', `/posts/authors/${adaId + 100}`)
 
       expect(all.json()).toEqual([expect.objectContaining({ id: postId })])
       expect(byAuthor.json()).toEqual([expect.objectContaining({ id: postId })])
@@ -142,42 +165,36 @@ describe('Application', () => {
     })
 
     it('updates the post that the path names, and no other', async () => {
-      const other = (await asAda('POST', '/posts', { title: 'Other', content: 'Untouched' })).json().id
+      const other: number = (await asAda('POST', '/posts', { title: 'Other', content: 'Untouched' })).json().id
 
       const updated = await asAda('PATCH', `/posts/${postId}`, { title: 'Renamed' })
 
-      expectSuccess(updated)
+      expect(updated.statusCode).toBe(204)
       expect((await asAda('GET', `/posts/${postId}`)).json()).toMatchObject({ title: 'Renamed' })
       expect((await asAda('GET', `/posts/${other}`)).json()).toMatchObject({ title: 'Other' })
     })
 
     it('comments on the post that the path names and lists, shows and deletes the comment', async () => {
-      const { id: authorId } = (await asAda('GET', '/users/me')).json()
-
       const created = await asAda('POST', `/comments/posts/${postId}`, { content: 'Nice' })
-      const commentId = created.json().id
+      const commentId: number = created.json().id
 
-      expect((await asAda('GET', `/comments/${commentId}`)).json()).toMatchObject({ content: 'Nice', postId, author: { id: authorId } })
+      expect((await asAda('GET', `/comments/${commentId}`)).json()).toMatchObject({ content: 'Nice', postId, author: { id: adaId } })
       expect((await asAda('GET', `/comments/posts/${postId}`)).json()).toEqual([expect.objectContaining({ id: commentId })])
-      expect((await asAda('GET', `/comments/authors/${authorId}`)).json()).toEqual([expect.objectContaining({ id: commentId })])
+      expect((await asAda('GET', `/comments/authors/${adaId}`)).json()).toEqual([expect.objectContaining({ id: commentId })])
       expect((await asAda('GET', '/comments')).json()).toEqual([expect.objectContaining({ id: commentId })])
 
       expect((await asAda('DELETE', `/comments/${commentId}`)).statusCode).toBe(204)
       expect((await asAda('GET', `/comments/posts/${postId}`)).json()).toEqual([])
     })
 
-    it('shows, updates and deletes the user that the path names', async () => {
-      await send('POST', '/register', { body: { name: 'Grace', email: 'grace@example.test', password: 'another-passphrase' } })
-      const grace = (await asAda('GET', '/users')).json().find((user: { email: string }) => user.email === 'grace@example.test')
+    it('shows the user that the path names, and lets that user update their own profile', async () => {
+      expect((await asAda('GET', `/users/${graceId}`)).json()).toMatchObject({ name: 'Grace' })
 
-      expect((await asAda('GET', `/users/${grace.id}`)).json()).toMatchObject({ name: 'Grace' })
-      expectSuccess(await asAda('PATCH', `/users/${grace.id}`, { name: 'Grace H' }))
-      expect((await asAda('GET', `/users/${grace.id}`)).json()).toMatchObject({ name: 'Grace H' })
+      expect((await asGrace('PATCH', `/users/${graceId}`, { name: 'Grace H' })).statusCode).toBe(204)
+
+      expect((await asAda('GET', `/users/${graceId}`)).json()).toMatchObject({ name: 'Grace H' })
       expect((await asAda('GET', '/users/me')).json()).toMatchObject({ name: 'Ada' })
-      expect((await asAda('GET', `/users/${grace.id}/avatar`)).statusCode).toBeGreaterThanOrEqual(400)
-
-      expect((await asAda('DELETE', `/users/${grace.id}`)).statusCode).toBe(204)
-      expect((await asAda('GET', `/users/${grace.id}`)).statusCode).toBe(404)
+      expect((await asAda('GET', `/users/${graceId}/avatar`)).statusCode).toBeGreaterThanOrEqual(400)
     })
 
     it('deletes the post that the path names', async () => {
@@ -186,9 +203,207 @@ describe('Application', () => {
     })
   })
 
+  describe('what a caller is shown', () => {
+    it('never carries a password hash, in a list, by id, for the current user or inside a post', async () => {
+      const post: number = (await asAda('POST', '/posts', { title: 'Shown', content: 'Public' })).json().id
+      await asAda('POST', `/comments/posts/${post}`, { content: 'Public too' })
+
+      // The hash exists in the database, so its absence below proves something.
+      expect(String((await stored('select password from users where id = ?', [adaId]))[0].password)).toMatch(hash)
+
+      const answers = [
+        await asAda('GET', '/users'),
+        await asAda('GET', `/users/${adaId}`),
+        await asAda('GET', `/users/${graceId}`),
+        await asAda('GET', '/users/me'),
+        await asAda('GET', '/posts'),
+        await asAda('GET', `/posts/${post}`),
+        await asAda('GET', '/comments')
+      ]
+
+      for (const answer of answers) {
+        expect(answer.statusCode).toBe(200)
+        expect(JSON.stringify(answer.json())).not.toMatch(/password|\$2[aby]\$/)
+      }
+    })
+
+    it('never carries a password hash after an update either', async () => {
+      const response = await asAda('PATCH', `/users/${adaId}`, { name: 'Ada' })
+
+      expect(response.statusCode).toBe(204)
+      expect(JSON.stringify(response.content ?? '')).not.toMatch(/password|\$2[aby]\$/)
+    })
+  })
+
+  describe('the password', () => {
+    const linus = { name: 'Linus', email: 'linus@example.test', password: 'first-passphrase' }
+    const changed = 'second-passphrase'
+
+    it('is stored hashed, replaces the old one, and the new one signs in', async () => {
+      const token = await signUp(linus.name, linus.email, linus.password)
+      const before = String((await stored('select password from users where email = ?', [linus.email]))[0].password)
+
+      expect((await as(token, 'POST', '/change-password', { password: 'not-my-password', newPassword: changed })).statusCode).toBe(401)
+      expect((await send('POST', '/login', { body: { email: linus.email, password: linus.password } })).statusCode).toBe(200)
+
+      const response = await as(token, 'POST', '/change-password', { password: linus.password, newPassword: changed })
+      const after = String((await stored('select password from users where email = ?', [linus.email]))[0].password)
+
+      expect(response.statusCode).toBe(204)
+      expect(after).toMatch(hash)
+      expect(after).not.toBe(changed)
+      expect(after).not.toBe(before)
+      expect((await send('POST', '/login', { body: { email: linus.email, password: linus.password } })).statusCode).toBe(401)
+
+      const login = await send('POST', '/login', { body: { email: linus.email, password: changed } })
+
+      expect(login.statusCode).toBe(200)
+      expect((await as(login.json().accessToken, 'GET', '/users/me')).json()).toMatchObject({ email: linus.email })
+    })
+
+    it('is refused a change that names no current password or no new one', async () => {
+      const token = await signUp('Barbara', 'barbara@example.test', 'barbara-passphrase')
+
+      expect((await as(token, 'POST', '/change-password', { newPassword: changed })).statusCode).toBe(401)
+      expect((await as(token, 'POST', '/change-password', { password: 'barbara-passphrase' })).statusCode).toBe(400)
+      expect((await send('POST', '/login', { body: { email: 'barbara@example.test', password: 'barbara-passphrase' } })).statusCode).toBe(200)
+    })
+
+    it('is never taken as typed from a user that a route creates or updates', async () => {
+      const created = await asAda('POST', '/users', { name: 'Edsger', email: 'edsger@example.test', password: 'plain-text-secret' })
+      const [edsger] = await stored('select password from users where email = ?', ['edsger@example.test'])
+
+      expect(created.statusCode).toBe(200)
+      expect(edsger.password === null || hash.test(String(edsger.password))).toBe(true)
+      expect((await asAda('POST', '/users', { name: 'No email' })).statusCode).toBe(400)
+
+      await asAda('PATCH', '/users/me', { password: 'hijacked-passphrase' })
+
+      expect((await send('POST', '/login', { body: { email: credentials.email, password: 'hijacked-passphrase' } })).statusCode).toBe(401)
+      expect((await send('POST', '/login', { body: { email: credentials.email, password: credentials.password } })).statusCode).toBe(200)
+    })
+  })
+
+  describe('who may change what', () => {
+    let postId: number
+    let commentId: number
+
+    beforeAll(async () => {
+      postId = (await asAda('POST', '/posts', { title: 'Mine', content: 'Original' })).json().id
+      commentId = (await asAda('POST', `/comments/posts/${postId}`, { content: 'Mine too' })).json().id
+    })
+
+    it('refuses to update a post to somebody who is not its author, and leaves it as it was', async () => {
+      const response = await asGrace('PATCH', `/posts/${postId}`, { title: 'Hijacked', content: 'Hijacked', authorId: graceId })
+
+      expect(response.statusCode).toBe(403)
+      expect((await asAda('GET', `/posts/${postId}`)).json()).toMatchObject({ title: 'Mine', content: 'Original', author: { id: adaId } })
+    })
+
+    it('refuses to delete a post to somebody who is not its author', async () => {
+      expect((await asGrace('DELETE', `/posts/${postId}`)).statusCode).toBe(403)
+      expect((await asAda('GET', `/posts/${postId}`)).statusCode).toBe(200)
+    })
+
+    it('lets the author change the title and the content, and nothing else', async () => {
+      const before = (await asAda('GET', `/posts/${postId}`)).json()
+
+      const response = await asAda('PATCH', `/posts/${postId}`, { title: 'Edited', content: 'Edited body', authorId: graceId, id: 9999, createdAt: 1 })
+      const after = (await asAda('GET', `/posts/${postId}`)).json()
+
+      expect(response.statusCode).toBe(204)
+      expect(after).toMatchObject({ id: postId, title: 'Edited', content: 'Edited body', createdAt: before.createdAt, author: { id: adaId } })
+      expect((await asAda('GET', '/posts/9999')).statusCode).toBe(404)
+    })
+
+    it('answers 404, not 500, for a post that does not exist', async () => {
+      expect((await asAda('PATCH', '/posts/99999', { title: 'Ghost' })).statusCode).toBe(404)
+      expect((await asAda('DELETE', '/posts/99999')).statusCode).toBe(404)
+    })
+
+    it('refuses to delete a comment to somebody who is not its author, and 404s on an unknown one', async () => {
+      expect((await asGrace('DELETE', `/comments/${commentId}`)).statusCode).toBe(403)
+      expect((await asAda('GET', `/comments/${commentId}`)).statusCode).toBe(200)
+      expect((await asAda('DELETE', '/comments/99999')).statusCode).toBe(404)
+      expect((await asAda('DELETE', `/comments/${commentId}`)).statusCode).toBe(204)
+    })
+
+    it('refuses to update or delete a user to somebody who is not that user', async () => {
+      expect((await asAda('PATCH', `/users/${graceId}`, { name: 'Hijacked' })).statusCode).toBe(403)
+      expect((await asAda('DELETE', `/users/${graceId}`)).statusCode).toBe(403)
+      expect((await asAda('GET', `/users/${graceId}`)).json()).toMatchObject({ name: 'Grace H' })
+    })
+
+    it('lets a user update themself, by id or as the current user, but not their id or their creation date', async () => {
+      const before = (await asAda('GET', '/users/me')).json()
+
+      expect((await asAda('PATCH', '/users/me', { name: 'Ada L', id: graceId, createdAt: 1 })).statusCode).toBe(204)
+      expect((await asAda('PATCH', `/users/${adaId}`, { name: 'Ada' })).statusCode).toBe(204)
+
+      expect((await asAda('GET', '/users/me')).json()).toMatchObject({ id: adaId, name: 'Ada', createdAt: before.createdAt })
+    })
+
+    it('takes the avatar from an uploaded file only, never from a name in the body', async () => {
+      expect((await asAda('PATCH', '/users/me', { avatar: '../../etc/passwd' })).statusCode).toBe(204)
+
+      expect((await asAda('GET', '/users/me')).json()).toMatchObject({ avatar: null })
+      expect((await stored('select avatar from users where id = ?', [adaId]))[0].avatar).toBeNull()
+    })
+
+    it('lets a user delete themself, and then the account is gone', async () => {
+      expect((await asGrace('DELETE', `/users/${graceId}`)).statusCode).toBe(204)
+
+      expect((await asAda('GET', `/users/${graceId}`)).statusCode).toBe(404)
+      expect((await asGrace('GET', '/users/me')).statusCode).toBe(401)
+    })
+  })
+
+  describe('what it logs', () => {
+    it('never writes the credential, whatever the demo hooks print', async () => {
+      const forged = 'forged.credential.value'
+      const written: string[] = []
+      const spies = (['log', 'info', 'warn', 'error', 'debug', 'table'] as const).map((method) => {
+        return vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { written.push(inspect(args, { depth: 8 })) })
+      })
+
+      try {
+        expect((await asAda('GET', '/users/me')).statusCode).toBe(200)
+        expect((await as(forged, 'GET', '/users/me')).statusCode).toBe(401)
+      } finally {
+        spies.forEach((spy) => spy.mockRestore())
+      }
+
+      const output = written.join('\n')
+
+      expect(output).toContain('Event handled')
+      expect(output).not.toContain(accessToken)
+      expect(output).not.toContain(forged)
+      expect(output).not.toMatch(/Bearer/i)
+    })
+  })
+
   describe('the session', () => {
+    it('is closed by logout: the same token is refused afterwards, and a new sign-in works', async () => {
+      const token = await signUp('Margaret', 'margaret@example.test', 'margaret-passphrase')
+      expect((await as(token, 'GET', '/users/me')).statusCode).toBe(200)
+
+      expect((await as(token, 'POST', '/logout')).statusCode).toBe(204)
+
+      expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
+      expect((await as(token, 'POST', '/refresh')).statusCode).toBe(401)
+      expect((await as(token, 'POST', '/logout')).statusCode).toBe(401)
+      expect((await stored('select closed_at from users join sessions on sessions.user_id = users.id where email = ?', ['margaret@example.test']))[0].closed_at).not.toBeNull()
+
+      const again = await send('POST', '/login', { body: { email: 'margaret@example.test', password: 'margaret-passphrase' } })
+
+      expect(again.statusCode).toBe(200)
+      expect((await as(again.json().accessToken, 'GET', '/users/me')).statusCode).toBe(200)
+      expect((await as(token, 'GET', '/users/me')).statusCode).toBe(401)
+    })
+
     it('is read from the header again to log out', async () => {
-      expectSuccess(await asAda('POST', '/logout'))
+      expect((await asAda('POST', '/logout')).statusCode).toBe(204)
+      expect((await asAda('GET', '/users/me')).statusCode).toBe(401)
     })
   })
 })

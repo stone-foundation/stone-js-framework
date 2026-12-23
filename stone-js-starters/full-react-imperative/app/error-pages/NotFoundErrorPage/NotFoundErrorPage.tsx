@@ -11,13 +11,16 @@ export const NotFoundErrorPage = ({ logger }: { logger: ILogger }): IErrorPage<R
   /**
    * Handle the error.
    *
+   * The declarative twin sets the status with `@PageStatus(404)`; the function form returns it with
+   * the content. Without it the page is rendered under the default status, 500.
+   *
    * @param error - The error to handle.
    * @param event - The incoming event.
    * @returns The response.
    */
-  handle (error: RouteNotFoundError, event: ReactIncomingEvent): { message: string } {
+  handle (error: RouteNotFoundError, event: ReactIncomingEvent): { content: { message: string }, statusCode: number } {
     logger.error(error.message, { error })
-    return { message: `Page not found: ${event.pathname}` }
+    return { content: { message: `Page not found: ${event.pathname}` }, statusCode: 404 }
   },
 
   /**

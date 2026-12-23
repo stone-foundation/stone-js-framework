@@ -75,10 +75,12 @@ export function factoryCommentCreateEventHandler ({ commentService }: CommentEve
 
 /**
  * Delete a comment
+ *
+ * The service decides who may: only the author.
  */
 export function factoryCommentDeleteEventHandler ({ commentService, logger }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await commentService.delete(event.getParam<number>('id', 0))
+    await commentService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     logger.info(`Comment deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }

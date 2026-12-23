@@ -1,6 +1,6 @@
 import { File } from '@stone-js/filesystem'
-import { IncomingHttpEvent } from '@stone-js/http-core'
-import { User, UserModel, UserResponse } from '../models/User'
+import { User, UserProfile, UserResponse } from '../models/User'
+import { IncomingHttpEvent, noContentHttpResponse, OutgoingHttpResponse } from '@stone-js/http-core'
 import { FunctionalEventHandler, ILogger } from '@stone-js/core'
 import { IUserService } from '../services/contracts/IUserService'
 import { userResolveRouteBinding } from '../services/UserService'
@@ -28,8 +28,7 @@ export function factoryUserListEventHandler ({ userService }: UserEventHandlerOp
 */
 export function factoryUserShowCurrentEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): UserResponse {
-    const user = { ...event.getUser<UserModel>(), password: undefined }
-    return user as UserResponse
+    return event.getUser<User>() as UserResponse
   }
 }
 
@@ -66,32 +65,39 @@ export function factoryUserCreateEventHandler ({ userService }: UserEventHandler
  * Update the current user
 */
 export function factoryUserUpdateCurrentEventHandler ({ userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<UserResponse> {
-    return await userService.update(
-      event.getUser<UserModel>()?.id ?? 0,
-      handleFileUpload(event)
-    )
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
+    const actor = event.getUser<User>()
+    await userService.update(actor, actor?.id ?? 0, handleFileUpload(event))
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 
 /**
  * Update a user
+ *
+ * The service decides who may: only the user themself.
 */
 export function factoryUserUpdateEventHandler ({ userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<UserResponse> {
-    return await userService.update(
-      event.getParam<number>('id', 0),
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
+    await userService.update(
+      event.getUser<User>(),
+      Number(event.getParam<number>('id', 0)),
       handleFileUpload(event)
     )
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 
 /**
  * Delete a user
+ *
+ * The service decides who may: only the user themself.
 */
 export function factoryUserDeleteEventHandler ({ logger, userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await userService.delete(event.getParam<number>('id', 0))
+    await userService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     logger.info(`User deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
@@ -100,19 +106,24 @@ export function factoryUserDeleteEventHandler ({ logger, userService }: UserEven
 /**
  * Handle file upload
  *
+ * The avatar is a file name that the server chooses for an uploaded file. A caller cannot name one in
+ * the body: `/users/:id/avatar` serves `public/uploads/<avatar>`, so a name taken from the request
+ * could point anywhere.
+ *
  * @param event - IncomingHttpEvent
- * @param payload - UserModel
+ * @returns The profile fields of the request: the service ignores everything else
 */
-function handleFileUpload (event: IncomingHttpEvent): UserModel {
-  const payload = event.getBody<UserModel>({} as any)
+function handleFileUpload (event: IncomingHttpEvent): UserProfile {
+  const { name, email } = event.getBody<UserProfile>({})
+  const profile: UserProfile = { name, email }
 
   if (event.hasFile('avatar')) {
     const file = event.getFile('avatar')?.[0]
-    payload.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
-    file?.move('public/uploads', payload.avatar)
+    profile.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
+    file?.move('public/uploads', profile.avatar)
   }
 
-  return payload
+  return profile
 }
 
 /**
@@ -122,7 +133,7 @@ export const UserEventHandler = defineRoutes(
   [
     [factoryUserListEventHandler, { isFactory: true, path: '/users/', method: GET, name: 'users.list' }],
     [factoryUserCreateEventHandler, { isFactory: true, path: '/users/', method: POST, name: 'users.create' }],
-    [factoryUserDeleteEventHandler, { isFactory: true, path: '/users/:id', method: DELETE, name: 'users.delete' }],
+    [factoryUserDeleteEventHandler, { isFactory: true, path: '/users/:id', method: DELETE, name: 'users.delete', rules: { id: /\d+/ } }],
     [factoryUserShowCurrentEventHandler, { isFactory: true, path: '/users/me', method: GET, name: 'users.show-current' }],
     [factoryUserUpdateCurrentEventHandler, { isFactory: true, path: '/users/me', method: PATCH, name: 'users.update-current' }],
     [factoryUserUpdateEventHandler, { isFactory: true, path: '/users/:id', method: PATCH, name: 'users.update', rules: { id: /\d+/ } }],

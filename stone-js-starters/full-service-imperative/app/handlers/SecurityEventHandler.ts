@@ -1,8 +1,8 @@
 import { defineRoutes, POST } from '@stone-js/router'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { IncomingHttpEvent, noContentHttpResponse, OutgoingHttpResponse } from '@stone-js/http-core'
 import { FunctionalEventHandler, ILogger } from '@stone-js/core'
 import { ISecurityService } from '../services/contracts/ISecurityService'
-import { UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
+import { User, UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
 
 /**
  * Security Event Handler Options
@@ -28,10 +28,12 @@ export function factoryLoginEventHandler ({ securityService }: SecurityEventHand
  * Logout a user
 */
 export function factoryLogoutEventHandler ({ securityService }: SecurityEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<void> {
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
     await securityService.logout(
       event.getHeader('Authorization', '').replace('Bearer ', '')
     )
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 
@@ -50,10 +52,12 @@ export function factoryRefreshEventHandler ({ securityService }: SecurityEventHa
  * Register a user
 */
 export function factoryRegisterEventHandler ({ securityService }: SecurityEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<void> {
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
     await securityService.register(
       event.getBody<UserRegister>({} as any)
     )
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 
@@ -61,11 +65,13 @@ export function factoryRegisterEventHandler ({ securityService }: SecurityEventH
  * Change password
 */
 export function factoryChangePasswordEventHandler ({ securityService }: SecurityEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
-  return async function (event: IncomingHttpEvent): Promise<void> {
+  return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
     await securityService.changePassword(
-      event.getUser(),
+      event.getUser<User>(),
       event.getBody<UserChangePassword>()
     )
+
+    return noContentHttpResponse({ 'content-type': 'application/json' })
   }
 }
 

@@ -38,9 +38,8 @@ export interface PostCreateRequest {
  * Represents a post update request resource.
 */
 export interface PostUpdateRequest {
-  id: number
-  title: string
-  content: string
+  title?: string
+  content?: string
 }
 
 /**

@@ -54,7 +54,7 @@ beforeAll(async () => {
     if (user !== undefined) return response.end(JSON.stringify(user))
     if (url.startsWith('/users')) return response.end(JSON.stringify(users))
     if (post !== undefined) return response.end(JSON.stringify(post))
-    if (url.startsWith('/posts')) return response.end(JSON.stringify(posts))
+    if (url === '/posts' || url.startsWith('/posts?')) return response.end(JSON.stringify(posts))
 
     response.statusCode = 404
     response.end('{}')
@@ -201,5 +201,14 @@ describe('Private pages', () => {
     expect(response.statusCode).toBe(200)
     expect(html).toContain('value="Grace Hopper"')
     expect(html).toContain('value="grace@example.com"')
+  })
+
+  it('say that a post does not exist when the API does not know it', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(getAs('/posts/99', { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }))
+
+    expect(response.statusCode).toBe(404)
+    expect(response.html()).toContain('Page not found: /posts/99')
   })
 })

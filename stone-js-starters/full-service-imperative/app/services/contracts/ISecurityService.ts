@@ -1,5 +1,5 @@
 import { IncomingHttpEvent } from '@stone-js/http-core'
-import { UserLogin, UserToken, UserModel, UserTokenPayload, UserRegister, UserChangePassword } from '../../models/User'
+import { User, UserLogin, UserToken, UserModel, UserTokenPayload, UserRegister, UserChangePassword } from '../../models/User'
 
 /**
  * Security Service contract
@@ -34,13 +34,15 @@ export interface ISecurityService {
   /**
    * Authenticates a user based on a token, IP, and user agent.
    *
+   * A session that a logout closed refuses its token, however long the token is still valid.
+   *
    * @param token - The JWT token to verify.
    * @param ip - The IP address of the request.
    * @param userAgent - Optional user agent string.
-   * @returns The authenticated user.
-   * @throws UnauthorizedError if token or session info is invalid.
+   * @returns The authenticated user, without its password hash.
+   * @throws UnauthorizedError if token or session info is invalid, or the session is closed.
    */
-  authenticate: (token: string, ip: string, userAgent?: string) => Promise<UserModel>
+  authenticate: (token: string, ip: string, userAgent?: string) => Promise<User>
 
   /**
    * Hashes a plaintext password using bcrypt.
@@ -87,11 +89,12 @@ export interface ISecurityService {
   register: (payload: UserRegister) => Promise<void>
 
   /**
-   * Changes the password of a user.
+   * Changes the password of a user. The new password is hashed before it is stored.
    *
-   * @param user - The user whose password is being changed.
-   * @param password - The old and new passwords.
-   * @throws UnauthorizedError if validation fails.
+   * @param actor - The signed-in user whose password is being changed.
+   * @param payload - The current and the new password.
+   * @throws UnauthorizedError if the current password is wrong.
+   * @throws BadRequestError if there is no new password.
    */
-  changePassword: (user?: UserModel, password?: UserChangePassword) => Promise<void>
+  changePassword: (actor?: User, payload?: UserChangePassword) => Promise<void>
 }

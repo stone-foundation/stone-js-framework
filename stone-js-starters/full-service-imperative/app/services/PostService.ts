@@ -2,7 +2,9 @@ import { NotFoundError } from '@stone-js/http-core'
 import { DependencyResolver } from '@stone-js/router'
 import { IPostService } from './contracts/IPostService'
 import { defineService, isNotEmpty } from '@stone-js/core'
-import { Post, PostCreateModel, PostModel } from '../models/Post'
+import { User } from '../models/User'
+import { assertOwner } from '../security/ownership'
+import { Post, PostCreateModel, PostModel, PostUpdateRequest } from '../models/Post'
 import { IPostRepository } from '../repositories/contracts/IPostRepository'
 
 /**
@@ -60,21 +62,41 @@ export function factoryPostService ({ postRepository }: PostServiceOptions): IPo
     /**
      * Update an existing post.
      *
+     * Only the author may update it, and only the title and the content: the author, the id and the
+     * creation date are never taken from the payload.
+     *
+     * @param actor - The signed-in user who asks.
      * @param id - The ID of the post.
      * @param payload - The post data to update.
-     * @returns The updated post.
+     * @throws NotFoundError if the post does not exist.
+     * @throws ForbiddenError if the actor is not the author.
      */
-    async update (id: number, payload: Partial<PostModel>): Promise<boolean> {
-      return await postRepository.update(id, payload)
+    async update (actor: User | undefined, id: number, payload: PostUpdateRequest): Promise<void> {
+      const post = await this.findById(id)
+      assertOwner(actor, post.author.id, 'posts')
+
+      const changes: Partial<PostModel> = { updatedAt: Date.now() }
+      if (typeof payload.title === 'string') changes.title = payload.title
+      if (typeof payload.content === 'string') changes.content = payload.content
+
+      await postRepository.update(id, changes)
     },
 
     /**
      * Delete a post.
      *
+     * Only the author may delete it.
+     *
+     * @param actor - The signed-in user who asks.
      * @param id - The ID of the post.
+     * @throws NotFoundError if the post does not exist.
+     * @throws ForbiddenError if the actor is not the author.
      */
-    async delete (id: number): Promise<boolean> {
-      return await postRepository.delete(id)
+    async delete (actor: User | undefined, id: number): Promise<void> {
+      const post = await this.findById(id)
+      assertOwner(actor, post.author.id, 'posts')
+
+      await postRepository.delete(id)
     }
   }
 }
