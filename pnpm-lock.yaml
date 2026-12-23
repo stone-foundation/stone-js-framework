@@ -3291,6 +3291,15 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/filesystem':
+        specifier: workspace:*
+        version: link:../stone-js-filesystem
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-http-adapter
       '@stone-js/router':
         specifier: workspace:*
         version: link:../stone-js-router
