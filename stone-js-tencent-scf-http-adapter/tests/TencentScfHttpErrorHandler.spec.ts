@@ -92,6 +92,22 @@ describe('TencentScfHttpErrorHandler', () => {
     expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('statusCode', 401)
   })
 
+  test('should not answer with a status that is not an error status, it would report success or throw', async () => {
+    const error = Object.assign(new Error('boom'), { statusCode: 200 })
+
+    handler.handle(error, mockContext)
+
+    expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('statusCode', HTTP_INTERNAL_SERVER_ERROR)
+  })
+
+  test('should go on to the cause when the error declares something that is not an error status', async () => {
+    const error = Object.assign(new Error('boom', { cause: { status: 413 } }), { statusCode: 99999 })
+
+    handler.handle(error, mockContext)
+
+    expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('statusCode', 413)
+  })
+
   test('should tolerate a missing headers object on the raw event', async () => {
     mockContext.rawEvent.headers = undefined
     const error = new Error('no headers')

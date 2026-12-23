@@ -129,5 +129,14 @@ describe('GcpCloudFunctionsHttpErrorHandler', () => {
     test('is an internal error when nothing declares one', () => {
       expect(statusOf(new Error('boom'))).toBe(HTTP_INTERNAL_SERVER_ERROR)
     })
+
+    test('is an internal error when what is declared is not an error status, which would answer success or throw', () => {
+      expect(statusOf(Object.assign(new Error('boom'), { statusCode: 200 }))).toBe(HTTP_INTERNAL_SERVER_ERROR)
+      expect(statusOf(new Error('boom', { cause: { status: 99999 } }))).toBe(HTTP_INTERNAL_SERVER_ERROR)
+    })
+
+    test('goes on to the cause when the error declares something that is not an error status', () => {
+      expect(statusOf(Object.assign(new Error('boom', { cause: { status: 413 } }), { statusCode: 200 }))).toBe(413)
+    })
   })
 })

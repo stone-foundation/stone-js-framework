@@ -12,7 +12,7 @@ import accepts from 'accepts'
 import statuses from 'statuses'
 import { NodeHttpServer } from './declarations'
 import { IncomingMessage, ServerResponse } from 'node:http'
-import { HTTP_INTERNAL_SERVER_ERROR } from '@stone-js/http-core'
+import { errorStatusCode } from '@stone-js/http-core'
 
 /**
  * NodeHttpErrorHandler options.
@@ -49,13 +49,7 @@ export class NodeHttpErrorHandler implements IAdapterErrorHandler<IncomingMessag
   ): AdapterEventBuilderType<ServerResponse> {
     this.logger.error(error.message, { error })
 
-    // A typed HTTP error declares its own `statusCode` (http-core's `BadRequestError` is a 400), and a
-    // failure with a cause (a body that cannot be parsed) carries the cause's. Reading only
-    // `cause.status` answered 500 to a client that sent something malformed.
-    const statusCode = (error as any).statusCode ??
-      (error.cause as any)?.statusCode ??
-      (error.cause as any)?.status ??
-      HTTP_INTERNAL_SERVER_ERROR
+    const statusCode = errorStatusCode(error)
     const type = accepts(context.rawEvent).type(['json', 'html']) as string | false
     const contentType = mime.getType(type !== false ? type : 'txt') ?? context.rawEvent.headers['content-type'] ?? 'text/plain'
     const headers = new Headers({ 'Content-Type': contentType })
