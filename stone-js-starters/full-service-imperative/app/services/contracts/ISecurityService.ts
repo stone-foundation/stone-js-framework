@@ -34,13 +34,14 @@ export interface ISecurityService {
   /**
    * Authenticates a user based on a token, IP, and user agent.
    *
-   * A session that a logout closed refuses its token, however long the token is still valid.
+   * A session that a logout or a password change closed, or whose expiry has passed, refuses its
+   * token, however long the token is still valid.
    *
    * @param token - The JWT token to verify.
    * @param ip - The IP address of the request.
    * @param userAgent - Optional user agent string.
    * @returns The authenticated user, without its password hash.
-   * @throws UnauthorizedError if token or session info is invalid, or the session is closed.
+   * @throws UnauthorizedError if token or session info is invalid, or the session is closed or expired.
    */
   authenticate: (token: string, ip: string, userAgent?: string) => Promise<User>
 
@@ -89,12 +90,14 @@ export interface ISecurityService {
   register: (payload: UserRegister) => Promise<void>
 
   /**
-   * Changes the password of a user. The new password is hashed before it is stored.
+   * Changes the password of a user. The new password is hashed before it is stored, and every other
+   * open session of the user is closed: the session of the request stays open.
    *
    * @param actor - The signed-in user whose password is being changed.
    * @param payload - The current and the new password.
+   * @param token - The token of the request: its session is the one that stays open.
    * @throws UnauthorizedError if the current password is wrong.
    * @throws BadRequestError if there is no new password.
    */
-  changePassword: (actor?: User, payload?: UserChangePassword) => Promise<void>
+  changePassword: (actor: User | undefined, payload: UserChangePassword | undefined, token: string) => Promise<void>
 }

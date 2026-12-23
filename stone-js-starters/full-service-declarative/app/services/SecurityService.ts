@@ -97,7 +97,8 @@ export class SecurityService {
    * Authenticate a user
    *
    * The token alone is not enough: it is signed and stays valid until it expires, so the session it
-   * names is read again, and a session that a logout closed refuses the token.
+   * names is read again. A session that a logout or a password change closed, or whose expiry has
+   * passed, refuses the token.
    *
    * @param token - The token to authenticate
    * @returns The authenticated user, without its password hash
@@ -109,6 +110,8 @@ export class SecurityService {
 
     if (isEmpty(session) || isNotEmpty(session.closedAt)) {
       throw new UnauthorizedError('Session closed')
+    } else if (session.expiresAt <= Date.now()) {
+      throw new UnauthorizedError('Session expired')
     } else if (payload.session.ip !== ip) {
       throw new UnauthorizedError('Invalid IP address')
     } else if (payload.session.userAgent !== userAgent) {
@@ -157,14 +160,12 @@ export class SecurityService {
       isEmpty(session) ||
       session?.ip !== ip ||
       isNotEmpty(session.closedAt) ||
+      session.expiresAt <= Date.now() ||
       session?.userAgent !== userAgent
     ) {
-      session = await this.sessionService.createForUser(user, ip, userAgent)
+      session = await this.sessionService.createForUser(user, ip, this.sessionLifetime(), userAgent)
     } else {
-      session = await this.sessionService.extend(
-        session,
-        this.blueprint.get<number>('security.jwt.expiresIn', 3600)
-      )
+      session = await this.sessionService.extend(session, this.sessionLifetime())
     }
 
     return jwt.sign(
@@ -178,6 +179,18 @@ export class SecurityService {
       this.blueprint.get<string>('security.secret', 'secret'),
       this.blueprint.get<jwt.SignOptions>('security.jwt')
     )
+  }
+
+  /**
+   * How long a session lasts, in milliseconds.
+   *
+   * It is the lifetime of the token, `security.jwt.expiresIn`, which is in seconds: a token and the
+   * session it names end together.
+   *
+   * @returns The lifetime in milliseconds.
+   */
+  private sessionLifetime (): number {
+    return this.blueprint.get<number>('security.jwt.expiresIn', 3600) * 1000
   }
 
   /**
@@ -223,15 +236,20 @@ export class SecurityService {
    * Change the user password
    *
    * The current password must be right, and the new one is hashed before it is stored, exactly as
-   * `register` does: the database never holds a password as it was typed.
+   * `register` does: the database never holds a password as it was typed. Every other open session
+   * of the user is closed, so that whoever held the old password is signed out; the session that made
+   * the change stays open and the caller stays signed in.
    *
    * @param actor - The signed-in user who changes their password
    * @param payload - The current password and the new one
+   * @param token - The token of the request: its session is the one that stays open
   */
-  async changePassword (actor?: User, payload?: UserChangePassword): Promise<void> {
+  async changePassword (actor: User | undefined, payload: UserChangePassword | undefined, token: string): Promise<void> {
     if (isEmpty(actor)) {
       throw new UnauthorizedError('User not found')
     }
+
+    const { session } = this.verifyToken(token)
 
     const user = await this.userRepository.findById(actor.id)
 
@@ -247,5 +265,6 @@ export class SecurityService {
       password: await this.hashPassword(payload.newPassword),
       updatedAt: Date.now()
     })
+    await this.sessionService.closeOthers(session)
   }
 }

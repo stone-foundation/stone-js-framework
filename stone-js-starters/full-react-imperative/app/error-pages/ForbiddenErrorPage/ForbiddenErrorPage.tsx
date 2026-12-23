@@ -11,12 +11,15 @@ export const ForbiddenErrorPage = ({ logger }: { logger: ILogger }): IErrorPage<
   /**
    * Handle the error.
    *
+   * The declarative twin sets the status with `@PageStatus(403)`; the function form returns it with
+   * the content. Without it the page is rendered under the default status, 500.
+   *
    * @param error - The error to handle.
    * @returns The response.
    */
-  handle (error: ForbiddenError): { message: string } {
+  handle (error: ForbiddenError): { content: { message: string }, statusCode: number } {
     logger.error(error.message, { error })
-    return { message: "I think you're not supposed to be here! Eh ?" }
+    return { content: { message: "I think you're not supposed to be here! Eh ?" }, statusCode: 403 }
   },
 
   /**

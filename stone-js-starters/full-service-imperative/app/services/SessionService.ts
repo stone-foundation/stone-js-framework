@@ -63,18 +63,20 @@ export function factorySessionService ({ sessionRepository }: SessionServiceOpti
      *
      * @param user - The user to create the session for
      * @param ip - The IP address of the user
+     * @param lifetime - How long the session lasts, in milliseconds
      * @param userAgent - The user agent of the user
      * @returns The created session
     */
-    async createForUser (user: UserModel, ip: string, userAgent?: string): Promise<Session> {
+    async createForUser (user: UserModel, ip: string, lifetime: number, userAgent?: string): Promise<Session> {
+      const now = Date.now()
       const session = {
         ip,
         userAgent,
         userId: user.id,
-        createdAt: Date.now(),
+        createdAt: now,
         uuid: randomUUID(),
-        lastActivityAt: Date.now(),
-        expiresAt: Date.now() + 3600
+        lastActivityAt: now,
+        expiresAt: now + lifetime
       }
 
       return await sessionRepository.create(session)
@@ -111,6 +113,15 @@ export function factorySessionService ({ sessionRepository }: SessionServiceOpti
     async close (session: Session): Promise<void> {
       session.closedAt = Date.now()
       await sessionRepository.update(session.id, session)
+    },
+
+    /**
+     * Closes the other open sessions of the user of a session, and leaves that session as it is.
+     *
+     * @param session - The session to keep
+     */
+    async closeOthers (session: Session): Promise<void> {
+      await sessionRepository.closeOthers(session.userId, session.id, Date.now())
     }
   }
 }

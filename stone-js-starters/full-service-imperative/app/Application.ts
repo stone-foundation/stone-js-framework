@@ -217,7 +217,7 @@ export const onKernelMiddlewareProcessed = defineHookListener((
   console.log('Middleware count:', pipes.length)
   console.log('Middleware name:', pipe.name)
   console.log('Incoming Source name', passable.source.platform)
-}, { name: 'onTerminate' })
+}, { name: 'onKernelMiddlewareProcessed' })
 
 /**
  * Run before executing each event handler

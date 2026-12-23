@@ -29,7 +29,7 @@ export class UnauthorizedErrorPage implements IErrorPage<ReactIncomingEvent> {
    * @param error - The error to handle.
    * @returns The response.
    */
-  @PageStatus(403)
+  @PageStatus(401)
   handle (error: UnauthorizedError): { message: string } {
     this.logger.error(error.message, { error })
     return { message: "I think you're an alien! Eh ?" }

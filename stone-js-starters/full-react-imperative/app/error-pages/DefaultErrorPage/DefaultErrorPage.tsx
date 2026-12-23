@@ -10,12 +10,15 @@ export const DefaultErrorPage = ({ logger }: { logger: ILogger }): IErrorPage<Re
   /**
    * Handle the error.
    *
+   * The declarative twin sets the status with `@PageStatus(500)`; the function form returns it with
+   * the content. This page answers an error that no other page claims, with a 500.
+   *
    * @param error - The error to handle.
    * @returns The response.
    */
-  handle (error: any): { message: string } {
+  handle (error: any): { content: { message: string }, statusCode: number } {
     logger.error(error.message, { error })
-    return { message: 'Oops! Something went wrong!' }
+    return { content: { message: 'Oops! Something went wrong!' }, statusCode: 500 }
   },
 
   /**

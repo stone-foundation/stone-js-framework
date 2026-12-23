@@ -68,7 +68,8 @@ export function factoryChangePasswordEventHandler ({ securityService }: Security
   return async function (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
     await securityService.changePassword(
       event.getUser<User>(),
-      event.getBody<UserChangePassword>()
+      event.getBody<UserChangePassword>(),
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
 
     return noContentHttpResponse({ 'content-type': 'application/json' })
