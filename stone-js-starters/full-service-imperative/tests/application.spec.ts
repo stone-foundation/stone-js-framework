@@ -1,7 +1,8 @@
 import { inspect } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { pushSQLiteSchema } from 'drizzle-kit/api'
@@ -404,6 +405,117 @@ describe('Application', () => {
 
       expect((await asAda('GET', `/users/${graceId}`)).statusCode).toBe(404)
       expect((await asGrace('GET', '/users/me')).statusCode).toBe(401)
+    })
+  })
+
+  describe('what a request may set', () => {
+    const count = async (table: 'users' | 'posts' | 'comments'): Promise<number> => Number((await stored(`select count(*) as n from ${table}`))[0].n)
+
+    it('registers an account from a name, an email and a password, and nothing else', async () => {
+      const response = await send('POST', '/register', {
+        body: { name: 'Mallory', email: 'mallory@example.test', password: 'mallory-passphrase', id: 4242, avatar: '../../package.json', createdAt: 1, updatedAt: 1 }
+      })
+      const [row] = await stored('select id, avatar, created_at, updated_at from users where email = ?', ['mallory@example.test'])
+
+      expect(response.statusCode).toBe(204)
+      expect(row.id).not.toBe(4242)
+      expect(row.avatar).toBeNull()
+      expect(Number(row.created_at)).toBeGreaterThan(1)
+      expect(Number(row.updated_at)).toBeGreaterThan(1)
+      expect((await send('POST', '/login', { body: { email: 'mallory@example.test', password: 'mallory-passphrase' } })).statusCode).toBe(200)
+    })
+
+    it.each([
+      ['without a name', { email: 'nobody@example.test', password: 'a-passphrase' }],
+      ['without an email', { name: 'Nobody', password: 'a-passphrase' }],
+      ['without a password', { name: 'Nobody', email: 'nobody@example.test' }],
+      ['with empty fields', { name: '', email: '', password: '' }],
+      ['with a number as the password', { name: 'Nobody', email: 'nobody@example.test', password: 12345678 }],
+      ['with a list as the name', { name: ['Nobody'], email: 'nobody@example.test', password: 'a-passphrase' }],
+      ['with an object as the email', { name: 'Nobody', email: { $ne: '' }, password: 'a-passphrase' }]
+    ])('refuses to register an account %s with a 400, and stores nothing', async (_case, body) => {
+      const before = await count('users')
+
+      const response = await send('POST', '/register', { body })
+
+      expect(response.statusCode).toBe(400)
+      expect(await count('users')).toBe(before)
+    })
+
+    it('refuses to register an account from a request with no body', async () => {
+      const before = await count('users')
+
+      expect((await send('POST', '/register')).statusCode).toBe(400)
+      expect(await count('users')).toBe(before)
+    })
+
+    it('gives a new post and a new comment the id the server chooses, and the author the request is signed by', async () => {
+      const post = await asAda('POST', '/posts', { title: 'Claimed', content: 'Body', id: 7777, authorId: 99999 })
+      const postId: number = post.json().id
+      const comment = await asAda('POST', `/comments/posts/${postId}`, { content: 'Claimed too', id: 8888, authorId: 99999, postId: 1 })
+      const commentId: number = comment.json().id
+
+      expect(postId).not.toBe(7777)
+      expect(commentId).not.toBe(8888)
+      expect(await stored('select author_id from posts where id = ?', [postId])).toEqual([{ author_id: adaId }])
+      expect(await stored('select author_id, post_id from comments where id = ?', [commentId])).toEqual([{ author_id: adaId, post_id: postId }])
+      expect(await count('posts')).toBeGreaterThan(0)
+      expect(await stored('select id from posts where id = 7777')).toEqual([])
+    })
+  })
+
+  describe('the avatar route', () => {
+    const file = `${randomUUID()}-avatar.txt`
+    const uploads = join(process.cwd(), 'public', 'uploads')
+    let created: string | undefined
+
+    /** Stores a value as the avatar of Ada, the way a database written by older code could hold it. */
+    const storeAvatar = async (avatar: string | null): Promise<void> => {
+      await stored('update users set avatar = ? where id = ?', [avatar as any, adaId])
+    }
+
+    beforeAll(async () => {
+      // The route serves `public/uploads/<avatar>` relative to the working directory. Make the directory
+      // exist, as it does in any application that has had an upload: a path that goes up from a
+      // directory that is not there fails by itself and proves nothing.
+      created = await mkdir(uploads, { recursive: true })
+      await writeFile(join(uploads, file), 'an avatar')
+    })
+
+    afterAll(async () => {
+      await rm(join(uploads, file), { force: true })
+      if (created !== undefined) await rm(created, { recursive: true, force: true })
+      await storeAvatar(null)
+    })
+
+    it('serves an avatar that is a file name inside public/uploads', async () => {
+      await storeAvatar(file)
+
+      const response = await asAda('GET', `/users/${adaId}/avatar`)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.getHeader('content-disposition')).toContain(file)
+      expect(Number(response.getHeader('content-length'))).toBe('an avatar'.length)
+    })
+
+    it.each([
+      ['goes up out of the directory', '../../package.json'],
+      ['goes up and down again', 'nested/../../../package.json'],
+      ['goes up with backslashes', '..\\..\\package.json'],
+      ['is a directory', '..'],
+      ['is an absolute path', `${process.cwd()}/package.json`]
+    ])('does not serve a file outside public/uploads when the stored avatar %s', async (_case, avatar) => {
+      await storeAvatar(avatar)
+
+      const response = await asAda('GET', `/users/${adaId}/avatar`)
+
+      expect(response.statusCode).toBe(404)
+    })
+
+    it('answers 404 for a user who has no avatar', async () => {
+      await storeAvatar(null)
+
+      expect((await asAda('GET', `/users/${adaId}/avatar`)).statusCode).toBe(404)
     })
   })
 

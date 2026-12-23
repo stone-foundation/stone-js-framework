@@ -1,6 +1,7 @@
 import { ILogger } from '@stone-js/core'
 import { File } from '@stone-js/filesystem'
 import { UserService } from '../services/UserService'
+import { UPLOADS_DIRECTORY, uploadedFilePath } from '../security/uploads'
 import { User, UserProfile, UserResponse } from '../models/User'
 import { IncomingHttpEvent, JsonHttpResponse, NoContentHttpResponse } from '@stone-js/http-core'
 import { Delete, EventHandler, Get, Patch, Post } from '@stone-js/router'
@@ -78,12 +79,13 @@ export class UserEventHandler {
    * @param event - IncomingHttpEvent
    * @returns File
    * @throws FileError if the file is not valid.
-   * @throws NotFoundError if the user is not found.
+   * @throws NotFoundError if the user is not found, has no avatar, or the stored avatar is not a plain
+   * file name inside the uploads directory.
    */
   @Get('/:user@id(\\d+)/avatar', { bindings: { user: UserService } })
   avatar (event: IncomingHttpEvent): File {
     const user = event.getParam<UserResponse>('user', {} as unknown as UserResponse)
-    return File.create(`public/uploads/${String(user.avatar)}`)
+    return File.create(uploadedFilePath(user.avatar))
   }
 
   /**
@@ -156,7 +158,7 @@ export class UserEventHandler {
     if (event.hasFile('avatar')) {
       const file = event.getFile('avatar')?.[0]
       profile.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
-      file?.move('public/uploads', profile.avatar)
+      file?.move(UPLOADS_DIRECTORY, profile.avatar)
     }
 
     return profile

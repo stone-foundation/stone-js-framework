@@ -53,10 +53,12 @@ export function factoryPostService ({ postRepository }: PostServiceOptions): IPo
     /**
      * Create a new post.
      *
+     * Only the title, the content and the author are taken: the id and the dates are the server's.
+     *
      * @param payload - The post data to create.
      */
-    async create (payload: Omit<PostCreateModel, 'id'>): Promise<bigint | undefined> {
-      return await postRepository.create({ ...payload, createdAt: Date.now(), updatedAt: Date.now() })
+    async create ({ title, content, authorId }: Pick<PostCreateModel, 'title' | 'content' | 'authorId'>): Promise<bigint | undefined> {
+      return await postRepository.create({ title, content, authorId, createdAt: Date.now(), updatedAt: Date.now() })
     },
 
     /**

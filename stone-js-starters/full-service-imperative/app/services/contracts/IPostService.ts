@@ -32,9 +32,11 @@ export interface IPostService {
   /**
    * Create a new post.
    *
+   * Only the title, the content and the author are taken: the id and the dates are the server's.
+   *
    * @param payload - The post data to create.
    */
-  create: (payload: Omit<PostCreateModel, 'id'>) => Promise<bigint | undefined>
+  create: (payload: Pick<PostCreateModel, 'title' | 'content' | 'authorId'>) => Promise<bigint | undefined>
 
   /**
    * Update an existing post. Only the author may, and only the title and the content.

@@ -82,10 +82,11 @@ export interface ISecurityService {
   verifyToken: (token: string) => UserTokenPayload
 
   /**
-   * Registers a new user.
+   * Registers a new user from a name, an email and a password, and nothing else: each must be a
+   * non-empty string, and the id, the avatar and the dates are never taken from the request.
    *
    * @param payload - The user registration data.
-   * @throws BadRequestError if the email is already in use.
+   * @throws BadRequestError if a field is missing or is not a non-empty string, or the email is in use.
    */
   register: (payload: UserRegister) => Promise<void>
 

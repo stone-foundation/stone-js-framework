@@ -75,6 +75,11 @@ holds these promises:
 
 - A password is stored hashed, by `register` and by `change-password`, and is never returned: no route
   shows the hash. A user created or updated through `/users` never gets a password from the request.
+- `POST /register` takes a name, an email and a password, each a non-empty string (`400` otherwise),
+  and nothing else: the id, the avatar and the dates are the server's. So are the id and the dates of
+  a new post or comment.
+- `GET /users/:id/avatar` serves a file from `public/uploads` only: a stored avatar that is not a plain
+  file name, or no avatar at all, is a `404`.
 - A token stops working when its session is closed: after `POST /logout` the same token is refused.
 - A session lasts as long as its token: `security.jwt.expiresIn`, in seconds, 3600 by default. A token
   is also refused once the expiry of its session has passed, and signing in again then opens a new
