@@ -70,8 +70,8 @@ export class Chat {
 
 | key                             | default              | notes                                             |
 | ------------------------------- | -------------------- | ------------------------------------------------- |
-| `stone.adapter.url`             | `ws://localhost:8080`| The bind URL (host + port).                       |
-| `stone.adapter.server`          | `{}`                 | Options passed to the `ws` `WebSocketServer`.     |
+| `stone.adapter.url`             | `ws://localhost:8080`| The bind URL: only its host name and port are used. The scheme is not (plain `ws`; put TLS in front) and neither is the path (any path is accepted unless `server.path` says otherwise). Set it with `@NodeWs({ url })`. |
+| `stone.adapter.server`          | `{}`                 | Options passed to the `ws` `WebSocketServer`, next to the host and port of `url`: `path` (accept only that path, `@NodeWs({ server: { path: '/ws' } })`), `maxPayload`, `perMessageDeflate`... |
 | `stone.adapter.serverFactory`   | `undefined`          | Inject a custom/fake server (tests, attach to an http server). |
 
 ## License
