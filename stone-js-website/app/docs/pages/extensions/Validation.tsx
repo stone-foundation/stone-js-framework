@@ -148,7 +148,7 @@ export class TasksController {
   create (event: IncomingHttpEvent): Task {
     // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
     // how an application validates one thing and uses another.
-    const task = event.get<CreateTask>('validatedBody')
+    const task = event.getMetadataValue<CreateTask>('validatedBody')
     return this.tasks.create(task)
   }
 }`}
@@ -157,7 +157,7 @@ export class TasksController {
 const create = ({ tasks }) => (event: IncomingHttpEvent): Task => {
   // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
   // how an application validates one thing and uses another.
-  const task = event.get<CreateTask>('validatedBody')
+  const task = event.getMetadataValue<CreateTask>('validatedBody')
   return tasks.create(task)
 }
 
@@ -168,6 +168,14 @@ export const routes = defineRoutes([
         <p>
           <code>validatedBody</code>, <code>validatedQuery</code>, <code>validatedParams</code>: the
           name follows the source, so a handler needs no import and nothing to remember.
+        </p>
+        <p>
+          Read the published value with <code>getMetadataValue</code>, not with <code>get</code>.
+          {' '}<code>get</code> looks a field up in the request first (route parameters, then the body,
+          then the query string) and the metadata last, so a field a client sends under the same name
+          would be read in its place, and no schema looked at it. A request that carries such a field
+          (<code>validatedBody</code> in the body, <code>validatedQuery</code> in the query string) is
+          refused with a <code>ValidationError</code> that names it.
         </p>
 
         <H3>On the handler, and where there is no router</H3>
@@ -188,13 +196,13 @@ export class TasksController {
   @Get('/')
   @Validate({ query: z.object({ page: z.coerce.number().default(1) }) })
   list (event: IncomingHttpEvent): Task[] {
-    return this.tasks.page(event.get<{ page: number }>('validatedQuery').page)
+    return this.tasks.page(event.getMetadataValue<{ page: number }>('validatedQuery').page)
   }
 }`}
           imp={`import { defineRoutes } from '@stone-js/router'
 
 const list = ({ tasks }) => (event: IncomingHttpEvent): Task[] =>
-  tasks.page(event.get<{ page: number }>('validatedQuery').page)
+  tasks.page(event.getMetadataValue<{ page: number }>('validatedQuery').page)
 
 export const routes = defineRoutes([
   // a function handler says it on the route
