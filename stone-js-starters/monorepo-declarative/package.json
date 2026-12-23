@@ -12,7 +12,7 @@
     "build": "pnpm --filter @acme/domain build && pnpm --filter @acme/web build",
     "dev:web": "pnpm --filter @acme/web dev",
     "dev:mobile": "pnpm --filter @acme/mobile start",
-    "test": "pnpm -r run test",
+    "test": "pnpm --filter @acme/domain build && pnpm -r run test",
     "typecheck": "pnpm -r run typecheck",
     "domain": "pnpm --filter @acme/domain"
   },

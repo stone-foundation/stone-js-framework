@@ -30,6 +30,7 @@
     "@stone-js/testing": "^0.8.20",
     "@types/node": "^24.0.7",
     "@vitest/coverage-v8": "^4.1.12",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
   "overrides": {
