@@ -109,4 +109,25 @@ describe('GcpCloudFunctionsHttpErrorHandler', () => {
     expect(mockLogger.error).toHaveBeenCalledWith('Accepts returned false', { error })
     expect(response.build().respond()).toBe('response')
   })
+
+  describe('the status an error stands for', () => {
+    const statusOf = (error: Error): unknown => {
+      (mockContext.rawResponseBuilder.add as Mock).mockClear()
+      handler.handle(error, mockContext)
+      return (mockContext.rawResponseBuilder.add as Mock).mock.calls.find(([name]) => name === 'statusCode')?.[1]
+    }
+
+    test('is the one a typed HTTP error declares, so a malformed request is not an internal error', () => {
+      expect(statusOf(Object.assign(new Error('Invalid Host'), { statusCode: 400 }))).toBe(400)
+    })
+
+    test('is the one its cause declares, whichever of the two names the cause uses', () => {
+      expect(statusOf(new Error('Failed to parse the request body', { cause: { statusCode: 422 } }))).toBe(422)
+      expect(statusOf(new Error('Failed to parse the request body', { cause: { status: 413 } }))).toBe(413)
+    })
+
+    test('is an internal error when nothing declares one', () => {
+      expect(statusOf(new Error('boom'))).toBe(HTTP_INTERNAL_SERVER_ERROR)
+    })
+  })
 })
