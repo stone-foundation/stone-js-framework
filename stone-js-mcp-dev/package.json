@@ -79,6 +79,7 @@
     "@stone-js/env": "workspace:*",
     "@stone-js/http-core": "workspace:*",
     "@stone-js/node-http-adapter": "workspace:*",
+    "@stone-js/openapi": "workspace:*",
     "@stone-js/router": "workspace:*",
     "@stone-js/testing": "workspace:*",
     "@stone-js/validation": "workspace:*",
