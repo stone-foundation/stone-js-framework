@@ -9,6 +9,14 @@ import { BadRequestError, IncomingHttpEvent, UnauthorizedError } from '@stone-js
 import { User, toUser, UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
 
 /**
+ * Tells whether a value is a non-empty string.
+ *
+ * @param value - The value of a request field
+ * @returns `true` for a non-empty string
+ */
+const isFilled = (value: unknown): value is string => typeof value === 'string' && value !== ''
+
+/**
  * Security Service Options
 */
 export interface SecurityServiceOptions {
@@ -192,20 +200,29 @@ export function factorySecurityService ({ blueprint, userRepository, sessionServ
     /**
      * Register a user
      *
-     * @param user - The user to register
+     * The route is public, so it takes three fields and nothing else: a name, an email and a password,
+     * each a non-empty string. The id, the avatar and the dates are never taken from the request.
+     *
+     * @param payload - The user to register
+     * @throws BadRequestError if a field is missing or is not a non-empty string, or the email is taken
     */
     async register (payload: UserRegister): Promise<void> {
-      const user = await userRepository.findBy({ email: payload.email })
+      const { name, email, password }: Partial<UserRegister> = payload ?? {}
 
-      if (isNotEmpty(user)) {
-        throw new BadRequestError(`The user with email ${payload.email} already exists`)
+      if (!isFilled(name) || !isFilled(email) || !isFilled(password)) {
+        throw new BadRequestError('A name, an email and a password are required')
       }
 
-      const password = await this.hashPassword(payload.password)
+      const user = await userRepository.findBy({ email })
+
+      if (isNotEmpty(user)) {
+        throw new BadRequestError(`The user with email ${email} already exists`)
+      }
 
       await userRepository.create({
-        ...payload,
-        password,
+        name,
+        email,
+        password: await this.hashPassword(password),
         updatedAt: Date.now(),
         createdAt: Date.now()
       })

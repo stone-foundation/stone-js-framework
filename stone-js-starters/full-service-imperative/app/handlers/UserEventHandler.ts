@@ -4,6 +4,7 @@ import { IncomingHttpEvent, noContentHttpResponse, OutgoingHttpResponse } from '
 import { FunctionalEventHandler, ILogger } from '@stone-js/core'
 import { IUserService } from '../services/contracts/IUserService'
 import { userResolveRouteBinding } from '../services/UserService'
+import { UPLOADS_DIRECTORY, uploadedFilePath } from '../security/uploads'
 import { defineRoutes, DELETE, GET, PATCH, POST } from '@stone-js/router'
 
 /**
@@ -43,11 +44,14 @@ export function factoryUserShowEventHandler (): FunctionalEventHandler<IncomingH
 
 /**
  * Show a user avatar
+ *
+ * Answers 404 when the user has no avatar, or when the stored avatar is not a plain file name inside
+ * the uploads directory.
  */
 export function factoryUserAvatarEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): File {
     const user = event.getParam<UserResponse>('user', {} as unknown as UserResponse)
-    return File.create(`public/uploads/${String(user.avatar)}`)
+    return File.create(uploadedFilePath(user.avatar))
   }
 }
 
@@ -120,7 +124,7 @@ function handleFileUpload (event: IncomingHttpEvent): UserProfile {
   if (event.hasFile('avatar')) {
     const file = event.getFile('avatar')?.[0]
     profile.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
-    file?.move('public/uploads', profile.avatar)
+    file?.move(UPLOADS_DIRECTORY, profile.avatar)
   }
 
   return profile

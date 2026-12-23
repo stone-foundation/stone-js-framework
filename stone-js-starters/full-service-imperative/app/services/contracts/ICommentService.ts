@@ -40,9 +40,11 @@ export interface ICommentService {
   /**
    * Create a new comment.
    *
+   * Only the content, the author and the post are taken: the id and the date are the server's.
+   *
    * @param payload - The comment data to create.
    */
-  create: (payload: Omit<CommentModel, 'id'>) => Promise<bigint | undefined>
+  create: (payload: Pick<CommentModel, 'content' | 'authorId' | 'postId'>) => Promise<bigint | undefined>
 
   /**
    * Update an existing comment. Only the author may, and only the content.

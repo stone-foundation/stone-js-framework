@@ -63,10 +63,12 @@ export function factoryCommentService ({ commentRepository }: CommentServiceOpti
     /**
      * Create a new comment.
      *
+     * Only the content, the author and the post are taken: the id and the date are the server's.
+     *
      * @param payload - The comment data to create.
      */
-    async create (payload: Omit<CommentModel, 'id'>): Promise<bigint | undefined> {
-      return await commentRepository.create({ ...payload, createdAt: Date.now() })
+    async create ({ content, authorId, postId }: Pick<CommentModel, 'content' | 'authorId' | 'postId'>): Promise<bigint | undefined> {
+      return await commentRepository.create({ content, authorId, postId, createdAt: Date.now() })
     },
 
     /**
