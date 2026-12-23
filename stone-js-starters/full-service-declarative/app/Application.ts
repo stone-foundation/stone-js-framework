@@ -15,12 +15,15 @@ import {
   LogLevel,
   IContainer,
   IBlueprint,
+  IncomingEvent,
+  OutgoingResponse,
   AdapterContext,
   BlueprintContext,
   AdapterEventBuilderType,
   AdapterHookListenerContext
 } from '@stone-js/core'
 import { getString } from '@stone-js/env'
+import { headerNames } from './helpers/headers'
 import { Routing } from '@stone-js/router'
 import { NodeConsole } from '@stone-js/node-cli-adapter'
 import { PipelineHookContext } from '@stone-js/pipeline'
@@ -286,9 +289,9 @@ export class Application {
    * @param container - The container
    */
   @Hook('onPreparingResponse')
-  onPreparingResponse ({ response }: { response: OutgoingHttpResponse }): void {
+  onPreparingResponse ({ response }: { response: OutgoingResponse }): void {
     console.log('Preparing response...')
-    console.log('Response header names', [...response.headers.keys()])
+    console.log('Response header names', headerNames(response))
   }
 
   /**
@@ -297,9 +300,9 @@ export class Application {
    * @param container - The container
    */
   @Hook('onResponsePrepared')
-  onResponsePrepared ({ response }: { response: OutgoingHttpResponse }): void {
+  onResponsePrepared ({ response }: { response: OutgoingResponse }): void {
     console.log('Response prepared...')
-    console.log('Response header names', [...response.headers.keys()])
+    console.log('Response header names', headerNames(response))
   }
 
   /**
@@ -312,11 +315,11 @@ export class Application {
    */
   @Hook('onEventHandled')
   onEventHandled (
-    { event, response }: { event: IncomingHttpEvent, response: OutgoingHttpResponse }
+    { event, response }: { event: IncomingEvent, response: OutgoingResponse }
   ): void {
     console.log('Event handled...')
-    console.log('Event header names', Object.keys(event.headers))
-    console.log('Response header names', [...response.headers.keys()])
+    console.log('Event header names', headerNames(event))
+    console.log('Response header names', headerNames(response))
   }
 
   /**

@@ -768,7 +768,7 @@ describe('Application', () => {
       let console_: TestClient
 
       const printed = async (task: string, options: Record<string, unknown> = {}): Promise<Array<Record<string, unknown>>> => {
-        let table: Array<Record<string, unknown>> = []
+        let table: Array<Record<string, unknown>> | undefined
         const spies: Array<{ mockRestore: () => void }> = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined))
         spies.push(vi.spyOn(console, 'table').mockImplementation((data: Array<Record<string, unknown>>) => { table = data }))
 
@@ -778,7 +778,9 @@ describe('Application', () => {
           spies.forEach((spy) => spy.mockRestore())
         }
 
-        return table
+        // A command that printed nothing is not a command that listed nothing: it did not finish.
+        expect(table).toBeDefined()
+        return table as Array<Record<string, unknown>>
       }
 
       beforeAll(async () => {
@@ -820,6 +822,24 @@ describe('Application', () => {
 
         expect(sessions).toHaveLength(3)
         expect(sessions.every((session) => session.userId === readerId)).toBe(true)
+      })
+
+      it('list-sessions lists nothing for an email that matches no user, not every session', async () => {
+        expect(await printed('list-sessions', { email: 'nobody@example.test' })).toEqual([])
+        expect(await printed('list-sessions', { email: 'nobody@example.test', limit: 50 })).toEqual([])
+      })
+
+      it('runs a command without an error in the log, and the kernel answers it: the demo hooks work for a console event too', async () => {
+        let answer: any
+
+        const log = await captureConsole(async () => { answer = await console_.send(makeIncomingEvent({ _task: 'list-users', limit: 2 })) })
+
+        // The hooks of the starter run for this event as for any other, and none of them fails on it.
+        expect(log).not.toMatch(/TypeError|is not a function|Cannot read properties|Executing error handler/)
+        expect(answer).toBeDefined()
+        expect(answer.statusCode).toBe(0)
+        expect(log).toContain('Preparing response...')
+        expect(log).toContain('Event handled...')
       })
     })
   })
