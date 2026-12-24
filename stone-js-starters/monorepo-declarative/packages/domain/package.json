@@ -21,7 +21,7 @@
     "test:cvg": "npm run test -- --coverage"
   },
   "dependencies": {
-    "@stone-js/core": "^0.8.13"
+    "@stone-js/core": "^0.8.20"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.12",

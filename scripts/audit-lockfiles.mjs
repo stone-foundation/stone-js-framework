@@ -45,14 +45,6 @@ const ACCEPTED = {
     'GHSA-c859-jr93-m5j4': 'minimatch 10 inside typedoc 0.28, which needs matchOne, removed in minimatch 11'
   },
   'stone-js-starters/monorepo-declarative': {
-    // The starter installs @stone-js/cli from npm, so it carries the simple-git 3 that the published
-    // 0.8.19 depends on. The fix is in the repository (simple-git 4) and reaches this lockfile with
-    // the next release of the CLI, after which `pnpm update @stone-js/cli` here retires these three.
-    // simple-git only runs when a project is scaffolded, not when the starter is built or served.
-    'GHSA-v5rq-49vh-5v5c': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
-    'GHSA-x6jw-m9v5-85vh': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
-    'GHSA-g4wm-2vf7-vfgr': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
-    'GHSA-858h-whjf-mvg5': 'simple-git 3 inside the published @stone-js/cli, fixed by the next release of the CLI',
     // These come from the Expo command line, a development tool that reads the application's own
     // configuration, and none has a release inside the Expo SDK the starter targets. Retire them
     // when the SDK moves to a version that no longer depends on them.

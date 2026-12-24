@@ -44,7 +44,7 @@ export class AuthMiddleware implements IMiddleware<IncomingHttpEvent, OutgoingHt
     const isExcludedPath = excludes.includes(event.pathname)
 
     if (!isExcludedPath && !isOptionsRequest) {
-      const token = event.get<string>('Authorization', '').replace('Bearer ', '')
+      const token = event.getHeader('Authorization', '').replace('Bearer ', '')
       const user = await this.securityService.authenticate(token, event.ip, event.userAgent)
       event.setUserResolver(() => user)
     }
