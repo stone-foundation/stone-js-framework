@@ -38,7 +38,7 @@ export function factoryUserShowCurrentEventHandler (): FunctionalEventHandler<In
 */
 export function factoryUserShowEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): UserResponse {
-    return event.get<UserResponse>('user', {} as unknown as UserResponse)
+    return event.getParam<UserResponse>('user', {} as unknown as UserResponse)
   }
 }
 
@@ -47,7 +47,7 @@ export function factoryUserShowEventHandler (): FunctionalEventHandler<IncomingH
  */
 export function factoryUserAvatarEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): File {
-    const user = event.get<UserResponse>('user', {} as unknown as UserResponse)
+    const user = event.getParam<UserResponse>('user', {} as unknown as UserResponse)
     return File.create(`public/uploads/${String(user.avatar)}`)
   }
 }
@@ -80,7 +80,7 @@ export function factoryUserUpdateCurrentEventHandler ({ userService }: UserEvent
 export function factoryUserUpdateEventHandler ({ userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<UserResponse> {
     return await userService.update(
-      event.get<number>('id', 0),
+      event.getParam<number>('id', 0),
       handleFileUpload(event)
     )
   }
@@ -91,8 +91,8 @@ export function factoryUserUpdateEventHandler ({ userService }: UserEventHandler
 */
 export function factoryUserDeleteEventHandler ({ logger, userService }: UserEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await userService.delete(event.get<number>('id', 0))
-    logger.info(`User deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    await userService.delete(event.getParam<number>('id', 0))
+    logger.info(`User deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 }

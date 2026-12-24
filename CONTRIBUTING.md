@@ -40,7 +40,7 @@ pnpm build                                # build all (incremental)
 - **TypeScript strict**, lint **ts-standard** (no semicolons, 2-space indent, space before `(`).
 - **Tests with Vitest**, behavioural (not mock-only). The CI gate is 90% coverage, but most packages sit at ~100%: aim for full coverage of what you touch.
 - **Internal deps** (`@stone-js/*`) declared as **`workspace:*`**.
-- **Decorators**: TC39 stage-3 (`Symbol.metadata`), never `reflect-metadata` / `experimentalDecorators`.
+- **Decorators**: TC39 2023-11 at run time (`Symbol.metadata`), never `reflect-metadata`. A project's `tsconfig.json` still sets `experimentalDecorators: true`, for the type checker only: the published signatures are the legacy ones, on purpose. Tests run with `stone test`, or with `decoratorSemantics` from `@stone-js/testing/vitest` in your own Vitest config.
 - **Both paradigms at parity**: anything expressible with a decorator must have an imperative `define*` counterpart, and vice versa.
 - **Factories**: private/protected constructors + `static create()`.
 - Keep the **core platform-agnostic**: no HTTP/CLI/browser vocabulary leaks into `@stone-js/core`.

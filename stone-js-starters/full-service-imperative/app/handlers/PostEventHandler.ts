@@ -29,7 +29,7 @@ export function factoryPostListEventHandler ({ postService }: PostEventHandlerOp
 export function factoryPostListByAuthorEventHandler ({ postService }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<PostResponse[]> {
     return await postService.listByAuthor(
-      event.get<number>('id', 0),
+      event.getParam<number>('authorId', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -40,7 +40,7 @@ export function factoryPostListByAuthorEventHandler ({ postService }: PostEventH
  */
 export function factoryPostShowEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): PostResponse {
-    return event.get<PostResponse>('post', {} as unknown as PostResponse)
+    return event.getParam<PostResponse>('post', {} as unknown as PostResponse)
   }
 }
 
@@ -63,9 +63,9 @@ export function factoryPostCreateEventHandler ({ postService }: PostEventHandler
  */
 export function factoryPostUpdateEventHandler ({ postService }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<void> {
-    const updated = await postService.update(event.get<number>('id', 0), event.getBody<PostModel>({} as any))
+    const updated = await postService.update(event.getParam<number>('id', 0), event.getBody<PostModel>({} as any))
     if (!updated) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.get<number>('id'))}`)
+      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
     }
   }
 }
@@ -75,11 +75,11 @@ export function factoryPostUpdateEventHandler ({ postService }: PostEventHandler
  */
 export function factoryPostDeleteEventHandler ({ postService, logger }: PostEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    const deleted = await postService.delete(event.get<number>('id', 0))
+    const deleted = await postService.delete(event.getParam<number>('id', 0))
     if (!deleted) {
-      throw new InternalServerError(`Failed to update post with ID ${String(event.get<number>('id'))}`)
+      throw new InternalServerError(`Failed to update post with ID ${String(event.getParam<number>('id'))}`)
     }
-    logger.info(`Post deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    logger.info(`Post deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 }
@@ -94,6 +94,6 @@ export const PostEventHandler = defineRoutes(
     [factoryPostUpdateEventHandler, { isFactory: true, path: '/posts/:id', method: PATCH, name: 'posts.update', rules: { id: /\d+/ } }],
     [factoryPostDeleteEventHandler, { isFactory: true, path: '/posts/:id', method: DELETE, name: 'posts.delete', rules: { id: /\d+/ } }],
     [factoryPostListByAuthorEventHandler, { isFactory: true, path: '/posts/authors/:authorId(\\d+)', method: GET, name: 'posts.list-by-author' }],
-    [factoryPostShowEventHandler, { isFactory: true, path: '/posts/:post@id(\\d+)', method: GET, name: 'posts.show', bindings: { user: postResolveRouteBinding } }]
+    [factoryPostShowEventHandler, { isFactory: true, path: '/posts/:post@id(\\d+)', method: GET, name: 'posts.show', bindings: { post: postResolveRouteBinding } }]
   ]
 )
