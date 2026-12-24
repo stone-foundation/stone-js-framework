@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { StoneCliPlugin, StonePluginContext } from '@stone-js/cli'
 
 /**
- * Where the plugin writes its generated types, relative to the build's `.stone/tmp` directory.
+ * Where the plugin writes its generated types, relative to the build directory (`.stone`).
  *
  * The file carries only type declarations, so it is safe to import from both the browser entry and
  * the server entry without pulling in any runtime code.
@@ -20,9 +20,10 @@ export interface OpenapiCliPluginOptions {
    * - A URL starting with `https://` is fetched at build time.
    * - An absolute or relative path is read from disk.
    *
-   * When omitted the plugin looks for a file at `.stone/tmp/openapi.json`.
+   * When omitted the plugin looks for a file at `.stone/openapi.json`.
    * That is the convention for a build script that already produces the
    * contract before the type-generation step.
+   * Without that file there is nothing to generate and the plugin says nothing.
    */
   source?: string
 }
@@ -37,6 +38,42 @@ async function readSource (source: string): Promise<unknown> {
   if (/^https?:\/\//.test(source)) { return await fetchJson(source) }
 
   return readJsonFile(path.isAbsolute(source) ? source : path.resolve(process.cwd(), source))
+}
+
+/**
+ * The convention file, relative to the project, as the messages name it.
+ */
+const CONVENTION_FILE = '.stone/openapi.json'
+
+/**
+ * Read the convention file.
+ *
+ * Its absence is the normal case: the plugin is auto-discovered whenever `@stone-js/openapi` is
+ * installed, and an application that only serves its contract has no document to read. Anything
+ * else that goes wrong with a file that is there (unreadable, not JSON) is a real problem, and is
+ * reported with its cause.
+ *
+ * @param specPath - The absolute path of the convention file.
+ * @param warn - Reports a problem to the developer.
+ * @returns The parsed document, or `undefined` when there is none to use.
+ */
+function readConventionFile (specPath: string, warn: (message: string) => void): unknown {
+  let raw: string
+
+  try {
+    raw = readFileSync(specPath, 'utf-8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') { return undefined }
+    warn(`@stone-js/openapi: cannot read ${CONVENTION_FILE} (${(error as Error).message}). No types were generated.`)
+    return undefined
+  }
+
+  try {
+    return JSON.parse(raw)
+  } catch (error) {
+    warn(`@stone-js/openapi: ${CONVENTION_FILE} is not valid JSON (${(error as Error).message}). No types were generated.`)
+    return undefined
+  }
 }
 
 /**
@@ -91,8 +128,9 @@ async function fetchJson (url: string): Promise<unknown> {
  *
  * 1. **The app's own contract** (the common case). Generate the OpenAPI JSON
  *    before this plugin runs (an earlier build step), write it to
- *    `.stone/tmp/openapi.json`, and omit the `source` option. The plugin
- *    reads the file at build time, nothing leaves the repository.
+ *    `.stone/openapi.json`, and omit the `source` option. The plugin
+ *    reads the file at build time, nothing leaves the repository. With no
+ *    such file it has nothing to do and does not warn.
  * 2. **An external contract**. Pass a path or URL as `source`. The plugin
  *    reads the document and generates types for it.
  *
@@ -112,22 +150,11 @@ export function openapiCliPlugin (options: OpenapiCliPluginOptions = {}): StoneC
       ? `Generates TypeScript types from ${source} at build time.`
       : 'Generates TypeScript types from the app\'s own OpenAPI contract at build time.',
     async onPrepare (context: StonePluginContext): Promise<void> {
-      let schema: unknown
+      const schema = source !== undefined
+        ? await readSource(source)
+        : readConventionFile(context.buildPath('openapi.json'), (message) => context.reporter.warn(message))
 
-      if (source !== undefined) {
-        schema = await readSource(source)
-      } else {
-        const specPath = context.buildPath('openapi.json')
-        try {
-          schema = readJsonFile(specPath)
-        } catch {
-          context.reporter.warn(
-            '@stone-js/openapi: no OpenAPI document found at .stone/tmp/openapi.json. ' +
-            'Set source in plugin options or generate the document before this plugin runs.'
-          )
-          return
-        }
-      }
+      if (schema === undefined) { return }
 
       const types = await generateTypes(schema)
       context.writeFile(GENERATED_MODULE, types)
