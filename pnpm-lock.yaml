@@ -4401,6 +4401,15 @@ importers:
       '@stone-js/node-cli-adapter':
         specifier: workspace:*
         version: link:../stone-js-node-cli-adapter
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-http-adapter
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
+      '@stone-js/validation':
+        specifier: workspace:*
+        version: link:../stone-js-validation
       '@testing-library/react':
         specifier: ^16.3.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4452,6 +4461,9 @@ importers:
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@24.19.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.0))
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
 
   stone-js-use-react-core:
     dependencies:

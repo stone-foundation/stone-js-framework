@@ -101,6 +101,9 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/cli": "workspace:*",
     "@stone-js/node-cli-adapter": "workspace:*",
+    "@stone-js/node-http-adapter": "workspace:*",
+    "@stone-js/testing": "workspace:*",
+    "@stone-js/validation": "workspace:*",
     "@testing-library/react": "^16.3.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.0.7",
@@ -117,7 +120,8 @@
     "typedoc": "^0.28.6",
     "typedoc-plugin-markdown": "^4.7.0",
     "typescript": "^5.6.3",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "zod": "^4.6.6"
   },
   "ts-standard": {
     "globals": [
