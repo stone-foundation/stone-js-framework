@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- Updated dependencies [a5c116e]
+  - @stone-js/service-container@0.8.21
+  - @stone-js/pipeline@0.8.21
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

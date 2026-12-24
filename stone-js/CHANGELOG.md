@@ -1,5 +1,14 @@
 # Change Log
 
+## 0.8.21
+
+### Patch Changes
+
+- Updated dependencies [b42d056]
+- Updated dependencies [407f9ce]
+- Updated dependencies [7bf6614]
+  - @stone-js/cli@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

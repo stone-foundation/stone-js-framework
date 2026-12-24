@@ -1,5 +1,13 @@
 # @stone-js/auth
 
+## 0.8.21
+
+### Patch Changes
+
+- @stone-js/core@0.8.21
+- @stone-js/http-core@0.8.21
+- @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

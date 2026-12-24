@@ -1,5 +1,23 @@
 # @stone-js/use-react-native
 
+## 0.8.21
+
+### Patch Changes
+
+- Updated dependencies [b42d056]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [407f9ce]
+- Updated dependencies [7bf6614]
+  - @stone-js/cli@0.8.21
+  - @stone-js/router@0.8.21
+  - @stone-js/react-native-adapter@0.8.21
+  - @stone-js/use-react-core@0.8.21
+  - @stone-js/use-view@0.8.21
+  - @stone-js/core@0.8.21
+  - @stone-js/browser-core@0.8.21
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes
