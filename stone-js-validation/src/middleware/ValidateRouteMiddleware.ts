@@ -32,9 +32,16 @@ export type RouteValidation = RouteValidationInput | string
  *
  * This middleware reads that from the matched route and validates it. On success each **parsed**
  * source is published in the event's metadata under a predictable name, so a handler reads
- * `event.get<CreateUser>('validatedBody')` with no helper and no import. That matters more than it
+ * `event.getMetadataValue<CreateUser>('validatedBody')` with no helper. That matters more than it
  * looks: a schema coerces and strips, and re-reading the raw value is how an application validates
  * one thing and uses another. On failure it throws a `ValidationError` carrying every issue at once.
+ *
+ * Read the published value with `getMetadataValue`, never with `event.get('validatedBody')`. `get` is
+ * a lookup of request data by field name (route parameters, then body, then query string, and
+ * metadata last), so a client who sends a field called `validatedBody` would be read in place of the
+ * value the schema produced. A request that carries a field named like a published value is therefore
+ * refused with a `ValidationError` that names the field, which keeps `get` honest for the code that
+ * already reads it that way.
  *
  * The route stays the single description of itself, which is what lets `@stone-js/openapi` publish
  * the request schema without being told a second time.
@@ -82,7 +89,7 @@ export class ValidateRouteMiddleware {
    * @throws {ValidationError} When any source fails.
    */
   private validateSources (event: IncomingEvent, rules: ValidationRules): Record<string, unknown> {
-    const issues: ValidationIssue[] = []
+    const issues: ValidationIssue[] = this.shadowedNames(event, Object.keys(rules))
     const parsed: Record<string, unknown> = {}
 
     for (const [source, schema] of Object.entries(rules)) {
@@ -99,6 +106,39 @@ export class ValidateRouteMiddleware {
     }
 
     return parsed
+  }
+
+  /**
+   * The fields of the request that are named like a value this middleware is about to publish.
+   *
+   * Only the body and the query string are looked at: they are what a client writes. Anything found
+   * there under a published name would be read by `event.get` before the published value, which is
+   * how a value no schema has seen is taken for one that was validated.
+   *
+   * @param event - The incoming event.
+   * @param sources - The sources the route validates, each published under its own name.
+   * @returns One issue per forged field, empty when the request is honest.
+   */
+  private shadowedNames (event: IncomingEvent, sources: string[]): ValidationIssue[] {
+    const issues: ValidationIssue[] = []
+
+    for (const source of sources) {
+      const name = metadataKeyFor(source)
+
+      for (const where of ['body', 'query']) {
+        const sent = readSource(event as any, where)
+
+        if (typeof sent === 'object' && sent !== null && Object.hasOwn(sent, name)) {
+          issues.push({
+            path: [where, name],
+            code: 'reserved',
+            message: `'${name}' is reserved for the value this route validated, so a request cannot send a field of that name.`
+          })
+        }
+      }
+    }
+
+    return issues
   }
 
   /**
