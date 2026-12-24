@@ -158,3 +158,36 @@ describe('onPreparingServerResponse, for a client that wants a page', () => {
     expect(onPreparingResponse).toHaveBeenCalledTimes(3)
   })
 })
+
+describe('onPreparingServerResponse, and what the answer depends on', () => {
+  const vary = (response: OutgoingHttpResponse): string => String(response.getHeader('vary') ?? '')
+
+  it('says an error response varies on Accept, whether the client got JSON or the page', async () => {
+    const asJson = failure(500, new Error('boom'))
+    const asPage = failure(500, new Error('boom'))
+
+    await onPreparingServerResponse({ container, event: request({ accept: 'application/json' }), response: asJson })
+    await onPreparingServerResponse({ container, event: request({ accept: BROWSER }), response: asPage })
+
+    expect(vary(asJson)).toContain('Accept')
+    expect(vary(asPage)).toContain('Accept')
+  })
+
+  it('adds Accept to what the response already varies on, never in place of it', async () => {
+    const response = failure(500, new Error('boom')).addVary('Origin')
+
+    await onPreparingServerResponse({ container, event: request({ accept: 'application/json' }), response })
+
+    expect(vary(response)).toContain('Origin')
+    expect(vary(response)).toContain('Accept')
+  })
+
+  it('says nothing of it for an answer that is not an error', async () => {
+    const response = OutgoingHttpResponse.create({ statusCode: 200, content: { ok: true } })
+
+    await onPreparingServerResponse({ container, event: request({ accept: 'application/json' }), response })
+
+    expect(vary(response)).toBe('')
+  })
+})
+

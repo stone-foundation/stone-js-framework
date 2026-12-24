@@ -1,5 +1,5 @@
 import { EventHandler, Get, Post } from '@stone-js/router'
-import { HttpError, notFoundHttpResponse, serverErrorHttpResponse } from '@stone-js/http-core'
+import { HttpError, NotFoundError, notFoundHttpResponse, serverErrorHttpResponse } from '@stone-js/http-core'
 
 /** An error that declares the status it means, as an error from a library or a domain often does. */
 class DeclaredStatusError extends Error {
@@ -21,6 +21,12 @@ export class ProbeController {
   @Post('/boom-on-post')
   boomOnPost (): never {
     throw new Error('secret internal detail')
+  }
+
+  /** The everyday way to say "no such thing". */
+  @Get('/missing')
+  missing (): never {
+    throw new NotFoundError('There is no task 42.')
   }
 
   /** An error that carries its own status. */
@@ -45,6 +51,18 @@ export class ProbeController {
   @Get('/gone')
   gone (): unknown {
     return notFoundHttpResponse({ error: 'This task is gone.', code: 'task_gone' })
+  }
+
+  /** A response the controller built itself that already says what it varies on (CORS does this). */
+  @Get('/varied')
+  varied (): unknown {
+    return serverErrorHttpResponse({ error: 'The queue is down.' }, { Vary: 'Origin' })
+  }
+
+  /** The same, for a response that already varies on the very header the answer depends on. */
+  @Get('/varied-on-accept')
+  variedOnAccept (): unknown {
+    return serverErrorHttpResponse({ error: 'The queue is down.' }, { Vary: 'accept' })
   }
 
   /** Same, for a server error the controller chose to report. */

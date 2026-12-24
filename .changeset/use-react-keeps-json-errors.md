@@ -14,6 +14,6 @@ For a client that wants JSON:
 - An error that nothing handled used to become the HTML page. It becomes `{ "error": "Internal Server Error" }` with the status the error handler chose. A client error that declares its own message keeps it (`409`, "That title is already taken."), and a server error never says more than "Internal Server Error", because a message can name a host or a table. The error is still logged, with its stack.
 - A failing `@Page` route is answered the same way. Nothing about the route makes HTML the better answer for a client that asked for JSON, and nothing in the browser or the hydration code sends such a request. A page that renders still answers HTML, since a page has no other representation.
 
-Not changed: errors raised at the adapter, before the kernel runs (a body that is not valid JSON, for example), still answer with the HTML error page.
+Errors raised at the adapter, before the kernel runs (a body that is not valid JSON, for example), are answered the same way by the change that follows this one.
 
 The new tests boot a real mixed application with `createTestApp()` (the starter's controller, `@Validation()` and `ValidationError` handler, plus `@UseReact()` and two pages) and check status, `content-type` and body for a JSON client, a browser, a client with no preference and an XMLHttpRequest. To run them, this package now has `@stone-js/testing`, `@stone-js/validation`, `@stone-js/node-http-adapter` and `zod` as development dependencies, and its type check and test runner use the same decorator settings as a starter.
