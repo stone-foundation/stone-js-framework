@@ -226,6 +226,8 @@
   "scripts": {
     "lint": "ts-standard **/app",
     "lint:fix": "ts-standard --fix **/app",
+    "prepack": "node ../scripts/stage-starter-gitignore.mjs stage",
+    "postpack": "node ../scripts/stage-starter-gitignore.mjs unstage",
     "prepare": "husky"
   },
   "devDependencies": {

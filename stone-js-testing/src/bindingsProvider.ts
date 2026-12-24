@@ -14,6 +14,9 @@ export type TestBindings = Record<string, BindingValue>
  * Registered after the application's own providers, so the fake wins over what it replaces. It binds
  * unconditionally for the same reason: substituting is the entire point.
  *
+ * A name that is an alias of a service (`@Service({ alias })`, or `defineService`) replaces that service
+ * itself, so the code under test gets the fake whether it asks for an alias, a prefixed alias or the class.
+ *
  * @param bindings - The values to bind, by alias.
  * @returns A blueprint fragment registering the provider.
  */

@@ -5,7 +5,41 @@ import { CliError } from '../errors/CliError'
 import { tmpPath } from '@stone-js/filesystem'
 import { isAbsolute, join, resolve } from 'node:path'
 
-const { existsSync, removeSync, copySync, readJsonSync } = fsExtra
+const { existsSync, removeSync, copySync, readJsonSync, readdirSync, renameSync, writeFileSync } = fsExtra
+
+/**
+ * What a starter package ships its ignore file as.
+ *
+ * `npm pack` never includes a `.gitignore`, wherever it sits, so a starter package stages each one
+ * as `_gitignore` (its `prepack` script) and the scaffolder renames it back. A starter linked from
+ * git or a local folder keeps its real `.gitignore` and needs none of this.
+ */
+const STAGED_GITIGNORE = '_gitignore'
+
+/**
+ * The ignore file written when a starter has none of its own, so a project is never created
+ * without one: the first `git add .` would otherwise commit `node_modules`.
+ */
+const DEFAULT_GITIGNORE = [
+  '# Dependencies',
+  'node_modules',
+  '',
+  '# Build output and Stone.js build files',
+  'dist',
+  '.stone',
+  '',
+  '# Environment',
+  '.env',
+  '.env.*',
+  '',
+  '# Tests',
+  'coverage',
+  '',
+  '# Logs',
+  'logs',
+  '*.log',
+  ''
+].join('\n')
 
 /**
  * The starter contract a package declares in its own `package.json`:
@@ -252,6 +286,10 @@ export async function getAvailableStarters (
 /**
  * Copies a resolved starter's files into the destination directory.
  *
+ * A starter shipped through npm carries its ignore files as `_gitignore` (see
+ * {@link STAGED_GITIGNORE}): each one gets its real name back, in place. When the project root ends
+ * up with no ignore file at all, a safe default is written, so no project starts without one.
+ *
  * @param starter - The resolved starter.
  * @param destDir - The destination directory.
  * @throws {CliError} When the starter directory/path does not exist.
@@ -262,6 +300,32 @@ export function materializeStarter (starter: ResolvedStarter, destDir: string): 
     throw new CliError(`Starter "${starter.value}" from "${starter.provider}" was not found at ${srcDir}.`)
   }
   copySync(srcDir, destDir)
+  restoreGitignores(destDir)
+
+  if (!existsSync(join(destDir, '.gitignore'))) {
+    writeFileSync(join(destDir, '.gitignore'), DEFAULT_GITIGNORE)
+  }
+}
+
+/**
+ * Renames every staged `_gitignore` under `dir` to `.gitignore`, `node_modules` and `.git` excluded.
+ *
+ * A real `.gitignore` already in the same directory wins and the staged copy is dropped: the real
+ * file is what the starter's author wrote, the staged one only a copy of it.
+ *
+ * @param dir - The directory to walk.
+ */
+function restoreGitignores (dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+
+    if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') {
+      restoreGitignores(path)
+    } else if (entry.isFile() && entry.name === STAGED_GITIGNORE) {
+      const real = join(dir, '.gitignore')
+      existsSync(real) ? removeSync(path) : renameSync(path, real)
+    }
+  }
 }
 
 /**
