@@ -14,8 +14,10 @@ Stone.js is the reference implementation of the Continuum Architecture: an appli
 - **The domain never imports the platform.** No HTTP/CLI/browser vocabulary leaks into domain code.
   A handler receives an `IncomingEvent` and returns a value; the adapter and kernel do the rest.
 - **Two paradigms, at parity.**
-  - *Declarative*: TC39 **stage-3** decorators (`@StoneApp`, `@Routing`, `@Get`, …) with
-    `Symbol.metadata`. **Never** use `reflect-metadata` or `experimentalDecorators`.
+  - *Declarative*: TC39 decorators, version **2023-11** (`@StoneApp`, `@Routing`, `@Get`, …), with
+    `Symbol.metadata`. **Never** use `reflect-metadata`. A project with a `tsconfig.json` still sets
+    `experimentalDecorators: true` there, for the type checker only (see "Decorators and
+    `tsconfig.json`" below).
   - *Imperative*: `define*` helpers producing meta-modules `{ module, isClass?, isFactory? }`.
 - **Three forms everywhere**: class, factory, and function. The **function form never receives the
   container**; **providers forbid the function form**.
@@ -44,6 +46,41 @@ class Application {
 The same class can be served over HTTP, in a Lambda, in the browser, or on the edge: you change the
 **adapter**, not the domain. See the `stone-js-adapters` skill.
 
+## Decorators and `tsconfig.json`
+
+The run time and the typings are deliberately different, and that is a permanent decision:
+
+- **At run time, 2023-11 only.** `stone build` compiles with Babel `@babel/plugin-proposal-decorators`
+  at `version: '2023-11'`, and the framework's decorators throw a `SetupError` when they are called in
+  the legacy form.
+- **The published signatures are the legacy ones.** A method decorator such as `@Get` is typed with
+  the built-in `MethodDecorator` type, so the type checker needs `experimentalDecorators: true` in
+  `tsconfig.json`: every starter sets it, and without it `@Get(...)` fails with `TS1241` and `TS1270`.
+  Keep the flag. Do not remove it to "go standard", do not add a second signature, do not add
+  `reflect-metadata`.
+- **A test runner is where the two meet.** Vitest transpiles with esbuild, which reads the same flag and
+  emits the legacy form, so the first decorated class a test imports fails with `SetupError: Class
+  decorators must be used with the 2023-11 decorators proposal`. Run the tests with `stone test`, which
+  turns the flag off for the runner alone. If you keep your own Vitest config, do the same:
+
+```ts
+import { defineConfig } from 'vitest/config'
+import { decoratorSemantics } from '@stone-js/testing/vitest'
+
+export default defineConfig({
+  esbuild: decoratorSemantics, // experimentalDecorators: false, useDefineForClassFields: true
+  test: {
+    globals: true,
+    include: ['tests/**/*.spec.ts'],
+    server: { deps: { inline: ['@stone-js/'] } } // also set by `stone test`; without it `createTestApp` fails
+  }
+})
+```
+
+Both need a Vite that reads the `esbuild` option. Checked with the published 0.8.20 packages on Vite
+6.4.6 and 7.3.8; **Vite 8** (Oxc) ignores that option, so both fail there with the same `SetupError`
+until the packages handle it: use Vite 6 or 7 for now.
+
 ## Workflow
 
 1. **Before writing code, query the framework.** Call the `stone_search`, `stone_concept`,
@@ -57,7 +94,8 @@ The same class can be served over HTTP, in a Lambda, in the browser, or on the e
 
 ## Anti-patterns to reject
 
-- Importing `reflect-metadata` or enabling `experimentalDecorators`.
+- Importing `reflect-metadata`, or removing `experimentalDecorators: true` from a project's
+  `tsconfig.json` (the typings need it; the run time is 2023-11 either way).
 - Putting HTTP/CLI specifics in the core/domain.
 - Passing the container to a function-form module, or using a function-form provider.
 - Storing durable content in a module's `docs/` folder (it is TypeDoc output, wiped each build).

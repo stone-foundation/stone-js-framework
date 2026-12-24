@@ -19,10 +19,6 @@ const StrictUser = {
   )
 }
 
-/**
- * An event shaped like the real ones: `body`, `query` and `params` are whole sources, and `get`
- * falls back to metadata, which is what makes `event.get('validatedBody')` work with no helper.
- */
 const PageSchema = {
   validate: (data: any) => {
     const page = Number(data?.page)
@@ -32,6 +28,11 @@ const PageSchema = {
   }
 }
 
+/**
+ * An event shaped like the real ones: `body`, `query` and `params` are whole sources, and the
+ * published values are read from the metadata. The end-to-end behaviour, with a real event, a real
+ * router and a client that tries to forge a published name, is in `forgedInput.spec.ts`.
+ */
 const makeEvent = (sources: Record<string, unknown>, validation?: unknown): any => {
   const metadata: Record<string, unknown> = {}
   return {
@@ -58,7 +59,7 @@ describe('ValidateRouteMiddleware', () => {
     const event = makeEvent({ body: { name: 'anything' } })
 
     await expect(middleware.handle(event, next)).resolves.toBe('response')
-    expect(event.get('validatedBody')).toBeUndefined()
+    expect(event.getMetadataValue('validatedBody')).toBeUndefined()
   })
 
   it('does nothing when the event carries no route at all', async () => {
@@ -76,12 +77,12 @@ describe('ValidateRouteMiddleware', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 
   it('publishes each PARSED source under a predictable name, readable with no helper', async () => {
     // The whole point: a schema coerces and strips, and the handler reads what it produced with
-    // `event.get('validatedBody')`, nothing to import and nothing to remember.
+    // `event.getMetadataValue('validatedBody')`, nothing to import and nothing to remember.
     const middleware = new ValidateRouteMiddleware({ blueprint: blueprintWith() })
     const event = makeEvent(
       { body: { name: 'Ada', role: 'admin' }, query: new URLSearchParams('page=2') },
@@ -90,8 +91,8 @@ describe('ValidateRouteMiddleware', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
-    expect(event.get('validatedQuery')).toEqual({ page: 2 })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedQuery')).toEqual({ page: 2 })
     expect(next).toHaveBeenCalledOnce()
   })
 
@@ -111,7 +112,7 @@ describe('ValidateRouteMiddleware', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 
   it('fails loudly when the route names a rule set nobody registered', async () => {

@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { basePath } from '@stone-js/filesystem'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync } from 'node:fs'
-import { defineConfig, RollupLog, LoggingFunction } from 'rollup'
+import { defineConfig, Plugin, RollupLog, LoggingFunction } from 'rollup'
 
 const { readJsonSync } = fsExtra
 
@@ -93,6 +93,89 @@ export function onwarnSkipVendorCycles (warning: RollupLog, warn: LoggingFunctio
 }
 
 /**
+ * Whether a dynamic import specifier names a package (`ws`, `@aws-sdk/client-s3`, `ioredis/cluster`)
+ * rather than a file (`./catalog.mjs`, `/abs/path.mjs`) or a scheme (`node:os`, `file:///x.mjs`).
+ *
+ * @param specifier - The literal given to `import()`.
+ * @returns True for a package specifier.
+ */
+function isPackageSpecifier (specifier: string): boolean {
+  return !/^(\.{0,2}\/|[a-z][a-z\d+.-]*:|\\|$)/i.test(specifier)
+}
+
+/**
+ * Collect the package specifiers a module loads through a literal `import('pkg')`.
+ *
+ * @param node - An ESTree node, or anything under one.
+ * @param found - Receives the package specifiers.
+ */
+function collectLazyPackages (node: unknown, found: Set<string>): void {
+  if (typeof node !== 'object' || node === null) { return }
+
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectLazyPackages(child, found))
+    return
+  }
+
+  const { type, source } = node as { type?: unknown, source?: { type?: unknown, value?: unknown } }
+
+  if (type === 'ImportExpression' && source?.type === 'Literal' && typeof source.value === 'string' && isPackageSpecifier(source.value)) {
+    found.add(source.value)
+  }
+
+  Object.values(node).forEach((child) => collectLazyPackages(child, found))
+}
+
+/**
+ * Evaluate a package the application loads lazily BEFORE the module that loads it.
+ *
+ * The server artefact is one file (`inlineDynamicImports`), so a lazy `import('ws')` cannot stay a
+ * separate chunk: the package is inlined, and Rollup places the inlined code after every static
+ * dependency of the entry, on the grounds that nothing awaits it yet. The generated `server.mjs`
+ * does await it: `await stoneApp(...).run()` is top-level, and `run()` is what loads `ws`, `ioredis`
+ * and the cloud SDKs while the application boots. The import then resolves to a namespace that is
+ * not built yet and the application dies with `WebSocketServer is not a constructor`, which is why
+ * `rollup.bundle.external` had to list the package.
+ *
+ * Nothing is lost by moving the evaluation earlier. The inlined code already ran at startup, right
+ * after the entry; it simply ran too late. So a literal `import('pkg')` that Rollup bundles also
+ * becomes a static dependency of the module that wrote it, and Rollup evaluates `pkg` first. A package
+ * left external (listed in `external`, an optional peer the project did not install, a Node built-in)
+ * is untouched: it stays a real, lazy `import()` that keeps its own `catch`. The application's own
+ * relative lazy modules are untouched too, because a module may legitimately import lazily to break
+ * a cycle and evaluating it first would turn that into a startup error.
+ *
+ * @returns The Rollup plugin. Place it after `commonjs()`, so it reads the converted source.
+ */
+function lazyPackagesFirst (): Plugin {
+  return {
+    name: 'stone-lazy-packages-first',
+    async transform (code, id) {
+      if (id.startsWith('\0') || !code.includes('import(')) { return null }
+
+      const packages = new Set<string>()
+      try {
+        collectLazyPackages(this.parse(code), packages)
+      } catch {
+        return null // Not our job to report a syntax error: Rollup does, with its own context.
+      }
+
+      const bundled: string[] = []
+      for (const specifier of packages) {
+        const resolved = await this.resolve(specifier, id)
+        if (resolved !== null && resolved.external === false) { bundled.push(specifier) }
+      }
+
+      if (bundled.length === 0) { return null }
+
+      // Appended, not prepended: an import declaration is hoisted wherever it sits, and every
+      // line and column of the module keeps its position.
+      return { code: `${code}\n${bundled.map((name) => `import ${JSON.stringify(name)};`).join('\n')}\n`, map: null }
+    }
+  }
+}
+
+/**
  * Generate Rollup build options for the entire application.
 */
 const rollupBuildConfig = defineConfig({
@@ -170,7 +253,8 @@ const rollupBundleConfig = defineConfig({
       exportConditions: ['node', 'import', 'require', 'default']
     }),
     json(),
-    commonjs({ include: /node_modules/, transformMixedEsModules: true })
+    commonjs({ include: /node_modules/, transformMixedEsModules: true }),
+    lazyPackagesFirst() // After `commonjs()`: it reads the converted source.
   ],
   onwarn: onwarnSkipVendorCycles
 })
