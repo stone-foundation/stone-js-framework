@@ -49,7 +49,6 @@ const mockContext: any = {
       if (key === 'stone.createApp') {
         return { overwrite: false, projectName: 'my-app', template: 'basic-service-declarative' }
       }
-      if (key === 'stone.createApp.startersRepo') return 'https://example.com/repo.git'
       return fallback
     }),
     add: vi.fn()

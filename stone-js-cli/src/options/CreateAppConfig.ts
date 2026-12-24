@@ -15,7 +15,6 @@ export interface CreateAppConfig {
   modules: string[]
   overwrite: boolean
   projectName: string
-  startersRepo: string
   packageManager: string
   packageJson?: PackageJson
   /**
@@ -44,6 +43,5 @@ export const createApp: CreateAppConfig = {
   template: 'basic-service-declarative',
   linting: 'standard',
   packageManager: 'npm',
-  projectName: 'stone-app',
-  startersRepo: 'https://github.com/stone-foundation/stone-js-starters.git'
+  projectName: 'stone-app'
 }
