@@ -22,3 +22,7 @@ coverage/
 # pnpm monorepo: npm lockfiles are redundant (pnpm-lock.yaml is the source of truth) and pin
 # vulnerable transitive dev-tooling that Dependabot flags. Keep them out of the tree.
 package-lock.json
+
+# Staged for a moment by the starters' `prepack` (scripts/stage-starter-gitignore.mjs), because npm
+# never packs a `.gitignore`, and removed by `postpack`. Never committed.
+_gitignore
