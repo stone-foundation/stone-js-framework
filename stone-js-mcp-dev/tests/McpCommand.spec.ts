@@ -40,6 +40,38 @@ describe('McpCommand', () => {
     spy.mockRestore()
   })
 
+  it('reads the server name and quiet flag from the application\'s configuration when no flag is given', async () => {
+    const container = makeContainer({ name: 'from-config', quiet: true })
+    const event = { getMetadataValue: vi.fn((_k: string, fb: unknown) => fb) } as any
+
+    await new McpCommand(container).handle(event)
+
+    expect((startMcpDevServer as any).mock.calls[0][0]).toMatchObject({ name: 'from-config', quiet: true })
+  })
+
+  it('starts with the defaults when the application configures nothing', async () => {
+    const container = makeContainer({})
+    const event = { getMetadataValue: vi.fn((_k: string, fb: unknown) => fb) } as any
+
+    await new McpCommand(container).handle(event)
+
+    const arg = (startMcpDevServer as any).mock.calls[0][0]
+    expect(arg.quiet).toBe(false)
+    expect(arg.name).toBeUndefined()
+    expect(arg.tools.every((t: any) => t.name.startsWith('stone_'))).toBe(true)
+  })
+
+  it('with --init says so when .mcp.json already registers the server', async () => {
+    const spy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    ;(initMcpJson as any).mockReturnValueOnce({ file: '/proj/.mcp.json', changed: false })
+    const event = { getMetadataValue: vi.fn((k: string, fb: unknown) => (k === 'init' ? true : fb)) } as any
+
+    await new McpCommand(makeContainer()).handle(event)
+
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('already registers this server'))
+    spy.mockRestore()
+  })
+
   it('starts the server with introspection + user tools and the resolved flags', async () => {
     const container = makeContainer({ name: 'cfg', quiet: false, tools: [{ name: 'mine', handler: () => 'ok' }] })
     const event = { getMetadataValue: vi.fn((k: string, fb: unknown) => (k === 'name' ? 'flag-name' : fb)) } as any

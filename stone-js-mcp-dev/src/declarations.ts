@@ -58,14 +58,16 @@ export interface McpToolDef {
   name: string
   description?: string
   /**
-   * The arguments the tool accepts, as a Zod shape (`{ query: z.string() }`), written with Zod 3 or
-   * Zod 4: the MCP SDK reads either, so an application is not forced onto one line to declare a tool.
+   * The arguments the tool accepts: a Zod shape (`{ query: z.string() }`), written with Zod 3 or Zod 4
+   * (the MCP SDK reads either, so an application is not forced onto one line to declare a tool), or a
+   * JSON Schema object (`{ type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }`),
+   * which is what a tool declared in `stone.config.mjs` wants, since plain data needs no schema library.
    *
    * Required for any tool whose handler reads `args`: a tool that publishes no schema is advertised
    * as taking none, and an MCP client drops the arguments before sending them, so the handler runs
    * with `{}` and there is no error anywhere to say so.
    */
-  inputSchema?: ZodRawShapeCompat
+  inputSchema?: ZodRawShapeCompat | { type?: string | string[], properties?: Record<string, unknown>, [keyword: string]: unknown }
   handler: (args: Record<string, unknown>) => unknown
 }
 
