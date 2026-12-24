@@ -57,7 +57,6 @@ const ACCEPTED = {
     // configuration, and none has a release inside the Expo SDK the starter targets. Retire them
     // when the SDK moves to a version that no longer depends on them.
     'GHSA-mrhx-c7xc-m3w5': 'zod 3 inside @expo/cli, which has no fixed release in Expo SDK 57',
-    'GHSA-rwwr-mcmf-whxp': 'plist 3 inside @expo/config-plugins (simple-plist), which has no fixed release in Expo SDK 57',
     'GHSA-g3hv-75wg-m249': 'minimatch 10 inside @expo/fingerprint, whose latest release still depends on ^10',
     'GHSA-c859-jr93-m5j4': 'minimatch 10 inside @expo/fingerprint, whose latest release still depends on ^10'
   }
