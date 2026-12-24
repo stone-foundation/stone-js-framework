@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- dbbe0bf: fix(router): a duplicate route stops the application at start instead of failing every request
+
+  Two handlers that declare the same method and path (for example two controllers with `@Get('/tasks')`) were not noticed when the application started. The router builds its routes the first time a request needs it, and the container that holds it is rebuilt for each event, so the clash threw `Duplicate route detected` on every request: `GET /health` answered 500 as well as `GET /tasks`, and nothing at start said why.
+
+  The routes are now built once as soon as the blueprint is prepared, which is the first point where every module and every middleware that adds a route has run (the OpenAPI, telemetry and MCP routes are included). A clash makes the application refuse to start, and the error names the method, the path and both declaring handlers:
+
+  ```
+  Duplicate route detected for GET /tasks: it is declared by TasksController@list and ArchiveController@index.
+  ```
+
+  `createTestApp()` rejects with it, and a Node server exits before it listens. What counts as a duplicate is unchanged, only when it is found.
+
+- dbbe0bf: fix(router): the same method and path on two hosts are two routes, not a duplicate
+
+  The collection told routes apart by method and path only. `GET /` for `admin.example.com` and `GET /` for `app.example.com` were therefore reported as one route declared twice, and so was a route written with several hosts (`domain: ['a.example.com', 'b.example.com']`) or one pair of routes that differ only by protocol. Each of these answered 500 on every request.
+
+  A route is now identified by its method, its path, its domain and its protocol, the four things its matchers decide on. Each host reaches its own handler, and two routes that share all four are still a duplicate, reported at start with the host and the protocol in the message:
+
+  ```
+  Duplicate route detected for GET /tasks on admin.example.com over https: it is declared by ...
+  ```
+
+  No application that serves requests today is affected: a pair of routes that differed only by domain or protocol could not serve a single request before, and a pair that shares all four is still a duplicate.
+
+  - @stone-js/core@0.8.21
+  - @stone-js/pipeline@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

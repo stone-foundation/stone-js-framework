@@ -1,5 +1,15 @@
 # @stone-js/notifications
 
+## 0.8.21
+
+### Patch Changes
+
+- @stone-js/i18n@0.8.21
+- @stone-js/queue@0.8.21
+- @stone-js/realtime@0.8.21
+- @stone-js/core@0.8.21
+- @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes
