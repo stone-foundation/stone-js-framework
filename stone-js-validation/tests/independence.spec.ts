@@ -79,7 +79,7 @@ describe('@Validate: the module owns its key, so it needs no router', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 
   it('validates with no router in play, reading the application event handler', async () => {
@@ -96,7 +96,7 @@ describe('@Validate: the module owns its key, so it needs no router', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Grace' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Grace' })
   })
 
   it('lets the route option win, since a route is the single description of itself', async () => {
@@ -110,7 +110,7 @@ describe('@Validate: the module owns its key, so it needs no router', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 })
 
@@ -152,7 +152,7 @@ describe('schema classes', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada', message: 'translated' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada', message: 'translated' })
   })
 
   it('still work with no container, so the frontend can use the very same class', async () => {
@@ -163,7 +163,7 @@ describe('schema classes', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 
   it('reads the single declaration of a handler that has no named action', async () => {
@@ -180,7 +180,7 @@ describe('schema classes', () => {
 
     await middleware.handle(event, next)
 
-    expect(event.get('validatedBody')).toEqual({ name: 'Ada' })
+    expect(event.getMetadataValue('validatedBody')).toEqual({ name: 'Ada' })
   })
 
   it('recognises classes, instances and plain schemas apart', () => {
