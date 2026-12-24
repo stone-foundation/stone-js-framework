@@ -34,7 +34,7 @@ export class ShowUserPage implements IPage<ReactIncomingEvent> {
    * @returns The rendered component.
    */
   render ({ event }: PageRenderContext): JSX.Element {
-    const user = event.get<User>('user')
+    const user = event.getParam<User>('user')
 
     return (
       <>

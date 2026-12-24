@@ -1101,6 +1101,12 @@ importers:
       '@rollup/plugin-typescript':
         specifier: ^12.1.4
         version: 12.3.0(rollup@4.62.2)(tslib@2.8.1)(typescript@5.9.3)
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-http-adapter
       '@types/cross-spawn':
         specifier: ^6.0.6
         version: 6.0.6
@@ -2842,6 +2848,21 @@ importers:
       '@stone-js/cli':
         specifier: workspace:*
         version: link:../stone-js-cli
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
+      '@stone-js/node-cli-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-cli-adapter
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-http-adapter
+      '@stone-js/router':
+        specifier: workspace:*
+        version: link:../stone-js-router
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -4708,6 +4729,15 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
+      '@stone-js/router':
+        specifier: workspace:*
+        version: link:../stone-js-router
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5

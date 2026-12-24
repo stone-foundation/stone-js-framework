@@ -1,8 +1,35 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { StoneApp, Service } from '@stone-js/core'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { createTestApp } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
+import { JsonHttpResponse } from '@stone-js/http-core'
+import { Controller, Get, Routing } from '@stone-js/router'
 import { getConcept, searchKnowledge, knowledgeBase } from '../src/knowledge'
 import { generateLlmsTxt, generateLlmsFullTxt } from '../src/llms'
+
+/** The packages the workspace publishes: a directory with a manifest that is not private nor a starter kit. */
+function publishedPackages (): Set<string> {
+  const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+  const names = readdirSync(workspaceRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && (entry.name === 'stone-js' || entry.name.startsWith('stone-js-')))
+    // A directory is not yet a package: one being scaffolded has no manifest, and these tests ask which
+    // packages *ship*, not which folders exist.
+    .map((entry) => resolve(workspaceRoot, entry.name, 'package.json'))
+    .filter((manifest) => existsSync(manifest))
+    .map((manifest) => JSON.parse(readFileSync(manifest, 'utf8')) as { name?: string, private?: boolean })
+    .filter((manifest) => manifest.private !== true && manifest.name?.startsWith('@stone-js/') === true && !manifest.name.endsWith('starters'))
+    .map((manifest) => manifest.name as string)
+
+  return new Set(names)
+}
+
+/** Lowercase and drop separators, so "cloud-file", "Cloud file" and "cloudFile" compare equal. */
+function squash (text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
 
 describe('knowledge base', () => {
   it('has concepts, modules, best-practices and gaps', () => {
@@ -12,32 +39,49 @@ describe('knowledge base', () => {
     expect(knowledgeBase.gaps.some((g) => g.name === 'ORM')).toBe(true)
   })
 
-  it('does not report shipped workspace packages as planned gaps', () => {
-    const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-    const workspacePackages = new Set(
-      readdirSync(workspaceRoot, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && entry.name.startsWith('stone-js-'))
-        .map((entry) => resolve(workspaceRoot, entry.name, 'package.json'))
-        // A directory is not yet a package: one being scaffolded has no manifest, and this test asks
-        // which packages *ship*, not which folders exist.
-        .filter((packageJson) => existsSync(packageJson))
-        .map((packageJson) => JSON.parse(readFileSync(packageJson, 'utf8')).name as string)
-        .filter((name) => name?.startsWith('@stone-js/'))
-        .map((name) => name.slice('@stone-js/'.length))
-    )
+  it('lists every published workspace package as a module, and nothing else', () => {
+    const listed = knowledgeBase.modules.map((entry) => entry.package)
 
-    const plannedAliases: Record<string, string[]> = {
-      'queue/jobs': ['queue'],
-      cache: ['cache'],
-      i18n: ['i18n'],
-      'websocket/realtime': ['realtime'],
-      'cloud file drivers': ['cloud-file']
-    }
+    expect(new Set(listed).size, 'a package is listed twice').toBe(listed.length)
+    expect([...listed].sort()).toEqual([...publishedPackages()].sort())
+  })
 
-    for (const gap of knowledgeBase.gaps.filter((entry) => entry.status === 'planned')) {
-      const aliases = plannedAliases[gap.name] ?? [gap.name]
-      expect(aliases.some((alias) => workspacePackages.has(alias)), `${gap.name} already ships as a workspace package`).toBe(false)
+  it('names no gap after something that ships', () => {
+    const shipped = [...publishedPackages()].map((name) => squash(name.slice('@stone-js/'.length)))
+
+    for (const gap of knowledgeBase.gaps) {
+      const name = squash(gap.name)
+      const clash = shipped.find((short) => short.length > 2 && name.includes(short))
+      expect(clash, `the gap "${gap.name}" names "${String(clash)}", which ships`).toBeUndefined()
     }
+  })
+
+  it('says what is true of state between events', () => {
+    const state = getConcept('ephemeral-context')?.summary ?? ''
+    const rules = knowledgeBase.bestPractices.map((practice) => practice.rule).join('\n')
+
+    expect(state).toContain('keeps no state between events')
+    expect(state).toContain('store or driver')
+    // The wrong advice, which an agent followed straight into a bug: state held by the application itself.
+    expect(rules).not.toMatch(/shared scope|module-level singleton/i)
+    expect(rules).toMatch(/Keep no state between events/)
+  })
+
+  it('says what is true of decorators', () => {
+    const rule = knowledgeBase.bestPractices.find((practice) => practice.rule.includes('experimentalDecorators'))?.rule ?? ''
+
+    expect(rule).toContain('2023-11')
+    expect(rule).toContain('experimentalDecorators: true')
+    expect(rule).toContain('reflect-metadata')
+    expect(rule).not.toMatch(/never enable experimentalDecorators/i)
+  })
+
+  it('gives every module a summary and a tier, and no entry a dash', () => {
+    for (const entry of knowledgeBase.modules) {
+      expect(entry.summary.length, entry.package).toBeGreaterThan(10)
+      expect(entry.tier, entry.package).toBeDefined()
+    }
+    expect(JSON.stringify(knowledgeBase)).not.toContain('\u2014')
   })
 
   it('getConcept finds a concept (case-insensitive) or returns undefined', () => {
@@ -75,5 +119,45 @@ describe('llms.txt generators', () => {
     expect(txt).toContain('## Best practices')
     expect(txt).toContain('## Known gaps')
     expect(txt).toContain('experimentalDecorators')
+  })
+})
+
+describe('what the knowledge base says about state', () => {
+  it('is what a real application does: nothing survives from one event to the next', async () => {
+    const built: string[] = []
+
+    @Service({ singleton: true, alias: 'counter' })
+    class Counter {
+      readonly id = built.push('service')
+    }
+
+    @Controller('/count')
+    class CountController {
+      readonly counter: Counter
+
+      constructor ({ counter }: any) {
+        built.push('controller')
+        this.counter = counter
+      }
+
+      @Get('/', { name: 'count' })
+      @JsonHttpResponse(200)
+      count (): unknown { return { service: this.counter.id } }
+    }
+
+    @Routing()
+    @NodeHttp({ default: true })
+    @StoneApp({ name: 'Counting' })
+    class Application {}
+
+    const app = await createTestApp({ platform: 'node_http', envFile: false, modules: [Application, Counter, CountController] as any })
+    const first: any = await app.send(makeIncomingHttpEvent({ url: '/count' }))
+    const second: any = await app.send(makeIncomingHttpEvent({ url: '/count' }))
+
+    // A singleton is a singleton of one event: the second event builds its own.
+    expect(first.statusCode).toBe(200)
+    expect(second.statusCode).toBe(200)
+    expect(built.filter((entry) => entry === 'controller')).toHaveLength(2)
+    expect(built.filter((entry) => entry === 'service')).toHaveLength(2)
   })
 })

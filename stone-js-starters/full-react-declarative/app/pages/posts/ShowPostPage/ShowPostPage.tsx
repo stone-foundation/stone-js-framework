@@ -46,7 +46,7 @@ export class ShowPostPage implements IPage<ReactIncomingEvent> {
    * @returns The rendered component.
    */
   render ({ event }: PageRenderContext<Post>): JSX.Element {
-    const post = event.get<Post>('post')
+    const post = event.getParam<Post>('post')
     const user = event.getUser<User>() ?? {} as unknown as User
 
     // Render the component

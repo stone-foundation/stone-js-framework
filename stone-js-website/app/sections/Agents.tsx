@@ -75,8 +75,8 @@ export function Agents (): JSX.Element {
                 <p>One command, <code>stone mcp</code>, serves your coding agent the framework's map and a live, read-only view of your app: concepts, modules, routes, config, plus Agent Skills. Consulted in real time, no package scanning, no guessing.</p>
               </div>
               <div className='offer'>
-                <p className='t'>@stone-js/mcp <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.6 }}>coming</span></p>
-                <p>Expose your running domain to AI agents as MCP tools, the same domain your REST API serves, without touching a handler. The MCP equivalent of your REST API.</p>
+                <p className='t'>@stone-js/mcp</p>
+                <p>Mark a route with an <code>mcp</code> option and it becomes a tool an AI agent can call, through the same validation, middleware and guards as the HTTP route. One domain, one more way in.</p>
               </div>
             </div>
             <p className='quote'>

@@ -70,7 +70,7 @@ export class UserEventHandler {
   */
   @Get('/:user@id(\\d+)', { bindings: { user: UserService } })
   show (event: IncomingHttpEvent): UserResponse {
-    return event.get<UserResponse>('user', {} as unknown as UserResponse)
+    return event.getParam<UserResponse>('user', {} as unknown as UserResponse)
   }
 
   /**
@@ -83,7 +83,7 @@ export class UserEventHandler {
    */
   @Get('/:user@id(\\d+)/avatar', { bindings: { user: UserService } })
   avatar (event: IncomingHttpEvent): File {
-    const user = event.get<UserResponse>('user', {} as unknown as UserResponse)
+    const user = event.getParam<UserResponse>('user', {} as unknown as UserResponse)
     return File.create(`public/uploads/${String(user.avatar)}`)
   }
 
@@ -122,7 +122,7 @@ export class UserEventHandler {
   @JsonHttpResponse(204)
   async update (event: IncomingHttpEvent): Promise<UserResponse> {
     return await this.userService.update(
-      event.get<number>('id', 0),
+      event.getParam<number>('id', 0),
       this.handleFileUpload(event)
     )
   }
@@ -134,8 +134,8 @@ export class UserEventHandler {
   */
   @Delete('/:id')
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await this.userService.delete(event.get<number>('id', 0))
-    this.logger.info(`User deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    await this.userService.delete(event.getParam<number>('id', 0))
+    this.logger.info(`User deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 

@@ -38,7 +38,7 @@ export class UpdatePostPage implements IPage<ReactIncomingEvent> {
    * @returns The rendered component.
    */
   render ({ event }: PageRenderContext<Post>): JSX.Element {
-    const post = event.get<Post>('post')
+    const post = event.getParam<Post>('post')
 
     if (isNotEmpty<Post>(post)) {
       return (

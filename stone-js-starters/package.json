@@ -213,7 +213,7 @@
       {
         "value": "continuum-showcase",
         "title": "Continuum showcase",
-        "description": "One domain served over HTTP, edge, CLI and agent tools, both paradigms side by side.",
+        "description": "Server-rendered React pages over Node HTTP and the browser: head, Open Graph, JSON-LD and asset aliases.",
         "tags": [
           "showcase",
           "continuum",
@@ -226,6 +226,8 @@
   "scripts": {
     "lint": "ts-standard **/app",
     "lint:fix": "ts-standard --fix **/app",
+    "prepack": "node ../scripts/stage-starter-gitignore.mjs stage",
+    "postpack": "node ../scripts/stage-starter-gitignore.mjs unstage",
     "prepare": "husky"
   },
   "devDependencies": {

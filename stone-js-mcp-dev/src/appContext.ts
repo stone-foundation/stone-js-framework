@@ -12,13 +12,38 @@ export const APP_CONTEXT_FILE: string = join('.stone', 'app-context.json')
 export interface AppContext {
   /** The platform the application actually booted as. */
   platform?: string
-  /** The environment it booted in. */
+  /** The environment it booted in: what `stone.env` resolved to. */
   env?: string
+  /**
+   * The `NODE_ENV` of the process that ran it, when it had one.
+   *
+   * Not the same question as `env`: Stone.js resolves `stone.env` itself, and nothing derives it from
+   * `NODE_ENV`, so the two can disagree (a development server reporting `production`). Each is published
+   * under its own name so that neither is read as the other.
+   */
+  nodeEnv?: string
   /** Its name. */
   name?: string
   /** The resolved `stone` configuration, with secret-looking values redacted. */
   stone: Record<string, unknown>
+  /**
+   * Everything that was cut or replaced to publish it, and why. Absent when nothing was.
+   *
+   * A published value is never cut silently: the value in that place is a marker, and the cut is listed
+   * here with its path, so a reader knows the file is not the whole configuration.
+   */
+  truncated?: Array<{
+    /** Where, as a dotted path. */
+    path: string
+    /** Why: too deep, too many values, a value that refers to itself, or a string that was too long. */
+    reason: 'depth' | 'size' | 'circular' | 'string'
+    /** What was kept, or what it refers to. */
+    detail: string
+  }>
 }
+
+/** How many cuts the file lists before it says how many more there were. */
+const MAX_REPORTED_CUTS = 100
 
 /**
  * A duck-typed reader over a published context, shaped like the blueprint the tools already read.
@@ -52,12 +77,26 @@ export interface ContextReader {
  */
 export function publishAppContext (blueprint: IBlueprint, cwd: string = process.cwd()): string {
   const path = join(cwd, APP_CONTEXT_FILE)
+  const cuts: NonNullable<AppContext['truncated']> = []
 
   const context: AppContext = {
     platform: blueprint.get<string>('stone.adapter.platform'),
     env: blueprint.get<string>('stone.env'),
+    nodeEnv: process.env.NODE_ENV,
     name: blueprint.get<string>('stone.name'),
-    stone: sanitize(blueprint.get<Record<string, unknown>>('stone', {})) as Record<string, unknown>
+    // Each top-level key has its own budget of values: an oversized entry cannot starve the routes.
+    stone: sanitize(blueprint.get<Record<string, unknown>>('stone', {}), {
+      path: 'stone',
+      budgetPerEntry: true,
+      truncated: cuts
+    }) as Record<string, unknown>,
+    ...(cuts.length > 0
+      ? {
+          truncated: cuts.length > MAX_REPORTED_CUTS
+            ? [...cuts.slice(0, MAX_REPORTED_CUTS), { path: '(more)', reason: 'size', detail: `${String(cuts.length - MAX_REPORTED_CUTS)} more cuts not listed` }]
+            : cuts
+        }
+      : {})
   }
 
   mkdirSync(dirname(path), { recursive: true })
