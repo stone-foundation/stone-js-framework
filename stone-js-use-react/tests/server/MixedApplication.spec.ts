@@ -252,6 +252,92 @@ describe('a mixed application (@UseReact() and controllers)', () => {
     })
   })
 
+  describe('an HTTP error thrown by a controller', () => {
+    // Waits for #345 and #347 (the router and http-core errors declare their status). On this base a
+    // `NotFoundError` carries none, so the default error handling of a `@UseReact()` application
+    // answers 500 for a browser and for an API client alike, and this cannot pass. Remove `.skip` once
+    // both are merged: the expectations below are what they make true.
+    it.skip('answers a NotFoundError with a 404, as JSON for a client that asked for it and as a page for a browser', async () => {
+      const asJson = await ask('GET', '/probe/missing', { accept: JSON_TYPE })
+      const asPage = await ask('GET', '/probe/missing', { accept: BROWSER })
+
+      expect(asJson.statusCode).toBe(404)
+      expect(contentType(asJson)).toContain('application/json')
+      expect(asJson.json()).toEqual({ error: 'There is no task 42.' })
+      expect(asPage.statusCode).toBe(404)
+      expect(contentType(asPage)).toContain('text/html')
+    })
+  })
+
+  describe('what the answer depends on', () => {
+    const vary = (response: TestResponse<OutgoingHttpResponse>): string[] => {
+      return String(response.getHeader('vary') ?? '').split(/\s*,\s*/).filter((field) => field !== '')
+    }
+
+    it('tells caches an error kept for a JSON client depends on Accept', async () => {
+      const response = await ask('POST', '/tasks', { accept: JSON_TYPE, contentType: JSON_TYPE, body: { title: 5 } })
+
+      expect(response.statusCode).toBe(422)
+      expect(vary(response)).toContain('Accept')
+    })
+
+    it('tells caches a JSON error built for a client depends on Accept', async () => {
+      const response = await ask('GET', '/probe/boom', { accept: JSON_TYPE })
+
+      expect(contentType(response)).toContain('application/json')
+      expect(vary(response)).toContain('Accept')
+    })
+
+    it('tells caches the error page of a browser depends on Accept', async () => {
+      const response = await ask('GET', '/probe/boom', { accept: BROWSER })
+
+      expect(contentType(response)).toContain('text/html')
+      expect(vary(response)).toContain('Accept')
+    })
+
+    it('tells caches the 404 of an unknown route depends on Accept, for both clients', async () => {
+      const asJson = await ask('GET', '/nothing-here', { accept: JSON_TYPE })
+      const asPage = await ask('GET', '/nothing-here', { accept: BROWSER })
+
+      expect(vary(asJson)).toContain('Accept')
+      expect(vary(asPage)).toContain('Accept')
+    })
+
+    it('tells caches the error page of a failing page route depends on Accept', async () => {
+      const response = await ask('GET', '/page-broken', { accept: BROWSER })
+
+      expect(response.statusCode).toBe(500)
+      expect(vary(response)).toContain('Accept')
+    })
+
+    it('adds to the Vary a response already carries, and does not replace it', async () => {
+      const response = await ask('GET', '/probe/varied', { accept: JSON_TYPE })
+
+      expect(response.statusCode).toBe(500)
+      expect(vary(response)).toEqual(['Origin', 'Accept'])
+    })
+
+    it('says it once when the response already varies on Accept', async () => {
+      const response = await ask('GET', '/probe/varied-on-accept', { accept: JSON_TYPE })
+
+      expect(vary(response).map((field) => field.toLowerCase())).toEqual(['accept'])
+    })
+
+    it('leaves a page that renders alone: nothing about it depends on Accept', async () => {
+      const response = await ask('GET', '/', { accept: BROWSER })
+
+      expect(response.statusCode).toBe(200)
+      expect(vary(response)).not.toContain('Accept')
+    })
+
+    it('leaves a successful JSON answer alone too', async () => {
+      const response = await ask('POST', '/tasks', { accept: JSON_TYPE, contentType: JSON_TYPE, body: { title: 'Write docs' } })
+
+      expect(response.statusCode).toBe(201)
+      expect(vary(response)).not.toContain('Accept')
+    })
+  })
+
   describe('what is logged', () => {
     afterEach(() => { vi.restoreAllMocks() })
 
