@@ -1,14 +1,13 @@
 # Stone.js
 
-> The Continuum framework. Write your domain once; it lives in superposition across every execution context (server, edge, browser, agents) and collapses into one at runtime. Stone.js is the reference implementation of the Continuum Architecture: an application is an act, Domain times Context resolves into a Resolution. You write the domain; adapters supply the context at runtime, so the same code runs on Node, AWS Lambda, Cloudflare, Deno, Bun, the browser, and AI agents.
+> The Continuum framework. Write your domain once; it lives in superposition across every execution context (server, edge, browser, phone, agents) and collapses into one at runtime. Stone.js is the reference implementation of the Continuum Architecture: an application is an act, Domain times Context resolves into a Resolution. You write the domain; adapters supply the context at runtime, so the same code runs on Node, serverless platforms (AWS Lambda, Azure Functions, Google Cloud Functions, Alibaba Cloud Function Compute, Tencent Cloud SCF), the edge (Cloudflare, Deno, Bun, Vercel, Netlify), the browser, a phone (React Native), and AI agents (through MCP).
 
-Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorators with Symbol.metadata) and imperative (define* meta-modules). Three forms everywhere: class, factory, function (the function form never receives the container; providers forbid it).
+Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorators with Symbol.metadata) and imperative (define* meta-modules). Three forms everywhere: class, factory, function (the function form never receives the container; providers forbid it). The framework keeps no state between events: a fresh container is built per event, and anything shared between requests belongs to a store or driver the application chooses.
 
 ## Sections
 - [Docs](/docs): the manual and the architecture course.
-- [Starters](/starters): ready-to-use templates and community solutions, scaffolded in one command (npm create @stone-js -- --starter <id>).
-- [Blog](/blog): cloud-native architecture solutions, each with a diagram, the Stone.js modules that solve it, and a ready starter.
-- [Benchmarks](/benchmarks): an open, reproducible comparison across frameworks and runtimes, including the same domain on Node, serverless and the edge.
+- [Starters](/starters): ready-to-use templates and community solutions, scaffolded in one command (npm create @stone-js@latest my-app -- --starter <id>); each starter card gives its exact command.
+- [Blog](/blog): cloud-native architecture solutions, each with a diagram and the Stone.js modules that solve it, most with a ready starter.
 
 ## Start here
 - [Why Stone.js](/docs): an application is an act, not an object; the thesis in three minutes.
@@ -16,6 +15,7 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 - [Your first domain](/docs/start/first-domain): write the what (a service and a handler) with no reference to where it runs.
 - [Collapse it](/docs/start/collapse): choose the runtime by adding an adapter to the manifest, not by editing the domain.
 - [Project anatomy](/docs/start/anatomy): what the scaffold creates and why.
+- [Troubleshooting and FAQ](/docs/start/troubleshooting): the first failures you might hit (decorators, ESM, the .stone codegen, routing, responses) and how to fix them.
 
 ## Foundations (the architecture; principle then In Stone.js)
 - [The Continuum](/docs/foundations/continuum): the app as an act; the four dimensions (Setup, Integration, Initialization, Functional).
@@ -36,14 +36,14 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 ## Contexts (the dimensions; the same domain, collapsed differently)
 - [Backend](/docs/contexts/backend): Node HTTP and CLI adapters on one domain.
 - [Frontend](/docs/contexts/frontend): React pages and layouts; CSR, SSR, SSG.
-- [Edge and Serverless](/docs/contexts/edge): one Web-standard adapter for Cloudflare, Deno, Bun, Vercel, Netlify; plus AWS Lambda.
-- [Agents](/docs/contexts/agents): expose the domain as MCP tools.
-- [Mobile](/docs/contexts/mobile): a forthcoming context (React Native / Expo) as one more adapter.
+- [Edge and Serverless](/docs/contexts/edge): one Web-standard adapter for Cloudflare, Deno, Bun, Vercel, Netlify; plus the cloud function adapters.
+- [Agents](/docs/contexts/agents): serve your coding agent with stone mcp, and expose your routes as MCP tools with @stone-js/mcp.
+- [Mobile](/docs/contexts/mobile): React Native and Expo as one more adapter and one more renderer.
 
 ## Essentials (the runtime building blocks, in detail)
 - [Application and bootstrap](/docs/essentials/application): the manifest, adapters, app options.
 - [Event handlers](/docs/essentials/event-handlers): the handler contract; the three forms.
-- [Incoming event](/docs/essentials/incoming-event): reading input via event.get; HTTP getters; files.
+- [Incoming event](/docs/essentials/incoming-event): reading the body, the query, the route parameters, the user and the metadata; HTTP getters; files.
 - [Outgoing response](/docs/essentials/outgoing-response): return data or build a response; helpers.
 - [Cookies](/docs/essentials/cookies): read and set cookies with secure options.
 - [Filesystem and storage](/docs/essentials/filesystem): storage disks, uploaded files, project path helpers.
@@ -56,7 +56,7 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 
 ## Dependency injection
 - [The container](/docs/di): bindings and resolution; singleton/instance/alias/resolve/make/factory.
-- [Services](/docs/di/services): @Service / defineService; aliases; singletons; injection by alias.
+- [Services](/docs/di/services): @Service / defineService; aliases; injection by alias.
 - [Service providers](/docs/di/providers): register then boot; mustSkip; how modules attach.
 
 ## Blueprint & build
@@ -82,48 +82,67 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 - [Error pages](/docs/frontend/error-pages): @ErrorPage and @AdapterErrorPage.
 - [Assets](/docs/frontend/assets): entry CSS, import aliases, the public directory.
 - [Rendering: CSR, SSR, SSG](/docs/frontend/rendering): three ways to resolve the same pages; hydration.
+- [Native screens](/docs/frontend/native): the React Native renderer; pages become screens, the screens form a stack.
 - [use-view](/docs/frontend/use-view): the framework-agnostic view engine beneath use-react.
 
 ## Routing (dedicated section)
 - [Overview](/docs/routing): the universal router, the mental model, section map.
 - [Route definitions](/docs/routing/definitions): verb decorators, controllers, defineRoutes, options.
 - [Parameters and constraints](/docs/routing/parameters): path params, optional, catch-all, rules.
-- [Query and body](/docs/routing/query-body): reading input via event.get, one accessor.
+- [Query and body](/docs/routing/query-body): reading the query and the body of a request.
 - [Model binding](/docs/routing/binding): resolve a param into a model at the boundary.
 - [Groups and prefixes](/docs/routing/groups): shared base path and middleware via controllers/children.
 - [Named routes and URL generation](/docs/routing/names): name routes, router.generate.
 - [Route middleware](/docs/routing/middleware): attach middleware per route/group, order, excludeMiddleware.
 - [Redirects and responses](/docs/routing/redirects): returning data, status, redirects.
 - [Matching and precedence](/docs/routing/matching): how a route is chosen; domain/protocol/strict.
+- [Key routing](/docs/routing/key-routing): route events by a key, not a path.
 - [Misc](/docs/routing/misc): fallback, current route, useRouter, routing in the browser.
 
 ## Adapters (per platform, A to Z)
-- [Overview](/docs/adapters): the catalog and the shared install/decorate/deploy pattern.
+- [Overview](/docs/adapters): the catalog, the shared install/decorate/deploy pattern, and how one adapter is selected when several are stacked.
 - [Node HTTP](/docs/adapters/node-http): @NodeHttp; a production HTTP server on Node.
+- [Node WebSocket](/docs/adapters/node-ws): a ws server bridged to @stone-js/realtime: channels, presence and gateways.
 - [Node CLI](/docs/adapters/node-cli): @NodeConsole + @Command; handlers as CLI commands.
 - [Fetch](/docs/adapters/fetch): @Fetch; one Web-standard adapter for Cloudflare/Deno/Bun/Vercel/Netlify.
 - [AWS Lambda](/docs/adapters/aws-lambda): @AwsLambdaHttp (API Gateway) and @AwsLambda (generic).
+- [AWS API Gateway WebSocket](/docs/adapters/aws-apigw-ws): your realtime app on API Gateway WebSocket APIs.
+- [GCP Cloud Functions](/docs/adapters/gcp-cloud-functions): an HTTP adapter and a generic CloudEvents adapter.
+- [Azure Functions](/docs/adapters/azure-functions): Azure Functions v4 HTTP triggers and generic triggers.
+- [Alibaba Cloud FC](/docs/adapters/alibaba-fc): Function Compute HTTP triggers and generic triggers.
+- [Tencent Cloud SCF](/docs/adapters/tencent-scf): Serverless Cloud Function HTTP triggers and generic triggers.
 - [Browser](/docs/adapters/browser): @Browser; SPA and hydration.
-- [MCP](/docs/adapters/mcp): @Mcp; expose the domain as agent tools.
-- [Mobile](/docs/adapters/mobile): forthcoming (React Native / Expo).
+- [Mobile](/docs/adapters/mobile): run the app on a phone; deep links, in-app navigation and the launch intent become incoming events.
 
 ## Extensions (opt-in capabilities)
 - [Overview](/docs/extensions): the catalog; how extensions attach via blueprints.
 - [Validation](/docs/extensions/validation): one schema, enforced on the API and the form.
 - [Auth](/docs/extensions/auth): stateless JWT/OAuth; requireAuth / requireScopes.
-- [Authorization](/docs/extensions/authorization): isomorphic RBAC + ABAC; defineAbility / authorize.
-- [Resources](/docs/extensions/resources): shape the output; defineResource, fields, envelopes.
+- [Authorization](/docs/extensions/authorization): isomorphic RBAC + ABAC built on CASL; authorize(action, subject).
+- [Resources](/docs/extensions/resources): shape the output; defineResource, sparse fieldsets, envelopes.
+- [i18n](/docs/extensions/i18n): isomorphic internationalization; per-request locale.
+- [Cloud File](/docs/extensions/cloud-file): cloud storage on the filesystem contract; signed URLs for direct-to-cloud uploads.
+- [Cache](/docs/extensions/cache): one store contract with memory and Redis drivers.
+- [Rate limit](/docs/extensions/rate-limit): declare a budget where you declare the route.
+- [Notifications](/docs/extensions/notifications): one declaration reaches a person by mail, phone and open tab.
+- [Queue](/docs/extensions/queue): dispatch now or later, process with a worker, retry with backoff.
+- [Realtime](/docs/extensions/realtime): one Broadcaster API for backend and frontend; channels and presence.
+- [Event Bus](/docs/extensions/event-bus): emit domain events to local and cloud targets; route incoming bus events to @OnBusEvent handlers.
+- [Config Source](/docs/extensions/config-source): load and merge configuration from env, files and cloud sources into the blueprint before boot.
 - [OpenAPI](/docs/extensions/openapi): derive the public contract from your schemas.
+- [Store](/docs/extensions/store): state that survives the server-to-browser boundary.
 - [Testing](/docs/extensions/testing): createTestApp + send(makeIncomingHttpEvent); behavioural tests.
-- [MCP server and llms.txt](/docs/extensions/mcp): the framework’s agent tooling and docs-map generation.
+- [MCP server](/docs/extensions/mcp-server): @stone-js/mcp; the routes you already have become tools an AI agent can call, through the chain that already protects them.
+- [MCP dev server](/docs/extensions/mcp): stone mcp, the framework's knowledge and a live view of your app, served to a coding agent.
 - [Telemetry](/docs/extensions/telemetry): spans and metrics with pluggable exporters.
 
 ## Extending Stone.js
-- [Overview](/docs/extending): author the framework’s own building blocks.
+- [Overview](/docs/extending): author the framework's own building blocks.
 - [Write your own adapter](/docs/extending/adapter): open a new context in three verbs.
 - [Create a package or plugin](/docs/extending/package): a blueprint, providers, decorators/define*.
 - [Create a decorator](/docs/extending/decorator): TC39 stage-3 + Symbol.metadata; addMetadata/addBlueprint.
 - [Create CLI commands](/docs/extending/commands): @Command/defineCommand; args, flags, input/output.
+- [Participate in the build](/docs/extending/cli-plugins): CLI plugins that take part in the build.
 
 ## Primitives
 - [Overview](/docs/primitives): the three libraries the kernel is built on.
@@ -146,6 +165,17 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 - [CLI](/docs/reference/cli): the stone command line.
 - [Configuration](/docs/reference/config): the stone.* keys.
 - [Glossary](/docs/reference/glossary): the Continuum vocabulary.
+
+## Blog posts
+- [Stateless auth at the edge](/blog/stateless-auth-at-the-edge)
+- [One domain, three runtimes](/blog/one-domain-three-runtimes)
+- [Introducing Stone.js](/blog/introducing-stone-js)
+- [One schema, validated on the backend and the form](/blog/isomorphic-validation)
+- [A public API contract, generated from the schemas you already write](/blog/openapi-from-your-schemas)
+- [Give your coding agent Stone.js superpowers](/blog/agent-superpowers)
+- [Multi-tenancy with subdomain routing](/blog/multi-tenant-subdomains)
+- [Direct-to-cloud file uploads with signed URLs](/blog/signed-url-file-uploads)
+- [Real-time features: live updates and presence](/blog/real-time-features)
 
 ## Optional
 - [The Continuum manifesto](https://evens-stone.github.io/continuum-manifesto/manifesto): the philosophy behind the framework.
