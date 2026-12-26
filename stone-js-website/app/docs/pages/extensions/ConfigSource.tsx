@@ -1,10 +1,62 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/extensions/config-source'
+
+const LOAD_DECL = `
+import { Configuration } from '@stone-js/core'
+import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
+
+@Configuration()
+export class AppConfig {
+  async configure (blueprint) {
+    await loadConfigSources(blueprint, [
+      envSource({ prefix: 'APP_' }),
+      fileSource({ path: './config.yaml', optional: true }),
+      ssmSource({ path: '/my-app/' }),
+      secretsSource({ secretId: 'my-app/prod' })
+    ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
+  }
+}
+`
+
+const LOAD_IMP = `
+import { defineConfig } from '@stone-js/core'
+import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
+
+export const AppConfig = defineConfig(async (blueprint) => {
+  await loadConfigSources(blueprint, [
+    envSource({ prefix: 'APP_' }),
+    fileSource({ path: './config.yaml', optional: true }),
+    ssmSource({ path: '/my-app/' }),
+    secretsSource({ secretId: 'my-app/prod' })
+  ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
+})
+`
+
+const LIVE_DECL = `
+import { Configuration } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
+@Configuration({ live: true })
+export class LiveConfig {
+  async configure (blueprint) {
+    await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
+  }
+}
+`
+
+const LIVE_IMP = `
+import { defineConfig } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
+export const LiveConfig = defineConfig(async (blueprint) => {
+  await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
+}, { live: true })
+`
 
 /**
  * Extensions: Config Source.
@@ -52,20 +104,7 @@ npm i @aws-sdk/client-ssm @aws-sdk/client-secrets-manager @aws-sdk/client-kms js
             </p>
           }
         />
-        <Code file='app/AppConfig.ts'>{`import { Configuration } from '@stone-js/core'
-import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
-
-@Configuration()
-export class AppConfig {
-  async configure (blueprint) {
-    await loadConfigSources(blueprint, [
-      envSource({ prefix: 'APP_' }),
-      fileSource({ path: './config.yaml', optional: true }),
-      ssmSource({ path: '/my-app/' }),
-      secretsSource({ secretId: 'my-app/prod' })
-    ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
-  }
-}`}</Code>
+        <CodeTabs file='app/AppConfig.ts' decl={LOAD_DECL} imp={LOAD_IMP} />
         <p>Sources merge in order, later wins. The transform runs on every leaf value.</p>
 
         <H3>Live config</H3>
@@ -73,12 +112,7 @@ export class AppConfig {
           Mark the configuration <code>live</code> and Stone reloads it on every incoming event, its
           native live-config mechanism, no restart. Loaded once by default.
         </p>
-        <Code file='app/LiveConfig.ts'>{`@Configuration({ live: true })
-export class LiveConfig {
-  async configure (blueprint) {
-    await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
-  }
-}`}</Code>
+        <CodeTabs file='app/LiveConfig.ts' decl={LIVE_DECL} imp={LIVE_IMP} />
 
         <Callout kind='note' title='Secrets stay secret'>
           Keep ciphertext in SSM or a file and decrypt at load with <code>kmsDecryptor()</code>: any

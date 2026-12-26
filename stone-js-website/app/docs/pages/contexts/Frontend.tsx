@@ -31,6 +31,34 @@ export const App = defineStoneApp(
 )
 `
 
+const PAGE_DECL = `
+import { Page, IPage, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react'
+
+@Page('/tasks')
+export class TasksPage implements IPage<ReactIncomingEvent> {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }   // services arrive here, by alias
+
+  handle () { return this.tasks.list() }        // load data (server or client)
+
+  render ({ data = [] }: PageRenderContext<Task[]>) {
+    return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  }
+}
+`
+
+const PAGE_IMP = `
+import { definePage } from '@stone-js/use-react'
+
+// A factory: it receives the bindings, destructured, and returns the page.
+const TasksPage = ({ tasks }) => ({
+  handle: () => tasks.list(),        // load data (server or client)
+  render: ({ data = [] }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+})
+
+export const tasksPage = definePage(TasksPage, { path: '/tasks' })
+`
+
 /**
  * Contexts: the frontend (React, CSR/SSR/SSG).
  */
@@ -70,14 +98,7 @@ export class Frontend implements IPage<ReactIncomingEvent> {
             </p>
           }
         />
-        <Code file='app/pages/TasksPage.tsx'>{`@Page('/tasks')
-export class TasksPage {
-  handle ({ tasks }) { return tasks.all() }        // load data (server or client)
-
-  render ({ data }) {
-    return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
-  }
-}`}</Code>
+        <CodeTabs file='app/pages/TasksPage.tsx' lang='tsx' decl={PAGE_DECL} imp={PAGE_IMP} />
 
         <H2>Collapse it into the browser</H2>
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />

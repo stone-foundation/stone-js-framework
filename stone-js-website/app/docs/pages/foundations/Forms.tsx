@@ -33,7 +33,7 @@ export class Forms implements IPage<ReactIncomingEvent> {
           principle={
             <p>
               Teams and tasks differ: some reach for classes and structure, some for functions and
-              composition. A framework that supports only one imposes a style. Supporting all three,
+              composition. Supporting only one form imposes a style. Supporting all three,
               equivalently, lets the code match the problem instead of the framework.
             </p>
           }

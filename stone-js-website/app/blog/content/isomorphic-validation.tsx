@@ -48,7 +48,7 @@ export class IsomorphicValidation implements IPage<ReactIncomingEvent> {
           caption='One schema, two consumers: the route that accepts the data and the form that produces it. They cannot drift because there is only one definition.'
           nodes={[
             { label: 'One schema', sub: 'Zod / Standard Schema', kind: 'core' },
-            { label: 'API', sub: 'validate() → 422', kind: 'context' },
+            { label: 'API', sub: 'validate() at the boundary', kind: 'context' },
             { label: 'Form', sub: 'safeParse() in the UI', kind: 'client' }
           ]}
         />
@@ -56,8 +56,8 @@ export class IsomorphicValidation implements IPage<ReactIncomingEvent> {
         <h2>Guard the route</h2>
         <p>
           <code>validate(rules)</code> is middleware. It checks the event against the schema and rejects
-          malformed input with a <code>422</code> before your handler runs, so the handler can assume its
-          input is already well-formed.
+          malformed input by throwing a <code>ValidationError</code> before your handler runs, so the
+          handler can assume its input is already well-formed.
         </p>
         <Code file='app/Tasks.ts'>{`import { z } from 'zod'
 import { validate } from '@stone-js/validation'
@@ -86,10 +86,24 @@ if (!result.success) setErrors(result.error.issues)`}</Code>
 
         <h2>A precise failure, for free</h2>
         <p>
-          A failed check throws a <code>ValidationError</code> the kernel maps to a <code>422</code> with
-          the issues attached, so clients receive a structured error and you write no plumbing. Rules are
-          a map from a source (<code>body</code>, <code>query</code>, <code>params</code>) to a schema, so
-          one middleware can validate several parts of an event at once.
+          A failed check throws a <code>ValidationError</code> with the issues attached. The error knows
+          nothing about HTTP, so it brings no status: a request that meets no handler for it is answered
+          {' '}<code>500</code>. Say once what a validation failure means for your API, and clients receive
+          a structured error from then on. The issues come keyed by where they were found.
+        </p>
+        <Code file='app/ValidationErrorHandler.ts'>{`import { ErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+import type { ValidationError } from '@stone-js/validation'
+
+@ErrorHandler({ error: 'ValidationError' })
+export class ValidationErrorHandler {
+  handle (error: ValidationError) {
+    return jsonHttpResponse({ errors: error.toIssuesRecord() }, 422)   // { "body.title": ["..."] }
+  }
+}`}</Code>
+        <p>
+          Rules are a map from a source (<code>body</code>, <code>query</code>, <code>params</code>) to a
+          schema, so one middleware can validate several parts of an event at once.
         </p>
 
         <h2>Why it matters</h2>

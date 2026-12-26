@@ -19,7 +19,7 @@ export class IntroducingStoneJs implements IPage<ReactIncomingEvent> {
     return (
       <ArticleLayout slug={SLUG}>
         <p className='doc-lead'>
-          Most frameworks treat an application as an artefact: a thing bound to a runtime, wired to HTTP,
+          An application is usually treated as an artefact: a thing bound to a runtime, wired to HTTP,
           to a server, to one place it can live. Change the place and you rewrite the thing. Stone.js
           starts from the opposite idea. An application is not an artefact. It is an <strong>act</strong>.
         </p>
@@ -33,8 +33,8 @@ export class IntroducingStoneJs implements IPage<ReactIncomingEvent> {
           concrete response produced when the two meet, once per event.
         </p>
         <p>
-          The mistake the industry made was welding the domain to one context. Stone.js keeps them
-          apart: you write the domain once, and the context applies to it, not the other way around.
+          Welding the domain to one context is what makes an application hard to move. Stone.js keeps
+          them apart: you write the domain once, and the context applies to it, not the other way around.
         </p>
 
         <Diagram
@@ -47,7 +47,7 @@ export class IntroducingStoneJs implements IPage<ReactIncomingEvent> {
             { label: 'Serverless', sub: 'aws-lambda', kind: 'context' },
             { label: 'Edge', sub: 'fetch adapter', kind: 'context' },
             { label: 'CLI', sub: 'node-cli', kind: 'context' },
-            { label: 'Agent', sub: 'mcp adapter', kind: 'context' },
+            { label: 'Agent', sub: 'mcp', kind: 'context' },
             { label: 'Browser', sub: 'browser adapter', kind: 'context' }
           ]}
         />
@@ -85,7 +85,7 @@ export class TaskController {
         </p>
         <p>
           That is what "your app exists in every runtime, until you run it" means when it is mechanical rather than marketing:
-          one codebase, every runtime the industry has, and the ones it invents next arrive as a package
+          one codebase, every runtime there is today, and the ones invented next arrive as a package
           someone writes, not a release you wait for.
         </p>
 

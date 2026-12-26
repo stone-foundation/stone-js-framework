@@ -1,10 +1,31 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
-import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
+import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/essentials/cookies'
+
+const GLOBAL_DECL = `
+import { CookieSameSite } from '@stone-js/http-core'
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class CookieConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+  }
+}
+`
+
+const GLOBAL_IMP = `
+import { CookieSameSite } from '@stone-js/http-core'
+import { defineConfig } from '@stone-js/core'
+
+export const CookieConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+})
+`
 
 /**
  * Essentials: cookies.
@@ -30,7 +51,7 @@ export class Cookies implements IPage<ReactIncomingEvent> {
 
         <H2>Reading cookies</H2>
         <Code file='app/Session.ts'>{`show (event: IncomingHttpEvent) {
-  const theme = event.cookies.get('theme', 'light')   // name, default
+  const theme = event.cookies.getValue('theme', 'light')   // name, default value
   const seen = event.cookies.has('seen')
   return { theme, seen }
 }`}</Code>
@@ -40,16 +61,18 @@ export class Cookies implements IPage<ReactIncomingEvent> {
           Set a cookie on a response, with the options a cookie should have in production: an expiry,
           <code> httpOnly</code>, <code>secure</code>, and a <code>sameSite</code> policy.
         </p>
-        <Code file='app/Session.ts'>{`import { jsonHttpResponse } from '@stone-js/http-core'
+        <Code file='app/Session.ts'>{`import { CookieSameSite, jsonHttpResponse } from '@stone-js/http-core'
 
-const response = jsonHttpResponse({ ok: true })
-response.setCookie('theme', 'dark', {
-  maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax'
-})
-return response`}</Code>
+export function setTheme () {
+  const response = jsonHttpResponse({ ok: true })
+  response.setCookie('theme', 'dark', {
+    maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
+    httpOnly: true,
+    secure: true,
+    sameSite: CookieSameSite.Lax
+  })
+  return response
+}`}</Code>
 
         <H2>Cookie options</H2>
         <PropsTable rows={[
@@ -57,10 +80,25 @@ return response`}</Code>
           { name: 'expires', type: 'Date', desc: 'Absolute expiry (alternative to maxAge).' },
           { name: 'httpOnly', type: 'boolean', default: 'false', desc: 'Hide the cookie from client-side JavaScript.' },
           { name: 'secure', type: 'boolean', default: 'false', desc: 'Send only over HTTPS.' },
-          { name: 'sameSite', type: "'strict' | 'lax' | 'none'", default: "'lax'", desc: 'Cross-site sending policy.' },
-          { name: 'path', type: 'string', default: "'/'", desc: 'The paths the cookie applies to.' },
+          { name: 'sameSite', type: 'CookieSameSite', default: 'not sent', desc: 'Cross-site sending policy: CookieSameSite.Strict, .Lax or .None. Nothing is sent unless you set it, and the browser then applies its own default.' },
+          { name: 'path', type: 'string', default: 'not sent', desc: 'The paths the cookie applies to. Nothing is sent unless you set it, and the browser then scopes the cookie to the path of the response.' },
           { name: 'domain', type: 'string', desc: 'The host the cookie is scoped to.' }
         ]} />
+
+        <H3>Options for every cookie</H3>
+        <p>
+          <code>stone.http.cookie.options</code> holds options applied to every cookie of every
+          response, in the same shape as the table above. Empty by default, which is why nothing is
+          sent unless you ask for it.
+        </p>
+        <CodeTabs file='app/CookieConfiguration.ts' decl={GLOBAL_DECL} imp={GLOBAL_IMP} />
+        <p>
+          It is not a default that a single cookie can refine: it wins over the options you pass to
+          {' '}<code>setCookie</code>. With the setting above, a cookie set with
+          {' '}<code>{'{ path: \'/app\', httpOnly: false }'}</code> still goes out with <code>Path=/</code> and
+          {' '}<code>HttpOnly</code>, and the <code>sameSite: CookieSameSite.Lax</code> of the example
+          above goes out as <code>Strict</code>. Put in it only what must hold for all your cookies.
+        </p>
 
         <Callout kind='important' title='Secure defaults for anything sensitive'>
           For session or auth cookies, set <code>httpOnly</code>, <code>secure</code> and a strict

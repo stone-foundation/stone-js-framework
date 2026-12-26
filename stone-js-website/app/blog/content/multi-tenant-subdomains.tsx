@@ -39,7 +39,7 @@ export class MultiTenantSubdomains implements IPage<ReactIncomingEvent> {
           nodes={[
             { label: 'acme.example.com', sub: 'a tenant request', kind: 'client' },
             { label: 'Host match', sub: '{tenant}.example.com', kind: 'context' },
-            { label: 'Handler', sub: "event.get('tenant')", kind: 'domain' },
+            { label: 'Handler', sub: "event.getParam('tenant')", kind: 'domain' },
             { label: "Tenant's data", sub: 'scoped by tenant', kind: 'store' }
           ]}
         />
@@ -56,29 +56,37 @@ export class MultiTenantSubdomains implements IPage<ReactIncomingEvent> {
 export class TenantController {
   @Get('/dashboard')
   dashboard (event) {
-    const tenant = event.get('tenant')      // from the host, not the path
+    const tenant = event.getParam('tenant')      // from the host, not the path
     return this.tenants.dashboard(tenant)
   }
 }`}</Code>
 
         <h2>Constrain the host, share it across a group</h2>
         <p>
-          Host parameters take constraints too, through <code>rules</code>, so you can keep a reserved
-          subdomain like <code>admin</code> from ever matching the tenant pattern. And because a whole
-          group can share a domain, an admin subdomain and a tenant subdomain become two groups over the
-          same routes, cleanly separated at the host.
+          Host parameters take constraints too, through <code>rules</code>, and that matters for one
+          reason: a parameter matches <em>any</em> label of the host. Left alone, the tenant pattern
+          would take <code>admin.example.com/dashboard</code> for a tenant named "admin". A literal host
+          only wins the paths it declares itself, so the reserved name is kept out of the pattern with a
+          rule. And because a whole group can share a domain, an admin area and a tenant area are two
+          groups, each on its own host.
         </p>
-        <Code file='app/routes.ts'>{`@Get('/', { domain: 'admin.example.com' })   // the reserved host, matched first
+        <Code file='app/routes.ts'>{`@EventHandler('/')
+export class SiteController {
+  @Get('/admin', { domain: 'admin.example.com' })   // the reserved host
+  admin () { /* ... */ }
+}
 
 @EventHandler('/', {
   domain: '{tenant}.example.com',
-  rules: { tenant: /[a-z0-9-]+/ }             // constrain the subdomain
+  rules: { tenant: /(?!admin\\.)[a-z0-9-]+/ }          // constrain the subdomain, keep "admin" out
 })
 export class TenantController { /* ... */ }`}</Code>
         <p>
-          Because the reserved <code>admin.example.com</code> is a literal host and the tenant pattern is
-          parameterised, the router prefers the specific one, so <code>admin</code> never resolves to a
-          tenant named "admin".
+          With that rule <code>admin.example.com/admin</code> reaches the admin route and
+          {' '}<code>admin.example.com/dashboard</code> reaches nothing, while <code>acme</code> and
+          {' '}<code>administrator</code> are both tenants. One limit to know: a method and a path can
+          be declared only once, whatever the host, so the routes of two hosts need different paths,
+          here <code>/admin</code> and <code>/dashboard</code>.
         </p>
 
         <h2>Why it matters</h2>
@@ -89,8 +97,8 @@ export class TenantController { /* ... */ }`}</Code>
         </ul>
 
         <p>
-          Host and subdomain matching, including how the router ranks a literal host over a parameterised
-          one, is in <StoneLink to='/docs/routing/matching'> Matching and precedence</StoneLink>. Sharing
+          Host and subdomain matching, including ports and the rule that a method and a path are declared
+          once, is in <StoneLink to='/docs/routing/matching'> Matching and precedence</StoneLink>. Sharing
           a domain and other options across many routes is covered in
           <StoneLink to='/docs/routing/groups'> Groups and prefixes</StoneLink>.
         </p>

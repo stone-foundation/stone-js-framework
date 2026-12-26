@@ -1,10 +1,68 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/blueprint/middleware'
+
+const DEFAULTS_DECL = `
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+@ConfigMiddleware()
+export class WithTaskDefaults {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>) {
+    const { blueprint } = context
+    if (!blueprint.has('stone.tasks.pageSize')) {
+      blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+    }
+    return next(context)                           // hand it to the next step
+  }
+}
+`
+
+const DEFAULTS_IMP = `
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (!blueprint.has('stone.tasks.pageSize')) {
+    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+  }
+  return next(context)                           // hand it to the next step
+})
+`
+
+const TUNING_DECL = `
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+@ConfigMiddleware()
+export class WithEdgeTuning {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>) {
+    const { blueprint } = context
+    // stone.adapters is a list: look for the adapter by its platform.
+    const adapters = blueprint.get<Array<{ platform?: string }>>('stone.adapters', [])
+    if (adapters.some((adapter) => adapter.platform === 'fetch')) {
+      blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+    }
+    return next(context)
+  }
+}
+`
+
+const TUNING_IMP = `
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  // stone.adapters is a list: look for the adapter by its platform.
+  const adapters = blueprint.get<Array<{ platform?: string }>>('stone.adapters', [])
+  if (adapters.some((adapter) => adapter.platform === 'fetch')) {
+    blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+  }
+  return next(context)
+})
+`
 
 /**
  * Blueprint & build: blueprint middleware (the build pipeline).
@@ -45,15 +103,7 @@ export class BlueprintMiddleware implements IPage<ReactIncomingEvent> {
             </p>
           }
         />
-        <Code file='app/steps.ts'>{`import { defineBlueprintMiddleware } from '@stone-js/core'
-
-export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
-  const { blueprint } = context
-  if (!blueprint.has('stone.tasks.pageSize')) {
-    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
-  }
-  return next(context)                           // hand it to the next step
-})`}</Code>
+        <CodeTabs file='app/steps.ts' decl={DEFAULTS_DECL} imp={DEFAULTS_IMP} />
 
         <Aphorism>The manifest is not configured, it is composed, one step at a time, before the first event.</Aphorism>
 
@@ -63,13 +113,7 @@ export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
           is how an extension can, say, register a default only when an adapter is present, without the
           two knowing about each other.
         </p>
-        <Code file='app/steps.ts'>{`export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
-  const { blueprint } = context
-  if (blueprint.has('stone.adapters.fetch')) {
-    blueprint.set('stone.cache.driver', 'edge')   // adapt to what is already there
-  }
-  return next(context)
-})`}</Code>
+        <CodeTabs file='app/steps.ts' decl={TUNING_DECL} imp={TUNING_IMP} />
 
         <Callout kind='future' title='The same shape at runtime'>
           You will meet this pipe again handling events: middleware is a pipeline over requests, just

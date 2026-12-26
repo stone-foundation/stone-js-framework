@@ -1,10 +1,35 @@
 import { JSX } from 'react'
 import { Code } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/extending/decorator'
+
+const FEATURE = `import { addMetadata, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
+
+export interface FeatureOptions { flag: string }
+
+// A class decorator. The wrapper gives it the signature TypeScript expects and the stage-3
+// (target, context) behaviour the framework runs.
+export const Feature = (options: FeatureOptions): ClassDecorator =>
+  classDecoratorLegacyWrapper((target: ClassType, context: ClassDecoratorContext): undefined => {
+    addMetadata(context, 'feature', options) // records onto context.metadata (Symbol.metadata)
+  })
+
+// usage:
+@Feature({ flag: 'beta-tasks' })
+export class TaskController {}`
+
+const CACHE = `import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
+import { cacheBlueprint } from '../blueprint'
+
+export const Cache = (options: { driver?: string } = {}): ClassDecorator =>
+  classDecoratorLegacyWrapper((target: ClassType, context: ClassDecoratorContext): undefined => {
+    addBlueprint(target, context, cacheBlueprint, { stone: { cache: options } })
+  })
+
+// @Cache({ driver: 'redis' }) @StoneApp({ name: 'app' }) class Application {}`
 
 /**
  * Extending: create a decorator.
@@ -48,18 +73,14 @@ export class Decorator implements IPage<ReactIncomingEvent> {
         />
 
         <H2>A metadata decorator</H2>
-        <Code file='src/decorators/Feature.ts'>{`import { addMetadata } from '@stone-js/core'
-
-export interface FeatureOptions { flag: string }
-
-// A class decorator (TC39 stage-3): (target, context) => void
-export const Feature = (options: FeatureOptions) => (target: unknown, context: ClassDecoratorContext) => {
-  addMetadata(context, 'feature', options)   // records onto context.metadata (Symbol.metadata)
-}
-
-// usage:
-@Feature({ flag: 'beta-tasks' })
-export class TaskController {}`}</Code>
+        <p>
+          A decorator is a function of <code>(target, context)</code>, the stage-3 shape. Wrap it with
+          <code> classDecoratorLegacyWrapper</code> (and <code>methodDecoratorLegacyWrapper</code>,
+          <code> propertyDecoratorLegacyWrapper</code> for members): the framework's own decorators are
+          built this way, so yours type-check under the scaffold&apos;s <code>tsconfig</code> and still
+          receive the stage-3 <code>context</code> at run time.
+        </p>
+        <Code file='src/decorators/Feature.ts'>{FEATURE}</Code>
 
         <H3>A blueprint decorator</H3>
         <p>
@@ -67,15 +88,7 @@ export class TaskController {}`}</Code>
           <code> addBlueprint</code>. This is how the framework's own <code>@Routing()</code>,
           <code> @NodeHttp()</code> and friends enable a capability with one annotation.
         </p>
-        <Code file='src/decorators/Cache.ts'>{`import { addBlueprint } from '@stone-js/core'
-import { cacheBlueprint } from '../blueprint'
-
-export const Cache = (options: { driver?: string } = {}) =>
-  (target: ClassType, context: ClassDecoratorContext) => {
-    addBlueprint(target, context, cacheBlueprint, { stone: { cache: options } })
-  }
-
-// @Cache({ driver: 'redis' }) @StoneApp() class Application {}`}</Code>
+        <Code file='src/decorators/Cache.ts'>{CACHE}</Code>
 
         <H2>Reading it back</H2>
         <p>
@@ -90,10 +103,15 @@ export const Cache = (options: { driver?: string } = {}) =>
           { name: 'isMetaModule / isMetaClassModule …', type: 'guards', desc: 'Classify meta-modules when processing them.' }
         ]} />
 
-        <Callout kind='important' title='Stage-3, and only stage-3'>
-          Configure TC39 stage-3 decorators with <code>Symbol.metadata</code> (the scaffold does this).
-          Do not enable <code>experimentalDecorators</code> and do not use reflect-metadata; the whole
-          model, including alias-based injection, depends on the modern semantics.
+        <Callout kind='important' title='Stage-3 at run time, experimentalDecorators for the checker'>
+          What runs is TC39 stage-3 with <code>Symbol.metadata</code>, never reflect-metadata; the
+          whole model, including alias-based injection, depends on the modern semantics. The scaffold
+          also sets <code>experimentalDecorators: true</code> in <code>tsconfig.json</code>, and that
+          is for the type checker only: TypeScript rejects method decorators such as
+          <code> @Get</code> without it (<code>TS1241</code>), and the build still compiles with the
+          2023-11 proposal either way. The one tool that reads the flag at run time is esbuild, so a
+          runner built on it needs it off, see{' '}
+          <StoneLink to='/docs/start/troubleshooting'>Troubleshooting</StoneLink>.
         </Callout>
 
         <SeeAlso links={[

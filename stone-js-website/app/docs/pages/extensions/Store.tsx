@@ -7,18 +7,24 @@ import { ArticleTop, Lead, H2, H3, Callout, Principle, Aphorism, PropsTable, See
 const PATH = '/docs/extensions/store'
 
 const DECL = `
-import { Store } from '@stone-js/store'
+import { StoneApp } from '@stone-js/core'
+import { Store, defineStore } from '@stone-js/store'
 
-@Store({ name: 'tasks', state: { items: [], filter: 'all' } })
-export class TasksStore {}
+@Store({ stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })] })
+@StoneApp({ name: 'app' })
+export class Application {}
 `
 
 const IMP = `
-import { defineStore } from '@stone-js/store'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
 
-export const TasksStore = defineStore({
-  name: 'tasks',
-  state: { items: [], filter: 'all' }
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })
+  ])
 })
 `
 
@@ -44,6 +50,43 @@ addTask (task) {
 }
 `
 
+const SHARED_DECL = `
+import { StoneApp } from '@stone-js/core'
+import { Store, defineStore } from '@stone-js/store'
+
+@Store({
+  stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })]
+})
+@StoneApp({ name: 'app' })
+export class Application {}
+`
+
+const SHARED_IMP = `
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
+
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })
+  ])
+})
+`
+
+const LIFETIME = `
+const tasks = container.make('store.tasks')
+tasks.setState({ filter: 'done' })
+
+// Default: every resolution is a new store, built from the declared state.
+container.make('store.tasks') === tasks                     // false
+container.make('store.tasks').getState().filter             // 'all'
+
+// With perRequest: false: the same store, for the rest of the event.
+container.make('store.tasks') === tasks                     // true
+container.make('store.tasks').getState().filter             // 'done'
+`
+
 /**
  * Extensions: the universal store.
  */
@@ -52,7 +95,7 @@ export class Store implements IPage<ReactIncomingEvent> {
   head (): HeadContext {
     return {
       title: 'Store: universal state',
-      description: 'State that survives the server-to-browser boundary: per-request on the server, a singleton in the browser, hydrated from the render snapshot before the first paint.'
+      description: 'State that crosses the server-to-browser boundary: declared once, resolved from the container, isolated from other requests by default, and hydrated from the render snapshot before the first render.'
     }
   }
 
@@ -73,7 +116,13 @@ export class Store implements IPage<ReactIncomingEvent> {
           Then declare a store, in either paradigm. The name is how it is resolved:
           {' '}<code>store.tasks</code> in the container.
         </p>
-        <CodeTabs file='app/stores/TasksStore.ts' decl={DECL} imp={IMP} />
+        <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
+        <p>
+          <code>defineStore</code> only describes a store. It is the module that registers what it is
+          handed, through <code>@Store({'{'} stores {'}'})</code> or <code>stone.store.stores</code>. A
+          description given to neither is never created, and <code>store.tasks</code> then fails to
+          resolve.
+        </p>
 
         <H2>A feature's store, as a class</H2>
         <p>
@@ -104,27 +153,71 @@ export class CompetitionStore extends StateStore<CompetitionState> {
     this.setState({ list: await this.client.list() })
   }
 
-  select (id: string): void {
+  choose (id: string): void {
     this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
   }
 }`}
-          imp={`import { defineStore, StateStore } from '@stone-js/store'
+          imp={`import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, StateStore, storeBlueprint } from '@stone-js/store'
 
-// The same class, registered imperatively: neither paradigm can do what the other cannot.
-export const competitionStore = defineStore(CompetitionStore, { name: 'competition' })
+interface CompetitionState {
+  list: Competition[]
+  selected?: Competition
+}
 
-// Or a factory, for full control with the container in hand.
-export const liveStore = defineStore(
-  (container) => StateStore.create({ scores: container.make('feed').initial() }),
-  { name: 'live', isFactory: true }
-)`}
+export class CompetitionStore extends StateStore<CompetitionState> {
+  private readonly client: CompetitionClient
+
+  constructor ({ competitionClient }: { competitionClient: CompetitionClient }) {
+    super({ list: [] })
+    this.client = competitionClient
+  }
+
+  async load (): Promise<void> {
+    this.setState({ list: await this.client.list() })
+  }
+
+  choose (id: string): void {
+    this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
+  }
+}
+
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' })
+  ])
+})`}
         />
         <p>
           Everything a data store gets, a class store gets too: resolved under{' '}
           <code>store.competition</code>, hydrated from the snapshot before the first render, and
-          per-request on the server by default. Declaring it is the whole setup, because the decorator
-          carries the module's blueprint with it.
+          given the same lifetime, described below. The decorator carries the module's blueprint with
+          it, so declaring the class is the whole setup. Imperatively, <code>storeBlueprint</code>{' '}
+          enables the module and <code>stone.store.stores</code> lists what it registers. Name the
+          action methods anything but <code>select</code>, which a class extending{' '}
+          <code>StateStore</code> already has.
         </p>
+        <p>
+          A third form is a factory, which receives the container before the store exists. It has no
+          decorator, since a decorator needs a class, and it goes in the same <code>stone.store.stores</code>{' '}
+          list as the others.
+        </p>
+        <Code file='app/AppConfig.ts'>{`import { defineConfig } from '@stone-js/core'
+import { defineStore, StateStore } from '@stone-js/store'
+import { CompetitionStore } from './competition/CompetitionStore'
+
+export const AppConfig = defineConfig((blueprint) => {
+  // One list: the class store above and the factory store side by side.
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' }),
+    defineStore(
+      (container) => StateStore.create({ scores: container.make('feed').initial() }),
+      { name: 'live', isFactory: true }
+    )
+  ])
+})`}</Code>
         <Callout kind='note' title='Actions live with the state they move'>
           The alternative is a service that reaches into a bag of state it does not own. A class store
           keeps the transition next to the data and gives it the dependencies it needs, which is what
@@ -140,6 +233,12 @@ export const liveStore = defineStore(
         </p>
         <Code file='app/components/TaskList.tsx' lang='tsx'>{READ.trim()}</Code>
         <Code file='app/TaskService.ts'>{WRITE.trim()}</Code>
+        <p>
+          With the default lifetime, described below, each of these resolves a store of its own: the
+          one the service received and the one the component asks the container for are two stores,
+          and what <code>addTask</code> writes is not what <code>TaskList</code> reads. A store that
+          several parts of one event must share is declared with <code>perRequest: false</code>.
+        </p>
 
         <H2>Why this belongs to the framework</H2>
         <Principle
@@ -168,24 +267,35 @@ export const liveStore = defineStore(
           not a styling problem; it is what hydrating too late looks like.
         </p>
 
-        <H3>One declaration, isolated per request on the server</H3>
+        <H3>One declaration, isolated by default</H3>
         <p>
           A store that is a module-level singleton leaks state between requests during server
           rendering: one visitor's data reaching another's page. It is the single most common failure
           in universal state, and it is invisible until it is not.
         </p>
         <p>
-          The kernel already creates an ephemeral container per event, so the store resolves
-          {' '}<strong>per request on the server</strong> and as a{' '}<strong>singleton in the
-          browser</strong>, from the same declaration. You do not choose, and you cannot get it wrong
-          by forgetting which side you are on.
+          Here the store lives in the container, which the kernel builds for each event on the
+          server. <code>perRequest</code> decides how long one instance lives inside it, and its name
+          promises less than the first value delivers:
         </p>
-        <Code file='app/stores/TasksStore.ts'>{`@Store({
-  name: 'tasks',
-  state: { items: [] },
-  perRequest: true      // the default: fresh per request on the server, shared in the browser
-})
-export class TasksStore {}`}</Code>
+        <ul>
+          <li>
+            <strong><code>perRequest: true</code>, the default.</strong> A new store at{' '}
+            <strong>every resolution</strong>, built from the declared state, or from the snapshot's
+            when there is one. Nothing one request holds can reach another, and nothing one
+            resolution holds reaches the next: two <code>make('store.tasks')</code> in the same
+            request are two stores, and a write to one is not seen by the other.
+          </li>
+          <li>
+            <strong><code>perRequest: false</code>.</strong> One store in the container, shared by
+            every resolution of the same event. On the server the container is rebuilt for each
+            request, so the next request starts from the declared state again: shared within a
+            request, never across requests. In the browser the container lives as long as the page,
+            so one store serves every navigation.
+          </li>
+        </ul>
+        <CodeTabs file='app/Application.ts' decl={SHARED_DECL} imp={SHARED_IMP} />
+        <Code file='app/TaskService.ts'>{LIFETIME.trim()}</Code>
 
         <H3>Serialisation is stated, not guessed</H3>
         <p>

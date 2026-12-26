@@ -1,10 +1,37 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, Pager } from '../../components/content'
 
 const PATH = '/docs/foundations/ephemeral-context'
+
+const DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  // Built fresh for THIS event. Fields here are safe: they cannot bleed
+  // into another request, because this instance does not outlive the event.
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list () { return this.tasks.list() }
+}
+`
+
+const IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+// Built fresh for THIS event. What this closure holds is safe: it cannot bleed
+// into another request, because the factory runs again for the next event.
+const listTasks = ({ tasks }) => () => tasks.list()
+
+export const routes = defineRoutes([
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
+])
+`
 
 /**
  * Foundations: the ephemeral context.
@@ -53,13 +80,7 @@ export class EphemeralContext implements IPage<ReactIncomingEvent> {
           platform and builds a new context per cause. The <strong>Blueprint</strong> is built once
           and read-only. Everything else, the container and everything in it, is per-event.
         </p>
-        <Code file='app/Tasks.ts'>{`@EventHandler('/tasks')
-export class TaskController {
-  // Built fresh for THIS event. Fields here are safe: they cannot bleed
-  // into another request, because this instance does not outlive the event.
-  private readonly tasks: TaskService
-  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
 
         <H2>Why serverless fits perfectly</H2>
         <p>

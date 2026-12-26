@@ -1,10 +1,40 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/misc'
+
+const FALLBACK_DECL = `
+import { EventHandler, Any } from '@stone-js/router'
+import { IncomingHttpEvent, notFoundHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/')
+export class Fallback {
+  // A catch-all path, flagged as the fallback: it is tried after every other route.
+  @Any('/:rest*', { fallback: true })
+  notFound (event: IncomingHttpEvent) {
+    return notFoundHttpResponse({ error: 'not_found', path: event.pathname })
+  }
+}
+`
+
+const FALLBACK_IMP = `
+import { defineRoutes } from '@stone-js/router'
+import { notFoundHttpResponse } from '@stone-js/http-core'
+
+const notFound = (event) => notFoundHttpResponse({ error: 'not_found', path: event.pathname })
+
+export const routes = defineRoutes([
+  // A catch-all path, flagged as the fallback: it is tried after every other route.
+  [notFound, {
+    path: '/:rest*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    fallback: true
+  }]
+])
+`
 
 /**
  * Routing: misc (fallback, current route, the router in the browser).
@@ -34,21 +64,18 @@ export class Misc implements IPage<ReactIncomingEvent> {
           else matches. On the frontend it renders your not-found page; on an API it can return a
           shaped error payload.
         </p>
-        <Code file='app/routes.ts'>{`@Any('*', { fallback: true })
-notFound (event: IncomingHttpEvent) {
-  return { error: 'not_found', path: event.get('path') }
-}`}</Code>
+        <CodeTabs file='app/routes.ts' decl={FALLBACK_DECL} imp={FALLBACK_IMP} />
 
         <H2>The current route</H2>
         <p>
-          In a component, <code>useRoute()</code> returns the active route (its name, params and
-          path), which is how you highlight the current nav item or read a param without prop
-          drilling.
+          In a component, <code>useRoute()</code> returns the active route (its params, its path and
+          its options, the name among them), which is how you highlight the current nav item or read
+          a param without prop drilling.
         </p>
         <Code file='app/pages/Nav.tsx' lang='tsx'>{`import { useRoute } from '@stone-js/use-react'
 
 const route = useRoute()
-const isActive = route?.name === 'tasks.list'`}</Code>
+const isActive = route?.getOption('name') === 'tasks.list'`}</Code>
 
         <H2>Reaching the router</H2>
         <p>
@@ -57,7 +84,7 @@ const isActive = route?.name === 'tasks.list'`}</Code>
         </p>
         <PropsTable nameHeader='Member' rows={[
           { name: 'router.generate(opts)', type: '(GenerateOptions) => string', desc: 'Build a URL from a route name, params and query.' },
-          { name: 'router.match(event)', type: '(event) => Route', desc: 'Resolve the route for an event (advanced).' },
+          { name: 'router.findRoute(event)', type: '(event) => Promise<Route>', desc: 'Find the route an event resolves to (advanced). It throws a RouteNotFoundError when none matches, and the route found becomes the current one.' },
           { name: 'useRoute()', type: '() => Route | undefined', desc: 'The active route in a component.' },
           { name: 'useRouter()', type: '() => Router', desc: 'The router instance in a component.' }
         ]} />

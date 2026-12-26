@@ -43,6 +43,17 @@ export class Overview implements IPage<ReactIncomingEvent> {
           { name: '@stone-js/resources', type: 'output shaping', desc: 'Deliberate projections from model to public shape.' },
           { name: '@stone-js/openapi', type: 'contract', desc: 'A public OpenAPI document derived from your schemas.' },
           { name: '@stone-js/testing', type: 'testing', desc: 'Boot the real app in memory; dispatch real events.' },
+          { name: '@stone-js/i18n', type: 'i18n', desc: 'Zero-config catalogs, a locale per request, native Intl formatting.' },
+          { name: '@stone-js/config-source', type: 'configuration', desc: 'Load and merge config from env, files, AWS and HTTP into the blueprint before boot.' },
+          { name: '@stone-js/cloud-file', type: 'storage', desc: 'S3 and S3-compatible storage, with signed upload and download URLs.' },
+          { name: '@stone-js/cache', type: 'cache', desc: 'get, set, ttl, tags and remember on a store contract, with memory and Redis drivers.' },
+          { name: '@stone-js/rate-limit', type: 'protection', desc: 'Throttle the subject rather than the address, in any context.' },
+          { name: '@stone-js/notifications', type: 'messaging', desc: 'One declaration reaches a person wherever they are, delivered out of band.' },
+          { name: '@stone-js/queue', type: 'jobs', desc: 'Dispatch and process jobs with delay, retries and backoff.' },
+          { name: '@stone-js/realtime', type: 'realtime', desc: 'One Broadcaster API for backend and frontend: channels, presence, fan-out.' },
+          { name: '@stone-js/event-bus', type: 'events', desc: 'Emit domain events to local and cloud targets, and route the ones that arrive.' },
+          { name: '@stone-js/store', type: 'state', desc: 'A universal store with SSR hydration, independent of the view engine.' },
+          { name: '@stone-js/mcp', type: 'agents / web', desc: 'Your routes become tools an AI agent can call, through the chain that already protects them.' },
           { name: '@stone-js/mcp-dev', type: 'agents / dev', desc: 'Serve the framework + your app to a coding agent via `stone mcp`.' },
           { name: '@stone-js/telemetry', type: 'observability', desc: 'Spans and metrics with pluggable exporters.' }
         ]} />

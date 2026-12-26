@@ -19,11 +19,10 @@ export interface Stage {
  */
 export const APP_LIFECYCLE: Stage[] = [
   { phase: 'Setup · once', title: 'Build the Blueprint', detail: 'Discovered decorators and define* modules compose the single manifest, once, before any event. Then it freezes.', hooks: ['onPreparingBlueprint', 'onBlueprintPrepared'] },
-  { phase: 'Initialization', title: 'Initialize', detail: 'The container comes up and providers register; the app is wired but not yet listening.', hooks: ['onInit'] },
   { phase: 'Integration', title: 'Collapse to one context', detail: 'StoneFactory.run() resolves a single adapter from the stack: the one whose alias matches the platform, else the default, else the only one. This is the contextual collapse.', collapse: true },
   { phase: 'Integration', title: 'Start & listen', detail: 'The resolved adapter (the only long-lived thing) starts and begins accepting causes.', hooks: ['onStart'] },
   { phase: 'Functional · per event', title: 'Handle events', detail: 'For every cause, the per-event cycle runs (below), then repeats for the life of the process.' },
-  { phase: 'Shutdown · once', title: 'Terminate', detail: 'On shutdown the app drains and closes; the adapter stops.', hooks: ['onTerminate'] }
+  { phase: 'Shutdown · once', title: 'Stop', detail: 'When the process is told to stop, the adapter runs its stop hook, drains and closes.', hooks: ['onStop'] }
 ]
 
 /**
@@ -34,12 +33,12 @@ export const REQUEST_LIFECYCLE: Stage[] = [
   { phase: 'Integration · adapter', title: 'Capture the raw cause', detail: 'The long-lived adapter receives the platform’s raw event: an HTTP request, a message, an argv, an agent call.' },
   { phase: 'Integration · adapter', title: 'Adapter middleware', detail: 'Runs on the raw cause and response, around the kernel call, for boundary concerns.', hooks: ['onProcessingAdapterMiddleware', 'onAdapterMiddlewareProcessed'] },
   { phase: 'Integration · adapter', title: 'Normalise to an intention', detail: 'The adapter builds an IncomingEvent: transport-agnostic, the form the domain reads.', hooks: ['onBuildingIncomingEvent'] },
-  { phase: 'Initialization · kernel', title: 'Fresh ephemeral container', detail: 'The kernel creates a container for this one event and resolves handlers and services into it.', hooks: ['onHandlingEvent'] },
+  { phase: 'Initialization · kernel', title: 'Fresh ephemeral container', detail: 'The kernel creates a container for this one event, registers the providers and resolves handlers and services into it.', hooks: ['onInit', 'onHandlingEvent'] },
   { phase: 'Initialization · kernel', title: 'Kernel middleware pipeline', detail: 'The event flows through the middleware chain, where validation, auth and authorization attach.', hooks: ['onProcessingKernelMiddleware', 'onKernelMiddlewareProcessed'] },
   { phase: 'Functional · your domain', title: 'Run the handler', detail: 'The resolved handler runs and returns a value (or throws). This is your code.', hooks: ['onExecutingEventHandler', 'onEventHandled'] },
   { phase: 'Initialization · kernel', title: 'On error, map it', detail: 'A thrown error is routed to the matching error handler and mapped to a response.', hooks: ['onExecutingErrorHandler', 'onHandlingAdapterError'] },
   { phase: 'Initialization · kernel', title: 'Prepare the response', detail: 'The result (or mapped error) becomes an OutgoingResponse; terminating middleware runs.', hooks: ['onPreparingResponse', 'onResponsePrepared'] },
-  { phase: 'Integration · adapter', title: 'Emit the native effect', detail: 'The adapter turns the response into the platform’s native effect; the ephemeral container is discarded.', hooks: ['onBuildingRawResponse'] }
+  { phase: 'Integration · adapter', title: 'Emit the native effect', detail: 'The adapter turns the response into the platform’s native effect; the ephemeral container is discarded.', hooks: ['onBuildingRawResponse', 'onTerminate'] }
 ]
 
 /**
@@ -59,7 +58,7 @@ export function Lifecycle ({ stages, caption }: { stages: Stage[], caption?: str
                 {s.phase}
                 {s.collapse === true && <span className='lc-tag'>run time</span>}
               </p>
-              <h4 className='lc-title'>{s.title}</h4>
+              <h3 className='lc-title'>{s.title}</h3>
               <p className='lc-detail'>{s.detail}</p>
               {s.hooks !== undefined && s.hooks.length > 0 && (
                 <div className='lc-hooks'>

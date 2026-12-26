@@ -1,10 +1,42 @@
 import { JSX } from 'react'
-import { Code } from '../components/Code'
+import { Code, CodeTabs } from '../components/Code'
 import { siblings } from '../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, Aphorism, Pager } from '../components/content'
 
 const PATH = '/docs/foundations/uncertainty'
+
+const DECL = `
+import { IncomingEvent } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class Tasks {
+  private readonly store: TaskStore
+  constructor ({ store }: { store: TaskStore }) { this.store = store }
+
+  @Post('/')
+  create (event: IncomingEvent) {
+    // "title" is an intention. Its transport is unknown here, on purpose.
+    const title = event.get('title')
+    return this.store.add({ title })
+  }
+}
+`
+
+const IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ store }) => (event) => {
+  // "title" is an intention. Its transport is unknown here, on purpose.
+  const title = event.get('title')
+  return store.add({ title })
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true }]
+])
+`
 
 /**
  * Foundations: the contextual uncertainty principle.
@@ -24,8 +56,8 @@ export class Uncertainty implements IPage<ReactIncomingEvent> {
         <ArticleTop eyebrow='Foundations' title='The uncertainty principle' />
         <Lead>
           The Continuum borrows its name from physics, and this is where the borrowing earns its
-          keep. There is a real trade-off at the heart of every application, and most frameworks
-          resolve it in the wrong direction.
+          keep. There is a real trade-off at the heart of every application, and the way an
+          architecture resolves it decides how well the application ages.
         </Lead>
 
         <H2>The trade-off, stated</H2>
@@ -79,12 +111,7 @@ export class Uncertainty implements IPage<ReactIncomingEvent> {
           query string, a CLI flag or an agent argument is the adapter's problem, and stays the
           adapter's problem.
         </p>
-        <Code file='app/Tasks.ts'>{`@Post('/')
-create (event) {
-  // "title" is an intention. Its transport is unknown here, on purpose.
-  const title = event.get('title')
-  return this.store.add({ title })
-}`}</Code>
+        <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
 
         <H3>The two failure modes, in code</H3>
         <p>

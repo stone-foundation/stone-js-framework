@@ -7,25 +7,25 @@ import { ArticleTop, Lead, H2, Callout, Principle, Aphorism, Pager } from '../..
 const PATH = '/docs/foundations/blueprint'
 
 const DECL = `
-import { StoneApp } from '@stone-js/core'
+import { LogLevel, StoneApp } from '@stone-js/core'
 
 @StoneApp({
   name: 'tasks',
-  logger: { level: 'info' }
+  logger: { level: LogLevel.INFO }
 })
 export class Application {}
 // The decorator's options are read into the Blueprint under the stone.* namespace.
 `
 
 const IMP = `
-import { defineStoneApp } from '@stone-js/core'
+import { LogLevel, defineStoneApp } from '@stone-js/core'
 
 // A meta-module: an imperative description merged into the Blueprint.
-export const appConfig = {
-  stone: { name: 'tasks', logger: { level: 'info' } }
-}
-
-export const App = defineStoneApp(appConfig, [/* blueprints */])
+// The options are the ones @StoneApp takes, and they land under stone.* all the same.
+export const App = defineStoneApp(
+  { name: 'tasks', logger: { level: LogLevel.INFO } },
+  [/* blueprints */]
+)
 `
 
 /**

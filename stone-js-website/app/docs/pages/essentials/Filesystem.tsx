@@ -1,10 +1,73 @@
 import { JSX } from 'react'
-import { Code } from '../../components/Code'
+import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/essentials/filesystem'
+
+const STANDALONE = `
+import { StorageManager } from '@stone-js/filesystem'
+
+const storage = StorageManager.create()   // a 'local' disk, rooted at the working directory
+
+await storage.disk('local').put('reports/today.txt', 'ready')
+const text = await storage.disk('local').getText('reports/today.txt')   // 'ready'
+`
+
+const UPLOAD_DECL = `
+import { StorageManager } from '@stone-js/filesystem'
+import { BadRequestError, IncomingHttpEvent } from '@stone-js/http-core'
+import { Post, EventHandler } from '@stone-js/router'
+
+@EventHandler('/')
+export class Uploads {
+  private readonly storage: StorageManager
+  constructor ({ storage }: { storage: StorageManager }) { this.storage = storage }
+
+  @Post('/import')
+  async import (event: IncomingHttpEvent) {
+    const [file] = event.getFile('csv') ?? []   // the files of one field: UploadedFile[]
+    if (file === undefined) throw new BadRequestError('A csv file is required')
+    await this.storage.disk('local').put(\`imports/\${file.getClientOriginalName()}\`, file.getContent())
+    return { imported: true }
+  }
+}
+`
+
+const UPLOAD_IMP = `
+import { StorageManager } from '@stone-js/filesystem'
+import { BadRequestError, IncomingHttpEvent } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const importCsv = ({ storage }) => async (event: IncomingHttpEvent) => {
+  const [file] = event.getFile('csv') ?? []   // the files of one field: UploadedFile[]
+  if (file === undefined) throw new BadRequestError('A csv file is required')
+  await storage.disk('local').put(\`imports/\${file.getClientOriginalName()}\`, file.getContent())
+  return { imported: true }
+}
+
+export const routes = defineRoutes([
+  [importCsv, { path: '/import', method: 'POST', isFactory: true }]
+])
+`
+
+const IMPORT_MODULE = `
+import { importModule } from '@stone-js/filesystem'
+
+interface Overrides { pageSize: number }
+
+// No file at that path is an answer: undefined, so an optional file can be skipped.
+const overrides = await importModule<Overrides>('app/overrides.mjs')
+const pageSize = overrides?.pageSize ?? 20
+
+// A file that is there but cannot be loaded is a defect, and it rejects with its own error.
+try {
+  await importModule('app/broken.mjs')   // a syntax error, a throw, an import that resolves to nothing
+} catch (error) {
+  console.error('app/broken.mjs is broken:', error)   // report it: it is not an absent file
+}
+`
 
 /**
  * Essentials: filesystem & storage.
@@ -33,7 +96,10 @@ export class Filesystem implements IPage<ReactIncomingEvent> {
         <p>
           A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>)
           implements the same contract. Code against the disk, and swap the driver, local, cloud,
-          in-memory, without touching call sites.
+          in-memory, without touching call sites. <code>@stone-js/filesystem</code> ships the manager
+          as a class, with a <code>local</code> disk rooted at the working directory; enabling{' '}
+          <code>@stone-js/cloud-file</code> is what binds it in the container as <code>storage</code>,
+          to inject as below, and adds the cloud disks.
         </p>
         <Code file='app/Reports.ts'>{`constructor ({ storage }) { this.disk = storage.disk('local') }
 
@@ -45,6 +111,11 @@ async load (name: string) {
   if (!(await this.disk.exists(\`reports/\${name}\`))) return undefined
   return this.disk.get(\`reports/\${name}\`)
 }`}</Code>
+
+        <p>
+          On its own, create the manager where you need it:
+        </p>
+        <Code file='app/reports.ts'>{STANDALONE}</Code>
 
         <H3>The disk contract</H3>
         <PropsTable nameHeader='Method' rows={[
@@ -60,14 +131,11 @@ async load (name: string) {
         <H2>Uploaded files</H2>
         <p>
           A multipart upload arrives as an <code>UploadedFile</code>, read off the event, which you can
-          inspect and store through a disk. This is the file side of the incoming event.
+          inspect and store through a disk. This is the file side of the incoming event, and it needs
+          the adapter's files middleware: without it the request arrives with no files at all. See{' '}
+          <a href='/docs/essentials/incoming-event'>Incoming event</a> to register it.
         </p>
-        <Code file='app/Uploads.ts'>{`@Post('/import')
-async import (event: IncomingHttpEvent) {
-  const file = event.getFile('csv')            // an UploadedFile
-  await this.storage.disk('local').put(\`imports/\${file.getClientOriginalName()}\`, file.getContent())
-  return { imported: true }
-}`}</Code>
+        <CodeTabs file='app/Uploads.ts' decl={UPLOAD_DECL} imp={UPLOAD_IMP} />
 
         <H2>Path helpers</H2>
         <p>
@@ -81,8 +149,17 @@ async import (event: IncomingHttpEvent) {
           { name: 'buildPath(...p)', type: '(...string) => string', desc: 'From the build working directory.' },
           { name: 'tmpPath(...p)', type: '(...string) => string', desc: 'From a temp directory.' },
           { name: 'getFileHash(path)', type: '(path) => string', desc: 'A content hash for a file.' },
-          { name: 'importModule(path)', type: '(path) => Promise<mod>', desc: 'Dynamically import a module by path.' }
+          { name: 'importModule(path)', type: '(path) => Promise<mod | undefined>', desc: 'Import a module by path, from the project root. undefined when no file is there; rejects, with the original error, when the file is there but cannot be loaded.' }
         ]} />
+
+        <p>
+          <code>importModule</code> tells a module that is absent from one that is broken. A path with no
+          file behind it answers <code>undefined</code>, which is what lets you look for an optional file
+          and carry on without it. A file that is there but cannot be loaded, a syntax error, an exception
+          while it is evaluated, an import inside it that cannot be resolved, rejects with the original
+          error, so a broken file is reported and never mistaken for a missing one.
+        </p>
+        <Code file='app/overrides.ts'>{IMPORT_MODULE}</Code>
 
         <Callout kind='note' title='Filesystem is a context capability'>
           Disk access is a platform capability, not domain logic. Inject the storage manager and keep
