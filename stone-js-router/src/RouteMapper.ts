@@ -123,8 +123,8 @@ export class RouteMapper<
     return definitions
       .flatMap((def) => [def.path].flat().filter(Boolean).map((path) => ({ ...def, path })))
       .flatMap((def) => this.gathersMethods(def).map((method) => ({ ...def, method })))
-      .flatMap((def) => [def.protocol].flat().map((protocol) => ({ ...def, protocol })))
-      .flatMap((def) => [def.domain].flat().map((domain) => ({ ...def, domain })))
+      .flatMap((def) => this.expand(def, 'protocol'))
+      .flatMap((def) => this.expand(def, 'domain'))
       .flatMap((def) => {
         if (!Array.isArray(def.children) || def.children.length === 0) {
           return def.method === GET ? [def, { ...def, isInternalHeader: true, method: HEAD }] : def
@@ -133,6 +133,27 @@ export class RouteMapper<
           .flattenDefinitions(def.children, depth)
           .map((child) => this.mergeDefinitions(def, child))
       })
+  }
+
+  /**
+   * Expands a definition that declares several values of an option into one definition per value.
+   *
+   * A definition that declares none is returned as it is, WITHOUT the key. Writing `key: undefined`
+   * onto it instead looked harmless, and it was what dropped a group's host: every child came out of
+   * the flattening carrying an explicit `domain: undefined`, and merging a child over its parent
+   * lets a key that is present win even when its value is not. The group's `domain` (and
+   * `protocol`) never reached the routes it was declared for.
+   *
+   * @param definition - The route definition to expand.
+   * @param key - The option that may declare several values.
+   * @returns One definition per declared value, or the definition itself when it declares none.
+   */
+  private expand (
+    definition: RouteDefinition<IncomingEventType, OutgoingResponseType>,
+    key: 'domain' | 'protocol'
+  ): Array<RouteDefinition<IncomingEventType, OutgoingResponseType>> {
+    const values = definition[key]
+    return values === undefined ? [definition] : [values].flat().map((value) => ({ ...definition, [key]: value }))
   }
 
   /**
