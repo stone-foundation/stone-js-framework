@@ -6,7 +6,7 @@ import { McpHandler } from '../src/McpHandler'
 import { Tool } from '../src/decorators/Tool'
 import { TOOL_KEY } from '../src/decorators/constants'
 import { getMetadata } from '@stone-js/core'
-import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+import { HttpMethods, IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
 
 /** The real router, holding real routes, dispatching through the real middleware chain. */
 const realRouter = async (definitions: any[], middleware: any[] = []): Promise<any> => {
@@ -56,7 +56,7 @@ const handlerOn = (router: any, config: Record<string, unknown> = {}): McpHandle
 const ask = async (handler: McpHandler, body: unknown, headers: Record<string, string> = {}): Promise<any> => {
   const response: any = await handler.handle(IncomingHttpEvent.create({
     url: new URL('http://api.test/mcp'),
-    method: 'POST',
+    method: HttpMethods.POST,
     source: { rawEvent: {}, platform: 'test' } as any,
     ip: '1.2.3.4',
     headers,
@@ -238,7 +238,9 @@ describe('what the rest of the application already declared', () => {
 describe('declaring a tool on the handler instead of the route', () => {
   it('records the declaration against the method, like @Validate and @Returns do', () => {
     class NotesController {
-      @Tool({ name: 'create-note', description: 'Create a note.' })
+      // The framework's decorators carry the legacy call shape on purpose, and the checker reads this
+      // file as 2023-11, so the decorator is applied through `any`. Behaviour is the same at run time.
+      @(Tool({ name: 'create-note', description: 'Create a note.' }) as any)
       create (): object { return {} }
     }
 
@@ -249,7 +251,7 @@ describe('declaring a tool on the handler instead of the route', () => {
 
   it('is read when the route itself says nothing', async () => {
     class NotesController {
-      @Tool({ name: 'create-note', description: 'Create a note.' })
+      @(Tool({ name: 'create-note', description: 'Create a note.' }) as any)
       create (): unknown { return jsonHttpResponse({ id: 1 }, 201) }
     }
 
@@ -270,7 +272,7 @@ describe('declaring a tool on the handler instead of the route', () => {
   it('lets the route win when both said something', async () => {
     // With a router in play, a route is the single description of itself.
     class NotesController {
-      @Tool({ name: 'from-the-handler', description: 'Handler.' })
+      @(Tool({ name: 'from-the-handler', description: 'Handler.' }) as any)
       create (): object { return {} }
     }
 

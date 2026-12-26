@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { HttpMethods, IncomingHttpEvent } from '@stone-js/http-core'
 
 const route = (options: Record<string, unknown>): any => ({
   getOption: <T>(key: string, fallback?: T) => (options[key] as T) ?? fallback
@@ -8,7 +8,7 @@ const route = (options: Record<string, unknown>): any => ({
 const ask = async (handler: any, body: unknown): Promise<any> => {
   const response: any = await handler.handle(IncomingHttpEvent.create({
     url: new URL('http://api.test/mcp'),
-    method: 'POST',
+    method: HttpMethods.POST,
     source: { rawEvent: {}, platform: 'test' } as any,
     ip: '1.2.3.4',
     body: body as any
@@ -163,7 +163,7 @@ describe('an event that carries less than an HTTP request usually does', () => {
 
     const event: any = IncomingHttpEvent.create({
       url: new URL('http://api.test/mcp'),
-      method: 'POST',
+      method: HttpMethods.POST,
       source: { rawEvent: {}, platform: 'test' } as any,
       ip: '',
       body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create', arguments: {} } } as any

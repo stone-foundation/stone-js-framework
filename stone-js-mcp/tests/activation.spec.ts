@@ -43,7 +43,7 @@ describe('activating the module', () => {
     @Mcp({ path: '/agent' })
     class Application {}
 
-    expect(getBlueprint(Application)?.stone?.mcp?.path).toBe('/agent')
+    expect((getBlueprint(Application) as any)?.stone?.mcp?.path).toBe('/agent')
     expect(mcpBlueprint.stone.mcp).toEqual({})
   })
 

@@ -1,5 +1,5 @@
 import { McpHandler } from '../src/McpHandler'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { HttpMethods, IncomingHttpEvent } from '@stone-js/http-core'
 import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '../src/constants'
 
 /** A route, as the router hands one out. */
@@ -46,7 +46,7 @@ const handlerFor = (routes: any[], dispatch?: (event: any) => Promise<unknown>):
 const request = (body: unknown, headers: Record<string, string> = {}): any =>
   IncomingHttpEvent.create({
     url: new URL('http://api.test/mcp'),
-    method: 'POST',
+    method: HttpMethods.POST,
     source: { rawEvent: {}, platform: 'test' } as any,
     ip: '1.2.3.4',
     headers,
