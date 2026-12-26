@@ -233,7 +233,7 @@ describe('the decorator semantics the generated config pins', () => {
     await new TestCommand(makeContext()).handle(makeEvent())
 
     const source: string = outputFileSync.mock.calls[0][1]
-    const esbuild = JSON.parse(source.slice(source.indexOf('  esbuild: ') + 11, source.indexOf(',\n  test: ')))
+    const esbuild = JSON.parse(source.slice(source.indexOf('const esbuild = ') + 16, source.indexOf('\n\nexport default')))
 
     expect(esbuild).toEqual({
       tsconfigRaw: { compilerOptions: { experimentalDecorators: false, useDefineForClassFields: true } }

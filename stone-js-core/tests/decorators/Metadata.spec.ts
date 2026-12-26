@@ -1,5 +1,7 @@
 import {
   classDecoratorLegacyWrapper,
+  methodDecoratorLegacyWrapper,
+  propertyDecoratorLegacyWrapper,
   setMetadata,
   hasMetadata,
   getMetadata,
@@ -165,17 +167,62 @@ describe('Metadata Utilities', () => {
   })
 })
 
-describe('the message a legacy decorator gets', () => {
-  it('names both ways out, on the branch a test runner actually hits', () => {
-    // Measured on a real application: running `vitest` directly on a Stone.js project fails with
-    // this exact error, because the project's tsconfig says `experimentalDecorators: true` for
-    // TypeScript's checker and esbuild honours it by emitting the legacy form. The branch that fires
-    // is the one with no decorator context, and it used to say only "this usage is not supported",
-    // which names neither the cause nor either fix.
-    const decorator = classDecoratorLegacyWrapper(() => undefined)
+/** The message a wrapper throws when called the way a legacy transformer calls a decorator. */
+const thrownBy = (call: () => unknown): string => {
+  try {
+    call()
+  } catch (error) {
+    return (error as Error).message
+  }
 
-    expect(() => (decorator as any)(class {})).toThrow(/stone test/)
-    expect(() => (decorator as any)(class {})).toThrow(/experimentalDecorators/)
-    expect(() => (decorator as any)(class {})).toThrow(/troubleshooting/)
+  return ''
+}
+
+describe('the message a legacy decorator gets', () => {
+  // Measured on a real application: running `vitest` directly on a Stone.js project fails with
+  // this exact error, because the project's tsconfig says `experimentalDecorators: true` for
+  // TypeScript's checker and the bundler honours it by emitting the legacy form. A class decorator
+  // is then called with the class alone; a method decorator with (prototype, name, descriptor) and a
+  // field decorator with (prototype, name), where the 2023-11 form passes a context object.
+  const message = (): string => thrownBy(() => (classDecoratorLegacyWrapper(() => undefined) as any)(class {}))
+
+  const hint = (): string => message().slice(message().indexOf('Stone.js decorators require'))
+
+  it.each([
+    ['class', () => (classDecoratorLegacyWrapper(() => undefined) as any)(class {}, { kind: 'method' })],
+    ['method', () => (methodDecoratorLegacyWrapper(() => undefined as any) as any)({}, 'handle', {})],
+    ['field', () => (propertyDecoratorLegacyWrapper(() => undefined as any) as any)({}, 'name')]
+  ])('is the same, written once, for a %s decorator that arrives in the legacy form', (_kind, call) => {
+    // Two of these were written out in full next to the shared text, and the shared text moved on
+    // without them: the one a developer actually meets, on a decorated method (`@Hook`, `@Get`), still
+    // read as it did before the others were corrected.
+    expect(hint()).toContain('decoratorsPlugin()')
+    expect(thrownBy(call)).toContain(hint())
+  })
+
+  it('names the cause, and the way out that works on every Vite version', () => {
+    expect(message()).toMatch(/experimentalDecorators/)
+    expect(message()).toMatch(/Vite 8/)
+    expect(message()).toMatch(/Oxc/)
+    // The plugin is the fix for every version, so it is the first thing named, and it names the entry
+    // point to import it from.
+    expect(message()).toMatch(/decoratorsPlugin\(\)/)
+    expect(message()).toMatch(/@stone-js\/testing\/vitest/)
+    expect(message().indexOf('decoratorsPlugin')).toBeLessThan(message().indexOf('tsconfigRaw'))
+    expect(message()).toMatch(/troubleshooting/)
+  })
+
+  it('keeps the esbuild option for the Vite versions that read it, and says it is for them', () => {
+    expect(message()).toMatch(/Vite 6 or 7/)
+    expect(message()).toMatch(/tsconfigRaw/)
+    expect(message()).toMatch(/useDefineForClassFields: true/)
+  })
+
+  it('does not send a developer to the command that just failed', () => {
+    // `stone test` is the command whose generated config carries the fix, and it is also the one that
+    // fails when the fix is not installed. A message answering "run stone test" to a failure inside
+    // `stone test` sends the reader in a circle.
+    expect(message()).not.toMatch(/Run the suite with/i)
+    expect(message()).toMatch(/`stone test` adds it for you once `@stone-js\/testing` is installed/)
   })
 })
