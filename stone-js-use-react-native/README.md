@@ -106,7 +106,9 @@ import { reactNativeAdapterBlueprint } from '@stone-js/react-native-adapter'
 export const Application = defineStoneReactNativeApp({ name: 'my-app' }, [reactNativeAdapterBlueprint])
 ```
 
-Write a page exactly as you would for the web, with React Native components in its `render`:
+Write a page exactly as you would for the web, with React Native components in its `render`. The container builds a
+page by handing it itself, so a page names the services it needs by destructuring its first parameter, never by
+declaring them as parameter properties:
 
 ```tsx
 import { Text, View } from 'react-native'
@@ -114,7 +116,11 @@ import { Page, IPage } from '@stone-js/use-react-native'
 
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<any> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) {
+    this.tasks = tasks
+  }
 
   async handle (event) {
     return await this.tasks.find(event.get('id'))

@@ -64,11 +64,15 @@ export class ApiGatewayWsRealtimeProvider implements IServiceProvider {
 ## Gateways react to sockets
 
 ```ts
-import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+import { RealtimeGateway, OnConnect, OnEvent, connectionOf, type Broadcaster } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) {
+    this.realtime = realtime
+  }
 
   @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* authorize… */ }
 

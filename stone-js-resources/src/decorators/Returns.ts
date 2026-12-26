@@ -30,11 +30,12 @@ export interface ReturnsMetadata {
  * the handler is free to return its domain model whole. Whatever the model gains later, a password
  * hash, an internal flag, does not leak, because the resource decides what leaves.
  *
- * Like `@Validate`, this knows nothing about the router. The declaration is recorded on the handler
- * under this module's own key, so it works in a routed application, a single-handler service, a CLI
- * command or the browser. When a router is in play you may put it on the route instead
- * (`@Get('/users/:id', { resource: userResource })`), which keeps everything a route does in one
- * place; both forms end up in the same middleware.
+ * Like `@Validate`, the declaration is recorded on the handler under this module's own key, and it takes
+ * effect where the router runs: the middleware that reads it is registered on the router's middleware
+ * (`stone.router.middleware`), so it shapes what the router's handlers return. An application with no
+ * router has nothing that reads it, and the handler's model leaves whole, hidden fields included. You may
+ * instead put the resource on the route (`@Get('/users/:id', { resource: userResource })`), which keeps
+ * everything a route does in one place; both forms end up in the same middleware.
  *
  * @param resource - What the handler exposes.
  * @returns A method decorator.

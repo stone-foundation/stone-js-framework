@@ -57,13 +57,21 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.queue'
 
 ## Dispatch jobs
 
-Inject the default connection (`queue`) or the manager (`queueManager`):
+Inject the default connection (`queue`) or the manager (`queueManager`). The container builds a class by handing
+it itself, so a class names what it needs by destructuring its first parameter, never by declaring it as a
+parameter property:
 
 ```ts
-export class OrderService {
-  constructor (private readonly queue) {}
+import type { QueueConnection } from '@stone-js/queue'
 
-  async checkout (order) {
+export class OrderService {
+  private readonly queue: QueueConnection
+
+  constructor ({ queue }: { queue: QueueConnection }) {
+    this.queue = queue
+  }
+
+  async checkout (order: { id: string }) {
     await this.queue.dispatch('send-receipt', { orderId: order.id }, { delay: 5, maxAttempts: 3, backoff: 10 })
   }
 }
@@ -76,7 +84,12 @@ import { JobHandler } from '@stone-js/queue'
 
 @JobHandler('send-receipt')
 export class SendReceipt {
-  constructor (private readonly mailer) {}      // dependency-injected
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) {      // dependency-injected, by name
+    this.mailer = mailer
+  }
+
   async handle (payload: { orderId: string }) { await this.mailer.receipt(payload.orderId) }
 }
 ```
@@ -100,8 +113,15 @@ Register handlers imperatively too: `blueprint.set('stone.queue.handlers', [defi
 Run the worker in a long-running process (Node). On serverless, the provider adapter invokes per message instead, routing to the same handlers.
 
 ```ts
+import type { Worker } from '@stone-js/queue'
+
 export class Consumer {
-  constructor (private readonly worker) {}
+  private readonly worker: Worker
+
+  constructor ({ worker }: { worker: Worker }) {
+    this.worker = worker
+  }
+
   async start () { await this.worker.run({ queues: ['default'], sleep: 1000 }) }
 }
 ```

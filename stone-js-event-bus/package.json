@@ -76,6 +76,7 @@
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/core": "workspace:*",
+    "@stone-js/service-container": "workspace:*",
     "@types/node": "^24.0.7",
     "@vitest/coverage-v8": "^4.1.12",
     "husky": "^9.1.7",

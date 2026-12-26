@@ -34,10 +34,10 @@ export interface CanMetadata {
  * @Can('post.update')               // a registered policy
  * ```
  *
- * Like `@Protect`, `@Validate` and `@Returns`, this knows nothing about the router: the rule is
- * recorded on the handler under this module's own key, so it holds in a routed application, a
- * single-handler service, a CLI command or the browser. A router, when present, can carry it on the
- * route instead (`{ authz: { action: 'update', subject: 'Post' } }`).
+ * Like `@Protect`, `@Validate` and `@Returns`, the rule is recorded on the handler under this module's
+ * own key, and it is enforced where the router runs: the middleware that reads it is registered on the
+ * router's middleware (`stone.router.middleware`). An application with no router has nothing that reads
+ * it. You may instead carry the rule on the route (`{ authz: { action: 'update', subject: 'Post' } }`).
  *
  * Declaring the rule rather than wiring a guard is what makes it readable: `@stone-js/openapi`
  * publishes the endpoint as protected, and a policy can be inspected, tested and reused.
