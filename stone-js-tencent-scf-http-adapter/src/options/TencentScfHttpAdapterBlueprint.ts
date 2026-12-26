@@ -2,6 +2,7 @@ import { getString } from '@stone-js/env'
 import { TENCENT_SCF_HTTP_PLATFORM } from '../constants'
 import { tencentScfHttpAdapterResolver } from '../resolvers'
 import { TencentScfHttpErrorHandler } from '../TencentScfHttpErrorHandler'
+import { MetaBodyEventMiddleware } from '../middleware/BodyEventMiddleware'
 import { metaAdapterBlueprintMiddleware } from '../middleware/BlueprintMiddleware'
 import { MetaIncomingEventMiddleware } from '../middleware/IncomingEventMiddleware'
 import { MetaServerResponseMiddleware } from '../middleware/ServerResponseMiddleware'
@@ -68,6 +69,9 @@ export const tencentScfHttpAdapterBlueprint: TencentScfHttpAdapterBlueprint = {
         platform: TENCENT_SCF_HTTP_PLATFORM,
         middleware: [
           MetaIncomingEventMiddleware,
+          // On by default: without it a POST reached the handler with an empty body, with no error
+          // anywhere (the same trap the Node and Lambda adapters had). Inert without a body.
+          MetaBodyEventMiddleware,
           MetaServerResponseMiddleware
         ],
         resolver: tencentScfHttpAdapterResolver,

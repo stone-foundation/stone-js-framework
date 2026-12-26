@@ -72,6 +72,24 @@ exports.main_handler = await stoneApp.run()
 
 > Enable **API Gateway proxy integration** ("集成响应" / base64 for binary) so SCF passes the full request event and returns the structured response.
 
+### Request bodies
+
+The adapter reads the body for you, according to the request's `Content-Type`, with nothing to add to your configuration:
+
+| The request | `event.body` in your handler |
+| ----------- | ---------------------------- |
+| `application/json` | the parsed value (`{}` when the body is empty) |
+| `application/x-www-form-urlencoded` | a `URLSearchParams` |
+| `text/*` | a string |
+| binary (`application/octet-stream`, base64 encoded by the gateway) | a `Buffer` with the exact bytes |
+
+A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error:
+
+| The request | The adapter answers |
+| ----------- | ------------------- |
+| A JSON body that is not valid JSON | `400 Bad Request` |
+| A body larger than `stone.http.body.limit` (`100kb` by default) | `413 Payload Too Large` |
+
 ## Documentation
 
 See the [official documentation](https://stonejs.dev/docs/adapters/tencent-scf) for the full guide.
