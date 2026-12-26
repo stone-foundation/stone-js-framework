@@ -134,7 +134,8 @@ export interface HttpConfig {
      */
     secret?: string
     /**
-     * Additional cookie options.
+     * Default options for every cookie a response sets, such as `httpOnly`, `sameSite` and `path`.
+     * They fill in what a `setCookie` call did not give: the option passed to the call wins.
      */
     options: CookieOptions
   }
