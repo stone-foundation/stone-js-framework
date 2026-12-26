@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createHead, defineHead, HeadManager } from '../src/head-manager'
 import { serializeHead } from '../src/head'
+import { applyHeadToHtml } from '../src/dom'
 
 describe('HeadManager — basic meta', () => {
   it('builds title, description, canonical, viewport, charset', () => {
@@ -360,5 +361,101 @@ describe('HeadManager: what it does with what it is handed', () => {
     expect(ctx.scripts).toBeUndefined()
     expect(ctx.styles).toBeUndefined()
     expect(ctx.jsonLd).toBeUndefined()
+  })
+})
+
+describe('HeadManager: html and body attributes across nested heads', () => {
+  it('combines the class tokens of a parent and a child head, parent first, each token once', () => {
+    const layout = createHead().bodyAttributes({ class: 'site wide' }).htmlAttributes({ class: 'js' })
+    const page = createHead().bodyAttributes({ class: 'wide post' }).htmlAttributes({ class: 'js  article' })
+
+    const ctx = layout.merge(page).toContext()
+
+    expect(ctx.bodyAttributes).toEqual({ class: 'site wide post' })
+    expect(ctx.htmlAttributes).toEqual({ class: 'js article' })
+  })
+
+  it('combines the class of every level of a chain, in the order they are merged', () => {
+    const ctx = createHead().bodyAttributes({ class: 'a' })
+      .merge(createHead().bodyAttributes({ class: 'b' }))
+      .merge(createHead().bodyAttributes({ class: 'c a' }))
+      .toContext()
+
+    expect(ctx.bodyAttributes).toEqual({ class: 'a b c' })
+  })
+
+  it('lets the innermost head win for every other attribute, by name, whatever the case', () => {
+    const layout = createHead().htmlAttributes({ lang: 'en', dir: 'ltr' })
+    const page = createHead().htmlAttributes({ LANG: 'fr' })
+
+    const attributes = layout.merge(page).toContext().htmlAttributes as Record<string, string>
+
+    expect(Object.keys(attributes)).toHaveLength(2)
+    expect(attributes.LANG).toBe('fr')
+    expect(attributes.dir).toBe('ltr')
+  })
+
+  it('keeps the position of an attribute a child head overrides', () => {
+    const ctx = createHead().htmlAttributes({ lang: 'en', dir: 'ltr' }).merge(createHead().htmlAttributes({ lang: 'fr' })).toContext()
+    expect(Object.keys(ctx.htmlAttributes as object)).toEqual(['lang', 'dir'])
+  })
+
+  it('keeps the value of the parent when the child has none (undefined or null)', () => {
+    const layout = createHead().htmlAttributes({ lang: 'en' }).bodyAttributes({ class: 'site' })
+    const page = createHead({ htmlAttributes: { lang: undefined }, bodyAttributes: { class: null } } as any)
+
+    const ctx = layout.merge(page).toContext()
+
+    expect(ctx.htmlAttributes).toEqual({ lang: 'en' })
+    expect(ctx.bodyAttributes).toEqual({ class: 'site' })
+  })
+
+  it('does not record an attribute that is set to undefined or null', () => {
+    const ctx = createHead().htmlAttributes({ lang: undefined, dir: null, id: 'x' }).toContext()
+    expect(ctx.htmlAttributes).toEqual({ id: 'x' })
+  })
+
+  it('also combines the class of two calls on the same head', () => {
+    const ctx = createHead().bodyAttributes({ class: 'dark' }).bodyAttributes({ class: 'wide' }).bodyAttributes({ id: 'app' }).toContext()
+    expect(ctx.bodyAttributes).toEqual({ class: 'dark wide', id: 'app' })
+  })
+
+  it('combines with the class of a seed context', () => {
+    const ctx = createHead({ bodyAttributes: { class: 'seed' } }).bodyAttributes({ class: 'more' }).toContext()
+    expect(ctx.bodyAttributes).toEqual({ class: 'seed more' })
+  })
+
+  it('never changes the context it merges in, nor the one it was seeded with', () => {
+    const seed = { bodyAttributes: { class: 'a' } }
+    const other = { bodyAttributes: { class: 'b' } }
+
+    createHead(seed).merge(other).toContext()
+
+    expect(seed).toEqual({ bodyAttributes: { class: 'a' } })
+    expect(other).toEqual({ bodyAttributes: { class: 'b' } })
+  })
+
+  it('renders on the server to the template tokens, then the layout, then the page', () => {
+    const head = createHead().bodyAttributes({ class: 'layout' }).merge(createHead().bodyAttributes({ class: 'page' })).toContext()
+    const html = applyHeadToHtml(head, '<html><head><!--app-head--></head><body class="app"></body></html>')
+
+    expect(html).toContain('<body class="app layout page">')
+  })
+})
+
+describe('HeadManager: attributes of a head that names one thing twice', () => {
+  it('merges two spellings of one name in the seed the same way, the later standing for the inner head', () => {
+    const ctx = createHead({ htmlAttributes: { lang: 'en', LANG: 'fr' }, bodyAttributes: { class: 'a', CLASS: 'b' } })
+      .htmlAttributes({ dir: 'ltr' })
+      .bodyAttributes({ id: 'x' })
+      .toContext()
+
+    expect(ctx.htmlAttributes).toEqual({ LANG: 'fr', dir: 'ltr' })
+    expect(ctx.bodyAttributes).toEqual({ CLASS: 'a b', id: 'x' })
+  })
+
+  it('takes the class of a head after an outer class that had no value', () => {
+    const ctx = createHead({ bodyAttributes: { class: undefined } } as any).bodyAttributes({ class: 'a' }).toContext()
+    expect(ctx.bodyAttributes).toEqual({ class: 'a' })
   })
 })
