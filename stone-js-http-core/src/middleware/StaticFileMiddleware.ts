@@ -1,9 +1,10 @@
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import contentDisposition from 'content-disposition'
 import { File } from '@stone-js/filesystem'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { BinaryFileResponse } from '../BinaryFileResponse'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
+import { ForbiddenError } from '../errors/ForbiddenError'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /**
@@ -47,6 +48,14 @@ export class StaticFileMiddleware {
    * @throws {ForbiddenError|InternalServerError} If access to the file is forbidden.
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
+    if (this.asksForDotfile(event)) {
+      if (this.blueprint.get<string>('stone.http.files.download.dotfiles', 'ignore') === 'deny') {
+        throw new ForbiddenError(`Access to "${event.pathname}" is forbidden.`)
+      }
+
+      return await next(event)
+    }
+
     try {
       const target = this.makeFile(event)
 
@@ -64,6 +73,30 @@ export class StaticFileMiddleware {
     response.isNotFound() && this.logger.info(`No static file found for path: ${event.pathname}`)
 
     return response
+  }
+
+  /**
+   * Whether the request asks for a dotfile, and the application did not allow it.
+   *
+   * A part of the path of the request that starts with a dot (`/.env`, `/.git/config`, `/a/.hidden`)
+   * is the part a client chose, and it is not served by default: the request goes on as a request for
+   * a file that is not there, which is what `dotfiles: 'ignore'` means for `send`. The application
+   * says otherwise with the `dotfiles` option of `stone.http.files.download` (`'allow'`, `'deny'` for
+   * a 403, `'ignore'`), the key that already carried it. Only the path below `rootDir` is read, the
+   * way `send` reads a path below its `root`: the dot in `/srv/.app/dist` is where the application was
+   * put, not something a request asked for.
+   *
+   * @param event - The incoming HTTP event.
+   * @returns `true` when the request names a dotfile and the application did not allow it.
+   */
+  private asksForDotfile (event: IncomingHttpEvent): boolean {
+    if (this.blueprint.get<string>('stone.http.files.download.dotfiles', 'ignore') === 'allow') {
+      return false
+    }
+
+    return relative(this.rootDir, join(this.rootDir, event.pathname))
+      .split(sep)
+      .some((part) => part.length > 1 && part.startsWith('.') && part !== '..')
   }
 
   /**

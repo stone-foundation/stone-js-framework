@@ -151,7 +151,14 @@ export interface HttpConfig {
      */
     upload: Record<string, any>
     /**
-     * Configuration for file responses.
+     * Configuration for file responses: the options of `send`, and `headers`.
+     *
+     * `dotfiles` says what becomes of a request for a dotfile or for a file in a dot folder
+     * (`/.env`, `/.git/config`) that `StaticFileMiddleware` would serve: `'ignore'`, the default,
+     * answers as for a file that is not there; `'deny'` answers 403; `'allow'` serves it. Only the
+     * path of the request is read, below `rootDir`: a dot in the path of `rootDir` itself
+     * (`/srv/.app/dist`, `.output/public`) is where the application lives, and it never counts. The
+     * path of a file an application hands to a response is trusted as it is.
      */
     download: Record<string, any>
     /**
