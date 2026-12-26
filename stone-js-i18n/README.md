@@ -271,7 +271,27 @@ It is not React: a service, a page's `head()` or a component uses it the same wa
 the container (a handler given only the event), `translatorFor(event)` gives the request translator and
 `localeFromEvent(event)` its locale.
 
-The package itself stays UI-agnostic and imports no React.
+### In a React view
+
+A view has no constructor to inject into, so `@stone-js/i18n/react` gives it the same thing as a hook. It takes
+the service from the container of the render in progress (on the server, the request's own) and binds the
+namespaces, optional here as everywhere:
+
+```tsx
+import { useT } from '@stone-js/i18n/react'
+
+export function Hero () {
+  const t = useT('landing')                 // or useT(['landing', 'common']), or useT()
+
+  return <h1>{t('hero.title')}</h1>
+}
+```
+
+The translator is derived once per service, namespaces and locale, so a re-render allocates nothing and a locale
+change hands the view a translator for the new locale. The hook lives in its own entry point: the main entry
+point of the package stays UI-agnostic and never loads React. `react` and `@stone-js/use-react-core` (which
+`@stone-js/use-react` and `@stone-js/use-react-native` both bring) are optional peers, needed only when you
+import `@stone-js/i18n/react`.
 
 ## Locale resolution
 
