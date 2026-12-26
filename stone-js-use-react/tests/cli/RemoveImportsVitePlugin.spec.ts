@@ -1,11 +1,8 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { removeImportsVitePlugin } from '../../src/cli/RemoveImportsVitePlugin'
-
-// Create a spy on readFileSync
-vi.mock('node:fs', () => ({
-  readFileSync: vi.fn()
-}))
 
 const mockFileContent = `
 import { Something, Another as Renamed, Module } from 'to-remove'
@@ -27,14 +24,29 @@ class Test {
 
 describe('removeImportsVitePlugin', () => {
   let plugin: any
+  let folder: string
+
+  /**
+   * Write a file of the application the plugin is asked to load.
+   *
+   * @param name - The file name.
+   * @param content - The file content.
+   * @returns The absolute path of the file.
+   */
+  const write = (name: string, content: string): string => {
+    const path = join(folder, name)
+    writeFileSync(path, content, 'utf-8')
+    return path
+  }
 
   beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'stone-remove-imports-'))
     plugin = removeImportsVitePlugin(['to-remove'])
     plugin.addWatchFile = vi.fn()
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    rmSync(folder, { recursive: true, force: true })
   })
 
   it('should return undefined for irrelevant files', () => {
@@ -48,43 +60,40 @@ describe('removeImportsVitePlugin', () => {
     expect(result3).toBeUndefined()
   })
 
+  it('should leave the address of a file that does not exist to Vite, instead of throwing ENOENT', () => {
+    // `load` runs for every address the dev server is asked for: `/nonexistent.js` is one, and the
+    // read of a file that is not there used to be a 500.
+    const ctx = { addWatchFile: vi.fn() }
+
+    for (const name of ['nonexistent.js', 'nope.tsx', 'y.mjs', 'missing.ts', 'a.jsx', 'b.mjsx']) {
+      expect(plugin.load.call(ctx, join(folder, name))).toBeUndefined()
+    }
+
+    expect(ctx.addWatchFile).not.toHaveBeenCalled()
+  })
+
   it('should process and transform relevant files', () => {
-    const fakeId = '/fake.ts'
+    const result = plugin.load(write('fake.ts', mockFileContent))
 
-    vi.mocked(readFileSync).mockReturnValueOnce(mockFileContent)
-
-    const result = plugin.load(fakeId)
-
-    expect(readFileSync).toHaveBeenCalledWith(fakeId, 'utf-8')
-    // expect(result.code).not.toContain('import')
     expect(result.code).not.toContain('Something()')
-    // expect(result.code).not.toContain('Renamed.create()')
-    // expect(result.code).not.toContain('All.method()')
     expect(result.code).not.toContain('import(\'to-remove\')')
     expect(result.code).toContain('{}')
     expect(result.map).toBeNull()
-    // expect(ctx.addWatchFile).toHaveBeenCalledWith(fakeId)
   })
 
   it('should skip if no matching imports found', () => {
-    const id = 'noMatch.mjsx'
-    const noImportCode = 'const x = 1;'
-    vi.mocked(readFileSync).mockReturnValueOnce(noImportCode)
-
     const ctx = {
       addWatchFile: vi.fn()
     }
 
-    const result = plugin.load?.call(ctx, id)
+    const result = plugin.load?.call(ctx, write('noMatch.mjsx', 'const x = 1;'))
 
     expect(result).toBeUndefined()
-    expect(readFileSync).toHaveBeenCalledWith(id, 'utf-8')
     expect(ctx.addWatchFile).not.toHaveBeenCalled()
   })
 
   it('should support RegExp module matchers', () => {
-    const fakeId = '/test.ts'
-    vi.mocked(readFileSync).mockReturnValueOnce(`
+    const path = write('test.ts', `
       import Http from '@stone-js/http-core'
       const x = Http.Response()
     `)
@@ -92,7 +101,7 @@ describe('removeImportsVitePlugin', () => {
     const pluginWithRegex: any = removeImportsVitePlugin([/@stone-js\/http-core/])
 
     const ctx = { addWatchFile: vi.fn() }
-    const result = pluginWithRegex.load?.call(ctx, fakeId)
+    const result = pluginWithRegex.load?.call(ctx, path)
 
     expect(result.code).not.toContain('Http')
     expect(result.code).toContain('{}')
