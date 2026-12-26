@@ -3,12 +3,12 @@ import { useConfig } from '@stone-js/use-react'
 import { useT } from '../../hooks/useT'
 import { useStuck } from '../../hooks/useStuck'
 import type { SiteSettings } from '../../contracts/config/site'
-import { INSTALL_ROUTE, NAV_ROUTES, RELEASE_NOTES_ROUTE } from '../../data/landing/hero'
-import { AnnouncementBar } from '../../components/landing/AnnouncementBar'
+import { INSTALL_ROUTE, NAV_ROUTES } from '../../data/landing/hero'
+import { AnnouncementView } from '../chrome/AnnouncementView'
 import { LandingHeader } from '../../components/landing/LandingHeader'
 
 /**
- * The top of the landing: the announcement (when the Blueprint switches it on, `app.landing.announcement`) and the header.
+ * The top of the landing: the announcement, the same bar as every other page (`AnnouncementView`), and the header.
  * The announcement scrolls away with the page; the header stays pinned. Both are direct children of the page, which is what
  * lets a sticky header follow the whole length of it.
  */
@@ -20,21 +20,14 @@ export function LandingHeaderView (): JSX.Element {
 
   return (
     <>
-      {config.get<boolean>('app.landing.announcement', false) && (
-        <AnnouncementBar
-          label={t('announcement.label')}
-          badge={t('announcement.badge')}
-          headline={t('announcement.headline')}
-          detail={t('announcement.detail')}
-          href={RELEASE_NOTES_ROUTE}
-          linkLabel={t('announcement.cta')}
-        />
-      )}
+      <AnnouncementView />
       <div ref={sentinel} aria-hidden='true' className='hd-sentinel' />
       <LandingHeader
         brand={site.name}
         homeLabel={t('header.home')}
         navLabel={t('header.navLabel')}
+        menuLabel={t('header.menu')}
+        closeLabel={t('header.close')}
         links={[
           ...NAV_ROUTES.map((route) => ({ label: t(`header.nav.${route.id}`), href: route.href })),
           { label: t('header.nav.manifesto'), href: site.social.manifesto }

@@ -287,35 +287,47 @@
 .lp .hd[data-stuck]{background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom-color:var(--trait)}
 .lp .hd-row{height:100%}
 .lp .hd-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
+/* The menu of a small screen is the site's drawer (`.nav-*` in index.css); the landing only dresses it in its own palette and font. */
+.lp .nav-burger{display:none;color:var(--ink)}
+.lp .nav-drawer{--dw-ink:var(--ink);--dw-accent:var(--braiset)}
+.lp .nav-drawer-nav a{font-family:'Clash Display',Sora,Futura,sans-serif}
+.lp .nav-drawer .icon-btn{color:var(--ink)}
+.lp .nav-drawer-foot .lp-btn{justify-content:center}
 .lp .hero-sec{margin-top:calc(var(--hd-h)*-1);padding-top:var(--hd-h)}
 .lp [id]{scroll-margin-top:calc(var(--hd-h) + 8px)}
 .lp#top{scroll-margin-top:0}
 .lp .hd-gh2{display:none}
+.lp .announcement{--an-ink:var(--ink)}
+.lp .announcement-cta{color:var(--braiset)}
 @media (max-width:1080px){
   .lp .hero-atom{order:-1}
 }
 @media (max-width:900px){
-  .lp{--gx:32px;--k:.8;--hd-h:96px}
-  /* header: logo and call to action on one row, the menu as a swipeable line under it */
-  .lp .hd-row{min-height:0!important;padding-top:10px!important;padding-bottom:0!important;gap:0 16px!important}
-.lp .hd-nav{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:0 22px!important;font-size:14px!important;scrollbar-width:none;white-space:nowrap}
-.lp .hd-nav::-webkit-scrollbar{display:none}
-.lp .hd-nav a{padding:12px 0}
+  .lp{--gx:32px;--k:.8;--hd-h:var(--bar-h)}
+  /* header: the menu button, the name and the main action on one row; the menu itself is the drawer (see below) */
+  .lp .hd-row{min-height:var(--hd-h)!important;padding-top:0!important;padding-bottom:0!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:var(--bar-gap)!important;padding-left:var(--bar-gx)!important;padding-right:var(--bar-gx)!important}
+  .lp .hd-end{margin-left:auto}
+  .lp .hd-nav,.lp .hd-gh{display:none!important}
+  .lp .nav-burger{display:grid}
 .lp .ag-side{border-left:0!important;border-top:1px solid var(--trait)}
 .lp .prod-b{border-left:0!important;border-top:1px solid var(--trait)}
 }
 @media (max-width:400px){
-  .lp .hd-gh{display:none}
+  .lp .hd-brand svg{width:30px;height:30px}
+  .lp .hd-brand .d{font-size:19px!important}
+  .lp .hd-end .lp-btn{padding:6px 14px!important}
+}
+@media (max-width:340px){
+  .lp .hd-brand .d{display:none}
 }
 @media (max-width:640px){
   .lp{--gx:20px;--k:.58}
 .lp h1,.lp h2,.lp h3{text-wrap:balance}
 .lp .br-d{display:none}
-.lp .ann-x{display:none}
-.lp .ann-p{flex-basis:auto!important}
   /* hero: the atom leads, the words follow */
   .lp .hero-row{padding-top:0!important;padding-bottom:16px!important;gap:0!important}
-.lp .lp-atom-stage{padding:6px 0 0}
+  /* the atom's outer ring reaches above its box: leave room so it never touches the bar */
+.lp .lp-atom-stage{padding:40px 0 0}
 .lp .hero-atom .cap{margin-top:14px!important}
 .lp .hero-txt{padding-top:52px;text-align:center}
 .lp .hero-txt>p:not([class]){font-size:16.5px!important;margin:20px auto 0!important}
@@ -386,35 +398,27 @@
 }
 
 
-/* A joint is a zero-height anchor on a section boundary. --ca is the colour above, --cb the colour below.
-   sheets: the section above is a flat sheet laid over the next one, its bottom corners rounded. The radius grows with every joint
-   as the page descends, and the last one closes into the doorway of the mark. No gradient, no shadow, one copper hairline.
-   rules: a copper hairline across the grid with a cross at each end. none: a plain cut. */
-.lp .a-dk{--ca:#14110F}
-.lp .a-lt{--ca:#F4EFE6}
-.lp .a-dk2{--ca:#1D1815}
-.lp .a-lt2{--ca:#FBF7EF}
-.lp .a-rec{--ca:color-mix(in srgb,var(--cuivre) 42%,var(--fonte))}
-.lp .b-dk{--cb:#14110F}
-.lp .b-lt{--cb:#F4EFE6}
-.lp .b-dk2{--cb:#1D1815}
-.lp .b-lt2{--cb:#FBF7EF}
-.lp .jt{--rim:rgba(216,148,104,.8);position:relative;height:0;z-index:6;pointer-events:none;display:block}
-.lp .jt>*{position:absolute;left:0;right:0;display:block;pointer-events:none}
-.lp .jt .up{bottom:-1px;height:calc(var(--jh) + 1px)}
-.lp .jt .dn{top:-1px;height:calc(var(--jh) + 1px)}
-.lp .jt-sheet .dn{box-sizing:border-box;background:var(--ca);border:1px solid var(--rim);border-top:0;border-radius:0 0 var(--jh) var(--jh)}
-.lp .jt .fill{position:absolute;inset:0}
-.lp .jt .body{background:var(--cb)}
-.lp .jt .rim{transform:translateY(-1.5px);background:var(--rim)}
-.lp .jt-arch .body,.lp .jt-arch .rim{clip-path:ellipse(50% 100% at 50% 100%)}
-/* the vein of the record keeps going through the last layer */
-.lp .jt .jv{top:-1px;height:calc(var(--jh) + 1px)}
-.lp .jt .jv svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-/* rules */
-@media (max-width:640px){
-  .lp .jt .jv svg{left:20%;width:80%}
-}
+/* ============================================================================
+   Sections. Paper is the ground and obsidian sections are sheets laid on it: wherever an obsidian section meets paper its
+   corners are rounded (--lp-r, one radius for the whole page), and it overlaps the paper by that radius so the corners
+   cut into the paper's own background. All of it is plain CSS on the sections themselves, so it is drawn with the first
+   paint, before any script runs. Obsidian next to obsidian (the hero, the machine, the marquee; the finale and the footer)
+   is one sheet. One copper hairline follows each rounded edge.
+   ========================================================================== */
+.lp{--lp-r:calc(40px*var(--k))}
+.lp>.sec.dk{position:relative;z-index:1;overflow:clip;--rim:rgba(216,148,104,.8);box-shadow:var(--lift-t,0 0 #0000),var(--lift-b,0 0 #0000)}
+.lp>:not(.dk)+.sec.dk:not(.hero-sec,.doorway+.sec){margin-top:calc(var(--lp-r)*-1);border-top-left-radius:var(--lp-r);border-top-right-radius:var(--lp-r);--rim-t:inset 0 1px 0 var(--rim);--lift-t:0 -16px 40px -20px rgba(20,17,15,.32)}
+.lp>.sec.dk:has(+:not(.dk)){margin-bottom:calc(var(--lp-r)*-1);border-bottom-left-radius:var(--lp-r);border-bottom-right-radius:var(--lp-r);--rim-b:inset 0 -1px 0 var(--rim);--lift-b:0 16px 40px -20px rgba(20,17,15,.32)}
+.lp>.sec.dk::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:var(--rim-t,0 0 #0000),var(--rim-b,0 0 #0000)}
+/* the foot of the geological record: the last stratum carries on under the sheet laid on it, so its corners cut into copper */
+.lp .rec-foot{height:var(--lp-r);background:color-mix(in srgb,var(--cuivre) 42%,var(--fonte))}
+
+/* The last joint closes into the doorway of the mark: a dark dome rising into the light, above the finale. */
+.lp .doorway{--rim:rgba(216,148,104,.8);position:relative;height:0;z-index:6;pointer-events:none}
+.lp .doorway .up{position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--jh) + 1px)}
+.lp .doorway .fill{position:absolute;inset:0;clip-path:ellipse(50% 100% at 50% 100%)}
+.lp .doorway .rim{transform:translateY(-1.5px);background:var(--rim)}
+.lp .doorway .body{background:#14110F}
 /* no elevation in this design: cards sit flat, held by their hairline */
 .lp .codecard,.lp .cmp,.lp .frame{box-shadow:none}
 
@@ -443,12 +447,9 @@
   .lp.rv-on [data-rv=card]{translate:0 40px;scale:.97}
   .lp.rv-on [data-rv=row]{opacity:1;clip-path:inset(0 0 100% 0)}
   .lp.rv-on [data-rv=vein]{opacity:1;clip-path:inset(0 0 100% 0)}
-  .lp.rv-on [data-rv=joint]{opacity:1}
-  .lp.rv-on [data-rv=joint]>.dn{transform-origin:50% 0;transform:scaleY(0)}
   .lp.rv-on [data-rv].rv-in{opacity:1;translate:0 0;scale:1;filter:blur(0);clip-path:inset(0 0 0 0);
     transition:opacity 1s var(--rv-e) var(--rv-d,0s),translate 1.1s var(--rv-e) var(--rv-d,0s),scale 1.1s var(--rv-e) var(--rv-d,0s),filter 1s var(--rv-e) var(--rv-d,0s),clip-path 1.3s var(--rv-e) var(--rv-d,0s)}
   .lp.rv-on [data-rv=title].rv-in{transition-duration:1.2s}
   .lp.rv-on [data-rv=row].rv-in{transition:clip-path 1.2s var(--rv-e) var(--rv-d,0s)}
   .lp.rv-on [data-rv=vein].rv-in{transition:clip-path 2.6s cubic-bezier(.45,0,.2,1) var(--rv-d,0s)}
-  .lp.rv-on [data-rv=joint].rv-in>.dn{transform:none;transition:transform 1.2s var(--rv-e)}
 }

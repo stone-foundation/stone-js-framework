@@ -24,6 +24,7 @@ export function SiteHeaderView (): JSX.Element {
   return (
     <SiteHeader
       brand={<><Portal size={30} id='bz-nav' /><Wordmark name={site.name} /></>}
+      drawerBrand={<><Portal size={30} id='bz-nav-drawer' /><Wordmark name={site.name} /></>}
       homeLabel={t('header.home')}
       links={NAVIGATION.map((n) => ({
         id: n.id,
@@ -37,6 +38,8 @@ export function SiteHeaderView (): JSX.Element {
         { id: 'github', href: site.social.github, label: t('header.actions.github.label'), title: t('header.actions.github.title'), icon: <GitHubIcon /> }
       ]}
       menuLabel={t('header.menu')}
+      closeLabel={t('header.close')}
+      navLabel={t('header.navLabel')}
       themeLabel={t('header.theme')}
       onToggleTheme={toggle}
       link={RouterLink}

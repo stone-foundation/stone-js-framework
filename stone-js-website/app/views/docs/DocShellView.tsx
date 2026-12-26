@@ -59,6 +59,7 @@ export function DocShellView ({ children }: { children: ReactNode }): JSX.Elemen
       path={currentPath}
       announcement={<AnnouncementView />}
       brand={<InternalLink to='/' className='brand'><Portal size={26} id='bz-docs' /><Wordmark name={site.name} /></InternalLink>}
+      drawerBrand={<InternalLink to='/' className='brand'><Portal size={30} id='bz-docs-drawer' /><Wordmark name={site.name} /></InternalLink>}
       crumb={t('header.crumb')}
       search={<DocSearch settings={search} placeholder={t('header.search')} />}
       tools={<><ParadigmSwitch value={paradigm} onChange={choose} labels={paradigmLabels} />{theme}{source}</>}
@@ -84,7 +85,7 @@ export function DocShellView ({ children }: { children: ReactNode }): JSX.Elemen
       sidebar={(close) => <DocSidebar label={t('sidebar.label')} soonLabel={t('sidebar.soon')} sections={sections} currentPath={currentPath} onNavigate={close} link={InternalLink} />}
       toc={<DocToc title={t('toc.title')} pathKey={currentPath} />}
       footer={<SiteFooterView />}
-      labels={{ menu: t('header.menu'), more: t('header.more') }}
+      labels={{ menu: t('header.menu'), close: t('header.close'), more: t('header.more') }}
     >
       <StoneOutlet>{children}</StoneOutlet>
     </DocShell>

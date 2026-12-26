@@ -2,6 +2,8 @@
   "header": {
     "home": "Stone.js home",
     "menu": "Menu",
+    "close": "Close the menu",
+    "navLabel": "Primary",
     "theme": "Toggle theme",
     "nav": {
       "docs": "Docs",
@@ -11,8 +13,14 @@
       "manifesto": "Manifesto"
     },
     "actions": {
-      "discord": { "label": "Join the Stone.js Discord", "title": "Discord" },
-      "github": { "label": "Stone.js on GitHub", "title": "GitHub" }
+      "discord": {
+        "label": "Join the Stone.js Discord",
+        "title": "Discord"
+      },
+      "github": {
+        "label": "Stone.js on GitHub",
+        "title": "GitHub"
+      }
     }
   },
   "footer": {
@@ -26,11 +34,12 @@
     },
     "credit": "An open-source project by <strong>Stone Foundation</strong><br/>Created by Mr. Stone (Evens Pierre)"
   },
-  "beta": {
-    "region": "Public beta",
-    "tag": "Beta",
-    "message": "<strong>Stone.js is in public beta.</strong> One framework for backend and frontend, written once and deployed anywhere. Build something real, then tell us what breaks: your feedback shapes 1.0.",
-    "cta": "Share feedback",
-    "close": "Dismiss the beta banner"
+  "announcement": {
+    "region": "Announcement",
+    "badge": "1.0",
+    "headline": "Stone.js 1.0 is out.",
+    "detail": "The Continuum Architecture, stable and in production.",
+    "cta": "Read the release notes",
+    "close": "Dismiss the announcement"
   }
 }

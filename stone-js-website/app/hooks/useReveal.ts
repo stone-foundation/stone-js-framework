@@ -3,7 +3,7 @@ import { RefObject, useEffect, useLayoutEffect } from 'react'
 /**
  * Scroll-driven reveal for the landing page.
  *
- * One pass at mount finds what should be revealed (headings, text, cards, strata rows, the vein, the joints between sections)
+ * One pass at mount finds what should be revealed (headings, text, cards, strata rows, the vein)
  * and tags each with `data-rv`. One IntersectionObserver reveals them as they enter the viewport; elements entering together
  * are staggered, so a row of cards cascades while a lone paragraph simply rises. Once revealed an element is released
  * (the attribute goes away), so hover states and any transition of its own work as usual afterwards.
@@ -12,11 +12,11 @@ import { RefObject, useEffect, useLayoutEffect } from 'react'
  * is complete without JavaScript. The hero has its own entrance, in CSS.
  */
 
-type Kind = 'rise' | 'title' | 'card' | 'row' | 'vein' | 'joint'
+type Kind = 'rise' | 'title' | 'card' | 'row' | 'vein'
 
 const STAGGER_MS = 85
 const STAGGER_MAX = 6
-const RELEASE_MS: Record<Kind, number> = { rise: 1400, title: 1500, card: 1600, row: 1700, vein: 3200, joint: 1500 }
+const RELEASE_MS: Record<Kind, number> = { rise: 1400, title: 1500, card: 1600, row: 1700, vein: 3200 }
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -68,11 +68,6 @@ function collect (root: HTMLElement): Array<{ el: HTMLElement, observe: HTMLElem
   })
 
   root.querySelectorAll<HTMLElement>('svg.lp-vein').forEach((svg) => add(svg, 'vein'))
-  root.querySelectorAll<HTMLElement>('.jt .jv').forEach((jv) => add(jv, 'vein'))
-  root.querySelectorAll<HTMLElement>(':scope > .jt').forEach((jt) => {
-    const sheet = jt.firstElementChild as HTMLElement | null
-    if (sheet !== null) add(jt, 'joint', sheet)
-  })
   return found
 }
 

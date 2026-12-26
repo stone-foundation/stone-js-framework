@@ -1,7 +1,8 @@
 {
   "header": {
     "crumb": "Docs",
-    "menu": "Toggle menu",
+    "menu": "Open the menu",
+    "close": "Close the menu",
     "more": "More",
     "theme": "Toggle theme",
     "themeShort": "Theme",

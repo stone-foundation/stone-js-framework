@@ -19,8 +19,6 @@ export const NAV_ROUTES: readonly NavRoute[] = [
 /** Where the main call to action leads. */
 export const INSTALL_ROUTE = '/docs/start/install'
 export const DOCS_ROUTE = '/docs'
-/** Where the release notes are published. */
-export const RELEASE_NOTES_ROUTE = '/blog'
 
 /** What a visitor types to start. A command, not a sentence. */
 export const CREATE_COMMAND = 'npm create @stone-js'
