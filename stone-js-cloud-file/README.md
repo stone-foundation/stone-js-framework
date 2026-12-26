@@ -106,7 +106,8 @@ import { S3Client } from '@aws-sdk/client-s3'
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { cloudFileBlueprint } from '@stone-js/cloud-file'
 
-const s3 = new S3Client({ region: 'eu-west-3' })
+// 'WHEN_REQUIRED' keeps signed upload URLs free of a checksum that S3 would refuse (see below)
+const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN_REQUIRED' })
 
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
@@ -129,7 +130,7 @@ The decorator takes it the same way: `@CloudFile({ driver: 's3', bucket: 'upload
 What a client does and does not spare you:
 
 - **GCS**: the driver never imports `@google-cloud/storage`.
-- **S3**: the driver still loads `@aws-sdk/client-s3` for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client.
+- **S3**: the driver still loads `@aws-sdk/client-s3` for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client, and their checksum behavior too. From `@aws-sdk/client-s3` 3.729, a client left at the SDK default signs an upload URL that carries the CRC32 of an empty body, and S3 refuses any real upload made to it. If you call `temporaryUploadUrl()`, build your client with `requestChecksumCalculation: 'WHEN_REQUIRED'`, as above. The client the driver builds itself already does.
 - **Azure**: reading and writing never import `@azure/storage-blob`. Signed URLs still need `accountName` and `accountKey` on the disk, since the SDK does not hand a client's key back.
 
 ## Documentation
