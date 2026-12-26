@@ -63,11 +63,13 @@ export const App = defineStoneApp(
 )
 ```
 
-`run()` returns the `(event, context)` handler SCF invokes:
+`run()` returns the `(event, context)` handler SCF invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the SCF function entry
-exports.main_handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const main_handler = await stoneApp({ modules: [Application] }).run()
 ```
 
 > Enable **API Gateway proxy integration** ("集成响应" / base64 for binary) so SCF passes the full request event and returns the structured response.
