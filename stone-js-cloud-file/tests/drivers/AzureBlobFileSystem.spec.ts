@@ -21,7 +21,8 @@ const h = vi.hoisted(() => {
   const BlobServiceClient: any = vi.fn(function () { return { getContainerClient } })
   BlobServiceClient.fromConnectionString = fromConnectionString
   const StorageSharedKeyCredential = vi.fn()
-  const generateBlobSASQueryParameters = vi.fn(() => ({ toString: () => 'sig=abc' }))
+  // Declared with its parameters, so `mock.calls[0][0]` is the SAS options the driver signed, not a type error.
+  const generateBlobSASQueryParameters = vi.fn((_options: Record<string, unknown>, _credential?: unknown) => ({ toString: () => 'sig=abc' }))
   const BlobSASPermissions = { parse: vi.fn((p: string) => p) }
   return { blob, getBlockBlobClient, listBlobsFlat, listBlobsByHierarchy, getContainerClient, fromConnectionString, BlobServiceClient, StorageSharedKeyCredential, generateBlobSASQueryParameters, BlobSASPermissions }
 })
