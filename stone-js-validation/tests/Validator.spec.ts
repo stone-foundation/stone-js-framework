@@ -7,7 +7,7 @@ import { fromZod, isZodLike } from '../src/adapters/zod'
 import { resolveSchema } from '../src/schema'
 import { ValidationError } from '../src/errors/ValidationError'
 import { fromStandard, isStandardSchema } from '../src/adapters/standardSchema'
-import { ValidationSchema, StandardSchemaV1, ZodLikeSchema } from '../src/declarations'
+import { NativeSchema, StandardSchemaV1, ZodLikeSchema } from '../src/declarations'
 
 const UserSchema = z.object({ name: z.string().min(2), age: z.number().int().positive() })
 
@@ -99,7 +99,7 @@ describe.each([
   // application can rely on is where the failure is and what kind it is.
   const bad = { name: 'a', tags: [1] }
 
-  it('is resolved and normalised through Standard Schema', () => {
+  it('is resolved and normalised, path and rule code of each failure included', () => {
     const schema = resolveSchema(build() as any)
 
     expect(schema.validate({ name: 'ok', tags: ['a'] })).toEqual({ success: true, value: { name: 'ok', tags: ['a'] } })
@@ -108,6 +108,7 @@ describe.each([
     expect(result.success).toBe(false)
     if (result.success) return
     expect(result.issues.map((issue) => issue.path)).toEqual([['name'], ['tags', 0]])
+    expect(result.issues.map((issue) => issue.code)).toEqual(['too_small', 'invalid_type'])
     expect(result.issues.every((issue) => issue.message.length > 0)).toBe(true)
   })
 
@@ -124,7 +125,7 @@ describe.each([
 })
 
 describe('resolveSchema', () => {
-  it('prefers standard schema, then zod, then native', () => {
+  it('prefers a zod-like schema, then standard schema, then native', () => {
     const native: NativeSchema<number> = { validate: (d) => ({ success: true, value: d as number }) }
     expect(resolveSchema(native).validate(5)).toEqual({ success: true, value: 5 })
     expect(resolveSchema(z.string()).validate('x')).toEqual({ success: true, value: 'x' })
@@ -134,6 +135,37 @@ describe('resolveSchema', () => {
 
   it('throws on an unrecognised schema', () => {
     expect(() => resolveSchema({} as any)).toThrow(ValidationError)
+  })
+
+  it('reads a schema that is both zod-like and standard through safeParse, the only entry that carries the rule code', () => {
+    const both = {
+      safeParse: () => ({ success: false as const, error: { issues: [{ message: 'too short', path: ['name'], code: 'too_small' }] } }),
+      '~standard': { version: 1 as const, vendor: 'test', validate: () => ({ issues: [{ message: 'too short', path: ['name'] }] }) }
+    }
+
+    expect(resolveSchema(both as any).validate({})).toEqual({
+      success: false,
+      issues: [{ path: ['name'], message: 'too short', code: 'too_small' }]
+    })
+  })
+
+  it('still reads a standard schema that has no safeParse (Valibot, ArkType) through its standard entry', () => {
+    const standardOnly: StandardSchemaV1 = {
+      '~standard': { version: 1, vendor: 'test', validate: () => ({ issues: [{ message: 'nope', path: ['age'] }] }) }
+    }
+
+    expect(resolveSchema(standardOnly).validate({})).toEqual({
+      success: false,
+      issues: [{ path: ['age'], message: 'nope' }]
+    })
+  })
+
+  it('does not let a schema with an asynchronous rule pass as valid', () => {
+    // A Zod schema refusing to be read synchronously: the application hears about it instead of the
+    // value going through unchecked.
+    const schema = z.object({ n: z.number().refine(async (value) => value > 1) })
+
+    expect(() => Validator.create().assert(schema, { n: 0 })).toThrow()
   })
 })
 
