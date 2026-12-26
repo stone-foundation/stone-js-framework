@@ -153,6 +153,7 @@ Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorato
 ## Frontier (advanced)
 - [Universal apps](/docs/frontier/universal): SSR as a superposition of browser and server.
 - [Agent-native patterns](/docs/frontier/agent-native): design a domain machines can use well.
+- [Spec-driven development](/docs/frontier/spec-driven): the loop spec, schema, tests, code, verify; the files, the checks, the commands, the skills and the status of each tool.
 - [Performance and cold starts](/docs/frontier/performance): fast by construction; cold-start choices.
 - [Security posture](/docs/frontier/security): trust the boundary; secure defaults; a small trusted base.
 - [Internals](/docs/frontier/internals): setup once, per-event path; how the primitives show through.

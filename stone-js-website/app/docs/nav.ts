@@ -230,6 +230,7 @@ export const DOC_NAV: DocSection[] = [
     items: [
       { title: 'Universal apps', path: '/docs/frontier/universal' },
       { title: 'Agent-native patterns', path: '/docs/frontier/agent-native' },
+      { title: 'Spec-driven development', path: '/docs/frontier/spec-driven' },
       { title: 'Performance & cold starts', path: '/docs/frontier/performance' },
       { title: 'Security posture', path: '/docs/frontier/security' },
       { title: 'Internals', path: '/docs/frontier/internals' }

@@ -602,12 +602,14 @@ html[data-paradigm="imperative"] .code-para .cp-imp { display: inline; }
 @media (max-width: 680px) { .DocSearch-Button-Placeholder, .DocSearch-Button-Keys { display: none; } .DocSearch-Button { padding: 0 9px; } }
 
 /* ---- 14.114 Reference tables & definition lists ---- */
-.doc-article .table-wrap { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--trait); border-radius: 12px; }
-.doc-article table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.doc-article thead th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--gres); padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--trait); }
-.doc-article tbody td { padding: 11px 16px; border-bottom: 1px solid var(--trait); color: color-mix(in srgb, var(--encre) 86%, var(--gres)); vertical-align: top; }
-.doc-article tbody tr:last-child td { border-bottom: 0; }
-.doc-article tbody td:first-child { font-family: var(--mono); font-size: 13px; color: var(--braise-txt); white-space: nowrap; }
+.doc-article .table-wrap, .article-body .table-wrap { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--trait); border-radius: 12px; }
+.doc-article table, .article-body table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.doc-article thead th, .article-body thead th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--gres); padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--trait); }
+.doc-article tbody td, .article-body tbody td { padding: 11px 16px; border-bottom: 1px solid var(--trait); color: color-mix(in srgb, var(--encre) 86%, var(--gres)); vertical-align: top; }
+.doc-article tbody tr:last-child td, .article-body tbody tr:last-child td { border-bottom: 0; }
+.doc-article tbody td:first-child, .article-body tbody td:first-child { font-family: var(--mono); font-size: 13px; color: var(--braise-txt); white-space: nowrap; }
+/* A table whose first column holds names too long to stay on one line (the spec-driven status table). */
+.status-table tbody td:first-child { white-space: normal; min-width: 170px; }
 .deflist { margin: 0 0 22px; }
 .deflist dt { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 18px 0 4px; scroll-margin-top: calc(var(--dh) + 16px); }
 .deflist dt .term-tag { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--cuivre); margin-left: 10px; font-weight: 400; }
