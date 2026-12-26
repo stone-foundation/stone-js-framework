@@ -21,7 +21,8 @@ const DEFAULT_EXPIRES_IN = 900
  * Implements the agnostic {@link FileSystem} contract plus {@link SignedUrlCapable} against Amazon
  * S3 and any S3-compatible store (Cloudflare R2, MinIO, DigitalOcean Spaces, Alibaba OSS, Tencent
  * COS) via a custom `endpoint`. The AWS SDK is imported **lazily** and is an optional peer
- * dependency, so this module carries no cloud SDK weight until an S3 disk is actually used.
+ * dependency, so this module carries no cloud SDK weight until an S3 disk is actually used. An
+ * application that already built its own client hands it over as `client`, and the driver builds none.
  */
 export class S3FileSystem implements FileSystem, SignedUrlCapable {
   readonly name: string
@@ -332,11 +333,16 @@ export class S3FileSystem implements FileSystem, SignedUrlCapable {
   }
 
   /**
-   * Lazily build (and memoize) the S3 client.
+   * The S3 client: the application's own when one was supplied, otherwise built lazily (and memoized).
    *
    * @returns The S3 client.
    */
   private async client (): Promise<any> {
+    const configured = this.options.client
+
+    // A client the application built is the application's to manage, connection included.
+    if (configured !== undefined && configured !== null) { return configured }
+
     this.clientPromise = this.clientPromise ?? this.sdk().then(({ S3Client }) => new S3Client({
       region: this.options.region,
       endpoint: this.options.endpoint,

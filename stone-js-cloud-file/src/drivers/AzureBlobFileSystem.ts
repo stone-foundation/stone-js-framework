@@ -21,7 +21,8 @@ const DEFAULT_EXPIRES_IN = 900
  * Implements the agnostic {@link FileSystem} contract plus {@link SignedUrlCapable} against
  * `@azure/storage-blob`. The SDK is imported **lazily** and is an optional peer dependency, so this
  * module carries no Azure weight until an Azure disk is actually used. Signed URLs (SAS) require the
- * account name and key.
+ * account name and key. An application that already built its own `BlobServiceClient` hands it over as
+ * `client`, and the driver builds none.
  */
 export class AzureBlobFileSystem implements FileSystem, SignedUrlCapable {
   readonly name: string
@@ -309,12 +310,18 @@ export class AzureBlobFileSystem implements FileSystem, SignedUrlCapable {
   }
 
   /**
-   * Lazily build (and memoize) the container client.
+   * The container client: from the application's own service client when one was supplied (the SDK is
+   * then not imported to read or write), otherwise built lazily from the disk options (and memoized).
    *
    * @returns The container client.
-   * @throws {CloudFileError} When no connection string / account credentials are configured.
+   * @throws {CloudFileError} When no client, connection string or account credentials are configured.
    */
   private async container (): Promise<any> {
+    const configured: any = this.options.client
+
+    // A client the application built is the application's to manage, connection included.
+    if (configured !== undefined && configured !== null) { return configured.getContainerClient(this.containerName) }
+
     this.containerPromise = this.containerPromise ?? this.sdk().then((sdk) => {
       const { BlobServiceClient, StorageSharedKeyCredential } = sdk
       const { connectionString, accountName, accountKey } = this.options
