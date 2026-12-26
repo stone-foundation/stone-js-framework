@@ -21,7 +21,7 @@ vi.mock('@stone-js/filesystem', async (mod) => ({
 /**
  * A fake child process whose stdout/stderr emit on demand, to drive `waitForServer`.
  */
-const makeChild = (behavior: 'url' | 'exit' | 'stderr-url' | 'exit-stderr'): any => {
+const makeChild = (behavior: 'url' | 'exit' | 'stderr-url' | 'exit-stderr' | 'silent'): any => {
   const child: any = new EventEmitter()
   child.stdout = new EventEmitter()
   child.stderr = new EventEmitter()
@@ -39,6 +39,15 @@ const makeChild = (behavior: 'url' | 'exit' | 'stderr-url' | 'exit-stderr'): any
     if (behavior === 'exit') { child.emit('exit', 1) }
     if (behavior === 'exit-stderr') { child.stderr.emit('data', Buffer.from('boom crash')); child.emit('exit', null) }
   })
+  return child
+}
+
+/**
+ * A child that says one thing on stdout, as the adapter's banner does once the server is bound.
+ */
+const makeChildSaying = (text: string): any => {
+  const child = makeChild('silent')
+  queueMicrotask(() => child.stdout.emit('data', Buffer.from(text)))
   return child
 }
 
@@ -161,6 +170,78 @@ describe('GenerateStaticSiteMiddleware (SSG)', () => {
     // The crawl uses the configured host (localhost:8080) with the port the server announced (4000),
     // so it matches whatever the server actually bound (no forced 127.0.0.1 vs localhost mismatch).
     expect(fetchMock).toHaveBeenCalledWith(new URL('/', 'http://localhost:4000'))
+  })
+
+  describe('crawls the address the server announced, not the one the CLI would guess', () => {
+    /**
+     * The CLI's own blueprint answers `http://localhost:8080` for `stone.adapter.url` whatever the
+     * application declared: it never evaluates the application, and its current adapter is the console
+     * one. So that answer is a default, and the only place the real address exists is what the built
+     * server prints once it is bound.
+     */
+    const crawl = async (banner: string): Promise<URL> => {
+      spawnMock.mockReturnValue(makeChildSaying(banner))
+      runSsgMock.mockImplementation(async (opts: any) => { await opts.render({ path: '/blog' }); return ['x'] })
+      const fetchMock = vi.fn(async () => ({ text: async () => 'x', status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      const context = makeContext()
+      await GenerateStaticSiteMiddleware(context, vi.fn().mockResolvedValue(context.blueprint))
+
+      return (fetchMock.mock.calls[0] as unknown as [URL])[0]
+    }
+
+    it('keeps the host the application declared', async () => {
+      // `@NodeHttp({ default: true, url: 'http://127.0.0.1:8123' })`: the server binds the IPv4 address
+      // only. The crawl went to `localhost`, which is `::1` first on an IPv6-first machine, so the
+      // build failed with "fetch failed" against a server that was running and healthy.
+      const url = await crawl('\n  ➜  Local:    http://127.0.0.1:8123/\n  ➜  Press CTRL+C to stop\n')
+
+      expect(url.href).toBe('http://127.0.0.1:8123/blog')
+    })
+
+    it('reads an IPv6 address, whose colons are not a port', async () => {
+      const url = await crawl('  ➜  Local:    http://[::1]:8123/\n')
+
+      expect(url.href).toBe('http://[::1]:8123/blog')
+    })
+
+    it('reads the address through the colour codes a terminal forces on it', async () => {
+      // `FORCE_COLOR` makes chalk wrap the URL in escape sequences even on a pipe.
+      const url = await crawl('  \u001B[32m➜\u001B[39m  \u001B[37mLocal:\u001B[39m    \u001B[34mhttp://127.0.0.1:8123/\u001B[39m\n')
+
+      expect(url.href).toBe('http://127.0.0.1:8123/blog')
+    })
+
+    it('reads an address that has no port, because it is the protocol default', async () => {
+      const url = await crawl('  ➜  Local:    http://127.0.0.1/\n')
+
+      expect(url.href).toBe('http://127.0.0.1/blog')
+    })
+
+    it('ignores an announcement it cannot read and waits for one it can', async () => {
+      // A banner cut mid-address is not an address. It must not end the wait with a URL that throws.
+      spawnMock.mockReturnValue(makeChildSaying('  ➜  Local:    http://[::1\n'))
+      runSsgMock.mockImplementation(async (opts: any) => { await opts.render({ path: '/' }); return ['x'] })
+      const fetchMock = vi.fn(async () => ({ text: async () => 'x', status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+      vi.useFakeTimers()
+
+      const context = makeContext()
+      const done = GenerateStaticSiteMiddleware(context, vi.fn().mockResolvedValue(context.blueprint))
+      await vi.advanceTimersByTimeAsync(9000)
+      await done
+      vi.useRealTimers()
+
+      // Nothing readable was announced, so the crawl falls back to the default it was given.
+      expect(fetchMock).toHaveBeenCalledWith(new URL('/', 'http://localhost:8080'))
+    })
+
+    it('uses the scheme the server announced', async () => {
+      const url = await crawl('  ➜  Local:    https://127.0.0.1:8443/\n')
+
+      expect(url.href).toBe('https://127.0.0.1:8443/blog')
+    })
   })
 
   it('fails with a clear error when the server exits without an HTTP endpoint', async () => {
