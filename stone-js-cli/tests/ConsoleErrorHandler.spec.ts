@@ -57,6 +57,51 @@ describe('ConsoleErrorHandler', () => {
     vi.useRealTimers()
   })
 
+  it('prints only the message of an error written for the person at the terminal', () => {
+    vi.useFakeTimers()
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+    const context: any = { commandOutput: { error: vi.fn() } }
+
+    new ConsoleErrorHandler(context).handle(new CliError('Nothing to build.'))
+
+    // A stack would only bury the sentence, which is the whole answer.
+    expect(context.commandOutput.error).toHaveBeenCalledWith('Nothing to build.')
+    exit.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('prints the stack of an error that is not a CliError, and leaves just the same', () => {
+    // Registered as the default handler, it also answers for a bundler's error and for a defect, and
+    // for those the stack is the only thing that says where it came from. It opens with the message.
+    vi.useFakeTimers()
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+    const context: any = { commandOutput: { error: vi.fn() } }
+    const error = new TypeError('a defect')
+
+    const response = new ConsoleErrorHandler(context).handle(error)
+    vi.runAllTimers()
+
+    expect(context.commandOutput.error).toHaveBeenCalledWith(error.stack)
+    expect(String(error.stack)).toContain('TypeError: a defect')
+    expect(response.statusCode).toBe(1)
+    expect(exit).toHaveBeenCalledWith(1)
+    exit.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('falls back to the message when an error carries no stack', () => {
+    vi.useFakeTimers()
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+    const context: any = { commandOutput: { error: vi.fn() } }
+    const error = Object.assign(new Error('stackless'), { stack: undefined })
+
+    new ConsoleErrorHandler(context).handle(error)
+
+    expect(context.commandOutput.error).toHaveBeenCalledWith('stackless')
+    exit.mockRestore()
+    vi.useRealTimers()
+  })
+
   it('does not force a cancellation to exit, because nothing is holding it', () => {
     // Choosing not to proceed happens before any build tooling starts, and a prompt-driven command
     // ends on its own. Forcing an exit there would cut output it is still flushing.

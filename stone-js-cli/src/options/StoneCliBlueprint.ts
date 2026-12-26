@@ -44,7 +44,10 @@ export const stoneCliBlueprint: StoneCliBlueprint = {
     },
     kernel: {
       errorHandlers: {
-        CliError: { module: ConsoleErrorHandler, isClass: true }
+        // `default`, not `CliError`: an error that is not a CliError (a bundler's, a compiler's, a
+        // defect) used to fall through to the adapter's handler, which prints it and sets an exit
+        // code but leaves the process to end by itself. After a React build it never does.
+        default: { module: ConsoleErrorHandler, isClass: true }
       }
     },
     lifecycleHooks: {
