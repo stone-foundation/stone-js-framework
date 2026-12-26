@@ -20,9 +20,13 @@ export interface LoggerConfig {
    * - `'debug'`: Debug information
    * - `'trace'`: Fine-grained debug information
    *
+   * It takes the `LogLevel` enumeration or its string value, which is what the runtime reads and
+   * what a configuration file or the documentation writes: `level: 'info'` and
+   * `level: LogLevel.INFO` are the same thing.
+   *
    * @default `'error'`
    */
-  level?: LogLevel
+  level?: LogLevel | `${LogLevel}`
 
   /**
    * Whether to enable color output in the logs.

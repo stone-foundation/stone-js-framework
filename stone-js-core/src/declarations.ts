@@ -950,11 +950,15 @@ export interface IConfiguration<TValues extends object = any> {
  *
  * Represents a function that configures the system based on the provided blueprint.
  *
+ * It is called for its effect and what it returns is ignored, so the return type accepts anything:
+ * the expression body `(blueprint) => blueprint.set(...)`, which returns the blueprint, is the
+ * shortest way to write it and is as valid as a block body. A promise is awaited.
+ *
  * @template TValues
  * @param blueprint - The blueprint to configure.
- * @returns A promise that resolves when the configuration is complete.
+ * @returns Anything, or a promise that resolves when the configuration is complete.
  */
-export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<void>
+export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<unknown>
 
 /**
  * MetaConfiguration Interface.

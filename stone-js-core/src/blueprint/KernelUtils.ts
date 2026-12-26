@@ -557,7 +557,7 @@ export function defineEventSubscriber (
  */
 export function defineLogger (
   module: ILoggerClass,
-  options: { isClass: true, level?: LogLevel } & Record<string, unknown>
+  options: { isClass: true, level?: LogLevel | `${LogLevel}` } & Record<string, unknown>
 ): Partial<StoneBlueprint>
 
 /**
@@ -569,7 +569,7 @@ export function defineLogger (
  */
 export function defineLogger (
   module: FactoryLogger,
-  options: { isFactory: true, level?: LogLevel } & Record<string, unknown>
+  options: { isFactory: true, level?: LogLevel | `${LogLevel}` } & Record<string, unknown>
 ): Partial<StoneBlueprint>
 
 /**
@@ -587,7 +587,7 @@ export function defineLogger (
  */
 export function defineLogger (
   module: LoggerType,
-  options?: { isFactory?: boolean, isClass?: boolean, level?: LogLevel } & Record<string, unknown>
+  options?: { isFactory?: boolean, isClass?: boolean, level?: LogLevel | `${LogLevel}` } & Record<string, unknown>
 ): Partial<StoneBlueprint> {
   return {
     stone: {
