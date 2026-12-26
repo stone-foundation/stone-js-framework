@@ -7,14 +7,19 @@ import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '.
 const PATH = '/docs/frontend/pages'
 
 const DECL = `
-import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+import { Page, IPage, ReactIncomingEvent, HeadContext, PageRenderContext } from '@stone-js/use-react'
 import { JSX } from 'react'
 
 @Page('/tasks')
 export class TasksPage implements IPage<ReactIncomingEvent> {
-  // Optional loader: runs before render (server or client).
-  handle ({ tasks }: { tasks: TaskService }) {
-    return tasks.list()
+  // Services arrive in the constructor, by alias, like any class.
+  constructor ({ tasks }: { tasks: TaskService }) {
+    this.tasks = tasks
+  }
+
+  // Optional loader: receives the event, runs before render (server or client).
+  handle () {
+    return this.tasks.list()
   }
 
   // Optional document head for this page.
@@ -23,7 +28,7 @@ export class TasksPage implements IPage<ReactIncomingEvent> {
   }
 
   // Required: return the view.
-  render ({ data }: { data: Task[] }): JSX.Element {
+  render ({ data = [] }: PageRenderContext<Task[]>): JSX.Element {
     return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
   }
 }
@@ -32,13 +37,17 @@ export class TasksPage implements IPage<ReactIncomingEvent> {
 const IMP = `
 import { definePage } from '@stone-js/use-react'
 
+// A factory: it receives the bindings, destructured, and returns the page.
 const TasksPage = ({ tasks }) => ({
   handle: () => tasks.list(),
   head: () => ({ title: 'Tasks', description: 'Everything to do.' }),
   render: ({ data }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
 })
 
-export const pages = [definePage(TasksPage, { path: '/tasks' }, true)]
+// A page is a factory unless you say it is a class (isClass: true).
+// One export per page: the build collects each export, not the contents of an array.
+// The blueprint is all the file exports: TasksPage itself does not need to be.
+export const tasksPage = definePage(TasksPage, { path: '/tasks' })
 `
 
 /**
@@ -69,11 +78,16 @@ export class Pages implements IPage<ReactIncomingEvent> {
           methods, all but <code>render</code> optional:
         </p>
         <PropsTable nameHeader='Method' rows={[
-          { name: 'handle(context)', type: 'loader', desc: 'Load the page data before render; its return is available as data. Optional.' },
+          { name: 'handle(event)', type: 'loader', desc: 'Receives the event. Load the page data before render; its return is available as data. Optional.' },
           { name: 'render(context)', type: 'view', required: true, desc: 'Return the React node. Receives { data, event, container, statusCode }.' },
           { name: 'head(context)', type: 'metadata', desc: 'Return the document head for this page (title, meta, ...). Optional.' }
         ]} />
         <CodeTabs file='app/pages/TasksPage.tsx' decl={DECL} imp={IMP} />
+        <p>
+          A page written with <code>definePage</code> also shows up when the views are lazy, which is
+          the default: the blueprint the file exports is enough, and the factory or the class you
+          wrote does not have to be exported.
+        </p>
 
         <H3>The render context</H3>
         <p>

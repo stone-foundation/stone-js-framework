@@ -20,12 +20,13 @@ export class HelloController {
 `
 
 const IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
 const greet = (event) => ({ message: \`Hello \${event.get('name', 'World')}\` })
 
+// A route is a pair: the module, then its options. A plain function needs no flag.
 export const routes = defineRoutes([
-  [defineEventHandler(greet), { path: '/hello', method: 'GET' }]
+  [greet, { path: '/hello', method: 'GET' }]
 ])
 `
 
@@ -68,8 +69,8 @@ export class EventHandlers implements IPage<ReactIncomingEvent> {
 @EventHandler('/tasks')
 class TaskController { constructor ({ tasks }) { this.tasks = tasks } /* ... */ }
 
-// Factory: receives the container, returns the handler object.
-const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+// Factory: receives the container, returns the handler function.
+const listTasks = ({ tasks }) => () => tasks.list()
 
 // Function: bare logic, no container. Perfect for tiny endpoints.
 const ping = (event) => ({ pong: event.get('n', 1) })`}</Code>

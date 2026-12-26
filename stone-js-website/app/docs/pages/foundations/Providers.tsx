@@ -40,7 +40,8 @@ const TasksProvider = ({ container }) => ({
   }
 })
 
-export const providers = [defineServiceProvider(TasksProvider, {}, true)]
+// One export per module: the build collects each export, not the contents of an array.
+export const tasksProvider = defineServiceProvider(TasksProvider, { isFactory: true })
 `
 
 /**

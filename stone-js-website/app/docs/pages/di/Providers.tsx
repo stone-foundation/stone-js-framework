@@ -1,5 +1,5 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
@@ -50,7 +50,64 @@ const DataProvider = ({ container, blueprint }) => ({
   }
 })
 
-export const providers = [defineServiceProvider(DataProvider, {}, true)]
+// One export per module: the build collects each export, not the contents of an array.
+export const dataProvider = defineServiceProvider(DataProvider, { isFactory: true })
+`
+
+const CACHE_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class CacheConfiguration {
+  configure (blueprint: IBlueprint): void {
+    // The store is chosen, and the application knows what it chose.
+    blueprint.set('stone.cache', {
+      default: 'shared',
+      stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+    })
+  }
+}
+`
+
+const CACHE_IMP = `
+import { defineConfig, IBlueprint } from '@stone-js/core'
+
+export const CacheConfiguration = defineConfig((blueprint: IBlueprint) => {
+  // The store is chosen, and the application knows what it chose.
+  blueprint.set('stone.cache', {
+    default: 'shared',
+    stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+  })
+})
+`
+
+const LIMIT_DECL = `
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class RateLimitConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.rateLimit', {
+      default: 'table',
+      limiters: [{ name: 'table', factory: () => ({
+        hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
+      }) }]
+    })
+  }
+}
+`
+
+const LIMIT_IMP = `
+import { defineConfig, IBlueprint } from '@stone-js/core'
+
+export const RateLimitConfiguration = defineConfig((blueprint: IBlueprint) => {
+  blueprint.set('stone.rateLimit', {
+    default: 'table',
+    limiters: [{ name: 'table', factory: () => ({
+      hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
+    }) }]
+  })
+})
 `
 
 /**
@@ -133,21 +190,12 @@ export class Providers implements IPage<ReactIncomingEvent> {
             </p>
           }
         />
-        <Code file='app/AppConfig.ts'>{`// The store is chosen, and the application knows what it chose.
-blueprint.set('stone.cache', {
-  default: 'shared',
-  stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
-})`}</Code>
+        <CodeTabs file='app/configurations/CacheConfiguration.ts' decl={CACHE_DECL} imp={CACHE_IMP} />
         <p>
           Your own store plugs into the same seam, and it holds whatever it needs to hold, in the
           place your deployment can actually share:
         </p>
-        <Code file='app/AppConfig.ts'>{`blueprint.set('stone.rateLimit', {
-  default: 'table',
-  limiters: [{ name: 'table', factory: () => ({
-    hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
-  }) }]
-})`}</Code>
+        <CodeTabs file='app/configurations/RateLimitConfiguration.ts' decl={LIMIT_DECL} imp={LIMIT_IMP} />
         <Callout kind='note' title='The memory driver is one process wide'>
           It is the right choice for a single server and for tests, and it is not a shared limit or a
           shared cache anywhere else. On serverless each instance keeps its own, so it resets on every

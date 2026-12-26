@@ -7,11 +7,11 @@ import { ArticleTop, Lead, H2, H3, Callout, SeeAlso, Pager } from '../../compone
 const PATH = '/docs/frontend/error-pages'
 
 const DECL = `
-import { ErrorPage, IErrorPage, ReactIncomingEvent } from '@stone-js/use-react'
+import { ErrorPage, IErrorPage, ReactIncomingEvent, ErrorPageRenderContext } from '@stone-js/use-react'
 
-@ErrorPage({ error: 'RuntimeError' })
+@ErrorPage({ error: ['RouteNotFoundError', 'NotFoundError'] })
 export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
-  render ({ error, statusCode }: { error: Error, statusCode: number }) {
+  render ({ error, statusCode }: ErrorPageRenderContext<Error>) {
     return (
       <section className='error'>
         <h1>{statusCode}</h1>
@@ -36,7 +36,9 @@ const NotFoundPage = () => ({
   )
 })
 
-export const errorPages = [defineErrorPage(NotFoundPage, { error: 'RuntimeError' }, true)]
+// An error page is a factory unless you say it is a class (isClass: true).
+// One export per page: the build collects each export, not the contents of an array.
+export const notFoundPage = defineErrorPage(NotFoundPage, { error: ['RouteNotFoundError', 'NotFoundError'] })
 `
 
 /**
@@ -68,12 +70,25 @@ export class ErrorPages implements IPage<ReactIncomingEvent> {
           receives the error and a status code and returns the view.
         </p>
         <CodeTabs file='app/errors/NotFoundPage.tsx' decl={DECL} imp={IMP} />
+        <p>
+          <code>error</code> is the <strong>name</strong> of the error, or a list of names, and it is
+          compared as it is: a page declared for <code>RuntimeError</code> is not shown for an error
+          named <code>RouteNotFoundError</code>, even though that one extends it. The two names above
+          are the two ways a 404 comes about: <code>RouteNotFoundError</code> is what the router
+          raises when no route matches, and <code>NotFoundError</code> (from{' '}
+          <code>@stone-js/http-core</code>) is what a loader or a handler throws when the thing asked
+          for does not exist. An error with no page of its own renders the framework's plain error page.
+        </p>
 
         <H3>The error render context</H3>
         <p>
           An error page's <code>render</code> extends the page render context with the
-          <code> error</code> and a <code>statusCode</code>, so it can show a tailored message and set
-          the right status on the response.
+          <code> error</code> and a <code>statusCode</code>, so it can show a tailored message and the
+          status the response carries. The page does not choose that status, the error does: 404 for
+          {' '}<code>RouteNotFoundError</code> and <code>NotFoundError</code>, 405 for{' '}
+          <code>MethodNotAllowedError</code>, the <code>statusCode</code> an error declares on itself,
+          and 500 for one that declares none. A custom page changes the body of the answer, never its
+          status.
         </p>
 
         <H2>Adapter error pages</H2>
