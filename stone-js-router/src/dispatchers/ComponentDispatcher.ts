@@ -94,8 +94,14 @@ export class ComponentDispatcher<
       handler.lazy === true &&
       isFunctionModule<LazyComponentEventHandler<IncomingEventType, OutgoingResponseType>>(handler.module)
     ) {
+      const resolved = await handler.module() as HandlerType
+
+      // The handler is shared, so it only says `lazy: false` once its module really is the loaded one,
+      // and both change together. A load that fails (a page file gone after a deploy, a dropped
+      // network) leaves it lazy, with its loader, so the next call loads it again.
+      handler.module = resolved as MetaComponentEventHandler<IncomingEventType, OutgoingResponseType>['module']
       handler.lazy = false
-      return await handler.module() as HandlerType
+      return resolved
     }
     return handler.module as HandlerType
   }
