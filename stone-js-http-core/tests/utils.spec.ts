@@ -56,6 +56,11 @@ class MockOutgoingMessage extends OutgoingMessage {
 const createMockWriteStream = (): any => {
   const ws: any = new EventEmitter()
   ws.pipe = vi.fn()
+  ws.closed = false
+  ws.destroy = vi.fn(() => {
+    ws.closed = true
+    queueMicrotask(() => ws.emit('close'))
+  })
   ws.__behavior = writeStreamBehavior
   return ws
 }
@@ -112,7 +117,7 @@ describe('Utility Functions', () => {
           this.emit('error', busboyError)
           return
         }
-        this.emit('field', 'username', 'test')
+        this.emit('field', 'username', 'test', { nameTruncated: false, valueTruncated: false, encoding: '7bit', mimeType: 'text/plain' })
         this.emit('file', 'filename', createMockFileStream(), { filename: 'test.txt', mimeType: 'text/plain' })
         this.emit('close')
       },

@@ -39,4 +39,12 @@ describe('RequestLimitsMiddleware', () => {
     const result = await mw.handle(makeEvent({ a: '1', b: '2', c: '3' }, 'a=1; b=2; c=3'), next as any)
     expect(result).toBe('ok')
   })
+
+  it('lets an event that is not an HTTP one through: a console command has no headers to count', async () => {
+    const mw = new RequestLimitsMiddleware({ blueprint: makeBlueprint({ 'stone.http.limits.maxHeaders': 1, 'stone.http.limits.maxCookies': 1 }) })
+
+    const result = await mw.handle({ name: 'ConsoleCommand' } as unknown as IncomingHttpEvent, next as any)
+
+    expect(result).toBe('ok')
+  })
 })

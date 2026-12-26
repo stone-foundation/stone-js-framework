@@ -3,17 +3,19 @@ import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import rawBody from 'raw-body'
 import bodyParser from 'co-body'
-import { isMultipart, getCharset } from '@stone-js/http-core'
+import { isMultipart, getCharset, HttpError } from '@stone-js/http-core'
 import { NodeHttpAdapterContext } from '../../src/declarations'
 import { NodeHttpAdapterError } from '../../src/errors/NodeHttpAdapterError'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
+import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
 vi.mock('bytes')
 vi.mock('type-is')
 vi.mock('co-body')
 vi.mock('raw-body')
 
-vi.mock('@stone-js/http-core', () => ({
+vi.mock('@stone-js/http-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@stone-js/http-core')>()),
   getCharset: vi.fn(),
   isMultipart: vi.fn()
 }))
@@ -61,14 +63,26 @@ describe('BodyEventMiddleware', () => {
     await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeHttpAdapterError)
   })
 
-  it('should skip body parsing if the request is multipart', async () => {
+  it('should leave a multipart request to the files parser when one is registered', async () => {
     vi.mocked(isMultipart).mockReturnValue(true)
+    mockBlueprint.get = vi.fn(() => [{ module: FilesEventMiddleware, isClass: true }])
 
     await middleware.handle(mockContext, next)
 
     expect(isMultipart).toHaveBeenCalledWith(mockContext.rawEvent)
     expect(mockContext.incomingEventBuilder?.add).not.toHaveBeenCalledWith('body', expect.anything())
     expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('should refuse a multipart request with 415 when nothing parses it, instead of dropping it', async () => {
+    vi.mocked(isMultipart).mockReturnValue(true)
+    mockBlueprint.get = vi.fn(() => [])
+
+    const refusal = await middleware.handle(mockContext, next).catch((error: unknown) => error)
+
+    expect(refusal).toBeInstanceOf(HttpError)
+    expect(refusal).toMatchObject({ statusCode: 415, expose: true })
+    expect(next).not.toHaveBeenCalled()
   })
 
   it('should parse and add empty object body to the event builder when request has no body', async () => {
