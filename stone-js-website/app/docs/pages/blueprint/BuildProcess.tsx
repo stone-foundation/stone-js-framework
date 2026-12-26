@@ -39,8 +39,7 @@ export class BuildProcess implements IPage<ReactIncomingEvent> {
         <Code file='terminal' lang='bash'>{`stone dev            # dev server with hot reload
 stone build          # production build (rendering deduced from adapters)
 stone build --ssg    # same, pre-rendered to static HTML
-stone preview        # serve the production build
-stone export         # emit static output (SSG)`}</Code>
+stone preview        # serve the production build`}</Code>
 
         <H2>A target is registered, not hardcoded</H2>
         <p>
@@ -75,7 +74,7 @@ stone export         # emit static output (SSG)`}</Code>
 
 // Zero-config: rendering is deduced from adapters, SSG is a build flag
 // (stone build --ssg), and pre-rendered routes come from your own pages.
-export default defineConfig({})`}</Code>
+export default defineBuilderConfig({})`}</Code>
         <Principle
           principle={
             <p>
@@ -97,36 +96,139 @@ export default defineConfig({})`}</Code>
         <H3>Pinning it, if you want to</H3>
         <p>
           Every option stays reachable. Pin the rendering mode, add extra static paths (e.g. expanded
-          parameterized routes), or tune the bundlers, all optional.
+          parameterized routes), or tune the bundlers, all optional. The options are the keys of the
+          object you pass to <code>defineBuilderConfig</code>, written flat: a key nested under a
+          <code> builder</code> property is not read, and the build carries on as if you had set nothing.
         </p>
-        <Code file='stone.config.mjs' lang='js'>{`export default defineBuilderConfig({
-  builder: {
-    target: 'react',                 // 'server' | 'react' | 'native' | yours (usually deduced)
-    rendering: 'ssg',                // pin instead of using the --ssg flag
-    ssg: { routes: ['/sitemap'] }    // ADDED to the auto-derived routes
-  }
+        <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  target: 'react',                           // 'server' | 'react' | 'native' | yours (usually deduced)
+  rendering: 'ssg',                          // pin instead of using the --ssg flag
+  ssg: { routes: ['/posts/hello-world'] }    // ADDED to the auto-derived routes
 })`}</Code>
+        <p>
+          The extra route is for a path no declaration can produce: here the page
+          is <code>/posts/:slug</code>, a dynamic segment, and the build cannot guess which posts exist.
+          A path you list has to render, or the build stops and writes nothing.
+        </p>
 
         <H3>Config reference</H3>
+        <p>
+          The names below are the ones you write in <code>stone.config.mjs</code>. On the Blueprint each
+          one lives under <code>stone.builder.*</code>, so <code>lazy</code> is
+          <code> stone.builder.lazy</code>; the{' '}
+          <StoneLink to='/docs/reference/config'>configuration reference</StoneLink> lists them by that
+          name.
+        </p>
         <PropsTable nameHeader='Setting' rows={[
-          { name: 'builder.target', type: 'string', desc: 'Which registered target builds this application: `server`, `react`, `native`, or one a package of yours registered. Usually deduced from what the app enabled.' },
-          { name: 'builder.rendering', type: "'csr' | 'ssr' | 'ssg'", desc: 'Pin the rendering mode. Deduced from adapters when omitted.' },
-          { name: 'builder.ssg.routes', type: 'string[]', desc: 'Extra static paths, ADDED to the routes auto-derived from your pages.' },
-          { name: 'builder.lazy', type: 'boolean', default: 'true', desc: 'Per-route code splitting (and the scanned routes that feed SSG).' },
-          { name: 'builder.imperative', type: 'boolean', desc: 'Favour the imperative (define*) programming style.' },
-          { name: 'builder.dotenv', type: 'object', desc: 'How .env files are loaded.' },
-          { name: 'builder.input', type: '{ app, views, mainCSS }', desc: 'Module-discovery globs and the auto-linked entry stylesheet.' },
-          { name: 'builder.browser.excludedModules', type: 'string[]', desc: 'Modules to keep out of the browser build (server-only code).' },
+          { name: 'target', type: 'string', desc: 'Which registered target builds this application: server, react, native, or one a package of yours registered. Usually deduced from what the app enabled.' },
+          { name: 'rendering', type: "'csr' | 'ssr' | 'ssg'", desc: 'Pin the rendering mode. Deduced from adapters when omitted.' },
+          { name: 'ssg.routes', type: 'string[]', desc: 'Extra static paths, ADDED to the routes auto-derived from your pages.' },
+          { name: 'ssg.params', type: 'Record<string, string[]>', desc: 'The values a dynamic segment can take, so a parameterized path expands instead of being skipped.' },
+          { name: 'lazy', type: 'boolean', default: 'true', desc: 'Per-route code splitting: views are cut into chunks that load on demand, and the scanned routes feed SSG. On unless you turn it off, router or not. Turning it off is what a single-file application needs, since lazy views require the application itself to live in a .ts file.' },
+          { name: 'imperative', type: 'boolean', desc: 'Tell the build the application is written with define* modules rather than decorators. Deduced when omitted: the build looks for @StoneApp in your sources.' },
+          { name: 'dotenv', type: 'object', desc: <>How .env files are loaded: <code>options</code> (parsing) and <code>public</code> (the files the browser receives). See <a href='#public-variables-for-the-browser'>Public variables for the browser</a>.</> },
+          { name: 'input', type: '{ all, app, views, mainCSS }', desc: 'Module-discovery globs and the auto-linked entry stylesheet.' },
+          { name: 'browser.excludedModules', type: 'string[]', desc: 'Modules to keep out of the browser build (server-only code).' },
           { name: 'public', type: 'string', default: "'public'", desc: 'A directory copied verbatim to the build root.' },
-          { name: 'output', type: 'string', desc: 'The build output path.' },
-          { name: 'builder.vite / builder.rollup', type: 'passthrough', desc: 'Escape hatches to the underlying Vite (frontend) and Rollup (service) configs.' }
+          { name: 'output', type: 'string', default: "'server.mjs'", desc: 'The file name of the server bundle in dist/. stone preview runs it.' },
+          { name: 'vite / rollup', type: 'passthrough', desc: 'Escape hatches to the underlying Vite (frontend) and Rollup (service) configs.' }
         ]} />
         <p>
-          Two escape hatches matter when you outgrow the defaults: <code>builder.vite</code> and
-          <code> builder.rollup</code> pass options straight to the bundlers, and
-          <code> builder.browser.excludedModules</code> keeps server-only code (a database driver, a
+          Two escape hatches matter when you outgrow the defaults: <code>vite</code> and
+          <code> rollup</code> pass options straight to the bundlers, and
+          <code> browser.excludedModules</code> keeps server-only code (a database driver, a
           secret) out of the client bundle.
         </p>
+
+        <H2>Public variables for the browser</H2>
+        <p>
+          A browser has no process environment, so the build gives it one. Put the variables a page
+          may read in <code>.env.public</code>. The build turns them into a script that runs before
+          your application and fills <code>window.process.env</code>:
+        </p>
+        <Code file='.env.public' lang='bash'>{`APP_NAME=Tasks
+API_URL=https://api.example.org
+APP_TITLE="L'équipe de nuit"
+BANNER="first line
+second line"
+WIN_PATH='C:\\temp\\new'
+SERVER_URL=\${API_URL}/v1`}</Code>
+        <div className='table-wrap'>
+          <table>
+            <thead><tr><th>File</th><th>What the build writes</th></tr></thead>
+            <tbody>
+              <tr><td>.env.public</td><td>The default environment: <code>environments.js</code>, the script the page loads (and the same content as <code>environments.default.js</code>).</td></tr>
+              <tr><td>.env.public.&lt;name&gt;</td><td>One more environment, <code>environments.&lt;name&gt;.js</code>, written next to the default and not loaded by the page. Any file with that shape counts, <code>.env.public.example</code> included.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A build writes them to <code>dist/env/</code> and links <code>/env/environments.js</code> from
+          <code> index.html</code>; <code>stone dev</code> serves the default one as
+          <code> /environments.js</code>. With named files only and no <code>.env.public</code>, no script
+          is linked. A server-rendered build links it from every document it renders, ahead of your
+          application&apos;s own script, and serves it with the rest of its client output
+          (<code>index.html</code>, <code>assets/</code>, <code>env/</code>) from wherever it is
+          started, and answers 404 for the project&apos;s own files.
+        </p>
+        <p>
+          Every value reaches the page exactly as written: an apostrophe, a line break or a backslash
+          in a value does not break the generated file. A <code>$&#123;NAME&#125;</code> inside a value
+          is expanded, because <code>dotenv.options.expand</code> is on by default. To see what the
+          browser will read, run the generated file the way a page does. Run it from the project
+          root; <code>@stone-js/config</code> and <code>@stone-js/env</code> have to resolve from there.
+        </p>
+        <Code file='public-env.mjs' lang='js'>{`import vm from 'node:vm'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Config } from '@stone-js/config'
+import { builder, generatePublicEnvironmentsFile } from '@stone-js/cli'
+
+const out = mkdtempSync(join(tmpdir(), 'public-env-'))
+generatePublicEnvironmentsFile(Config.create({ stone: { builder } }), out)
+
+// What the browser does: run the generated file on a page that has a window.
+const window = {}
+vm.runInNewContext(readFileSync(join(out, 'environments.js'), 'utf-8'), { window })
+console.log(window.process.env)
+
+// And how the application reads it there.
+globalThis.window = window
+const { getString } = await import('@stone-js/env')
+console.log(getString('APP_TITLE'), getString('SERVER_URL'))`}</Code>
+        <Code lang='bash'>{`{
+  APP_NAME: 'Tasks',
+  API_URL: 'https://api.example.org',
+  APP_TITLE: "L'équipe de nuit",
+  BANNER: 'first line\\nsecond line',
+  WIN_PATH: 'C:\\\\temp\\\\new',
+  SERVER_URL: 'https://api.example.org/v1'
+}
+L'équipe de nuit https://api.example.org/v1`}</Code>
+        <p>
+          To name the files yourself, set <code>dotenv.public</code>: a map from an environment name to
+          <code> {'{ path, default?, override? }'}</code>. Once it is set it replaces the discovery by file
+          name, so only those files are read, and the entry marked <code>default: true</code> becomes
+          <code> environments.js</code>. <code>dotenv.options</code> is merged over the defaults
+          (<code>expand: true</code>, <code>override: false</code>).
+        </p>
+        <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  dotenv: {
+    options: { expand: false },
+    public: { web: { path: '.env.web', default: true } }
+  }
+})`}</Code>
+        <Callout kind='important' title='Public means public'>
+          Everything in a public file is readable by anyone who loads the page: the script is an
+          ordinary static file, and a visitor can open it. Put there what the browser needs to know,
+          such as an API address or a feature flag, and never a secret. A key, a password or a token
+          belongs on the server, in <code>.env</code>.
+        </Callout>
 
         <H2>The .stone directory</H2>
         <p>

@@ -2,37 +2,62 @@ import { JSX } from 'react'
 import { Code } from '../../components/Code'
 import { siblings } from '../../nav'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
-import { ArticleTop, Lead, H2, Callout, Pager } from '../../components/content'
+import { ArticleTop, Lead, H2, H3, Callout, Pager } from '../../components/content'
 
 const PATH = '/docs/reference/cli'
 
 const COMMANDS = [
-  { cmd: 'stone serve [target]', alias: 'dev', desc: 'Start the development server with hot reload. Name a target when the project stacks several, e.g. `stone dev native`.' },
+  { cmd: 'stone serve [target]', alias: 'dev', desc: <>Start the development server with hot reload. Name a target when the project stacks several, e.g. <code>stone dev native</code>. The application runs with <code>stone.env</code> set to <code>development</code> unless it sets its own value.</> },
   { cmd: 'stone build [target]', alias: 'prod', desc: 'Produce the production build. The target is deduced from what the app enabled, or named as a positional argument.' },
-  { cmd: 'stone preview', alias: 'p', desc: 'Serve the production build locally.' },
-  { cmd: 'stone export', alias: 'e', desc: 'Emit the static output (SSG) to disk.' },
-  { cmd: 'stone test', alias: 't', desc: 'Run the test suite (Vitest), configured from stone.config.mjs.' },
-  { cmd: 'stone list', alias: 'ls', desc: 'List the routes and commands the Blueprint resolves.' },
-  { cmd: 'stone init', alias: 'i', desc: 'Scaffold a new project into the current directory.' },
-  { cmd: 'stone typings', alias: 'ty', desc: 'Generate the .stone/ type declarations (add --watch).' },
-  { cmd: 'stone cache-clear', alias: 'cc', desc: 'Clear the build cache.' },
+  { cmd: 'stone preview [file]', alias: 'p', desc: 'Serve the production build locally: the bundle that stone build wrote to dist/, or the file you name.' },
+  { cmd: 'stone export [module]', alias: 'e', desc: <>Write a copy of a file the build generates into your project root, so you can edit it. <code>app</code> is the entry (<code>server.mjs</code> for a service; <code>client.ts</code>, <code>server.ts</code> and <code>index.html</code> for a React application), <code>console</code> the console entry, <code>rollup</code> the Rollup config of a service. The next build reads your copy instead of generating its own.</> },
+  { cmd: 'stone test [filters..]', alias: 't', desc: 'Run the test suite (Vitest), configured from stone.config.mjs. Filters keep only the test files whose names match.' },
+  { cmd: 'stone list', alias: 'ls', desc: 'List the commands your application defines, with their arguments.' },
+  { cmd: 'stone init [project-name]', alias: 'i', desc: <>Scaffold a new project, in a new directory, from a starter. This is what <code>npm create @stone-js</code> runs.</> },
+  { cmd: 'stone typings', alias: 'ty', desc: <>Type-check the project with <code>tsc --noEmit</code> (add <code>--watch</code>). A JavaScript project has nothing to check, and the command ends without doing anything.</> },
+  { cmd: 'stone cache-clear', alias: 'cc', desc: <>Empty the <code>.stone/</code> directory, the generated entries and the build cache. The next build regenerates it. It is <code>cache-clear</code> with a hyphen: <code>stone cache clear</code> is not a command.</> },
   { cmd: 'stone <custom>', alias: '·', desc: 'Run a handler exposed as a CLI command (node-cli-adapter).' }
 ]
 
 const FLAGS = [
-  { flag: '--ssg', on: 'build, export', desc: 'Force static generation, regardless of the configured rendering mode.' },
-  { flag: '--rendering, -r', on: 'serve, build', desc: 'Pick the rendering mode for this run: csr, ssr or ssg.' },
-  { flag: '--lazy', on: 'build', desc: 'Build lazily: emit only what the entry actually reaches.' },
-  { flag: '--imperative, -i', on: 'serve', desc: 'Run against the imperative entry instead of the decorated one.' },
-  { flag: '--language, -lang', on: 'serve, build', desc: 'Target language for the build (ts or js).' },
-  { flag: '--target, -t', on: 'preview', desc: 'Which built target to preview.' },
-  { flag: '--platform', on: 'build (native)', desc: 'Which platform to bundle for: ios or android. Omit it and Expo decides.' },
+  { flag: '--ssg', on: 'build', desc: 'Force static generation, regardless of the configured rendering mode.' },
+  { flag: '--rendering, -r', on: 'serve, build', desc: 'Pick the rendering mode for this run: csr or ssr on serve, and ssg as well on build.' },
+  { flag: '--lazy, -l', on: 'build', desc: <>Load pages, error pages and layouts on demand, one chunk per view. This is the default, so the flag you will reach for is <code>--no-lazy</code>, which builds one eager bundle for this run. See <a href='/docs/reference/config'>the configuration reference</a>.</> },
+  { flag: '--imperative, -i', on: 'serve, build', desc: 'Treat the application as written with define* modules instead of decorators. Deduced from the sources when omitted.' },
+  { flag: '--language, --lang', on: 'serve, build', desc: 'Language of the project: javascript or typescript. Deduced from the files under app/ when omitted.' },
+  { flag: '--target, -t', on: 'preview', desc: 'Which built target to preview: server or react.' },
+  { flag: '--platform', on: 'serve, build (native)', desc: 'Which platform to bundle for: ios or android. Omit it and Expo decides.' },
   { flag: '--watch, -w', on: 'test', desc: 'Re-run tests when files change.' },
   { flag: '--coverage, -c', on: 'test', desc: 'Collect coverage for the run.' },
   { flag: '--starter', on: 'init', desc: 'Scaffold this starter id, e.g. basic-react-declarative. Skips the starter question.' },
-  { flag: '--starters, -s', on: 'init', desc: 'Comma-separated packages that declare starters (npm, git or local), e.g. @stone-js/blog-starters. Adds to the built-in official pack.' },
-  { flag: '--yes, -y / --force, -f', on: 'init', desc: 'Skip prompts / overwrite an existing directory.' },
-  { flag: '--watch, -w', on: 'typings', desc: 'Regenerate declarations on change.' }
+  { flag: '--starters, -s', on: 'init', desc: <>Comma-separated packages that declare starters (npm, git or local), e.g. <code>@stone-js/blog-starters</code>. They replace the built-in official pack, <code>@stone-js/starters</code>, for this run: name it too to keep its starters.</> },
+  { flag: '--yes, -y / --force, -f', on: 'init', desc: 'Accept the defaults and skip the prompts / remove the target directory without asking.' },
+  { flag: '--watch, -w', on: 'typings', desc: 'Keep checking, and report again on every change.' }
+]
+
+const EXIT_CODES = [
+  { status: '0', means: 'Normal end. The command did what it was asked, or a server or a watch it was running was stopped with Ctrl+C or SIGTERM.' },
+  { status: '1', means: 'Failure. A build or a test run failed, a configuration could not be loaded, a command threw.' },
+  { status: '128 + n', means: 'A signal n ended a command that is not meant to be stopped, or a server was killed under it. 130 is SIGINT, 143 is SIGTERM, 137 is SIGKILL: the numbers a shell reports for a process a signal killed.' }
+]
+
+const EXIT_CASES = [
+  { cmd: 'stone build', case: 'completes', status: '0' },
+  { cmd: 'stone build', case: 'a bundler error, e.g. a syntax error in a source file, in a service or in a React application', status: '1, within a second, with the error printed once' },
+  { cmd: 'stone build', case: 'SIGINT or SIGTERM arrives during the build', status: '130 or 143' },
+  { cmd: 'stone test', case: 'a test fails', status: '1, with “Tests failed (exit code 1)”' },
+  { cmd: 'stone test', case: 'SIGINT or SIGTERM arrives during a one-off run', status: '130 or 143' },
+  { cmd: 'stone test --watch', case: 'SIGINT or SIGTERM', status: '0, the runner is stopped first' },
+  { cmd: 'stone typings --watch', case: 'SIGINT or SIGTERM', status: '0, the checker is stopped first' },
+  { cmd: 'stone dev', case: 'the first build fails (a backend project)', status: '1, no server is launched' },
+  { cmd: 'stone dev', case: 'Ctrl+C or SIGTERM', status: '0, the server it launched is stopped first, nothing is left running' },
+  { cmd: 'stone dev', case: 'a backend server is killed by SIGKILL', status: 'the CLI keeps running: “Server was killed by SIGKILL. Waiting for changes to restart…”' },
+  { cmd: 'stone dev', case: 'a self-hosted server (React with Vite) is killed by SIGKILL', status: '137, with “The dev server was killed by SIGKILL.”' },
+  { cmd: 'stone preview', case: 'Ctrl+C or SIGTERM', status: '0, the server is stopped first' },
+  { cmd: 'any command', case: 'stone.config.mjs or stone.config.js exists and cannot be loaded', status: '1, with “Cannot load ./stone.config.mjs: the reason”' },
+  { cmd: 'stone build', case: 'rollup.config.mjs or rollup.config.js exists and cannot be loaded', status: '1, with “Cannot load rollup.config.mjs: the reason”' },
+  { cmd: 'stone <custom>', case: 'your command returns a response with a status code, or throws', status: 'that status code; 1 when it throws' },
+  { cmd: 'stone <custom>', case: 'SIGINT or SIGTERM arrives while your command runs', status: <>130 or 143, at once: the CLI does not wait for your command to finish stopping, see <a href='/docs/extending/commands#when-someone-stops-a-command'>Create CLI commands</a></> }
 ]
 
 /**
@@ -84,6 +109,54 @@ export class Cli implements IPage<ReactIncomingEvent> {
         <p>
           A flag is a shortcut over the Blueprint: <code>--ssg</code> is the same decision as
           <code> stone.builder.rendering = 'ssg'</code>, taken for one run instead of written into config.
+        </p>
+
+        <H2>Exit status</H2>
+        <p>
+          A deploy script under <code>set -e</code>, a CI job and <code>npm run</code> all read the
+          status the CLI ends with, so it means the same thing for every command:
+        </p>
+        <div className='table-wrap'>
+          <table>
+            <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+            <tbody>
+              {EXIT_CODES.map((c) => <tr key={c.status}><td><code>{c.status}</code></td><td>{c.means}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          What a signal means depends on the command, and the command is the one that knows. A build
+          that is interrupted did not finish, so it is not a success: it ends with 130 or 143, never
+          with <code>0</code>. A development server, a preview and a watch are made to be stopped, so
+          stopping them is what they were asked to do: they stop what they launched, wait until it is
+          gone (force it with <code>SIGKILL</code> after five seconds if it ignores the request), and end
+          with <code>0</code>. A second Ctrl+C while they stop is ignored. <code>stone preview</code> runs
+          your build through the same supervisor as <code>stone dev</code>, so it stops the same way.
+        </p>
+        <div className='table-wrap'>
+          <table>
+            <thead><tr><th>Command</th><th>What happens</th><th>Status</th></tr></thead>
+            <tbody>
+              {EXIT_CASES.map((c) => <tr key={c.cmd + c.case}><td><code>{c.cmd}</code></td><td>{c.case}</td><td>{c.status}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <Code file='terminal' lang='bash'>{`stone build &
+pid=$!
+kill -TERM $pid     # a CI timeout, a supervisor, kill
+wait $pid; echo $?  # 143: an interrupted build is not a success`}</Code>
+        <H3>When the configuration is broken</H3>
+        <p>
+          Every command reads <code>stone.config.mjs</code> (or <code>stone.config.js</code>) before it
+          does anything. No file is fine: the defaults apply. A file that is there and cannot be
+          loaded, because of a syntax error, an exception while it runs or an import it cannot
+          resolve, stops the command with <code>Cannot load ./stone.config.mjs</code> and the reason,
+          and the status is <code>1</code>. The defaults never run in its place. The same goes for
+          <code> rollup.config.mjs</code>, which replaces the default Rollup configuration of a service
+          build. A first-party plugin (<code>@stone-js/*</code>) whose module fails to load is the one
+          exception: it is skipped without a word, because a plugin is an extra and a broken
+          dependency must not stop your build. See{' '}
+          <a href='/docs/extending/cli-plugins'>Participate in the build</a>.
         </p>
 
         <H2>Typical flow</H2>
