@@ -1,4 +1,5 @@
 import { Promiseable } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
 /**
  * Standard + custom JWT claims.
@@ -82,8 +83,12 @@ export interface AuthOptions {
    *
    * May be asynchronous: resolving a principal usually hits a store (the token subject has to
    * become *your* user, and that first lookup often provisions the account).
+   *
+   * The request the token arrived on is the second argument, for what a first account depends on
+   * and a token does not carry: the channel the caller came through, their address, their language.
+   * A resolver that only reads the claims can ignore it.
    */
-  resolveUser?: (claims: JwtClaims) => Promiseable<unknown>
+  resolveUser?: (claims: JwtClaims, event: IncomingHttpEvent) => Promiseable<unknown>
 }
 
 /**

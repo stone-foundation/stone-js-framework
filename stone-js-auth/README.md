@@ -78,13 +78,16 @@ into the other, and it may be **asynchronous**: resolving a principal usually hi
 that first lookup is often where the account gets provisioned.
 
 ```ts
-blueprint.set('stone.auth.resolveUser', async (claims) => {
-  return await users.findOrCreateBySubject(claims.sub)
+blueprint.set('stone.auth.resolveUser', async (claims, event) => {
+  // The request the token arrived on is the second argument: what a first account needs and a
+  // token does not carry (the channel, the address, the language) is read from it.
+  return await users.findOrCreateBySubject(claims.sub, { language: event.getHeader('accept-language') })
 })
 ```
 
-The resolved value is what `event.getUser()` returns for the rest of the request. A synchronous
-resolver works exactly the same way; omit the option entirely and the raw claims are used.
+The resolved value is what `event.getUser()` returns for the rest of the request. A resolver that
+only needs the claims can take just the first argument, a synchronous resolver works exactly the
+same way, and omitting the option entirely uses the raw claims.
 
 ## Documentation
 
