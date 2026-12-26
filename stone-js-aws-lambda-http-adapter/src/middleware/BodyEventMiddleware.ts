@@ -8,6 +8,13 @@ import { AwsLambdaHttpAdapterError } from '../errors/AwsLambdaHttpAdapterError'
 import { AwsLambdaHttpAdapterContext, AwsLambdaHttpAdapterResponseBuilder, AwsLambdaHttpEvent } from '../declarations'
 
 /**
+ * The status of a request whose body cannot be parsed, and of one whose body is larger than the
+ * configured limit: both are the client's doing, as the Node HTTP adapter already answers.
+ */
+const HTTP_BAD_REQUEST = 400
+const HTTP_PAYLOAD_TOO_LARGE = 413
+
+/**
  * Represents the configuration options for parsing the request body.
  */
 interface HttpBodyOptions {
@@ -103,7 +110,7 @@ export class BodyEventMiddleware {
    *
    * @param message - The incoming HTTP message.
    * @returns A Promise resolving to the parsed body.
-   * @throws {AwsLambdaHttpAdapterError} If the body parsing fails or is invalid.
+   * @throws {AwsLambdaHttpAdapterError} If the body is larger than the limit (413) or cannot be parsed (400).
    */
   private getBody (message: IncomingMessage, rawEvent: AwsLambdaHttpEvent): unknown {
     if (!typeIs.hasBody(message)) {
@@ -130,7 +137,7 @@ export class BodyEventMiddleware {
     const rawBuffer = this.getRawBuffer(rawEvent, encoding)
 
     if (rawBuffer.byteLength > limit) {
-      throw new AwsLambdaHttpAdapterError('Body payload exceeds configured limit.')
+      throw new AwsLambdaHttpAdapterError('Body payload exceeds configured limit.', { statusCode: HTTP_PAYLOAD_TOO_LARGE })
     }
 
     return this.parseBodyContent(type, rawBuffer, encoding)
@@ -164,7 +171,7 @@ export class BodyEventMiddleware {
    * @param buffer - The raw body content as a Buffer.
    * @param encoding - The encoding of the body content.
    * @returns The parsed body content as an object, string, or Buffer.
-   * @throws {AwsLambdaHttpAdapterError} If parsing fails.
+   * @throws {AwsLambdaHttpAdapterError} If parsing fails: the client sent a body that cannot be read, so it is a 400.
    */
   private parseBodyContent (type: string | false, buffer: Buffer, encoding: BufferEncoding): unknown {
     try {
@@ -183,7 +190,7 @@ export class BodyEventMiddleware {
           return {}
       }
     } catch (error: any) {
-      throw new AwsLambdaHttpAdapterError('Failed to parse request body.', { cause: error })
+      throw new AwsLambdaHttpAdapterError('Failed to parse request body.', { cause: error, statusCode: HTTP_BAD_REQUEST })
     }
   }
 }
