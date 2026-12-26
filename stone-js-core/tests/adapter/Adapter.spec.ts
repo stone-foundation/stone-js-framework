@@ -275,6 +275,16 @@ describe('Adapter', () => {
     expect(result).toContain('wrapped')
   })
 
+  it('buildRawResponse terminates the handler of a context that carries no incoming event builder', async () => {
+    const onTerminate = vi.fn()
+    const { incomingEventBuilder, ...withoutBuilder } = context
+
+    const result = await adapter.simulateBuildRawResponse(withoutBuilder as typeof context, { handle: vi.fn(), onTerminate })
+
+    expect(result).toContain('wrapped')
+    expect(onTerminate).toHaveBeenCalledTimes(1)
+  })
+
   it('makePipelineOptions returns valid resolver', () => {
     Logger.init(blueprint)
     const factorySpy = vi.fn()
