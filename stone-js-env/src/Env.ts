@@ -342,17 +342,16 @@ export function getEnum (key: string, enums: string[] | Options, defaultValue: s
  * @returns The value as an enum.
  */
 export function getEnum (key: string, enums: string[] | Options = [], defaultValue?: string, options?: Options): string | undefined {
-  options = options ?? {}
+  // Never mutate the caller's objects: work on a copy.
+  let resolved: Options = { ...options }
 
   if (Array.isArray(enums)) {
-    options.enums = enums
-    options.default = defaultValue
-    options.optional = defaultValue !== undefined
+    resolved = { ...resolved, enums, default: defaultValue, optional: defaultValue !== undefined }
   } else if (typeof enums === 'object') {
-    options = enums
+    resolved = { ...enums }
   }
 
-  options.enums ??= []
+  resolved.enums ??= []
 
   return custom(
     key,
@@ -363,7 +362,7 @@ export function getEnum (key: string, enums: string[] | Options = [], defaultVal
 
       return value ?? opts.default
     },
-    options
+    resolved
   )
 }
 
@@ -501,10 +500,14 @@ export function getHost (key: string, options?: Options | string): string | unde
  * @returns The validated value of the environment variable.
  */
 export function custom<T = any> (key: string, validator: (key: string, value: string | undefined, options: Options) => T, options?: Options | T): T {
-  // Cache per (key, accessor-type): the validator source is stable per accessor, so
-  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry.
-  const cacheKey = `${key} ${validator.toString()}`
-  const cachedValue = envCache[cacheKey]
+  options = normalizeOptions(options)
+
+  // Cache per (key, accessor-type, options): the validator source is stable per accessor, so
+  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry, and the options
+  // (default, optional, format, ...) are part of the read, so a default served for one read never
+  // satisfies a later read that asks for something else.
+  const cacheKey = buildCacheKey(key, validator, options)
+  const cachedValue = cacheKey === undefined ? undefined : envCache[cacheKey]
 
   if (cachedValue !== undefined) {
     return cachedValue
@@ -512,19 +515,55 @@ export function custom<T = any> (key: string, validator: (key: string, value: st
 
   const value = getEnv(key)
 
-  options = normalizeOptions(options)
-
   if (options.optional === false && isEmpty(value)) {
     throw new EnvError(`Value for ${key} is required.`)
   }
 
   const validatedValue = validator(key, value, options)
 
-  if (validatedValue !== undefined) {
+  if (validatedValue !== undefined && cacheKey !== undefined) {
     envCache[cacheKey] = validatedValue
   }
 
   return validatedValue
+}
+
+/**
+ * Build the cache key of a read: the variable name, the accessor (its validator source) and the
+ * normalized options, joined by NUL (which neither a variable name nor JSON text can contain).
+ *
+ * @param key - The environment variable key.
+ * @param validator - The accessor's validator.
+ * @param options - The normalized options.
+ * @returns The cache key, or `undefined` when the options cannot be serialized (a circular default), in which case the read is not cached.
+ */
+function buildCacheKey (key: string, validator: (...args: any[]) => unknown, options: Options): string | undefined {
+  try {
+    return `${key}\u0000${validator.toString()}\u0000${JSON.stringify(options, canonicalize)}`
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `JSON.stringify` replacer that makes the serialization canonical: object keys are sorted, and values
+ * JSON cannot carry (functions, symbols, bigints) are written by their source or description, so two
+ * reads with the same options in another order share an entry and two different defaults never do.
+ *
+ * @param _key - The property being serialized.
+ * @param value - Its value.
+ * @returns The value to serialize.
+ */
+function canonicalize (_key: string, value: unknown): unknown {
+  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') {
+    return `${typeof value}:${String(value)}`
+  }
+
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+  }
+
+  return value
 }
 
 /**
