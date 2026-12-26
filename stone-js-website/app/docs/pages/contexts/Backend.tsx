@@ -48,8 +48,8 @@ export class Backend implements IPage<ReactIncomingEvent> {
       <>
         <ArticleTop eyebrow='Contexts' title='Backend' />
         <Lead>
-          The backend is the context most frameworks are built around, so it is the easiest place
-          to feel what Stone.js does differently: the server is not the foundation of your app,
+          The backend is the context most applications start from, so it is the easiest place
+          to feel how Stone.js sees it: the server is not the foundation of your app,
           it is one context your domain can collapse into.
         </Lead>
 
@@ -99,7 +99,7 @@ export class TaskController {
 
   @Get('/:id')
   show (event: IncomingHttpEvent): Task {
-    const task = this.tasks.find(event.get<string>('id'))
+    const task = this.tasks.find(event.getParam<string>('id'))
     if (task === undefined) throw new RuntimeError('Task not found')
     return task
   }
@@ -129,9 +129,14 @@ node app tasks:list`}</Code>
 
         <H2>What the backend context gives you</H2>
         <ul>
-          <li><strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies, static files.</li>
+          <li><strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies.</li>
           <li><strong>node-cli-adapter</strong>: the same handlers, invoked as commands, for jobs and tooling.</li>
-          <li><strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay identical.</li>
+          <li>
+            <strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay
+            identical. It holds the static file middleware too, which a React SSR build registers for
+            you; a backend-only app serves no file
+            (<a href='/docs/adapters/node-http#static-files'>Static files</a>).
+          </li>
         </ul>
 
         <Callout kind='note' title='http-core is not Node-specific'>

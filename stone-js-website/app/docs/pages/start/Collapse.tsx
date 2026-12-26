@@ -74,8 +74,10 @@ curl localhost:8080/tasks           # [{ "id": "...", "title": "Ship it", "done"
         <H2>Your app exists in every runtime. Until you run it.</H2>
         <p>
           <code>npm run build</code> emits a single self-contained artifact in <code>dist/</code>,
-          with no <code>node_modules</code> to carry. That one artifact drops onto any JavaScript
-          runtime; the adapter you chose decides which shape it takes.
+          with no <code>node_modules</code> to carry, because your dependencies are bundled into it
+          (<a href='/docs/adapters/node-http#deploy'>Deploy</a> names the one case where they are
+          not). That one artifact drops onto any JavaScript runtime; the adapter you chose decides
+          which shape it takes.
         </p>
         <ul>
           <li><strong>Node servers</strong> and <strong>Docker</strong> containers.</li>
