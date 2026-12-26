@@ -1,10 +1,85 @@
 import { Plugin } from 'vite'
 import { readFileSync } from 'node:fs'
+import { removeModuleImports } from '@stone-js/cli'
+
+/**
+ * Tells whether a module, given by the specifier of an import, is one to remove.
+ *
+ * A string names one module exactly. A regular expression has to match the whole specifier.
+ *
+ * @param module - The module to remove.
+ * @returns The test.
+ */
+const matcherOf = (module: string | RegExp): ((specifier: string) => boolean) => {
+  if (!(module instanceof RegExp)) return specifier => specifier === module
+
+  const whole = new RegExp(`^(?:${module.source})$`, module.flags.replace(/[gy]/g, ''))
+
+  return specifier => whole.test(specifier)
+}
+
+/**
+ * Tells whether a file may import a module to remove. It is a cheap test that never says no to a file
+ * that does: it is what lets the plugin skip parsing the files that cannot be concerned.
+ *
+ * @param module - The module to remove.
+ * @returns The test.
+ */
+const mentionOf = (module: string | RegExp): ((code: string) => boolean) => {
+  if (!(module instanceof RegExp)) return code => code.includes(module)
+
+  // An anchor holds for the specifier, not for the file: a pattern that has one cannot be tried on the file.
+  if (/[\^$]/.test(module.source)) return () => true
+
+  const mention = new RegExp(module.source, module.flags.replace(/[gy]/g, ''))
+
+  return code => mention.test(code)
+}
+
+/**
+ * Prepares the tests that tell a file, and an import, that concern the modules to remove.
+ *
+ * @param modules - The modules to remove.
+ * @returns The test that tells a file that may import one, and the one that tells a removed module.
+ */
+const compile = (modules: Array<string | RegExp>): { mentionsAny: (code: string) => boolean, isRemoved: (specifier: string) => boolean } => {
+  const matchers = modules.map(matcherOf)
+  const mentions = modules.map(mentionOf)
+
+  return {
+    mentionsAny: code => mentions.some(mentions => mentions(code)),
+    isRemoved: specifier => matchers.some(matches => matches(specifier))
+  }
+}
+
+/**
+ * What the plugin says about a file it cannot read.
+ *
+ * @param id - The file.
+ * @returns The warning.
+ */
+const unparsed = (id: string): string => `vite-plugin-remove-imports: ${id} could not be parsed, so its imports of the excluded modules were left in place.`
 
 /**
  * A Vite plugin that removes imports and related code from the source files.
+ *
+ * Every form of import is removed: default, named, aliased, namespace, side-effect, and the dynamic
+ * `import('module')` with whatever is chained to it. An `import type` is left as it is, erased with the
+ * types before the bundler sees it. Re-exports of a removed module, and the export of a name that one
+ * brought in, are replaced by stubs so what imports them still finds them. A string names a module
+ * exactly, and a regular expression has to match the whole name of a module.
+ *
+ * What a file does with what it imported is rewritten by reading the file's syntax tree, see
+ * `removeModuleImports` in `@stone-js/cli`: only what refers to the import is touched, so a method or
+ * a property that happens to carry its name, or a variable that shadows it, is left alone. The text of
+ * strings, templates and regular expressions, comments and JSX text come through byte for byte: a
+ * documentation page that shows `Http.get()` as a sample must still show it. A file that cannot be
+ * parsed is left as it is, with a warning, rather than rewritten from a guess about what is code.
 */
 export function removeImportsVitePlugin (modulesToRemove: Array<string | RegExp>): Plugin {
+  // Read on the first file, not here: the plugin is built while the build is configured.
+  let compiled: ReturnType<typeof compile> | undefined
+
   return {
     name: 'vite-plugin-remove-imports',
     enforce: 'pre',
@@ -17,80 +92,25 @@ export function removeImportsVitePlugin (modulesToRemove: Array<string | RegExp>
       if (!/\.(ts|tsx|js|mjs|jsx|mjsx)$/i.test(id)) return
 
       const code = readFileSync(id, 'utf-8')
-      let modifiedCode = code
 
-      modulesToRemove.forEach(module => {
-        // Match import statements
-        const moduleValue = module instanceof RegExp ? module.source : module
-        const importRegex = new RegExp(String.raw`import\s*(\*\s*as\s+\w+|{[^}]+}|\w+)\s+from\s*['"]${String(moduleValue)}['"];?`, 'g')
-        const matches = [...modifiedCode.matchAll(importRegex)]
+      const { mentionsAny, isRemoved } = (compiled ??= compile(modulesToRemove))
 
-        let importedIdentifiers: string[] = []
+      // Most files import nothing that is removed: they are not parsed at all.
+      if (!mentionsAny(code)) return
 
-        if (matches.length > 0) {
-          matches.forEach(match => {
-            const importContent = match[1]
+      const rewritten = removeModuleImports(code, id, isRemoved)
 
-            if (importContent.includes('{')) {
-              // Handle named imports { ClassA, functionB }
-              importedIdentifiers = importContent
-                .replace(/[{}]/g, '')
-                .split(',')
-                .map(i => i.trim().split(/\s{1,20}as\s{1,20}/)[0]) // Handle aliasing
-            } else {
-              // Handle default or namespace imports
-              importedIdentifiers.push(importContent)
-            }
+      if (rewritten === undefined) {
+        this.warn(unparsed(id))
+        return
+      }
 
-            // Remove the entire import statement
-            modifiedCode = modifiedCode.replace(importRegex, '')
-            importedIdentifiers = [...new Set(importedIdentifiers)]
-          })
-        }
-
-        if (importedIdentifiers.length === 0) return
-
-        // Remove decorators related to the removed imports
-        modifiedCode = modifiedCode.replace(/@(\w+)\s*\([^)]*\)\s*/g, (match, decorator) =>
-          importedIdentifiers.includes(decorator) ? '' : match
-        )
-
-        importedIdentifiers.forEach(value => {
-          // Replace new instantiations
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`new\s+${value}\s*\([^)]*\)`, 'g'), '{}')
-
-          // Remove factory methods and static calls
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`${value}\.\w+\s*\([^)]*\)`, 'g'), '{}')
-
-          // Remove function calls
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`\b${value}\s*\([^)]*\)`, 'g'), '{}')
-
-          // Remove namespace property access (e.g., `Http.SomeFunction()`)
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`\b${value}\.\w+`, 'g'), '{}')
-
-          // Remove variable test like `if (value === IncomingHttpEvent)`
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`!==?\s*\b${value}\b`, 'g'), '!== undefined')
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`===?\s*\b${value}\b`, 'g'), '=== undefined')
-
-          // Remove variable assignments like `const event = IncomingHttpEvent.create()`
-          modifiedCode = modifiedCode.replace(new RegExp(String.raw`\b${value}\b`, 'g'), '{}')
-        })
-
-        // Remove dynamic imports `import('module').then()`
-        modifiedCode = modifiedCode.replace(new RegExp(String.raw`import\(['"]${String(moduleValue)}['"]\)\.then\([^)]*\)`, 'g'), '{}')
-
-        // Ensure no broken syntax (empty statements)
-        modifiedCode = modifiedCode.replace(/^\s{0,20};\s{0,20}$/gm, '')
-      })
-
-      if (modifiedCode === code) return
+      // The file mentions a module that it does not import.
+      if (rewritten === code) return
 
       this.addWatchFile(id)
 
-      return {
-        code: modifiedCode,
-        map: null
-      }
+      return { code: rewritten, map: null }
     }
   }
 }

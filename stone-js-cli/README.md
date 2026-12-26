@@ -71,6 +71,94 @@ on each build. Opt out with `autoDiscoverPlugins: false`.
 
 Full guide: [Participate in the build](https://stonejs.dev/docs/extending/cli-plugins).
 
+### Rewriting source text safely
+
+A plugin that rewrites source with patterns (to drop a server-only import from a browser bundle, say)
+must not touch text that merely *names* what it rewrites: a documentation page shows `Http.get()` in a
+sample, and that sample is not a call. `maskNonCode` asks the parser what is code (JavaScript,
+TypeScript and JSX) and sets the rest aside:
+
+```ts
+import { maskNonCode } from '@stone-js/cli'
+
+const masked = maskNonCode(source, 'Page.tsx')
+
+if (masked !== undefined) {
+  // Strings, template text, regular expression bodies, comments and JSX text are placeholders here;
+  // `${ ... }` expressions and module specifiers are still code.
+  const rewritten = masked.restore(rewrite(masked.code))
+}
+```
+
+It returns `undefined` for a file that does not parse, and the right move is to leave that file alone.
+The CLI uses the same reading to tell a file that *declares* an app-level decorator (`@StoneApp`,
+`@Configuration`, ...) from a page that only shows one as text: see `declaresAppLevelDecorator`.
+
+To cut the imports of some modules out of a file, and what depends on them, `removeModuleImports`
+reads the file as a syntax tree and rewrites only what really refers to the removed names, where a
+pattern over the text can only guess where an import ends and what is a use:
+
+```ts
+import { removeModuleImports } from '@stone-js/cli'
+
+const rewritten = removeModuleImports(source, 'Page.tsx', specifier => specifier === 'node:fs')
+
+if (rewritten !== undefined) {
+  // The source without `import ... from 'node:fs'`, `import 'node:fs'` and `import('node:fs').then(...)`,
+  // and with the names they bound rewritten: a call, `new`, a member or a plain use becomes `{}`.
+}
+```
+
+What it does, and does not, touch:
+
+- Every form of import goes: default, named, aliased (the local name is the one rewritten), namespace,
+  side-effect, and the dynamic `import('x')` with the chain hung on it. An `import type` stays.
+- A name is rewritten where it is *read*, never where it is only *written*: a property after a dot, a
+  member or key in a declaration, a label and an enum member are left alone, and so is a name that a
+  parameter, a variable, a function, a class or a `catch` binding declares again around the use. A
+  shorthand property `{ join }` reads the binding, and becomes `{ join: {} }`.
+- A removed type (`next: Next<A, B>`, `x as Removed`, `typeof Removed`) becomes `{}`; a removed name is
+  dropped from an `implements` clause and from the `extends` clause of an interface. A decorator of a
+  removed module is removed.
+- A removed call that starts a statement takes the chain hung on it (`proc\n  .on('exit', f)` becomes
+  `{}`), so what is left parses and does not throw; after it, `0, {} || fallback()` keeps the
+  statement a statement.
+- A re-export (`export { A, B as C } from 'x'`) and the export of a name a removed import brought in
+  become `export const A = {}, C = {}`, so a file that imports them still builds. `export * from 'x'`
+  goes, and a type-only export stays.
+- JSX tags (`<Removed />`, `<Removed.Part />`) are left as they are: a tag cannot hold an object.
+
+It returns the source itself when there is nothing to remove, and `undefined` for a file that does
+not parse, or whose rewrite would not: leave that file alone. The browser build of
+`@stone-js/use-react` uses it to remove the modules of `stone.builder.browser.excludedModules`.
+
+## How the build reads your project
+
+Nothing has to be configured for `stone build` to know how to build your application. When
+`stone.config` and the command line say nothing, the CLI reads the files under `app/` and decides
+from what they **declare**:
+
+| Decision | What it looks for |
+| --- | --- |
+| Declarative or imperative | a class decorated with `@StoneApp()`, with `@stone-js/core` imported in the same file |
+| Client-side or server-side rendering | `@stone-js/browser-adapter` imported, alone (client) or next to another adapter such as `@stone-js/node-http-adapter` (server) |
+| Lazy views | `@stone-js/router` imported, and either `@Routing()` on a class or `routerBlueprint` used. Only read when `lazy` is left unset: the default configuration turns lazy views on |
+
+These are facts about the program, read from its syntax tree (JavaScript, TypeScript and JSX), not
+words found in the text. A documentation page that shows `@StoneApp()` in a code sample, or the
+imports of an adapter in a string, a template, a comment or JSX text, mentions every one of those
+names and declares none of them, so it changes nothing. Imports count in all their forms: `import`,
+`export ... from`, `import('x')`, `require('x')` and the `import('x')` of a type.
+
+A file that does not parse is judged by its text, exactly as it was before the files were read as
+programs. Pin a decision yourself in `stone.config` (`lazy`, `imperative`, `rendering`) and the files
+are not read at all.
+
+The rendering strategy is inferred file by file, and the project is client-side as soon as one file
+imports the browser adapter alone (that is tested first), server-side as soon as one imports it next
+to another adapter. If you keep a browser-only entry and a server entry together in `app/`, set
+`rendering` explicitly.
+
 ## Build targets: own your build
 
 A plugin can go further and own a build outright. The CLI knows *when* to call a builder and

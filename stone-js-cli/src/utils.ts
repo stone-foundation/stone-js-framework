@@ -9,6 +9,8 @@ import DotenvExpand from 'dotenv-expand'
 import { ChildProcess } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import Dotenv, { DotenvPopulateInput } from 'dotenv'
+import { findClassDecoratorNames } from './source-scan'
+import { readSourceDeclarations, SourceDeclarations } from './class-scan'
 import { builder, BuilderConfig } from './options/BuilderConfig'
 import { IBlueprint, IncomingEvent, isNotEmpty } from '@stone-js/core'
 import { basePath, buildPath, importModule, appModuleFiles, DEFAULT_APP_MODULES_PATTERN } from '@stone-js/filesystem'
@@ -249,7 +251,109 @@ export const isReactApp = (blueprint: IBlueprint, event: IncomingEvent): boolean
 }
 
 /**
+ * The module a project imports to route events.
+ */
+const ROUTER_MODULE = '@stone-js/router'
+
+/**
+ * The module that provides `@StoneApp`.
+ */
+const CORE_MODULE = '@stone-js/core'
+
+/**
+ * The module that provides the browser adapter, the one that makes an application run in a page.
+ */
+const BROWSER_ADAPTER_MODULE = '@stone-js/browser-adapter'
+
+/**
+ * The most files whose declarations are remembered at once.
+ */
+const DECLARATIONS_CACHE_LIMIT = 500
+
+/**
+ * What a file was last found to declare, with the text it was found in.
+ *
+ * Deciding how a project builds asks the same question of every file several times, and one of the
+ * build steps asks it again for each page it generates. Reading a file's declarations is a parse, and
+ * a project whose documentation pages are full of samples has dozens of files worth parsing. What a
+ * file declares depends on its name and its text and on nothing else, so the answer is kept next to
+ * the text it came from and used only while the text is the same: a file that has changed is read
+ * again. The memory is bounded: it starts over when it is full.
+ */
+const declarationsCache = new Map<string, { content: string, found: SourceDeclarations | undefined }>()
+
+/**
+ * Reads what a file declares, once for each version of the file.
+ *
+ * @param content - The file's source.
+ * @param fileName - The file's name, which tells the parser TypeScript from JavaScript and JSX.
+ * @returns What the file declares, or undefined when it does not parse cleanly.
+ */
+const declarationsOf = (content: string, fileName: string): SourceDeclarations | undefined => {
+  const cached = declarationsCache.get(fileName)
+
+  if (cached?.content === content) return cached.found
+
+  const found = readSourceDeclarations(content, fileName)
+
+  if (cached === undefined && declarationsCache.size >= DECLARATIONS_CACHE_LIMIT) declarationsCache.clear()
+  declarationsCache.set(fileName, { content, found })
+
+  return found
+}
+
+/**
+ * Whether a file uses the router, the signal that turns lazy views on: it imports `@stone-js/router`
+ * and puts it to work, with the `@Routing()` decorator on a class (declarative) or with
+ * `routerBlueprint` (imperative).
+ *
+ * The question is what the file declares, not which words it contains. A documentation page that
+ * shows `@Routing()` in a code sample has every one of those words and uses no router, and turning
+ * lazy views on for it changes how the whole project builds. The file is parsed. The text test it
+ * used to be judged by is kept for a file that does not parse, where there is no tree to read.
+ *
+ * @param content - The file's source.
+ * @param fileName - The file's name, which tells the parser TypeScript from JavaScript and JSX.
+ * @returns Whether the file uses the router.
+ */
+const usesRouter = (content: string, fileName: string): boolean => {
+  // A declaration needs its words. Most files have none of them, and those are not worth a parse.
+  if (!content.includes(ROUTER_MODULE) || !(content.includes('Routing') || content.includes('routerBlueprint'))) return false
+
+  const found = declarationsOf(content, fileName)
+
+  if (found === undefined) return content.includes('@Routing') || content.includes('routerBlueprint')
+
+  return found.moduleSpecifiers.some((module) => module.includes(ROUTER_MODULE)) &&
+    (found.classDecorators.includes('Routing') || found.identifiers.has('routerBlueprint'))
+}
+
+/**
+ * Whether a file declares the application with the `@StoneApp()` decorator.
+ *
+ * It imports `@stone-js/core` and a class carries `@StoneApp`. A documentation page that shows the
+ * decorator in a code sample has both words and declares nothing, and reading it as the application
+ * flips the whole project to the declarative build. See {@link usesRouter} for how the file is read.
+ *
+ * @param content - The file's source.
+ * @param fileName - The file's name, which tells the parser TypeScript from JavaScript and JSX.
+ * @returns Whether the file declares the application with a decorator.
+ */
+const declaresStoneApp = (content: string, fileName: string): boolean => {
+  // A declaration needs its words. Most files have none of them, and those are not worth a parse.
+  if (!content.includes(CORE_MODULE) || !content.includes('StoneApp')) return false
+
+  const found = declarationsOf(content, fileName)
+
+  if (found === undefined) return content.includes('@StoneApp')
+
+  return found.moduleSpecifiers.some((module) => module.includes(CORE_MODULE)) && found.classDecorators.includes('StoneApp')
+}
+
+/**
  * Determines if the application is using lazy loading.
+ *
+ * Unless the event or the blueprint says so, it is on when the application's files use the router.
  *
  * @param blueprint The blueprint object.
  * @param event The incoming event.
@@ -259,27 +363,24 @@ export const isLazyViews = (blueprint: IBlueprint, event: IncomingEvent): boolea
   const files = appModuleFiles({ pattern: blueprint.get('stone.builder.input.all', DEFAULT_APP_MODULES_PATTERN) })
   if (!event.is('lazy', undefined)) return event.is('lazy', true)
   if (!blueprint.is('stone.builder.lazy', undefined)) return blueprint.is('stone.builder.lazy', true)
-  return files.some((filePath) => {
-    const content = readFileSync(filePath, 'utf-8')
-    return content.includes('@stone-js/router') && (content.includes('@Routing') || content.includes('routerBlueprint'))
-  })
+  return files.some((filePath) => usesRouter(readFileSync(filePath, 'utf-8'), filePath))
 }
 
 /**
  * Determines if the application is using declarative API.
  *
+ * Unless the event or the blueprint says so, it is declarative when one of the application's files
+ * declares the application with the `@StoneApp()` decorator.
+ *
  * @param blueprint The blueprint object.
  * @param event The incoming event.
- * @returns True if the application is using imperative API.
+ * @returns True if the application is using declarative API.
  */
 export const isDeclarative = (blueprint: IBlueprint, event: IncomingEvent): boolean => {
   const files = appModuleFiles({ pattern: blueprint.get('stone.builder.input.all', DEFAULT_APP_MODULES_PATTERN) })
   if (!event.is('imperative', undefined)) return event.is('imperative', false)
   if (!blueprint.is('stone.builder.imperative', undefined)) return blueprint.is('stone.builder.imperative', false)
-  return files.some((filePath) => {
-    const content = readFileSync(filePath, 'utf-8')
-    return content.includes('@stone-js/core') && content.includes('@StoneApp')
-  })
+  return files.some((filePath) => declaresStoneApp(readFileSync(filePath, 'utf-8'), filePath))
 }
 
 /**
@@ -291,6 +392,9 @@ const APP_LEVEL_DECORATORS = ['StoneApp', 'Browser', 'UseReact', 'Configuration'
 /**
  * Matches an app-level decorator where one can actually appear: at the start of a line, before a
  * class or an export, allowing indentation.
+ *
+ * This is the text approach. It is only the fallback now, for a file that cannot be parsed: a
+ * decorator is a declaration when it is attached to a class, and that is read from the syntax tree.
  */
 const APP_LEVEL_DECORATOR_RE = new RegExp(
   String.raw`^[ \t]*@[ \t]*(?:${APP_LEVEL_DECORATORS.join('|')})\b`,
@@ -306,6 +410,10 @@ const APP_LEVEL_DECORATOR_RE = new RegExp(
  * documentation site is the proof: 51 of its `.tsx` files mention one of these names, and none of
  * them declares one.
  *
+ * It does not know JSX text or ordinary strings, because a text scan cannot tell them from code.
+ * {@link declaresAppLevelDecorator} reads the syntax tree instead and only comes back here for a file
+ * that does not parse.
+ *
  * @param content - The file's source.
  * @returns The source with mentions blanked out, line structure preserved.
  */
@@ -319,19 +427,31 @@ export const stripNonDeclarations = (content: string): string => {
 /**
  * Whether a source file actually *declares* an app-level decorator.
  *
+ * A declaration is an app-level decorator attached to a class. The file is parsed and the decorators
+ * of its classes are read, so the same words in a comment, a string, a template, a JSX attribute or
+ * JSX text are never mistaken for one, whatever their position on the line. A file that does not parse
+ * keeps the text scan it was always judged by, rather than being read from a tree that cannot be
+ * trusted.
+ *
  * @param content - The file's source.
+ * @param fileName - The file's name, which tells the parser TypeScript from JavaScript and whether
+ * the file holds JSX. Defaults to a TSX file.
  * @returns Whether the file carries an app-level declaration.
  */
-export const declaresAppLevelDecorator = (content: string): boolean => {
-  return APP_LEVEL_DECORATOR_RE.test(stripNonDeclarations(content))
+export const declaresAppLevelDecorator = (content: string, fileName: string = 'source.tsx'): boolean => {
+  const decorators = findClassDecoratorNames(content, fileName)
+
+  if (decorators === undefined) return APP_LEVEL_DECORATOR_RE.test(stripNonDeclarations(content))
+
+  return decorators.some((name) => APP_LEVEL_DECORATORS.includes(name))
 }
 
 /**
  * Scans .tsx and .jsx app source files for app-level decorators when lazy views are on.
  *
  * Returns the files that need eager loading because they carry application configuration rather than
- * page-level declarations. A file that merely mentions one of the names, in a comment, a JSDoc block
- * or a code sample rendered inside JSX, is not one of them.
+ * page-level declarations. A file that merely mentions one of the names, in a comment, a JSDoc block,
+ * a string, or a code sample rendered inside JSX, is not one of them.
  *
  * @param blueprint The blueprint object.
  * @returns The list of .tsx/.jsx files that declare app-level decorators.
@@ -341,7 +461,7 @@ export const checkAppLevelDecoratorsInTsx = (blueprint: IBlueprint): string[] =>
     blueprint.get('stone.builder.input.views', 'app/**/*.{tsx,jsx,mjsx}')
   ))
 
-  return tsxFiles.filter((filePath) => declaresAppLevelDecorator(readFileSync(filePath, 'utf-8')))
+  return tsxFiles.filter((filePath) => declaresAppLevelDecorator(readFileSync(filePath, 'utf-8'), filePath))
 }
 
 /**
@@ -356,7 +476,7 @@ export const isCSR = (blueprint: IBlueprint, event: IncomingEvent): boolean => {
   if (!event.is('rendering', undefined)) return event.is('rendering', 'csr')
   if (!blueprint.is('stone.builder.rendering', undefined)) return blueprint.is('stone.builder.rendering', 'csr')
   return files.some((filePath) => {
-    return inferRenderingStrategy(readFileSync(filePath, 'utf-8')) === 'csr'
+    return inferRenderingStrategy(readFileSync(filePath, 'utf-8'), filePath) === 'csr'
   })
 }
 
@@ -372,7 +492,7 @@ export const isSSR = (blueprint: IBlueprint, event: IncomingEvent): boolean => {
   if (!event.is('rendering', undefined)) return event.is('rendering', 'ssr')
   if (!blueprint.is('stone.builder.rendering', undefined)) return blueprint.is('stone.builder.rendering', 'ssr')
   return files.some((filePath) => {
-    return inferRenderingStrategy(readFileSync(filePath, 'utf-8')) === 'ssr'
+    return inferRenderingStrategy(readFileSync(filePath, 'utf-8'), filePath) === 'ssr'
   })
 }
 
@@ -393,16 +513,53 @@ export const isSSG = (blueprint: IBlueprint, event: IncomingEvent): boolean => {
 }
 
 /**
- * Determines the rendering strategy based on the content of the file.
+ * Matches the name of an adapter module: `@stone-js/node-http-adapter`, `some-custom-adapter`.
+ */
+const ADAPTER_MODULE_RE = /^@?[\w\-\\/]+-adapter$/i
+
+/**
+ * The rendering strategy of a file that names the browser adapter but cannot be parsed, from its text.
  *
- * @param content - The content of the file.
+ * This is the test the strategy was always judged by, kept for the one case where there is no
+ * syntax tree to read: any quoted name that ends in `-adapter`, other than the browser's, makes the
+ * file server-side rendered.
+ *
+ * @param content - The content of the file, which names the browser adapter.
  * @returns The rendering strategy: 'csr' or 'ssr'.
  */
-export function inferRenderingStrategy (content: string): 'csr' | 'ssr' | undefined {
-  const hasBrowser = content.includes('@stone-js/browser-adapter')
+const inferRenderingStrategyFromText = (content: string): 'csr' | 'ssr' => {
   const allAdapters = content.match(/['"]@?[\w\-\\/]+-adapter['"]/ig)
-  const hasNonBrowserAdapter = allAdapters?.some(v => !v.includes('@stone-js/browser-adapter'))
+  const hasNonBrowserAdapter = allAdapters?.some(v => !v.includes(BROWSER_ADAPTER_MODULE))
 
-  if (hasBrowser && hasNonBrowserAdapter === true) return 'ssr'
-  if (hasBrowser && hasNonBrowserAdapter !== true) return 'csr'
+  return hasNonBrowserAdapter === true ? 'ssr' : 'csr'
+}
+
+/**
+ * Determines the rendering strategy based on the content of the file.
+ *
+ * A file that imports the browser adapter alone is client-side rendered. One that imports it next
+ * to another adapter (the server's) is server-side rendered. The imports are read from the syntax
+ * tree: an adapter named in a string, a template, a comment or JSX text, as a documentation page
+ * does when it shows how to wire one, is not an import and says nothing about how the project runs.
+ * A file that does not parse is read as text, as it always was.
+ *
+ * @param content - The content of the file.
+ * @param fileName - The file's name, which tells the parser TypeScript from JavaScript and JSX.
+ * Defaults to a TSX file.
+ * @returns The rendering strategy: 'csr' or 'ssr', or undefined when the file does not say.
+ */
+export function inferRenderingStrategy (content: string, fileName: string = 'source.tsx'): 'csr' | 'ssr' | undefined {
+  // Without the browser adapter's name the file cannot say anything: no need to parse it.
+  if (!content.includes(BROWSER_ADAPTER_MODULE)) return
+
+  const found = declarationsOf(content, fileName)
+
+  if (found === undefined) return inferRenderingStrategyFromText(content)
+
+  const adapters = found.moduleSpecifiers.filter((module) => ADAPTER_MODULE_RE.test(module))
+  const hasBrowser = found.moduleSpecifiers.some((module) => module.includes(BROWSER_ADAPTER_MODULE))
+  const hasNonBrowserAdapter = adapters.some((module) => !module.includes(BROWSER_ADAPTER_MODULE))
+
+  if (hasBrowser && hasNonBrowserAdapter) return 'ssr'
+  if (hasBrowser) return 'csr'
 }
