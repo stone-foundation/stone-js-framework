@@ -1,6 +1,7 @@
 import { IResource } from '../declarations'
 import { ContractChecker } from '../ContractChecker'
 import { AppConfig, MetaService, StoneBlueprint } from '@stone-js/core'
+import { refuseUnregisteredResources } from '../hooks/refuseUnregisteredResources'
 import { MetaResourceRouteMiddleware } from '../middleware/ResourceRouteMiddleware'
 
 /**
@@ -40,8 +41,10 @@ export interface ResourcesConfig {
    * // then, on the route: { resource: 'user' }
    * ```
    *
-   * Naming a resource that is not registered fails loudly at request time rather than returning the
-   * model unshaped, because an unshaped model is exactly what a resource exists to prevent.
+   * Naming a resource that is not registered stops the application at startup, naming the route, the
+   * name and the names that exist, rather than returning the model unshaped: an unshaped model is
+   * exactly what a resource exists to prevent. The request-time check stays as a backstop for the
+   * applications that register names while they run (live configurations).
    */
   registry?: Record<string, IResource<any, any>>
 
@@ -109,6 +112,7 @@ export const MetaContractChecker: MetaService = {
 export const resourcesBlueprint: ResourcesBlueprint = {
   stone: {
     resources: {},
+    lifecycleHooks: { onStart: [refuseUnregisteredResources] },
     services: [MetaContractChecker],
     router: {
       middleware: [

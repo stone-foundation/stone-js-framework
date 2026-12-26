@@ -15,6 +15,7 @@ function  contextFromEvent
 function  defineResource
 function  except
 function  only
+function  refuseUnregisteredResources
 function  stripUndefined
 interface ContractIssue
 interface ContractResult
