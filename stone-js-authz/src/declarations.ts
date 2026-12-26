@@ -29,8 +29,11 @@ export interface AuthzOptions {
   /**
    * Named policies a route or a handler can refer to by name.
    *
-   * Filled by `@Policy`, and may be set by hand. Naming a policy that is not registered **denies**
-   * the request: a missing policy must never read as permission.
+   * Filled by `@Policy`, and may be set by hand. An entry is a policy (an object with `authorize`), a
+   * class with an `authorize` method, or what `definePolicy` builds: a class and a factory are built
+   * by the container, from its services. Register by hand with `blueprint.add(...)`, which merges
+   * with what `@Policy` declared (`set` would replace the whole registry). Naming a policy that is not
+   * registered **denies** the request: a missing policy must never read as permission.
    */
   policies?: Record<string, unknown>
 }
