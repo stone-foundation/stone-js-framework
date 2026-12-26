@@ -64,7 +64,9 @@ export async function resolveFirstPartyPlugin (name: string): Promise<StoneCliPl
 
   if (typeof contract !== 'string') { return undefined }
 
-  const module = await importModule<Record<string, unknown>>(join('node_modules', name, contract))
+  // A plugin is an extra, never a requirement: `importModule` reports a module that is there and
+  // broken, and a dependency in that state must not break the build, as documented above.
+  const module = await importModule<Record<string, unknown>>(join('node_modules', name, contract)).catch(() => undefined)
   const plugin = module?.default ?? module
 
   return isStoneCliPlugin(plugin) ? plugin : undefined
