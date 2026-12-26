@@ -7,6 +7,9 @@ const makeBlueprint = (values: Record<string, any> = {}): IBlueprint => ({
   set: vi.fn()
 } as unknown as IBlueprint)
 
+/** A kernel that does nothing: the lifecycle tests below are about the server, not about what runs on it. */
+const idleKernel = { 'stone.adapter.eventHandlerResolver': () => async () => undefined }
+
 describe('NodeWsAdapter (lifecycle & server)', () => {
   it('creates an instance', () => {
     expect(NodeWsAdapter.create(makeBlueprint())).toBeInstanceOf(NodeWsAdapter)
@@ -22,7 +25,7 @@ describe('NodeWsAdapter (lifecycle & server)', () => {
   it('run() builds the server, wires connection/error handlers and returns it', async () => {
     const server = { on: vi.fn(), close: vi.fn() }
     const factory = vi.fn(() => server)
-    const adapter = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.serverFactory': factory }))
+    const adapter = NodeWsAdapter.create(makeBlueprint({ ...idleKernel, 'stone.adapter.serverFactory': factory }))
     vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
 
     const result = await adapter.run()
@@ -44,6 +47,31 @@ describe('NodeWsAdapter (lifecycle & server)', () => {
     expect(socket.on).toHaveBeenCalledWith('message', expect.any(Function))
   })
 
+  it('run() initializes the application before the server can accept a socket', async () => {
+    // The first socket registers itself in a store that only exists once the kernel has initialized.
+    const order: string[] = []
+    const kernel = { handle: vi.fn(), onInit: vi.fn(async () => { order.push('initialized') }) }
+    const factory = vi.fn(() => { order.push('listening'); return { on: vi.fn(), close: vi.fn() } })
+    const adapter = NodeWsAdapter.create(makeBlueprint({
+      'stone.adapter.eventHandlerResolver': () => kernel,
+      'stone.adapter.serverFactory': factory
+    }))
+    vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
+
+    await adapter.run()
+
+    expect(order).toEqual(['initialized', 'listening'])
+  })
+
+  it('run() does not start a server whose application cannot initialize', async () => {
+    const factory = vi.fn()
+    const adapter = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.serverFactory': factory }))
+    vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
+
+    await expect(adapter.run()).rejects.toThrow('The event handler resolver is missing.')
+    expect(factory).not.toHaveBeenCalled()
+  })
+
   it('resolvePort uses the URL port, else defaults to 8080', () => {
     const withPort = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.url': 'ws://localhost:9001' }))
     const noPort = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.url': 'ws://localhost' }))
@@ -53,7 +81,7 @@ describe('NodeWsAdapter (lifecycle & server)', () => {
 
   it('stop() closes the server and runs the stop hooks', async () => {
     const server = { on: vi.fn(), close: vi.fn((cb: () => void) => cb()) }
-    const adapter = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.serverFactory': vi.fn(() => server) }))
+    const adapter = NodeWsAdapter.create(makeBlueprint({ ...idleKernel, 'stone.adapter.serverFactory': vi.fn(() => server) }))
     const hooks = vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
     await adapter.run()
     await adapter.stop()
@@ -67,7 +95,7 @@ describe('NodeWsAdapter (lifecycle & server)', () => {
     // deploy or a restart waited on it until something hard-killed the process.
     const client = { close: vi.fn(), terminate: vi.fn(), send: vi.fn(), on: vi.fn() }
     const server = { on: vi.fn(), close: vi.fn(), clients: new Set([client]) }
-    const adapter = NodeWsAdapter.create(makeBlueprint({ 'stone.adapter.serverFactory': vi.fn(() => server) }))
+    const adapter = NodeWsAdapter.create(makeBlueprint({ ...idleKernel, 'stone.adapter.serverFactory': vi.fn(() => server) }))
     vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
     await adapter.run()
 
@@ -82,6 +110,7 @@ describe('NodeWsAdapter (lifecycle & server)', () => {
     const client = { close: vi.fn(), terminate: vi.fn(), send: vi.fn(), on: vi.fn() }
     const server = { on: vi.fn(), close: vi.fn(), clients: new Set([client]) } // close never calls back
     const adapter = NodeWsAdapter.create(makeBlueprint({
+      ...idleKernel,
       'stone.adapter.serverFactory': vi.fn(() => server),
       'stone.adapter.shutdownGracePeriod': 500
     }))

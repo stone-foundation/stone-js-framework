@@ -61,7 +61,7 @@ export class Chat {
 
 ## How it works
 
-- The adapter runs a `ws` server bound to `stone.adapter.url` (default `ws://localhost:8080`).
+- The adapter initializes the application once, then runs a `ws` server bound to `stone.adapter.url` (default `ws://localhost:8080`). The first socket is registered like every other one.
 - Each accepted socket becomes a realtime `Connection` with a `send`, added to the shared connection store.
 - Control frames (`{ type: 'subscribe' | 'unsubscribe', channel }`) update presence.
 - Every socket event is normalized into an `IncomingEvent`, keyed by its lifecycle or `event:channel:event` key, and run through the kernel, where the light key-router routes it to the matching `@On*` gateway. If a gateway returns content, it is sent back to the sender.
