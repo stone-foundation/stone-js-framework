@@ -78,6 +78,7 @@ export class Kernel<
   private readonly eventEmitter: EventEmitter
   private readonly providers: Set<IServiceProvider>
   private readonly registeredProviders: Set<IServiceProvider>
+  private readonly bootedProviders: Map<IServiceProvider, Promise<void>>
   private readonly hooks: KernelHookType<IncomingEventType, OutgoingResponseType>
   private readonly middleware: Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
   private readonly resolvedErrorHandlers: Record<string, IErrorHandler<IncomingEventType, OutgoingResponseType>>
@@ -111,6 +112,7 @@ export class Kernel<
     this.resolvedErrorHandlers = {}
     this.eventEmitter = eventEmitter
     this.registeredProviders = new Set()
+    this.bootedProviders = new Map()
     this.hooks = blueprint.get('stone.lifecycleHooks', {})
     this.middleware = blueprint.get('stone.kernel.skipMiddleware', false) ? [] : blueprint.get('stone.kernel.middleware', [])
   }
@@ -431,14 +433,31 @@ export class Kernel<
   }
 
   /**
-   * Boots the providers.
+   * Boots the providers, once per kernel (that is, once per container).
+   *
+   * A container that lives for several events (a browser or a mobile app keeps one for the whole
+   * visit and handles one event per navigation) boots a provider on its first event only, like
+   * `register()`. A container that handles a single event (Node HTTP, FaaS) boots it on that event.
+   * A provider whose `boot()` fails is booted again on the next event. An event that arrives while
+   * a provider is still booting waits for that same `boot()` instead of starting another.
    *
    * @private
    * @returns A promise that resolves when all providers have been booted.
    */
   private async bootProviders (): Promise<void> {
     for (const provider of this.providers) {
-      await provider.boot?.()
+      if (isEmpty(provider.boot)) { continue }
+
+      let booting = this.bootedProviders.get(provider)
+
+      if (booting === undefined) {
+        booting = (async () => { await provider.boot?.() })()
+        this.bootedProviders.set(provider, booting)
+        // A failed boot is forgotten so that the next event tries it again.
+        booting.catch(() => { this.bootedProviders.delete(provider) })
+      }
+
+      await booting
     }
   }
 
