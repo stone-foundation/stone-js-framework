@@ -44,6 +44,7 @@ export class Mcp implements IPage<ReactIncomingEvent> {
           Configure it where the build is configured, if you want to:
         </p>
         <Code file='stone.config.mjs' lang='js'>{`import { defineBuilderConfig } from '@stone-js/cli'
+import { myOwnTool } from './tools/myOwnTool.mjs'
 
 export default defineBuilderConfig({
   mcpDev: {
@@ -71,8 +72,10 @@ export default defineBuilderConfig({
 
         <Callout kind='tip' title='Logs on stderr, protocol on stdout'>
           Every tool call is logged to <strong>stderr</strong> so you can watch the agent think, while
-          stdout stays reserved for the JSON-RPC protocol. That single detail is what breaks most
-          hand-rolled stdio MCP servers; here it is handled for you. To read those logs live, run
+          stdout carries the JSON-RPC protocol and nothing else. The CLI prints no banner for{' '}
+          <code>stone mcp</code>, under its alias <code>m</code> or with <code>--quiet</code>, so the
+          first byte a client reads is the start of a JSON-RPC message. <code>--init</code> prints
+          nothing on stdout either: its one line goes to stderr. To read the logs live, run{' '}
           <code>npx stone mcp</code> in a terminal: useful for debugging, never required.
         </Callout>
 
@@ -152,19 +155,49 @@ export default defineBuilderConfig({
 
         <H2>Your own tools</H2>
         <p>
-          Add project-specific tools. They run in-process and receive their arguments directly. Set the
-          server name, instructions, or the GitHub report tools under <code>stone.mcpDev</code>.
+          Add project-specific tools where the build is configured, in the <code>mcpDev</code> key of
+          {' '}<code>stone.config.mjs</code>. They run in-process, inside the <code>stone mcp</code>{' '}
+          process, and sit next to the framework's own tools. The same key sets the server name, its
+          version and its <code>instructions</code>, and a <code>report</code> of{' '}
+          <code>{'{ token, repo }'}</code> adds the GitHub tools that open a bug or a feature request
+          from the dev loop (<code>stone_report_bug</code> and <code>stone_request_feature</code>).
         </p>
-        <Code file='app/Application.ts'>{`import { McpDev } from '@stone-js/mcp-dev'
+        <Code file='stone.config.mjs' lang='js'>{`import { z } from 'zod'
+import { defineBuilderConfig } from '@stone-js/cli'
 
-@McpDev({
-  name: 'my-app-dev',
-  tools: [
-    { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
-  ]
-})
-@StoneApp({ name: 'my-app' })
-export class Application {}`}</Code>
+const readSchema = (table = 'tasks') => 'CREATE TABLE ' + table + ' (id integer, title text)'
+
+export default defineBuilderConfig({
+  mcpDev: {
+    name: 'my-app-dev',
+    version: '1.2.3',
+    instructions: 'Dev tools for my-app.',
+    tools: [
+      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() },
+      {
+        name: 'db_table',
+        description: 'Return the schema of one table',
+        inputSchema: { table: z.string().describe('The table name') },
+        handler: ({ table }) => readSchema(table)
+      }
+    ]
+  }
+})`}</Code>
+        <p>
+          A tool that reads arguments says what they are with <code>inputSchema</code>, a{' '}
+          <a href='https://zod.dev'>Zod</a> shape (<code>{'{ table: z.string() }'}</code>) or a{' '}
+          <code>z.object(...)</code>, written with Zod 3 or Zod 4. Without it the tool is advertised
+          as taking no arguments, and its handler runs without the ones the agent sent, with no error
+          to say so. A tool's handler runs in the process that owns stdout, so log from it with{' '}
+          <code>console.error</code>: a <code>console.log</code> there is a line of text inside the
+          protocol stream.
+        </p>
+        <p>
+          There is no decorator and nothing to import from <code>@stone-js/mcp-dev</code> in{' '}
+          <code>app/</code>: the package is configured by the build, which is also what keeps it out
+          of a production artifact. <code>npx stone mcp --name other</code> overrides the server name
+          for one run, and <code>--quiet</code> silences the stderr log.
+        </p>
 
         <H2>Agent Skills</H2>
         <p>
@@ -179,11 +212,13 @@ cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/`}</Code>
 
         <Callout kind='future' title='Serving your domain to agents'>
           <code>@stone-js/mcp-dev</code> serves the agent that <em>builds</em> your app. Exposing your
-          running domain to agents as tools (over MCP’s web transport) is a separate, upcoming
-          capability, not a bespoke adapter: the same domain, one more context.
+          running domain to agents as tools is <code>@stone-js/mcp</code>, a separate module: the
+          routes you choose become tools an agent calls through the chain that already protects them,
+          over MCP’s web transport. The same domain, one more context.
         </Callout>
 
         <SeeAlso links={[
+          { title: 'MCP server', path: '/docs/extensions/mcp-server' },
           { title: 'Agent-native patterns', path: '/docs/frontier/agent-native' },
           { title: 'Agents context', path: '/docs/contexts/agents' }
         ]} />
