@@ -263,7 +263,7 @@ describe('removeImportsVitePlugin, text that only mentions a removed identifier'
   })
 
   it('keeps Windows line endings in the text it leaves alone', () => {
-    const source = `${HEAD.replace('\n', '\r\n')}const s = \`Http.get()\r\nHttp\`\r\n// Http\r\nconst t = Http.get()\r\n`
+    const source = `${HEAD.replace(/\n/g, '\r\n')}const s = \`Http.get()\r\nHttp\`\r\n// Http\r\nconst t = Http.get()\r\n`
     const { code } = run(source)
 
     expect(code).toBe('\r\nconst s = `Http.get()\r\nHttp`\r\n// Http\r\nconst t = {}\r\n')
