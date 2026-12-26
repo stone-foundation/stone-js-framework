@@ -1,7 +1,7 @@
 import { JSX } from 'react'
-import { Code, CodeTabs } from '../../components/Code'
+import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/definitions'
@@ -19,21 +19,87 @@ export class TaskController {
   @Patch('/:id')       update (e: IncomingHttpEvent) { /* PATCH /tasks/:id */ }
   @Delete('/:id')      remove (e: IncomingHttpEvent) { /* DELETE /tasks/:id */ }
   @Any('/search')      search (e: IncomingHttpEvent) { /* any method */ }
-  @Match(['GET', 'HEAD'], '/health') health () { /* specific methods */ }
+  @Match('/health', { methods: ['GET', 'HEAD'] }) health () { /* specific methods */ }
 }
 `
 
 const IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+// TaskController: a plain class, no decorators, with one method per action.
+// A route is a pair: the module, then its options. A class names its method in action.
+export const routes = defineRoutes([
+  [TaskController, { path: '/tasks',     method: 'GET',    action: 'list',    isClass: true }],
+  [TaskController, { path: '/tasks/:id', method: 'GET',    action: 'show',    isClass: true }],
+  [TaskController, { path: '/tasks',     method: 'POST',   action: 'create',  isClass: true }],
+  [TaskController, { path: '/tasks/:id', method: 'PUT',    action: 'replace', isClass: true }],
+  [TaskController, { path: '/tasks/:id', method: 'PATCH',  action: 'update',  isClass: true }],
+  [TaskController, { path: '/tasks/:id', method: 'DELETE', action: 'remove',  isClass: true }],
+  // @Any: every method.
+  [TaskController, {
+    path: '/tasks/search',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    action: 'search',
+    isClass: true
+  }],
+  // @Match: the methods you name.
+  [TaskController, { path: '/tasks/health', methods: ['GET', 'HEAD'], action: 'health', isClass: true }]
+])
+`
+
+const DEFINITION_DECL = `
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/')
+  list () { /* GET /tasks */ }
+}
+`
+
+const DEFINITION_IMP = `
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 
+// The same route as a definition object: the handler is defineEventHandler(module, options).
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),    { path: '/tasks',     method: 'GET' }],
-  [defineEventHandler(TaskController, 'show'),    { path: '/tasks/:id', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'),  { path: '/tasks',     method: 'POST' }],
-  [defineEventHandler(TaskController, 'replace'), { path: '/tasks/:id', method: 'PUT' }],
-  [defineEventHandler(TaskController, 'update'),  { path: '/tasks/:id', method: 'PATCH' }],
-  [defineEventHandler(TaskController, 'remove'),  { path: '/tasks/:id', method: 'DELETE' }],
-  [defineEventHandler(TaskController, 'search'),  { path: '/search',    methods: ['GET', 'POST'] }]
+  {
+    path: '/tasks',
+    method: 'GET',
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' })
+  }
+])
+`
+
+const RESPONSE_DECL = `
+import { EventHandler, Post, Delete } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TasksController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/', { response: { type: 'json', status: 201 } })
+  create (event: IncomingHttpEvent): Task {
+    return this.tasks.add(event.getBody())   // the payload, nothing else
+  }
+
+  @Delete('/:id', { response: { type: 'no-content' } })
+  remove (event: IncomingHttpEvent): void { this.tasks.remove(event.getParam('id')) }
+}
+`
+
+const RESPONSE_IMP = `
+import { defineRoutes } from '@stone-js/router'
+
+// A factory: it receives the container and returns the handler.
+const createTask = ({ tasks }) => (event) => tasks.add(event.getBody())   // the payload, nothing else
+const removeTask = ({ tasks }) => (event) => { tasks.remove(event.getParam('id')) }
+
+export const routes = defineRoutes([
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST', response: { type: 'json', status: 201 } }],
+  [removeTask, { isFactory: true, path: '/tasks/:id', method: 'DELETE', response: { type: 'no-content' } }]
 ])
 `
 
@@ -76,7 +142,7 @@ export class Definitions implements IPage<ReactIncomingEvent> {
           { name: '@Delete', type: '(path, options?)', desc: 'Bind a DELETE route.' },
           { name: '@Options', type: '(path, options?)', desc: 'Bind an OPTIONS route.' },
           { name: '@Any', type: '(path, options?)', desc: 'Match every HTTP method.' },
-          { name: '@Match', type: '(methods, path, options?)', desc: 'Match a specific set of methods.' },
+          { name: '@Match', type: '(path, options?)', desc: 'Match a specific set of methods: name them in options.methods.' },
           { name: '@EventHandler', type: '(basePath, options?)', desc: 'Mark a class as a controller with a shared base path.' }
         ]} />
 
@@ -91,8 +157,11 @@ export class Definitions implements IPage<ReactIncomingEvent> {
           { name: 'method / methods', type: "HttpMethod | HttpMethod[]", desc: 'The verb(s) matched.' },
           { name: 'middleware', type: 'MixedPipe[]', desc: 'Middleware run on the way to this handler.' },
           { name: 'rules', type: 'Record<string, RegExp | string>', desc: 'Constraints on path parameters.' },
-          { name: 'bindings', type: 'Record<string, Resolver>', desc: 'Resolve a parameter into a model.' },
+          { name: 'bindings', type: 'Record<string, BindingResolver | IBoundModel | string>', desc: "Resolve a path parameter into a model. A function (key, value, container) => model; a class with a static resolveRouteBinding; or a string naming a service, 'alias' (its resolveRouteBinding method) or 'alias@method'." },
           { name: 'defaults', type: 'Record<string, unknown>', desc: 'Default values for optional parameters.' },
+          { name: 'isClass / isFactory', type: 'boolean', desc: 'The kind of the handler module (imperative form). A class needs isClass, a factory needs isFactory, a function needs neither.' },
+          { name: 'action', type: 'string', desc: "The method to call on a class handler (imperative form). 'handle' when omitted." },
+          { name: 'handler', type: 'MetaEventHandler', desc: 'The handler of a definition object (imperative form): defineEventHandler(module, options). A pair has no handler option, its first element is the module.' },
           { name: 'redirect', type: 'string | object', desc: 'Redirect instead of handling.' },
           { name: 'prefix', type: 'string | false', desc: "This route's relation to the router's global prefix: unset inherits it, false escapes it, a string replaces it. Per-route wins, like strict." },
           { name: 'response', type: '{ type?, status?, headers? }', desc: 'What the route answers with. The handler returns the payload; the framework builds the response.' }
@@ -104,13 +173,7 @@ export class Definitions implements IPage<ReactIncomingEvent> {
           <code> response</code> is the other half of that sentence, so the handler can stay about the
           domain and there is one place to read when you want to know what an endpoint returns.
         </p>
-        <Code file='app/TasksController.ts'>{`@Post('/tasks', { response: { type: 'json', status: 201 } })
-create (event: IncomingHttpEvent): Task {
-  return this.tasks.add(event.get('body'))   // the payload, nothing else
-}
-
-@Delete('/tasks/:id', { response: { type: 'no-content' } })
-remove (event: IncomingHttpEvent): void { this.tasks.remove(event.get('id')) }`}</Code>
+        <CodeTabs file='app/TasksController.ts' decl={RESPONSE_DECL} imp={RESPONSE_IMP} />
         <PropsTable nameHeader='key' rows={[
           { name: 'type', type: "'json' | 'jsonp' | 'html' | 'text' | 'file' | 'redirect' | 'no-content'", default: "'json'", desc: 'What kind of answer it is.' },
           { name: 'status', type: 'number', default: '200', desc: 'The status a successful answer carries. 302 for a redirect, 204 for no content.' },
@@ -124,10 +187,30 @@ remove (event: IncomingHttpEvent): void { this.tasks.remove(event.get('id')) }`}
           <code>201</code> without saying it twice.
         </Callout>
 
-        <Callout kind='note' title='The three forms apply here too'>
-          A handler can be a class method (shown here), a factory, or a plain function. The imperative
-          <code> defineEventHandler(handler, method?)</code> accepts all three. Pick the form that
-          fits; the route table is identical.
+        <H2>Two shapes of a route, three forms of a handler</H2>
+        <p>
+          Declaratively, a route is a method under a verb decorator, so the handler is a class.
+          Imperatively, a handler can be a class, a factory or a plain function, and each entry of
+          {' '}<code>defineRoutes</code> comes in one of two shapes. A <strong>pair</strong>,
+          {' '}<code>[module, options]</code>, is the short one: its first element is the handler
+          module itself, and the options are the route definition plus the kind of the module. A
+          {' '}<strong>definition object</strong> carries a <code>handler</code>, which is
+          {' '}<code>defineEventHandler(module, options)</code>. It is the shape a{' '}
+          <StoneLink to='/docs/routing/groups'>group</StoneLink> needs, because its children are
+          definitions too.
+        </p>
+        <CodeTabs file='app/Tasks.ts' decl={DEFINITION_DECL} imp={DEFINITION_IMP} />
+        <PropsTable nameHeader='Handler module' rows={[
+          { name: 'function', type: '(event) => response', desc: "A plain function: it receives the event and nothing else, and needs no flag. [listTasks, { path: '/tasks', method: 'GET' }]" },
+          { name: 'factory', type: '(container) => (event) => response', desc: "Receives the container, returns the handler. Needs isFactory: true. [makeListTasks, { path: '/tasks', method: 'GET', isFactory: true }]" },
+          { name: 'class', type: 'new (container) => object', desc: "Built by the container, so its constructor receives it. Needs isClass: true, and action names the method to call ('handle' when omitted). [TaskController, { path: '/tasks', method: 'GET', action: 'list', isClass: true }]" }
+        ]} />
+        <Callout kind='important' title='The kind of the module is never inferred'>
+          <code>defineRoutes</code> does not look at what the module is, and nothing fails at boot when
+          the flag is missing. A class without <code>isClass: true</code> answers <code>500</code> at
+          the first request. A factory without <code>isFactory: true</code> is called as if it were
+          the handler, and answers an empty <code>200</code>. Pick the form that fits; the route
+          table is identical.
         </Callout>
 
         <SeeAlso links={[

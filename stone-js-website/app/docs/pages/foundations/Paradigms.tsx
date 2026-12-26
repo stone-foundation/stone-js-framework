@@ -26,15 +26,16 @@ export class TaskController {
 
 const IMP = `
 import { defineService } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
 const TaskService = () => ({ list: () => [/* ... */] })
 
-const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+// A factory handler: it receives the container and returns the handler.
+const listTasks = ({ tasks }) => () => tasks.list()
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
 ])
 `
 
@@ -65,7 +66,7 @@ export class Paradigms implements IPage<ReactIncomingEvent> {
         <Principle
           principle={
             <p>
-              A framework that favours one authoring style forces a whole team into it. If two styles
+              Favouring one authoring style forces a whole team into it. If two styles
               compile to the exact same internal representation, the choice becomes ergonomic rather
               than architectural, and no capability is lost either way.
             </p>

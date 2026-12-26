@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { Code } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/blueprint/meta-modules'
@@ -43,34 +43,55 @@ export class MetaModules implements IPage<ReactIncomingEvent> {
 
         <H2>The define* family</H2>
         <p>
-          Each declarative decorator has an imperative twin. The third argument of most helpers is the
-          <code> isFactory</code> flag; pass <code>true</code> for a factory, omit it for a class.
+          Each declarative decorator has an imperative twin. A helper takes the module and an options
+          object. The options carry what the decorator would carry (an alias, an event name, a
+          priority) and state the kind of the module when it is not a plain function:
+          <code> isClass: true</code> for a class, <code>isFactory: true</code> for a factory.
         </p>
         <PropsTable nameHeader='Helper' rows={[
           { name: 'defineStoneApp(config, blueprints)', type: 'app', desc: 'The manifest (equivalent of @StoneApp).' },
-          { name: 'defineService(mod, opts, isFactory?)', type: 'service', desc: 'A service (equivalent of @Service).' },
-          { name: 'defineServiceProvider(mod, opts, isFactory?)', type: 'provider', desc: 'A provider (equivalent of @Provider).' },
-          { name: 'defineEventHandler(mod, method?)', type: 'handler', desc: 'A route handler (equivalent of @EventHandler + verbs).' },
-          { name: 'defineMiddleware(mod, opts)', type: 'middleware', desc: 'Middleware (equivalent of @Middleware).' },
-          { name: 'defineEventListener(mod, opts, isFactory?)', type: 'listener', desc: 'An event listener (equivalent of @Listener).' },
-          { name: 'defineErrorHandler(mod, opts, isFactory?)', type: 'error handler', desc: 'An error handler (equivalent of @ErrorHandler).' },
+          { name: 'defineService(mod, options)', type: 'service', desc: 'A service (equivalent of @Service).' },
+          { name: 'defineServiceProvider(mod, options?)', type: 'provider', desc: 'A provider (equivalent of @Provider).' },
+          { name: 'defineRoute(mod, options)', type: 'route', desc: 'One route, as a blueprint. The options are the route definition (path, method, ...) and the kind of the module.' },
+          { name: 'defineRoutes(routes)', type: 'routes', desc: 'Several routes, as a blueprint. An entry is a pair [module, options] or a definition object (equivalent of @EventHandler + verbs).' },
+          { name: 'defineEventHandler(mod, options?)', type: 'handler', desc: 'The handler of a route definition object: the module, its kind (isClass or isFactory) and, for a class, the action to call.' },
+          { name: 'defineMiddleware(mod, options)', type: 'middleware', desc: 'Middleware (equivalent of @Middleware).' },
+          { name: 'defineEventListener(mod, options)', type: 'listener', desc: 'An event listener (equivalent of @Listener).' },
+          { name: 'defineErrorHandler(mod, options)', type: 'error handler', desc: 'An error handler (equivalent of @ErrorHandler).' },
           { name: 'defineLogger / defineBlueprintMiddleware / ...', type: 'various', desc: 'One helper per declarative decorator.' }
         ]} />
 
         <H3>Assembling an app imperatively</H3>
         <Code file='app/App.ts'>{`import { defineStoneApp, defineService } from '@stone-js/core'
-import { defineEventHandler, defineRoutes, routerBlueprint } from '@stone-js/router'
+import { defineRoutes, routerBlueprint } from '@stone-js/router'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
 
 const TaskService = () => ({ list: () => [/* ... */] })
-const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+const listTasks = ({ tasks }) => () => tasks.list()
 
 export const App = defineStoneApp({ name: 'tasks' }, [
   routerBlueprint,
   nodeHttpAdapterBlueprint,
-  { services: [defineService(TaskService, { alias: 'tasks' }, true)] },
-  { routes: defineRoutes([[defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]]) }
+  defineService(TaskService, { alias: 'tasks', isFactory: true }),
+  defineRoutes([[listTasks, { path: '/tasks', method: 'GET', isFactory: true }]])
 ])`}</Code>
+        <p>
+          <code>defineStoneApp</code> merges the blueprints of its list. <code>defineService</code>,
+          <code> defineRoutes</code>, <code>defineMiddleware</code> and the other helpers return one,
+          so they go in the list as they are, with no wrapper around them.
+          {' '}<code>defineEventHandler</code> is the exception: it describes the handler of a route
+          and goes inside a route definition.
+        </p>
+
+        <Callout kind='important' title='A route names the kind of its module'>
+          The route helpers do not infer what the module is. A class needs <code>isClass: true</code>
+          {' '}and the <code>action</code> to call, a factory needs <code>isFactory: true</code>, a
+          plain function needs nothing. Forget the flag and nothing fails at boot: a class answers
+          {' '}<code>500</code> at the first request, and a factory is called as if it were the handler
+          and answers an empty <code>200</code>.{' '}
+          <StoneLink to='/docs/routing/definitions'>Route definitions</StoneLink> shows the two shapes
+          of a route.
+        </Callout>
 
         <Callout kind='note' title='Same Blueprint, either way'>
           A decorator writes <code>stone.*</code> keys by introspection; a <code>define*</code> module
@@ -81,7 +102,8 @@ export const App = defineStoneApp({ name: 'tasks' }, [
         <SeeAlso links={[
           { title: 'The two paradigms', path: '/docs/foundations/paradigms' },
           { title: 'The Blueprint', path: '/docs/blueprint' },
-          { title: 'The three forms', path: '/docs/foundations/forms' }
+          { title: 'The three forms', path: '/docs/foundations/forms' },
+          { title: 'Route definitions', path: '/docs/routing/definitions' }
         ]} />
         <Pager {...siblings(PATH)} />
       </>

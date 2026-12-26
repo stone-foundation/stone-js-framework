@@ -28,7 +28,7 @@ export class TaskController {
 
   @Get('/:id')
   show (event: IncomingHttpEvent): Task {
-    const task = this.tasks.find(event.get<string>('id'))
+    const task = this.tasks.find(event.getParam<string>('id'))
     if (task === undefined) throw new RuntimeError('Task not found')
     return task
   }
@@ -40,35 +40,38 @@ export class TaskController {
 
   @Delete('/:id')
   remove (event: IncomingHttpEvent): void {
-    this.tasks.remove(event.get<string>('id'))
+    this.tasks.remove(event.getParam<string>('id'))
   }
 }
 `
 
 const IMP = `
 import { RuntimeError } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-// Pure domain, as functions. Same intentions, same ignorance of the platform.
-const TaskController = ({ tasks }) => ({
-  list: (event) => tasks.list({
-    done: event.get('done'),
-    limit: event.get('limit', 50)
-  }),
-  show: (event) => {
-    const task = tasks.find(event.get('id'))
-    if (task === undefined) throw new RuntimeError('Task not found')
-    return task
-  },
-  create: (event) => tasks.add(event.get('title')),
-  remove: (event) => tasks.remove(event.get('id'))
+// Pure domain, as factories: each one receives the container, takes the service it needs,
+// and returns the handler. Same intentions, same ignorance of the platform.
+const listTasks = ({ tasks }) => (event) => tasks.list({
+  done: event.get('done'),
+  limit: event.get('limit', 50)
 })
 
+const showTask = ({ tasks }) => (event) => {
+  const task = tasks.find(event.getParam('id'))
+  if (task === undefined) throw new RuntimeError('Task not found')
+  return task
+}
+
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title'))
+
+const removeTask = ({ tasks }) => (event) => tasks.remove(event.getParam('id'))
+
+// A route is a pair: the module, then its options. The options name the kind of module.
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),   { path: '/tasks',     method: 'GET' }],
-  [defineEventHandler(TaskController, 'show'),   { path: '/tasks/:id', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'), { path: '/tasks',     method: 'POST' }],
-  [defineEventHandler(TaskController, 'remove'), { path: '/tasks/:id', method: 'DELETE' }]
+  [listTasks,  { path: '/tasks',     method: 'GET',    isFactory: true }],
+  [showTask,   { path: '/tasks/:id', method: 'GET',    isFactory: true }],
+  [createTask, { path: '/tasks',     method: 'POST',   isFactory: true }],
+  [removeTask, { path: '/tasks/:id', method: 'DELETE', isFactory: true }]
 ])
 `
 
@@ -134,9 +137,9 @@ export class DomainContext implements IPage<ReactIncomingEvent> {
         </p>
         <CodeTabs file='app/Tasks.ts' decl={DECL} imp={IMP} />
         <p>
-          Nothing in that code names a server. Give it a Node adapter and it is a REST API; give it
-          an MCP adapter and the same two methods become tools an agent can call. The domain did
-          not change; the context did.
+          Nothing in that code names a server. Give it a Node adapter and it is a REST API; add the
+          {' '}<code>@stone-js/mcp</code> module and the routes that say so become tools an agent can
+          call, through the same chain that guards them. The domain did not change; the context did.
         </p>
 
         <Callout kind='note' title='The dependency arrow points inward'>

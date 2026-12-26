@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, Callout, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/routing/groups'
@@ -23,18 +23,17 @@ const IMP = `
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth } from '@stone-js/auth'
 
-// A group: shared path prefix and middleware via a parent with children.
-export const routes = defineRoutes([
-  [null, {
-    path: '/admin/tasks',
-    middleware: [requireAuth()],
-    children: [
-      [defineEventHandler(AdminTaskController, 'list'),   { path: '/',    method: 'GET' }],
-      [defineEventHandler(AdminTaskController, 'create'), { path: '/',    method: 'POST' }],
-      [defineEventHandler(AdminTaskController, 'show'),   { path: '/:id', method: 'GET' }]
-    ]
-  }]
-])
+// A group is a definition object with children: a shared path prefix and shared middleware.
+// Its children are definitions too, so each one names its handler with defineEventHandler.
+export const routes = defineRoutes([{
+  path: '/admin/tasks',
+  middleware: [requireAuth()],
+  children: [
+    { path: '/',    method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'list' }) },
+    { path: '/',    method: 'POST', handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'create' }) },
+    { path: '/:id', method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'show' }) }
+  ]
+}])
 `
 
 /**
@@ -63,16 +62,19 @@ export class Groups implements IPage<ReactIncomingEvent> {
         <p>
           Declaratively, a controller <em>is</em> the group: its base path prefixes every method, and
           options set on <code>@EventHandler</code> (like middleware) apply to all of them.
-          Imperatively, a parent entry with <code>children</code> does the same.
+          Imperatively, a parent definition object with <code>children</code> does the same. A group is
+          an object, not a pair: its children are definitions too, so each one names its handler with
+          {' '}<code>defineEventHandler</code>. A pair placed in <code>children</code> is not a route:
+          it is dropped without an error, and its URL answers <code>404</code>.
         </p>
         <CodeTabs file='app/AdminTasks.ts' decl={DECL} imp={IMP} />
 
         <H2>What a group shares</H2>
         <ul>
           <li><strong>Path prefix</strong>: each child path is appended to the group's base path.</li>
-          <li><strong>Middleware</strong>: runs for every route in the group (a child can opt out with <code>excludeMiddleware</code>).</li>
+          <li><strong>Middleware</strong>: runs for every route in the group (a child can opt out with <code>excludeMiddleware</code>, naming the very function the group holds).</li>
           <li><strong>Constraints & defaults</strong>: <code>rules</code> and <code>defaults</code> cascade to children.</li>
-          <li><strong>Domain & protocol</strong>: restrict a whole group to a host or scheme.</li>
+          <li><strong>Domain & protocol policy</strong>: <code>domain</code> and <code>protocolPolicy</code> set on a group restrict every route in it to a host and a protocol (<StoneLink to='/docs/routing/matching'>Matching & precedence</StoneLink>).</li>
         </ul>
 
         <Callout kind='note' title='Groups can nest'>

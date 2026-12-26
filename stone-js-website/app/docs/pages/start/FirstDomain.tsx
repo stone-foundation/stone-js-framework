@@ -40,7 +40,7 @@ const TaskService = () => {
   }
 }
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
 `
 
 const CONTROLLER_DECL = `
@@ -63,16 +63,15 @@ export class TaskController {
 `
 
 const CONTROLLER_IMP = `
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
-const TaskController = ({ tasks }) => ({
-  list: () => tasks.list(),
-  create: (event) => tasks.add(event.get('title', 'Untitled'))
-})
+// A factory receives the container and returns the handler.
+const listTasks = ({ tasks }) => () => tasks.list()
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title', 'Untitled'))
 
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),   { path: '/tasks', method: 'GET' }],
-  [defineEventHandler(TaskController, 'create'), { path: '/tasks', method: 'POST' }]
+  [listTasks,  { path: '/tasks', method: 'GET',  isFactory: true }],
+  [createTask, { path: '/tasks', method: 'POST', isFactory: true }]
 ])
 `
 
@@ -100,10 +99,16 @@ export class FirstDomain implements IPage<ReactIncomingEvent> {
 
         <H2>A service and a handler</H2>
         <p>
-          Two pieces. A <strong>service</strong> holds the logic and the state; a
+          Two pieces. A <strong>service</strong> holds the logic; a
           <strong> handler</strong> exposes intentions and delegates to the service. The handler
           reads values off an event and returns plain data, nothing platform-shaped.
         </p>
+        <Callout kind='important' title='The list lives for one event'>
+          The container is built again for every event, so the service above is too: the
+          <code> Map</code> it holds is empty at the start of each request. It stands for the store
+          you will choose. What must outlive an event belongs to a driver, reached through a service
+          like this one (see <a href='/docs/foundations/ephemeral-context'>The ephemeral context</a>).
+        </Callout>
         <CodeGroup files={[
           { name: 'TaskService.ts', decl: SERVICE_DECL, imp: SERVICE_IMP },
           { name: 'TaskController.ts', decl: CONTROLLER_DECL, imp: CONTROLLER_IMP }
