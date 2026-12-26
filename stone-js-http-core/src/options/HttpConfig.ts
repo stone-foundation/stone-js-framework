@@ -163,7 +163,16 @@ export interface HttpConfig {
      */
     extensions?: string[]
     /**
-     * The default encoding for compressed static files.
+     * The precompressed copies of static files that are served instead of the file: the extension of
+     * a copy, mapped to the encoding it is served under.
+     *
+     * When a client's `Accept-Encoding` names an encoding of the key, a request for `/app.js` is
+     * answered with `app.js.gz` if it exists (the extensions are tried in the order of the key). The
+     * answer carries that encoding as `Content-Encoding`, the type and the name of `app.js`, and
+     * `Vary: Accept-Encoding`. A file requested by its own name (`/archive.gz`) is not a copy of
+     * anything: it is served as itself.
+     *
+     * Defaults to `.br` and `.brotli` as `br`, `.gzip` and `.gz` as `gzip`.
      */
     defaultCompressionEncoding: Record<string, string>
   }
