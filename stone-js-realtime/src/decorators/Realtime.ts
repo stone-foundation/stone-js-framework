@@ -8,7 +8,23 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/
  */
 export interface RealtimeOptions extends Partial<ConnectionOptions> {
   driver: ConnectionOptions['driver']
-  /** The client endpoint (WebSocket URL) used by the isomorphic client. */
+  /**
+   * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
+   * It becomes `stone.realtime.clientUrl`, and is kept out of the connection's own options.
+   *
+   * This is not where Redis is: to point the `redis` driver at a server, use `options` (`{ host, port }`)
+   * or `client`, or configure `stone.realtime.connections` with a `url`.
+   */
+  clientUrl?: string
+  /**
+   * The same endpoint as `clientUrl`, under the name it had before. It still sets
+   * `stone.realtime.url`, which the client reads when `clientUrl` is not set.
+   *
+   * It is a client URL, not a Redis URL: `@Realtime({ driver: 'redis', url: 'redis://...' })` does not
+   * configure Redis.
+   *
+   * @deprecated Use `clientUrl`, which says which URL it is.
+   */
   url?: string
 }
 
@@ -26,7 +42,7 @@ export interface RealtimeOptions extends Partial<ConnectionOptions> {
  * ```typescript
  * import { Realtime } from '@stone-js/realtime'
  *
- * @Realtime({ driver: 'redis', url: 'redis://localhost:6379' })
+ * @Realtime({ driver: 'redis', options: { host: 'localhost', port: 6379 } })
  * @StoneApp({ name: 'app' })
  * export class Application {}
  * ```
@@ -35,11 +51,12 @@ export const Realtime = <T extends ClassType = ClassType>(options: RealtimeOptio
   return classDecoratorLegacyWrapper<T>((target: T, context: ClassDecoratorContext<T>): undefined => {
     const blueprint = cloneValue(realtimeBlueprint)
     const name = options.name ?? String(options.driver)
-    const { url, ...connection } = options
+    const { url, clientUrl, ...connection } = options
 
     blueprint.stone.realtime.default = name
     blueprint.stone.realtime.connections = [{ ...connection, name }]
     if (url !== undefined) { blueprint.stone.realtime.url = url }
+    if (clientUrl !== undefined) { blueprint.stone.realtime.clientUrl = clientUrl }
 
     addBlueprint(target, context, blueprint)
   })

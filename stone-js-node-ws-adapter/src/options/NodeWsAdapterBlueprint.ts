@@ -20,8 +20,19 @@ OutgoingResponse
   /**
    * The URL the server binds on: its host name and its port. Zero-config: it defaults to
    * `ws://localhost:8080`, and a URL without a port binds on 8080.
+   *
+   * Only the host name and the port are used. The scheme is not (the server speaks plain `ws`; put TLS
+   * in front of it, or build the server yourself), and neither is the path: the server accepts a
+   * connection on any path unless `server.path` says otherwise.
    */
   url?: string
+
+  /**
+   * Options handed to the `ws` `WebSocketServer`, next to the host and the port taken from `url`: the
+   * place for `path` (accept connections on that path only), `maxPayload`, `perMessageDeflate` and the
+   * rest of what `ws` takes. `host` and `port` set here win over the ones taken from `url`.
+   */
+  server?: Record<string, unknown>
 
   /**
    * How long, in milliseconds, connected clients are given to leave after `stop()` asks them to,
