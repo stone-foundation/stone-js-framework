@@ -173,6 +173,35 @@ describe('the imperative form declares the same things', () => {
   })
 })
 
+describe('the imperative form does not make a promise of a value it already has', () => {
+  // `schema()` and `fragments()` may be asynchronous, which is not the same as always being so. A
+  // static schema wrapped in a promise cannot be read by anything that reads it synchronously, and the
+  // contract derivation is one of those: it published an empty schema for every such resource.
+  const schema = z.object({ id: z.number() })
+  const fragments = { brief: z.object({ id: z.number() }) }
+
+  it('answers a static schema and static fragments directly', () => {
+    const resource = defineResource<User>({ schema, fragments })
+
+    expect(resource.schema({})).toBe(schema)
+    expect(resource.fragments?.({})).toBe(fragments)
+  })
+
+  it('answers what a synchronous function builds directly', () => {
+    const resource = defineResource<User>({ schema: () => schema, fragments: () => fragments })
+
+    expect(resource.schema({})).toBe(schema)
+    expect(resource.fragments?.({})).toBe(fragments)
+  })
+
+  it('still answers a promise when the function is asynchronous, which is the caller to wait for', async () => {
+    const resource = defineResource<User>({ schema: async () => schema, fragments: async () => fragments })
+
+    await expect(resource.schema({})).resolves.toBe(schema)
+    await expect(resource.fragments?.({})).resolves.toBe(fragments)
+  })
+})
+
 describe('conditional fields inside a projection', () => {
   class ConditionalResource extends Resource<User> {
     schema (): unknown {
