@@ -1,6 +1,7 @@
 class     CallableDispatcher
 class     ClassDispatcher
 class     ComponentDispatcher
+class     CompositeRoutingEventHandler
 class     KeyRouter
 class     KeyRouterError
 class     KeyRoutingError
@@ -85,6 +86,7 @@ function  SetRouterEventHandlerMiddleware
 function  uriMatcher
 interface AnyOptions
 interface CommandOptions
+interface CompositeRoutingEventHandlerOptions
 interface ControllerOptions
 interface DeleteOptions
 interface DependencyResolver

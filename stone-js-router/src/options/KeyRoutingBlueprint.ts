@@ -26,8 +26,9 @@ export interface KeyRoutingBlueprint extends StoneBlueprint {
  * Opt-in blueprint: register it (via `@KeyRouting()` or directly) to enable the light key-router.
  *
  * It contributes the {@link KeyRoutingServiceProvider} (binds `keyRouter`) and the blueprint
- * middleware that makes the light router the kernel event handler. Mutually exclusive with the full
- * `@Routing()`.
+ * middleware that makes the light router the kernel event handler. Next to the full `@Routing()` it
+ * makes the {@link CompositeRoutingEventHandler} the kernel event handler instead, which sends keyed
+ * events to their key route and every other event to the path router.
  */
 export const keyRoutingBlueprint: KeyRoutingBlueprint = {
   stone: {
