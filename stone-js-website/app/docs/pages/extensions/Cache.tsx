@@ -23,13 +23,30 @@ import { cacheBlueprint } from '@stone-js/cache'
 export const App = defineStoneApp({ name: 'app' }, [cacheBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cache', {
-  default: 'redis',
-  stores: [
-    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'app' },
-    { name: 'ram', driver: 'memory', ttl: 60 }
-  ]
-}))
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.cache', {
+    default: 'redis',
+    stores: [
+      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'app' },
+      { name: 'ram', driver: 'memory', ttl: 60 }
+    ]
+  })
+})
+`
+
+const DECORATORS = `
+import { Cacheable, CacheEvict, CachePut } from '@stone-js/cache'
+
+class UserService {
+  @Cacheable({ key: (id) => \`user:\${id}\`, ttl: 300, tags: ['users'] })
+  async find (id: string) { return await this.repo.get(id) }
+
+  @CachePut({ key: (id) => \`user:\${id}\`, ttl: 300, tags: ['users'] })
+  async update (id: string, data: object) { return await this.repo.save(id, data) }
+
+  @CacheEvict({ tags: ['users'] })
+  async purge () { await this.repo.clear() }
+}
 `
 
 /**
@@ -83,8 +100,12 @@ npm i ioredis   # only for the Redis store`}</Code>
           <code> remember</code> returns the cached value or computes, stores and returns it, and
           concurrent cold calls share one computation (stampede protection).
         </p>
-        <Code file='app/ReportService.ts'>{`export class ReportService {
-  constructor (private readonly cache) {}
+        <Code file='app/ReportService.ts'>{`import { CacheStore } from '@stone-js/cache'
+
+export class ReportService {
+  private readonly cache: CacheStore
+
+  constructor ({ cache }: { cache: CacheStore }) { this.cache = cache }
 
   async monthly (year: number) {
     return await this.cache.remember(
@@ -97,21 +118,20 @@ npm i ioredis   # only for the Redis store`}</Code>
 
         <H2>Decorators</H2>
         <p>Cache method results without touching their bodies.</p>
-        <Code file='app/UserService.ts'>{`import { Cacheable, CacheEvict, CachePut } from '@stone-js/cache'
-
-class UserService {
-  @Cacheable({ ttl: 300, tags: ['users'] })
-  async find (id: string) { return await this.repo.get(id) }
-
-  @CachePut({ key: (id) => \`User.find:\${id}\` })
-  async update (id: string, data: object) { return await this.repo.save(id, data) }
-
-  @CacheEvict({ tags: ['users'] })
-  async purge () { await this.repo.clear() }
-}`}</Code>
+        <Code file='app/UserService.ts'>{DECORATORS.trim()}</Code>
+        <p>
+          Each decorator names its entry with <code>key</code>: a string, or a function that receives
+          the method's arguments. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the
+          hash being a short fingerprint of the arguments as JSON, so <code>find('1')</code> and
+          {' '}<code>find('2')</code> are two entries. Two methods therefore never share a default key:
+          a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what{' '}
+          <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code>{' '}
+          and <code>update</code> do above. Left to its default, <code>update</code> would write an
+          entry nobody reads, and <code>find</code> would keep serving the old value.
+        </p>
         <PropsTable nameHeader='decorator' rows={[
           { name: '@Cacheable', type: 'method', desc: 'Cache the result (cache-aside). Serves the cache on a hit; distinct arguments key distinct entries.' },
-          { name: '@CachePut', type: 'method', desc: 'Always run, then refresh the cached value. Keeps the cache warm after writes.' },
+          { name: '@CachePut', type: 'method', desc: 'Always run, then write the result under its key, which has to be the key a reader looks up. Keeps the cache warm after writes.' },
           { name: '@CacheEvict', type: 'method', desc: 'Invalidate a key, tags, or the whole store after the method runs.' }
         ]} />
         <Callout kind='note' title='Plug and play'>

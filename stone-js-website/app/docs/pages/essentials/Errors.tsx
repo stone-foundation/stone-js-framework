@@ -1,13 +1,14 @@
 import { JSX } from 'react'
 import { Code, CodeTabs } from '../../components/Code'
 import { siblings } from '../../nav'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
+import { HeadContext, IPage, Page, ReactIncomingEvent, StoneLink } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Principle, PropsTable, SeeAlso, Pager } from '../../components/content'
 
 const PATH = '/docs/essentials/errors'
 
 const DECL = `
 import { ErrorHandler } from '@stone-js/core'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
 
 @ErrorHandler({ error: 'TaskNotFoundError' })
 export class TaskNotFoundHandler {
@@ -19,13 +20,17 @@ export class TaskNotFoundHandler {
 
 const IMP = `
 import { defineErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
 
 const TaskNotFoundHandler = () => (error, event) =>
   jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
 
-export const errorHandlers = [
-  defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError' }, true)
-]
+// The options say what kind of module this is: isFactory for a function that builds the handler
+// (as here), isClass for a class, nothing for a plain (error, event) => response function.
+// Leave the flag out of a factory and nothing fails: the factory is called as if it were the
+// handler, and the function it returns becomes the response.
+// One export is one module: export each handler on its own, never inside an array.
+export const taskNotFoundHandler = defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })
 `
 
 /**
@@ -61,18 +66,20 @@ export class Errors implements IPage<ReactIncomingEvent> {
           }
           incarnation={
             <p>
-              The framework ships error types that carry a status (<code>RuntimeError</code>,
-              <code> IntegrationError</code>, and the like). Throw one and the kernel maps it to the
-              response. Register an <code>@ErrorHandler</code> to customise how a specific error type
-              is rendered.
+              <code>@stone-js/http-core</code> ships error types that carry a status
+              (<code>BadRequestError</code>, <code>UnauthorizedError</code>, <code>ForbiddenError</code>,
+              <code> NotFoundError</code>, <code>MethodNotAllowedError</code>, and{' '}
+              <code>HttpError</code> for any other status). Throw one and the HTTP error handler
+              answers with that status. Register an <code>@ErrorHandler</code> to customise how a
+              specific error type is rendered.
             </p>
           }
         />
-        <Code file='app/Tasks.ts'>{`import { RuntimeError } from '@stone-js/core'
+        <Code file='app/Tasks.ts'>{`import { NotFoundError } from '@stone-js/http-core'
 
 show (event: IncomingHttpEvent) {
-  const task = this.tasks.find(event.get('id'))
-  if (task === undefined) throw new RuntimeError('Task not found')  // -> mapped to a 4xx
+  const task = this.tasks.find(event.getParam('id'))
+  if (task === undefined) throw new NotFoundError('Task not found')  // -> 404
   return task
 }`}</Code>
 
@@ -82,14 +89,42 @@ show (event: IncomingHttpEvent) {
           error and the event and returns whatever the response should be.
         </p>
         <CodeTabs file='app/errors.ts' decl={DECL} imp={IMP} />
+        <p>
+          A handler owns the whole answer: what it returns is the response. A plain object answers{' '}
+          <strong>200</strong>, an error included, so give the status yourself, as{' '}
+          <code>jsonHttpResponse(body, 404)</code> does above.
+        </p>
 
         <H3>Status from the error</H3>
+        <p>
+          On an HTTP application the status is read from the error. These errors come from{' '}
+          <code>@stone-js/http-core</code> and carry theirs:
+        </p>
         <PropsTable nameHeader='Error' rows={[
-          { name: 'RuntimeError', type: 'domain', desc: 'A general runtime failure in your logic.' },
-          { name: 'IntegrationError', type: 'boundary', desc: 'A failure at the integration edge; carries a statusCode (e.g. 401/403 for auth).' },
-          { name: 'SetupError', type: 'build', desc: 'A problem while assembling the Blueprint.' },
-          { name: 'InitializationError', type: 'kernel', desc: 'A problem while initialising for an event.' }
+          { name: 'BadRequestError', type: '400', desc: 'The request cannot be understood.' },
+          { name: 'UnauthorizedError', type: '401', desc: 'No valid credentials.' },
+          { name: 'ForbiddenError', type: '403', desc: 'Credentials are valid, access is not.' },
+          { name: 'NotFoundError', type: '404', desc: 'The thing asked for does not exist.' },
+          { name: 'MethodNotAllowedError', type: '405', desc: 'The route exists, not for that method.' },
+          { name: 'HttpError', type: 'any 4xx or 5xx', desc: 'new HttpError(message, statusCode, headers?): any other status.' }
         ]} />
+        <p>
+          The router raises two errors of its own, each with the status it stands for:{' '}
+          <code>RouteNotFoundError</code> (<strong>404</strong>) when no route matches, and{' '}
+          <code>MethodNotAllowedError</code> (<strong>405</strong>) when the path exists under another
+          method. Register an <code>@ErrorHandler</code> for either name to answer differently; on a
+          React context, an error page registered for the name does the same (see{' '}
+          <StoneLink to='/docs/frontend/error-pages'>Error pages</StoneLink>).
+        </p>
+        <p>
+          Your own errors can carry one too: any error with a numeric <code>statusCode</code> from 400
+          to 599 answers with it (<code>class TaskNotFound extends RuntimeError {'{'} statusCode = 404 {'}'}</code>).
+          The errors of the core, <code>RuntimeError</code>, <code>IntegrationError</code>,{' '}
+          <code>SetupError</code> and <code>InitializationError</code>, carry a <code>code</code>, a{' '}
+          <code>cause</code> and some <code>metadata</code> but no status, so one thrown as it is
+          answers <strong>500</strong>. The core knows nothing of HTTP: the mapping from error to status
+          belongs to the HTTP layer.
+        </p>
 
         <Callout kind='future' title='Error pages, on the frontend'>
           On a React context, an unhandled error can render a dedicated error page instead of a JSON

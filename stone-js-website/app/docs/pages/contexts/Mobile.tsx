@@ -1,6 +1,6 @@
 import { JSX } from 'react'
 import { siblings } from '../../nav'
-import { Code, CodeGroup } from '../../components/Code'
+import { Code, CodeGroup, CodeTabs } from '../../components/Code'
 import { StoneLink } from '@stone-js/use-react'
 import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
 import { ArticleTop, Lead, H2, H3, Callout, Aphorism, SeeAlso, Pager } from '../../components/content'
@@ -56,25 +56,53 @@ export const Application = defineStoneReactNativeApp(
 )
 `
 
-const PAGE = `
+const PAGE_DECL = `
+import { View, Text } from 'react-native'
+import { Page, IPage, PageHeadContext, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react-native'
+
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<ReactIncomingEvent> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   // Identical on both platforms. Answering a route is not a platform question.
   async handle (event: ReactIncomingEvent) {
-    return await this.tasks.find(event.get('id'))
+    return await this.tasks.find(event.getParam<string>('id'))
   }
+
+  head ({ data }: PageHeadContext<Task>) {
+    return { title: data?.title }
+  }
+
+  // The only difference, and only in what it draws with.
+  render ({ data }: PageRenderContext<Task>) {
+    return <View><Text>{data?.title}</Text></View>
+  }
+}
+`
+
+const PAGE_IMP = `
+import { View, Text } from 'react-native'
+import { definePage, IPage, ReactIncomingEvent } from '@stone-js/use-react-native'
+
+export const TaskScreen = ({ tasks }: { tasks: TaskService }): IPage<ReactIncomingEvent> => ({
+  // Identical on both platforms. Answering a route is not a platform question.
+  async handle (event) {
+    return await tasks.find(event.getParam<string>('id'))
+  },
 
   head ({ data }) {
     return { title: data.title }
-  }
+  },
 
   // The only difference, and only in what it draws with.
   render ({ data }) {
     return <View><Text>{data.title}</Text></View>
   }
-}
+})
+
+export const taskScreen = definePage(TaskScreen, { path: '/tasks/:id' })
 `
 
 /**
@@ -117,7 +145,7 @@ export class Mobile implements IPage<ReactIncomingEvent> {
           a platform question. Only <code>render</code> differs, and only in what it draws with.
         </p>
 
-        <Code file='app/TaskScreen.tsx' lang='tsx'>{PAGE}</Code>
+        <CodeTabs file='app/TaskScreen.tsx' lang='tsx' decl={PAGE_DECL} imp={PAGE_IMP} />
 
         <Aphorism>
           If the domain never named the web, it never has to un-name it to run on a phone.

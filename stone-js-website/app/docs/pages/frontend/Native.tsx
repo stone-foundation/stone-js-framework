@@ -13,10 +13,12 @@ import { IPage, Page, PageRenderContext, ReactIncomingEvent } from '@stone-js/us
 
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<ReactIncomingEvent> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   async handle (event: ReactIncomingEvent) {
-    return await this.tasks.find(event.get('id'))
+    return await this.tasks.find(event.getParam('id'))
   }
 
   head ({ data }) {
@@ -35,7 +37,7 @@ import { definePage, IPage, ReactIncomingEvent } from '@stone-js/use-react-nativ
 
 export const TaskScreen = ({ tasks }: { tasks: TaskService }): IPage<ReactIncomingEvent> => ({
   async handle (event) {
-    return await tasks.find(event.get('id'))
+    return await tasks.find(event.getParam('id'))
   },
 
   head ({ data }) {
