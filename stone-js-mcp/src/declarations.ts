@@ -1,3 +1,5 @@
+import type { IncomingHttpEvent } from '@stone-js/http-core'
+
 /** A JSON Schema, as MCP carries it. Kept open on purpose: it is data, not a type to satisfy. */
 export type JsonSchema = Record<string, unknown>
 
@@ -92,6 +94,13 @@ export interface RouteLike {
 export interface RouterLike {
   getRoutes: () => { getRoutes: () => RouteLike[] }
   dispatch: (event: unknown) => Promise<unknown>
+  /**
+   * The middleware a request to this route runs through, global and route's own.
+   *
+   * Optional: it is how `tools/list` tells which guards stand in front of a tool. A router that does
+   * not say leaves nothing to ask, and every declared tool is listed.
+   */
+  gatherRouteMiddleware?: (route: RouteLike) => unknown[]
 }
 
 /**
@@ -137,10 +146,23 @@ export interface McpConfig {
    */
   route?: Record<string, unknown>
   /**
-   * The last word on which tools are exposed, called once per listing.
+   * The last word on which tools are listed, for what a declaration cannot know: an environment, a
+   * flag, who is asking.
    *
-   * Everything else about a tool is declared on its route. This exists for what a declaration
-   * cannot know: an environment, a flag, a caller. Return `false` to leave a tool out.
+   * Called for every declared tool, with the route behind it and the request being answered, so the
+   * caller is one `event.getMetadataValue('auth')` away. Return `false`, or a promise of `false`, to
+   * leave a tool out.
+   *
+   * It can only remove. A tool the caller cannot reach is already left out of `tools/list` before
+   * this decides, and answering `true` does not bring it back: the route's own guards say what a
+   * caller may reach, and a hook that could overrule them would be a second permission model. A tool
+   * this leaves out is unknown to `tools/call` as well.
+   *
+   * ```ts
+   * blueprint.set('stone.mcp', {
+   *   filter: (tool, route, event) => !tool.name.startsWith('admin-') || event.getMetadataValue<{ role?: string }>('auth')?.role === 'staff'
+   * })
+   * ```
    */
-  filter?: (tool: McpTool, route: RouteLike) => boolean
+  filter?: (tool: McpTool, route: RouteLike, event: IncomingHttpEvent) => boolean | Promise<boolean>
 }
