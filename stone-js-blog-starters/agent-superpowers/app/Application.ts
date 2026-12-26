@@ -1,35 +1,20 @@
-import { McpDev } from '@stone-js/mcp-dev'
+import { Mcp } from '@stone-js/mcp'
+import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
 import { NodeHttp } from '@stone-js/node-http-adapter'
-import { StoneApp, LogLevel } from '@stone-js/core'
 
 /**
  * Application
  *
- * `@NodeHttp` serves the domain as usual. `@McpDev` adds the `stone mcp` command: it starts an MCP
- * server (stdio) that gives your coding agent the framework's knowledge AND this app's own structure
- * (routes, commands, config, providers), plus any tools you declare here. Run `stone dev` for you;
- * run `stone mcp` for the agent that helps you build.
+ * An ordinary REST API, plus one module: `@Mcp()` adds a `/mcp` endpoint, and a route becomes a tool
+ * for an agent only when it says so (see `TaskController`).
+ *
+ * `@stone-js/mcp-dev`, the module that serves the agent that BUILDS this app, is not declared here.
+ * It is development tooling: installing it adds the `stone mcp` command and configuring it happens
+ * in `stone.config.mjs`. A production build carries none of it.
  */
-@McpDev({
-  name: 'agent-superpowers',
-  // A project-specific tool. Dev/knowledge helpers run in-process (they receive their args
-  // directly and never touch the domain or the kernel), so this is a plain function.
-  tools: [
-    {
-      name: 'project_notes',
-      description: 'Return notes about this project for the coding agent.',
-      handler: () => ({
-        stack: 'Stone.js: one domain, HTTP + CLI, agent-ready',
-        conventions: 'ESM, TS strict, decorators (TC39 stage-3), behavioral tests',
-        tip: 'Call stone_routes and stone_app to see what this app declares.'
-      })
-    }
-  ]
-})
+@Mcp({ instructions: 'Manage tasks. List them before you add one.' })
 @Routing()
-@NodeConsole()
 @NodeHttp({ default: true })
-@StoneApp({ name: 'agent-superpowers', logger: { level: LogLevel.INFO } })
+@StoneApp({ name: 'agent-superpowers' })
 export class Application {}
