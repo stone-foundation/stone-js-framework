@@ -138,6 +138,7 @@ enum      CookieSameSite
 enum      HttpMethods
 function  declareResponseStatus
 function  decoratorResponseCallback
+function  errorStatusCode
 function  getCharset
 function  getFilesUploads
 function  getHostname

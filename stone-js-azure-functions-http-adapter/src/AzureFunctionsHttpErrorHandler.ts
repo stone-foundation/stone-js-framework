@@ -1,5 +1,5 @@
 import statuses from 'statuses'
-import { HTTP_INTERNAL_SERVER_ERROR } from '@stone-js/http-core'
+import { errorStatusCode } from '@stone-js/http-core'
 import { AzureHttpRequest, AzureHttpResponseInit, AzureFunctionsHttpExecutionContext, AzureFunctionsHttpAdapterResponseBuilder } from './declarations'
 import {
   ILogger,
@@ -38,10 +38,7 @@ export class AzureFunctionsHttpErrorHandler implements IAdapterErrorHandler<Azur
   handle (error: Error, context: AdapterErrorContext<AzureHttpRequest, AzureHttpResponseInit, AzureFunctionsHttpExecutionContext>): AdapterEventBuilderType<AzureHttpResponseInit> {
     this.logger.error(error.message, { error })
 
-    const statusCode = (error as any).statusCode ??
-      (error.cause as any)?.statusCode ??
-      (error.cause as any)?.status ??
-      HTTP_INTERNAL_SERVER_ERROR
+    const statusCode = errorStatusCode(error)
 
     const message = statuses.message[statusCode] ?? 'Error'
     const wantsJson = (context.rawEvent.headers.get('accept') ?? '').includes('application/json')

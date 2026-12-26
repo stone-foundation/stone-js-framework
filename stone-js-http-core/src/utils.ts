@@ -1,4 +1,4 @@
-import { RESPONSE_KEY } from './constants'
+import { HTTP_BAD_REQUEST, HTTP_INTERNAL_SERVER_ERROR, RESPONSE_KEY } from './constants'
 import { addMetadata } from '@stone-js/core'
 import send from 'send'
 import bytes from 'bytes'
@@ -187,12 +187,15 @@ export function getHostname (
 
   if (hostname === undefined) return hostname
 
-  const match = /\[([0-9a-fA-F:]+)\]/.exec(hostname) ?? undefined
+  // The bracketed literal must be the whole value, with an optional port. Searched for anywhere in it,
+  // `evil.com[::1]` was read as `[::1]` and what stood around the bracket was thrown away.
+  hostname = hostname.trim()
+  const match = /^\[([0-9a-fA-F:]+)\](?::\d+)?$/.exec(hostname) ?? undefined
 
   if (match !== undefined) {
     hostname = `[${match[1]}]`
   } else {
-    hostname = hostname.trim().replace(/:\d+$/, '').toLowerCase()
+    hostname = hostname.replace(/:\d+$/, '').toLowerCase()
   }
 
   if (!isValidHostname(hostname)) {
@@ -208,6 +211,50 @@ export function getHostname (
   }
 
   return hostname
+}
+
+/** The last status a response can carry as an error: 4xx and 5xx are the only ones that mean one. */
+const LAST_ERROR_STATUS = 599
+
+/**
+ * Is this value a status an error can stand for?
+ *
+ * An integer from 400 to 599. A success, a redirect or a number no server sends is not one of them:
+ * `res.statusCode = 200` on a failure answers success, and a number outside 100 to 999 makes Node
+ * throw from inside the handler that exists to not throw.
+ *
+ * @param value - The status an error claims.
+ * @returns True when the value is an error status.
+ */
+function isErrorStatus (value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= HTTP_BAD_REQUEST && value <= LAST_ERROR_STATUS
+}
+
+/**
+ * The status an HTTP adapter answers an error with.
+ *
+ * One rule for every adapter, so that the same failure is the same status whichever platform
+ * answers it. A typed HTTP error declares its own `statusCode` (`BadRequestError` is a 400), and a
+ * failure that wraps another one (a body that cannot be parsed) carries the cause's, as `statusCode`
+ * or as the `status` that the body-parsing libraries set. In order:
+ *
+ * 1. `error.statusCode`
+ * 2. `error.cause.statusCode`
+ * 3. `error.cause.status`
+ * 4. the fallback, `500` unless the caller says otherwise.
+ *
+ * Only an error status is believed (see `isErrorStatus`): a place that claims anything else is
+ * skipped and the next one is read, so a stray `200` never turns a failure into a success.
+ *
+ * @param error - The error being answered. Anything may be thrown, so it is not assumed to be an `Error`.
+ * @param fallback - The status when no one declares a usable one.
+ * @returns The status to answer with.
+ */
+export function errorStatusCode (error: unknown, fallback: number = HTTP_INTERNAL_SERVER_ERROR): number {
+  const failure = error as { statusCode?: unknown, cause?: { statusCode?: unknown, status?: unknown } } | null | undefined
+  const claims = [failure?.statusCode, failure?.cause?.statusCode, failure?.cause?.status]
+
+  return claims.find(isErrorStatus) ?? fallback
 }
 
 /**

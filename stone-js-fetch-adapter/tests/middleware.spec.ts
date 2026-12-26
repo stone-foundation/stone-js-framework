@@ -114,4 +114,15 @@ describe('FetchErrorHandler', () => {
     expect(b.data.status).toBe(500)
     expect(b.data.headers['content-type']).toBe('text/plain')
   })
+
+  it('does not answer with a status that is not an error status, and goes on to the cause', () => {
+    const answer = (error: Error): any => {
+      const b: any = { data: {}, add (k: string, v: unknown) { this.data[k] = v; return this } }
+      handler().handle(error, { rawEvent: new Request('http://x/'), rawResponseBuilder: b } as any)
+      return b.data.status
+    }
+
+    expect(answer(Object.assign(new Error('boom'), { statusCode: 200 }))).toBe(500)
+    expect(answer(Object.assign(new Error('boom', { cause: { status: 413 } }), { statusCode: 99999 }))).toBe(413)
+  })
 })
