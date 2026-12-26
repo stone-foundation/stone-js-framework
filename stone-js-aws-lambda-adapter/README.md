@@ -68,6 +68,71 @@ const handler = async (event: IncomingEvent) => {
 export const App = defineStoneApp(handler, {}, [awsLambdaAdapterBlueprint])
 ```
 
+### What your handler returns
+
+When your handler returns an object, its properties are the Lambda response. A queue consumer reports the records it could not process by returning `batchItemFailures`, and a function invoked directly returns its result:
+
+```ts
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+
+@StoneApp()
+@AwsLambda()
+export class QueueConsumer implements IEventHandler<IncomingEvent> {
+  async handle(event: IncomingEvent) {
+    const records = event.get<Array<{ messageId: string, body: string }>>('Records', [])
+    const failed = records.filter((record) => record.body === 'poison')
+
+    return { batchItemFailures: failed.map((record) => ({ itemIdentifier: record.messageId })) }
+  }
+}
+```
+
+A handler that returns nothing answers with an empty response, which is what a fire-and-forget function needs. A value that is not a plain object (a string, a number, an array) is not forwarded.
+
+### Failures and retries
+
+Lambda treats an invocation as **failed** only when the handler rejects. That is what triggers the retries, the dead-letter queue and the `onFailure` destination of an SQS, SNS, EventBridge or S3 trigger. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, `onTerminate`) and then rejects with the **original error**, so the platform sees the failure.
+
+An app that reports its failures itself, for instance with `batchItemFailures`, can opt out with `rethrowOnError: false`. The invocation then resolves with the error handler's response (`{ statusCode: 500 }` by default) instead of failing:
+
+```ts
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+
+@StoneApp()
+@AwsLambda({ rethrowOnError: false })
+export class LambdaHandler implements IEventHandler<IncomingEvent> {
+  async handle(event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { batchItemFailures: [] }
+  }
+}
+```
+
+With the imperative API, set the option on the current adapter:
+
+```ts
+import { AWS_LAMBDA_PLATFORM, awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+import { defineStoneApp, defineConfig, IncomingEvent, IBlueprint } from '@stone-js/core'
+
+const handler = async (event: IncomingEvent) => {
+  return { batchItemFailures: [] }
+}
+
+export const App = defineStoneApp(handler, {}, [awsLambdaAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure(blueprint: IBlueprint) {
+    if (blueprint.is('stone.adapter.platform', AWS_LAMBDA_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})
+```
+
+> The option belongs to the adapter configuration, so its key is `stone.adapter.rethrowOnError`, and `rethrowOnError` in the decorator options.
+
 ## What It Enables
 
 * **General-Purpose Lambda Support**
@@ -83,7 +148,7 @@ export const App = defineStoneApp(handler, {}, [awsLambdaAdapterBlueprint])
   The logic is decoupled from Lambda. You can reuse and test it outside of AWS with zero changes.
 
 * **Flexible Output Handling**
-  Return an `OutgoingResponse`, throw errors, or simply return `void`, your flow, your rules.
+  Return an object (it becomes the Lambda response), throw an error (the invocation fails and Lambda retries it), or simply return `void`, your flow, your rules.
 
 * **Lifecycle Hooks**
   Define `onStart`, `onStop`, and hook into adapter middleware.
@@ -93,7 +158,7 @@ export const App = defineStoneApp(handler, {}, [awsLambdaAdapterBlueprint])
 
 ## Configuration Options
 
-The AWS Lambda Adapter inherits the base Stone.js `AdapterConfig` type. It does not define custom options, but you can configure:
+The AWS Lambda Adapter inherits the base Stone.js `AdapterConfig` type and adds one option of its own, `rethrowOnError`. You can configure:
 
 | Option          | Type                                      | Description                                      |
 | --------------- | ----------------------------------------- | ------------------------------------------------ |
@@ -102,6 +167,7 @@ The AWS Lambda Adapter inherits the base Stone.js `AdapterConfig` type. It does 
 | `current`       | `boolean`                                 | Marks this adapter as active at runtime          |
 | `middleware[]`  | `AdapterMixedPipeType[]`                  | Middleware executed during the adapter lifecycle |
 | `errorHandlers` | `Record<string, MetaAdapterErrorHandler>` | Customize error response formatting or behavior  |
+| `rethrowOnError` | `boolean`                                | Reject the invocation when the handler throws, so Lambda retries it. Defaults to `true` |
 
 ## Adapter Context Shape
 
@@ -116,6 +182,7 @@ interface AwsLambdaAdapterContext {
   outgoingResponse?: OutgoingResponse;
   incomingEventBuilder: IAdapterEventBuilder<any, IncomingEvent>;
   rawResponseBuilder: IAdapterEventBuilder<any, any>;
+  failure?: Error;                // The error the invocation will reject with (see rethrowOnError)
 }
 ```
 

@@ -13,6 +13,7 @@ import {
   RawResponseOptions,
   AdapterEventBuilder,
   IncomingEventOptions,
+  AdapterEventBuilderType,
   AdapterEventHandlerType
 } from '@stone-js/core'
 import { RawResponseWrapper } from './RawResponseWrapper'
@@ -146,27 +147,52 @@ AwsLambdaAdapterContext
     }
 
     let eventHandler: AdapterEventHandlerType<IncomingEvent, OutgoingResponse> | undefined
+    let response: RawResponse
 
     try {
       eventHandler = this.resolveEventHandler()
       await this.executeEventHandlerHooks('onInit', eventHandler)
-      return await this.sendEventThroughDestination(context, eventHandler)
+      response = await this.sendEventThroughDestination(context, eventHandler)
     } catch (error: any) {
       const rawResponseBuilder = await this.handleError(error, context)
       // Pass `eventHandler` so the kernel's `onTerminate` (log flush, connection close) runs on the
-      // error path too — the core only fires it when the handler is provided.
-      const response = await this.buildRawResponse({ ...context, rawResponseBuilder }, eventHandler)
-
-      // AWS only treats an async invocation (SQS, SNS, EventBridge, S3, schedulers) as failed when
-      // the handler REJECTS. Swallowing the error and returning a value deletes the message from
-      // the queue and defeats retries/DLQ/batchItemFailures — silent data loss. So by default we
-      // rethrow. An app that manages failures itself (e.g. returns `batchItemFailures`) can opt out
-      // with `stone.adapter.rethrowOnError = false`.
-      if (this.blueprint.get<boolean>('stone.adapter.rethrowOnError', true)) {
-        throw error
-      }
-
-      return response
+      // error path too, the core only fires it when the handler is provided.
+      response = await this.buildRawResponse({ ...context, rawResponseBuilder }, eventHandler)
     }
+
+    // Once the invocation is fully wound down (response built, `onTerminate` run), fail it if
+    // `handleError` marked it as failed. The same check serves both ways an error gets here: the
+    // one `sendEventThroughDestination` already turned into a response, and the one thrown before it.
+    if (context.failure !== undefined) { throw context.failure }
+
+    return response
+  }
+
+  /**
+   * Handles an error raised while processing an invocation.
+   *
+   * The core's `sendEventThroughDestination` catches whatever the event handler throws, turns it
+   * into a response and returns it, so from the platform's side a failed invocation looks like a
+   * success. AWS only treats an invocation as failed (retry, dead-letter queue, `onFailure`
+   * destination) when the handler REJECTS, so a swallowed error means a deleted message and a
+   * silent loss of data. This override lets the error be handled as usual (hooks, error handler,
+   * logging) and then marks the invocation as failed, so `eventListener` rejects with the original
+   * error after the response is built and the kernel has terminated.
+   *
+   * It rejects by default. An app that manages failures itself (for instance by returning
+   * `batchItemFailures`) opts out with `rethrowOnError: false` on its adapter configuration.
+   *
+   * @param error - The error to handle.
+   * @param context - The adapter context of the invocation.
+   * @returns The raw response builder produced by the error handler.
+   */
+  protected async handleError (error: Error, context: AwsLambdaAdapterContext): Promise<AdapterEventBuilderType<RawResponse>> {
+    const rawResponseBuilder = await super.handleError(error, context)
+
+    if (this.blueprint.get<boolean>('stone.adapter.rethrowOnError', true)) {
+      context.failure = error
+    }
+
+    return rawResponseBuilder
   }
 }
