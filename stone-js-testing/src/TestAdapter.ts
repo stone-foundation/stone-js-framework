@@ -7,7 +7,9 @@ import {
   OutgoingResponse,
   AdapterEventBuilder,
   IRawResponseWrapper,
-  IncomingEventOptions
+  IncomingEventOptions,
+  OutgoingResponseOptions,
+  AdapterEventHandlerType
 } from '@stone-js/core'
 
 /**
@@ -16,7 +18,9 @@ import {
  * Instead of a server, `run()` returns a {@link TestClient} whose `send` pushes a caller-supplied
  * `IncomingEvent` straight through the real adapter + kernel pipeline and returns the resulting
  * `OutgoingResponse`. There is no request normalisation (you provide a ready event) and the raw
- * response IS the outgoing response, so assertions see exactly what your handlers produced.
+ * response IS the outgoing response, so assertions see exactly what your handlers produced. When the
+ * failure comes before the event handler, the response is the one the platform's adapter error
+ * handler built, read as an `OutgoingResponse`.
  */
 export class TestAdapter extends Adapter<
 IncomingEvent,
@@ -63,12 +67,12 @@ TestAdapterContext
       resolver: () => event
     })
 
-    // The wrapper's `respond` is a required-by-type placeholder that is never invoked: this
-    // adapter overrides `buildRawResponse` to return the outgoing response directly, so the builder
-    // is never built and its resolver never runs.
+    // The raw response of a test is an `OutgoingResponse`. A handler that ran produces it, and this
+    // builder is never asked. When the failure came before the handler, the platform's adapter error
+    // handler fills this builder instead (a status code, a message), exactly as it does in production:
+    // the options it collected are read as the response, and `buildRawResponse` asks for it.
     const rawResponseBuilder = AdapterEventBuilder.create<Record<PropertyKey, unknown>, IRawResponseWrapper<OutgoingResponse>>({
-      /* v8 ignore next -- the builder is required by the type and never built, see above. @preserve */
-      resolver: () => ({ respond: () => undefined as unknown as OutgoingResponse })
+      resolver: (options) => ({ respond: () => OutgoingResponse.create(options as OutgoingResponseOptions) })
     })
 
     const context: TestAdapterContext = { rawEvent: event, executionContext: {}, incomingEventBuilder, rawResponseBuilder }
@@ -81,11 +85,28 @@ TestAdapterContext
   /**
    * The raw response for a test IS the outgoing response the handlers produced.
    *
+   * It is the base adapter's method with that one difference, so the lifecycle is the production one:
+   * `onBuildingRawResponse` first, then the response, then the kernel's `onTerminate` (log flush,
+   * connection close), which the base adapter raises from here and which a test that overrode this
+   * method without it never saw.
+   *
    * @param context - The adapter context.
+   * @param eventHandler - The event handler that ran, whose `onTerminate` hook is raised. The base
+   * adapter passes it on every path this adapter takes.
    * @returns The outgoing response.
    */
-  protected async buildRawResponse (context: TestAdapterContext): Promise<OutgoingResponse> {
+  protected async buildRawResponse (
+    context: TestAdapterContext,
+    eventHandler: AdapterEventHandlerType<IncomingEvent, OutgoingResponse>
+  ): Promise<OutgoingResponse> {
     await this.executeHooks('onBuildingRawResponse', context)
-    return context.outgoingResponse as OutgoingResponse
+
+    // No response from the handler means the failure came before it: the answer is what the error
+    // handler put in the raw response builder, never `undefined`.
+    const response = context.outgoingResponse ?? await context.rawResponseBuilder.build().respond()
+
+    await this.executeEventHandlerHooks('onTerminate', eventHandler)
+
+    return response
   }
 }
