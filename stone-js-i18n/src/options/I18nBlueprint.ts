@@ -26,11 +26,14 @@ export interface I18nBlueprint extends StoneBlueprint {
  * Opt-in blueprint: import and register it to enable i18n.
  *
  * It contributes the {@link I18nServiceProvider} (binds `i18n` and the raw `i18next` instance) and a
- * kernel middleware that resolves the request locale. Fully isomorphic — no Node-only code — so the
- * exact same build runs on the backend and in the browser. Load translations with
- * `loadTranslations(import.meta.glob('/app/i18n/**', { eager: true }))` (bundler-driven, all formats,
- * tree-shakeable) or set `stone.i18n.resources`. `stone.providers` and `stone.kernel.middleware` are
- * arrays, so this merges with the rest of the app.
+ * kernel middleware that resolves the request locale. Fully isomorphic, no Node-only code, so the
+ * exact same build runs on the backend and in the browser. Load translations with the build plugin
+ * (zero-config), or by hand with `loadTranslations(import.meta.glob('./i18n/**', { eager: true }))`
+ * written relative to the file that holds it (bundler-driven, all formats, tree-shakeable), or set
+ * `stone.i18n.resources`. Configure one key at a time (`blueprint.set('stone.i18n.locale', 'fr')`): the
+ * build injects the catalogs into this same bucket, and setting the whole `stone.i18n` bucket replaces
+ * them. `stone.providers` and `stone.kernel.middleware` are arrays, so this merges with the rest of the
+ * app.
  */
 export const i18nBlueprint: I18nBlueprint = {
   stone: {
