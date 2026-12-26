@@ -42,8 +42,24 @@ interface ToolDeclarationEntry {
 /** What this module reads from `@stone-js/openapi`, which is an optional peer. */
 interface OpenApiDerivations {
   readResource?: (declared: unknown, registries: Record<string, unknown>, route: string) => { schema?: unknown } | undefined
+  readValidation?: (declared: unknown, registries?: Record<string, unknown>) => Record<string, unknown> | undefined
   toJsonSchema?: (schema: unknown, direction: string) => unknown
 }
+
+/**
+ * The methods whose request carries a body, which is where a tool call puts the arguments the path
+ * does not take. `McpHandler.callEvent` builds the call with the same three, and the tests that
+ * announce and call a `GET` and a `POST` keep the two in step. Private: this package exports every
+ * file, and a list of methods is not an API.
+ */
+const BODY_METHODS = ['POST', 'PUT', 'PATCH']
+
+/** The named fields of an object schema. */
+const propertiesOf = (schema: JsonSchema): Record<string, unknown> =>
+  typeof schema.properties === 'object' && schema.properties !== null ? schema.properties as Record<string, unknown> : {}
+
+/** The names an object schema requires. */
+const requiredOf = (schema: JsonSchema): string[] => Array.isArray(schema.required) ? schema.required as string[] : []
 
 /** A route middleware that decides from what its route declares, which is what makes it safe to ask. */
 interface DeclaredGuard {
@@ -376,10 +392,10 @@ export class McpToolRegistry {
   /**
    * The arguments a tool takes.
    *
-   * In order: the schema the route validates against, converted to JSON Schema, because an
-   * application that already says what a request must contain should not say it twice. Failing
-   * that, the parameters the path itself declares, which every route has. The result is always an
-   * object schema, since MCP arguments are named.
+   * In order: what the route validates, converted to JSON Schema, because an application that
+   * already says what a request must contain should not say it twice. Failing that, the parameters
+   * the path itself declares, which every route has. The result is always an object schema, since
+   * MCP arguments are named.
    *
    * @param route - The route.
    * @returns The input schema.
@@ -391,11 +407,23 @@ export class McpToolRegistry {
   }
 
   /**
-   * The route's validation schema as JSON Schema, when there is one and something can convert it.
+   * What the route validates, as the arguments of a tool, when there is something and something can
+   * convert it.
    *
-   * The conversion is `@stone-js/openapi`'s, imported lazily and optional: it already knows how to
-   * turn what this framework validates with into JSON Schema, and duplicating that here would be a
-   * second implementation to keep in step. Without the package, the derivation simply does not
+   * A tool call is a request, so the arguments an agent is told about are what that request is read
+   * for: the path parameters, plus the fields of the source the call fills. Arguments travel as they
+   * always have: path parameters into the path, and the rest into the body for a method that carries
+   * one (`POST`, `PUT`, `PATCH`) and into the query for any other. So the fields announced next to the
+   * path parameters are those of the `body` schema, which is what a bare schema is, and, for a method
+   * without a body, those of the `query` schema. A source the call cannot fill (a `query` on a `POST`)
+   * is left out, because announcing an argument that would not reach the route is worse than not
+   * announcing it. A validated `params` source describes the path parameters better than the path
+   * can, and does so in place.
+   *
+   * The reading and the conversion are `@stone-js/openapi`'s, imported lazily and optional: it already
+   * knows how to read what this framework validates with (a schema, a named schema, a class whose
+   * `rules()` answers a map of sources) and turn it into JSON Schema, and duplicating that here would
+   * be a second implementation to keep in step. Without the package, the derivation simply does not
    * happen and the path parameters are used instead.
    *
    * @param route - The route.
@@ -410,9 +438,9 @@ export class McpToolRegistry {
 
     if (schema === undefined) { return undefined }
 
-    const toJsonSchema = await this.converter()
+    const openapi = await this.openapi()
 
-    if (toJsonSchema === undefined) {
+    if (typeof openapi?.toJsonSchema !== 'function' || typeof openapi.readValidation !== 'function') {
       this.logger()?.debug(
         '[@stone-js/mcp] a route declares a validation schema, but `@stone-js/openapi` is not ' +
         'installed to convert it. The tool takes its path parameters instead.',
@@ -422,8 +450,35 @@ export class McpToolRegistry {
     }
 
     try {
-      const converted = toJsonSchema(schema, 'input') as JsonSchema
-      return converted?.type === 'object' ? converted : undefined
+      const sources = openapi.readValidation(schema) ?? {}
+      const carriesBody = BODY_METHODS.includes((route.getOption<string>('method') ?? 'GET').toUpperCase())
+      const filled = carriesBody ? 'body' : 'query'
+      const fromPath = this.fromPathParams(route)
+      const properties = { ...propertiesOf(fromPath) }
+      const required = new Set<string>(requiredOf(fromPath))
+      let described = false
+
+      if (sources.query !== undefined && carriesBody) {
+        this.logger()?.debug(
+          '[@stone-js/mcp] a route validates its query, but a call to a method that carries a body sends ' +
+          'its arguments in the body, so the query fields are not announced.',
+          { method: route.getOption('method'), path: this.pathOf(route) }
+        )
+      }
+
+      for (const source of new Set(['params', 'body', filled])) {
+        const converted = sources[source] === undefined ? undefined : openapi.toJsonSchema(sources[source], 'input') as JsonSchema | undefined
+
+        if (converted?.type !== 'object') { continue }
+
+        described = true
+        // A path parameter keeps the place the path gave it, and takes the description the schema
+        // gave it. Any other field joins the arguments.
+        Object.assign(properties, propertiesOf(converted))
+        requiredOf(converted).forEach((name) => required.add(name))
+      }
+
+      return described ? { type: 'object', properties, ...(required.size > 0 ? { required: [...required] } : {}) } : undefined
     } catch (error: any) {
       // A schema that cannot be described leaves the tool with a poorer one, which is recoverable.
       // Letting the throw out would take down `tools/list` entirely, which is not.
@@ -606,15 +661,6 @@ export class McpToolRegistry {
   private async openapi (): Promise<OpenApiDerivations | undefined> {
     try {
       return await import('@stone-js/openapi') as unknown as OpenApiDerivations
-    } catch {
-      return undefined
-    }
-  }
-
-  private async converter (): Promise<((schema: unknown, direction: string) => unknown) | undefined> {
-    try {
-      const mod: any = await import('@stone-js/openapi')
-      return typeof mod?.toJsonSchema === 'function' ? mod.toJsonSchema : undefined
     } catch {
       return undefined
     }

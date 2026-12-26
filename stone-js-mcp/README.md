@@ -106,8 +106,21 @@ single description of itself.
 |---|---|---|
 | `name` | `mcp: 'create-note'` or `mcp.name` | the route's `name` |
 | `description` | `mcp.description` | the route's `openapi` summary or description |
-| `inputSchema` | `mcp.inputSchema` | the route's validation schema, converted; failing that, its path parameters |
+| `inputSchema` | `mcp.inputSchema` | what the route validates, converted, next to its path parameters; failing that, its path parameters alone |
 | `outputSchema` | `mcp.outputSchema` | nothing. A shape nobody promised is not sent |
+
+The arguments of a call travel the way the route reads them. Path parameters fill the path, and the
+rest goes in the body for a `POST`, `PUT` or `PATCH` and in the query string for any other method.
+A tool therefore announces its path parameters plus the fields of the schema the route validates for
+that source: the `body` schema (a bare `validation: Schema` is the body), and, for a method without a
+body, the `query` schema. A `params` schema refines the description of the path parameters. A `query`
+schema on a method that carries a body is not announced, because the call has no way to put an
+argument there.
+
+```ts
+// GET /orgs/:orgCode/report?currency=EUR  ->  the tool takes { orgCode, currency, period? }
+{ path: '/orgs/:orgCode/report', method: 'GET', validation: { query: ReportQuery }, mcp: 'report' }
+```
 
 Every source is optional. An application with `openapi` and `validation` writes almost nothing. An
 application with neither still gets working tools, built from what a route always has: a path, a
