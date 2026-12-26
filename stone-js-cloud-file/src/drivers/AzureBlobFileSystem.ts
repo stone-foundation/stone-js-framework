@@ -220,13 +220,26 @@ export class AzureBlobFileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed (SAS) target to upload to `path` (direct-to-storage `PUT`).
    *
+   * **A service SAS binds the blob, the permissions (create and write, no read) and the expiry. It
+   * cannot bind the `Content-Type` or the size of the upload**: it has no field for a request header
+   * (the nearest one, `rsct`, only overrides the type of a *read* response), and the driver signs with
+   * the account key, which is a service SAS. A client may send any content type, or none, and any
+   * number of bytes, and Azure stores them. `contentType` is therefore only a request to the client:
+   * it is returned in `headers` so that a well-behaved client sends it, and `contentLength` is not
+   * used at all.
+   *
+   * What the application must do instead is read what arrived and refuse it: after the upload, call
+   * {@link AzureBlobFileSystem.stat} (or `mimeType()` and `size()`), compare the type and the size with what it allows,
+   * and `delete()` the blob when they do not match. Never take the type or the size from the client.
+   *
    * @param path - The destination object path.
-   * @param options - Expiry and the content type to bind into the signature.
-   * @returns The signed upload target.
+   * @param options - Expiry, and the content type the client is asked to send (not enforced).
+   * @returns The signed upload target: `headers` holds `x-ms-blob-type` (required by Azure) and, when
+   * a content type was given, `content-type`.
    */
   async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
     const expiresIn = options.expiresIn ?? this.expiresIn
-    const url = await this.sign(path, 'cw', expiresIn, { contentType: options.contentType })
+    const url = await this.sign(path, 'cw', expiresIn, {})
     const headers: Record<string, string> = { 'x-ms-blob-type': 'BlockBlob' }
     if (typeof options.contentType === 'string') { headers['content-type'] = options.contentType }
     return { url, method: 'PUT', headers, expiresIn }
@@ -238,7 +251,8 @@ export class AzureBlobFileSystem implements FileSystem, SignedUrlCapable {
    * @param path - The object path.
    * @param permissions - The SAS permission string (`r`, `cw`, …).
    * @param expiresIn - Seconds until expiry.
-   * @param headers - Response/content headers to bind into the SAS.
+   * @param headers - Response-header overrides to put in the SAS (`rsct`, `rscd`): they shape what a read
+   * of the blob answers, never what a write may send.
    * @returns The full SAS URL.
    * @throws {CloudFileError} When the account name/key are not configured.
    */

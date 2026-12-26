@@ -87,11 +87,43 @@ const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.
   expiresIn: 600
 })
 
+// the client sends the bytes with exactly the headers it was handed
+await fetch(url, { method, headers, body: file })
+
 // later, a private download URL
 const link = await fileSystem.temporaryUrl('avatars/1.png', { expiresIn: 60 })
 ```
 
 Use `supportsSignedUrls(disk)` (from `@stone-js/filesystem`) to feature-detect before calling.
+
+### What an upload URL binds
+
+A signature holds the client to a value only when the provider can sign it. What each driver signs, when `temporaryUploadUrl()` is given a `contentType` and a `contentLength`:
+
+| | Object key | Expiry | `Content-Type` | Size (`contentLength`) |
+|---|---|---|---|---|
+| `s3` (and S3-compatible) | signed | signed | **signed**: another type, or none, is refused | **signed**: a body of another length is refused |
+| `gcs` | signed | signed | **signed**: the client must send the same value | **not bound**: `contentLength` is ignored |
+| `azure` | signed (one blob, create and write only) | signed | **not bound** | **not bound**: `contentLength` is ignored |
+
+- **Send the returned `headers`, unchanged.** On S3 and GCS the `content-type` in `headers` is part of the signature, so storage refuses a request that departs from it (S3 answers `403 SignatureDoesNotMatch`). A browser `fetch` with a `File` body sets its own `Content-Type` when you give none, so always pass `headers`. When you give a `contentLength`, an S3 upload signs the `Content-Length` too, but the HTTP client sets that header from the body, so it is not in `headers`.
+- **Without a `contentType`, nothing about the type is signed.** Storage then keeps whatever the client sends.
+- **Azure binds neither with the SAS the driver makes.** The driver signs with the account key, which makes a service SAS: it names a blob, permissions and an expiry, and has no field for a request header (its `rsct` parameter only overrides the type of a *read* response, so an upload URL carries none). A client may send any `Content-Type`, or none, and any number of bytes, and Azure stores them. `contentType` is only returned in `headers` as a request to the client; `x-ms-blob-type: BlockBlob` in `headers` is what Azure requires of every upload.
+- **Whatever a provider does not bind, check afterwards, on the storage.** Never take the type or the size from the client's word:
+
+```ts
+// after the client reports the upload: ask the storage, not the client
+const { size, mimeType } = await fileSystem.stat(key)
+
+if (mimeType !== 'image/png' || size > 5_000_000) {
+  await fileSystem.delete(key) // do not keep what you refuse
+  throw new Error('The uploaded file is not acceptable.')
+}
+```
+
+A signature never looks at the bytes either: a file that says it is a PNG is still only a file that says so.
+
+The S3 and Azure rows are tested with the real drivers and SDKs against a local store that checks the signature the way the provider does (Signature Version 4 for S3, a service SAS for Azure). The Google Cloud Storage row is what its SDK signs, read from the signed URL offline. No real S3, R2, MinIO, Spaces, OSS, COS, Google Cloud Storage or Azure account was reached, and S3-compatible stores are assumed to verify signed headers as S3 does.
 
 ## S3-compatible stores
 
