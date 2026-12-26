@@ -1,0 +1,98 @@
+{
+  "head": {
+    "title": "Data fetching",
+    "description": "Load a page’s data with its handle loader; read it with useData. One loader serves the server render and client navigations alike."
+  },
+  "eyebrow": "Frontend",
+  "title": "Data fetching",
+  "lead": "A page loads its data in one place: <code>handle</code>. That is the same loader whether the page is rendered on the server for the first paint or resolved in the browser on a client navigation, so there is no separate server codebase to keep in sync.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "one-loader-both-sides",
+      "text": "One loader, both sides"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Universal apps usually split data loading into \"server\" and \"client\" paths that drift apart. If one loader runs in both places, that drift is impossible: the page fetches its data the same way wherever it renders."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A page's <code>handle</code> is an event handler: it reads the event, resolves services, returns data. On SSR it runs server-side and the result is serialised into the page; on a client navigation it runs in the browser. Its return is the render's <code>data</code>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/pages/TaskPage.tsx"
+    },
+    {
+      "type": "h2",
+      "id": "reading-data",
+      "text": "Reading data"
+    },
+    {
+      "type": "p",
+      "text": "<code>render</code> receives <code>data</code> directly; deeper components read it with <code>useData()</code>, so you rarely thread it through props."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/pages/TaskMeta.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h3",
+      "id": "server-only-loading",
+      "text": "Server-only loading"
+    },
+    {
+      "type": "p",
+      "text": "For work that must never run in the browser (secrets, a direct database call), a server loader keeps it server-side and hands the client only the result. Use it when <code>handle</code> would otherwise pull server-only code into the browser bundle."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/pages/ReportPage.tsx"
+    },
+    {
+      "type": "h2",
+      "id": "loading-states",
+      "text": "Loading states"
+    },
+    {
+      "type": "p",
+      "text": "On the first paint (SSR/SSG) the data is already there, no spinner, no layout shift. On a client navigation, the loader runs before the new page shows; the current page stays put until it resolves, so there is no flash of empty UI. For slow loaders, render pending UI with React's ordinary tools (<code>Suspense</code>, a transition), the data layer does not fight them."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Loaders run where you think",
+      "body": "Be deliberate about what a page loader touches. In an SSR app a naive <code>handle</code> runs in the browser on client navigations; keep server-only access behind a server loader, and validate any input the loader reads."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "head": {
+    "title": "Create CLI commands",
+    "description": "Author command-line tools on your domain: declare arguments and flags, read parsed input, and return output, all through the same handler contract."
+  },
+  "eyebrow": "Extending",
+  "title": "Create CLI commands",
+  "lead": "A command is a handler for a command-line cause. With the Node CLI adapter enabled, you declare commands with <code>@Command</code> (or <code>defineCommand</code>), read parsed arguments and flags off the event, and return output. The domain and its services are the same ones your HTTP routes use.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "enable-the-adapter",
+      "text": "Enable the adapter"
+    },
+    {
+      "type": "p",
+      "text": "Commands need <code>@stone-js/node-cli-adapter</code>. Add <code>@NodeConsole()</code> (or the blueprint) to the manifest; the adapter page covers setup. This page is the command author's deep reference."
+    },
+    {
+      "type": "h2",
+      "id": "declaring-a-command",
+      "text": "Declaring a command"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/commands/Import.ts"
+    },
+    {
+      "type": "h3",
+      "id": "arguments-and-flags",
+      "text": "Arguments and flags"
+    },
+    {
+      "type": "p",
+      "text": "Declare inputs in <code>args</code>; the adapter parses them and puts them on the event, read with <code>event.get()</code> like any intention. The conventions:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Syntax",
+      "rows": [
+        {
+          "name": "<file>",
+          "type": "required positional",
+          "desc": "A required argument; the command errors without it."
+        },
+        {
+          "name": "[file]",
+          "type": "optional positional",
+          "desc": "An optional argument."
+        },
+        {
+          "name": "[--dry-run]",
+          "type": "boolean flag",
+          "desc": "A flag, read as a boolean."
+        },
+        {
+          "name": "[--limit=<n>]",
+          "type": "valued flag",
+          "desc": "A flag that carries a value."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "command-options",
+      "text": "Command options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "desc": "The command name, e.g. \"tasks:import\"."
+        },
+        {
+          "name": "alias",
+          "type": "string | string[]",
+          "desc": "Alternative name(s)."
+        },
+        {
+          "name": "args",
+          "type": "string | string[]",
+          "desc": "Declared arguments and flags."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "desc": "Shown in help output."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "output",
+      "text": "Output"
+    },
+    {
+      "type": "p",
+      "text": "Return a string (or structured data) and the adapter writes it out; throw a domain error and it is reported with a non-zero exit, mapped the same way HTTP errors are. Use the injected logger for progress, the return value for the result."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Commands share everything",
+      "body": "A command handler is an event handler: same container, same services, same validation and error handling. A \"tasks:import\" command and a \"POST /tasks\" route can call the very same service method. One domain, many causes."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Node CLI adapter",
+          "path": "/docs/adapters/node-cli"
+        },
+        {
+          "title": "Event handlers",
+          "path": "/docs/essentials/event-handlers"
+        },
+        {
+          "title": "CLI reference",
+          "path": "/docs/reference/cli"
+        }
+      ]
+    }
+  ]
+}

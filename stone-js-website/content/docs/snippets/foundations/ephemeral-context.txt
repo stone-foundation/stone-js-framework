@@ -1,0 +1,8 @@
+=== c01 ===
+@EventHandler('/tasks')
+export class TaskController {
+  // Built fresh for THIS event. Fields here are safe: they cannot bleed
+  // into another request, because this instance does not outlive the event.
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+}

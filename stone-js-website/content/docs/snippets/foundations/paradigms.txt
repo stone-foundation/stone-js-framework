@@ -1,0 +1,28 @@
+=== c01 ===
+import { Service } from '@stone-js/core'
+import { Get, EventHandler } from '@stone-js/router'
+
+@Service({ alias: 'tasks' })
+export class TaskService {
+  list () { return [/* ... */] }
+}
+
+@EventHandler('/tasks')
+export class TaskController {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  @Get('/')
+  list () { return this.tasks.list() }
+}
+=== c02 ===
+import { defineService } from '@stone-js/core'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+const TaskService = () => ({ list: () => [/* ... */] })
+
+const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+
+export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]
+])

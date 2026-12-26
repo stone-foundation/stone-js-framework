@@ -1,0 +1,46 @@
+=== c01 ===
+npm i @stone-js/router
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Routing()                     // the router becomes the app's event handler
+@NodeHttp({ default: true })   // an adapter to run it on
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)
+=== c04 ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')                 // a controller: a base path + its routes
+export class TaskController {
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')                             // GET /tasks
+  list (event: IncomingHttpEvent) { return this.tasks.list() }
+
+  @Post('/', { name: 'tasks.create' })  // POST /tasks, a named route
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title')) }
+}
+=== c05 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+const TaskController = ({ tasks }) => ({
+  list: () => tasks.list(),
+  create: (event) => tasks.add(event.get('title'))
+})
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'list'),   { path: '/tasks', method: 'GET' }],
+  [defineEventHandler(TaskController, 'create'), { path: '/tasks', method: 'POST', name: 'tasks.create' }]
+])

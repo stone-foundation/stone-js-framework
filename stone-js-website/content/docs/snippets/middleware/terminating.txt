@@ -1,0 +1,16 @@
+=== c01 ===
+export const securityHeaders = defineMiddleware(async (event, next) => {
+  const response = await next(event)              // wait for the outcome
+  response.setHeader('X-Content-Type-Options', 'nosniff')
+  response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  return response                                 // hand the shaped response back out
+})
+=== c02 ===
+export const trace = defineMiddleware(async (event, next) => {
+  const span = startSpan(event.get('path'))
+  try {
+    return await next(event)
+  } finally {
+    span.end()                                    // always runs, success or failure
+  }
+})

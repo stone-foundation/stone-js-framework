@@ -1,0 +1,161 @@
+{
+  "head": {
+    "title": "Rendering: CSR, SSR, SSG",
+    "description": "Three ways to resolve the same pages: in the browser, on the server per request, or pre-rendered at build. You choose in config; pages do not change."
+  },
+  "eyebrow": "Frontend",
+  "title": "Rendering: CSR, SSR, SSG",
+  "lead": "CSR, SSR and SSG are not three ways to write your app. They are three ways to <em>resolve</em> the same pages. You pick one in configuration (and, for SSR, by which adapters you stack); the pages you wrote stay identical.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "choosing-a-strategy",
+      "text": "Choosing a strategy"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Strategy",
+      "rows": [
+        {
+          "name": "csr",
+          "type": "client",
+          "desc": "A pure SPA, rendered in the browser. Ship the Browser adapter."
+        },
+        {
+          "name": "ssr",
+          "type": "server + client",
+          "desc": "Rendered per request on a server/edge adapter, then hydrated in the browser."
+        },
+        {
+          "name": "ssg",
+          "type": "build + client",
+          "desc": "Pre-rendered to static HTML at build (list the routes), then hydrated on load."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "ssr-is-a-superposition",
+      "text": "SSR is a superposition"
+    },
+    {
+      "type": "p",
+      "text": "There is no \"SSR mode\" to write for. Stack a server (or edge) adapter with the Browser adapter: the server context resolves the first paint, the browser context resolves everything after. The pages never know which one ran them."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "ssg-routes",
+      "text": "SSG routes"
+    },
+    {
+      "type": "p",
+      "text": "You do not list your routes. Static generation pre-renders the pages your app already declares: the same scanned definitions that drive routing become the pre-render set. Everything hydrates on load, so the page is interactive after the first paint."
+    },
+    {
+      "type": "p",
+      "text": "Two settings cover what a declaration alone cannot say. <code>ssg.params</code> gives a dynamic segment its values, so parameterised paths expand instead of being skipped; an optional segment also yields the path without it. <code>ssg.routes</code> stays additive, for paths no declaration can produce."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A parameterised prefix is the case that matters",
+      "body": "A localized site often puts <code>:lang</code> on the router prefix, which lands a dynamic segment on <em>every</em> route. Without <code>ssg.params</code>, every route is skipped and discovery yields nothing; with it, one line pre-renders the whole grid. Routes that still cannot be expanded are reported at build time, with the segments they would need."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A page that cannot render fails the build",
+      "body": "Pre-rendering is your own render, executed at build time over HTTP, so a page that throws answers with an error body. That body is never written: the build stops, names each page it could not render and what it answered, and writes nothing at all. A partial output that looks complete is the same failure in a quieter form, and an error page shipped as content is one nobody finds until a visitor does."
+    },
+    {
+      "type": "h2",
+      "id": "sor-server-only-zero-client-js",
+      "text": "SOR: server-only, zero client JS"
+    },
+    {
+      "type": "p",
+      "text": "There is a fourth option the superposition model gives you almost for free. Render on a server or edge adapter but <em>do not</em> stack the Browser adapter: the server produces the HTML and there is nothing to hydrate, so no client bundle ships at all. This is <strong>Server-Only Rendering</strong> (SOR), the zero-JavaScript mode for content that does not need interactivity, a marketing page, a document, an email view."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Mode",
+      "rows": [
+        {
+          "name": "SSR (hydrated)",
+          "type": "server + Browser",
+          "desc": "Server render, then the browser hydrates: interactive."
+        },
+        {
+          "name": "SOR (server-only)",
+          "type": "server, no Browser",
+          "desc": "Server render, no client bundle, no hydration: zero JS."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Interactivity is opt-in",
+      "body": "Because hydration comes from the Browser adapter, leaving it out is the toggle between a fully interactive page and a static, zero-JS one, per app, without changing a page. Note that client-only affordances (a button that navigates via the router) do nothing in SOR, by definition there is no JavaScript to run them."
+    },
+    {
+      "type": "h2",
+      "id": "streaming-ssr",
+      "text": "Streaming SSR"
+    },
+    {
+      "type": "p",
+      "text": "For large pages, the server can stream HTML as it renders instead of buffering the whole document, so the browser starts painting sooner. Streaming is a render option on the server adapter; the pages you wrote do not change."
+    },
+    {
+      "type": "h2",
+      "id": "hydration-and-the-snapshot",
+      "text": "Hydration and the snapshot"
+    },
+    {
+      "type": "p",
+      "text": "On SSR and SSG, the server render serialises the page's data into the HTML as a snapshot; the browser hydrates from it instead of re-fetching, so the first interaction is instant and the loader does not run twice. This is automatic; you write pages, not hydration code."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Move the first paint to the edge",
+      "body": "Swap the server adapter for the fetch adapter and SSR's first paint now happens on a Worker, milliseconds from the user, while the browser still owns the rest. Same pages, same domain: you moved a context, not a codebase."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Data fetching",
+          "path": "/docs/frontend/data"
+        },
+        {
+          "title": "Universal apps",
+          "path": "/docs/frontier/universal"
+        },
+        {
+          "title": "Edge & Serverless",
+          "path": "/docs/contexts/edge"
+        }
+      ]
+    }
+  ]
+}

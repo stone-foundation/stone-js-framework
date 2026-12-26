@@ -1,0 +1,10 @@
+=== c01 ===
+// Class: bindings arrive in the constructor.
+@Service({ alias: 'tasks' })
+class TaskService { constructor ({ config }) { /* ... */ } }
+
+// Factory: receives the container, returns the object.
+const TaskService = ({ config }) => ({ list: () => [/* ... */] })
+
+// Function: bare logic, no container. Great for pure handlers.
+const ping = (event) => ({ pong: event.get('n', 1) })

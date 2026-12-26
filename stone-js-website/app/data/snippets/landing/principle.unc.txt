@@ -1,0 +1,4 @@
+import { Get } from '@stone-js/router'
+
+// No http, no lambda, no browser.
+// The adapter decides, at runtime.

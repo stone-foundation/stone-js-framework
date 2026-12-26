@@ -1,0 +1,67 @@
+=== c01 ===
+npm i @stone-js/rate-limit
+npm i ioredis   # only for the shared Redis limiter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit()
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { rateLimitBlueprint } from '@stone-js/rate-limit'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [rateLimitBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.rateLimit', {
+  default: 'shared',
+  limiters: [{ name: 'shared', driver: 'redis', url: 'redis://localhost:6379' }],
+  trustedAddressHeaders: ['cloudfront-viewer-address']
+}))
+=== c04 ===
+import { Post } from '@stone-js/router'
+
+export class AuthController {
+  @Post('/auth/code', { rateLimit: { max: 3, window: 900, by: 'email' } })
+  sendCode (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c05 ===
+import { defineEventHandler, definePost } from '@stone-js/router'
+
+export const AuthController = defineEventHandler({}, {
+  sendCode: definePost('/auth/code', { rateLimit: { max: 3, window: 900, by: 'email' } })
+})
+=== c06 ===
+@EventHandler('/api', { rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' } })
+export class ApiHandler {
+  @Get('/notes', { rateLimit: { max: 20, window: 60, by: 'address' } })
+  notes (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c07 ===
+import { Throttle } from '@stone-js/rate-limit'
+
+class AuthController {
+  @Throttle({ max: 3, window: 900, by: 'email' })
+  sendCode (event: IncomingEvent) { /* ... */ }
+}
+=== c08 ===
+@Post('/auth/code', {
+  rateLimit: { max: 3, window: 900, by: (event) => event.getHeader('x-account') }
+})
+=== c09 ===
+blueprint.set('stone.rateLimit.principal', (event) => event.getUser()?.userId)
+=== c10 ===
+blueprint.set('stone.rateLimit', {
+  default: 'table',
+  limiters: [{
+    name: 'table',
+    factory: () => ({
+      hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+    })
+  }]
+})
+=== c11 ===
+blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])

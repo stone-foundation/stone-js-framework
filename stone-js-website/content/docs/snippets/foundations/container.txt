@@ -1,0 +1,22 @@
+=== c01 ===
+import { Service } from '@stone-js/core'
+
+@Service({ alias: 'tasks', singleton: true })
+export class TaskService {
+  constructor ({ config }) { this.pageSize = config.get('stone.tasks.pageSize', 20) }
+}
+=== c02 ===
+import { defineService } from '@stone-js/core'
+
+const TaskService = ({ config }) => ({
+  pageSize: config.get('stone.tasks.pageSize', 20)
+})
+
+export const services = [
+  defineService(TaskService, { alias: 'tasks', singleton: true }, true)
+]
+=== c03 ===
+constructor ({ container }) {
+  this.tasks = container.resolve('tasks')          // by alias
+  this.mailer = container.make(MailerService)      // by class
+}

@@ -1,0 +1,57 @@
+=== c01 ===
+npm i @stone-js/mcp
+npm i @stone-js/openapi   # optional, to derive tool arguments from your schemas
+=== c02 ===
+import { Mcp } from '@stone-js/mcp'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+@Mcp({ instructions: 'Tools for managing notes. Read before you write.' })
+@Routing()
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 ===
+import { mcpBlueprint } from '@stone-js/mcp'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [mcpBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.mcp', {
+  instructions: 'Tools for managing notes. Read before you write.',
+  route: { auth: true }
+}))
+=== c04 ===
+export class NotesController {
+  @Post('/notes', { mcp: 'create-note' })
+  create (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c05 ===
+export const NotesController = defineEventHandler({}, {
+  create: definePost('/notes', { mcp: 'create-note' })
+})
+=== c06 ===
+@Post('/notes', {
+  mcp: {
+    name: 'create-note',
+    description: 'Create a note for the signed-in user.',
+    annotations: { destructiveHint: false }
+  }
+})
+=== c07 ===
+import { Tool } from '@stone-js/mcp'
+
+class NotesController {
+  @Tool({ name: 'create-note', description: 'Create a note for the signed-in user.' })
+  @Post('/notes')
+  create (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c08 ===
+tools/call  ->  a real request to the route
+                ->  rate limit -> auth -> authz -> validation -> handler
+=== c09 ===
+blueprint.set('stone.mcp.route', {
+  auth: true,
+  rateLimit: { max: 60, window: 60, by: 'user' }
+})

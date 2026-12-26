@@ -1,0 +1,140 @@
+{
+  "head": {
+    "title": "Queue",
+    "description": "Agnostic job queue: dispatch now or later, process with a worker, retry with backoff. Memory and Redis drivers, @JobHandler, and a queue injected in the container."
+  },
+  "eyebrow": "Extensions",
+  "title": "Queue",
+  "lead": "Push slow work off the request path. <code>@stone-js/queue</code> lets you <code>dispatch</code> a job now or later, process it with a worker, and retry it with backoff, over a memory queue (zero-config) or Redis. Dispatch is injected as <code>queue</code>; handlers are plain, dependency-injected classes.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A request should return as soon as the user's intent is captured. The work it triggers, emails, thumbnails, webhooks, belongs on a queue, not in the response."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "One <code>QueueConnection</code> contract backs every driver. The provider binds the manager as <code>queueManager</code>, the default connection as <code>queue</code>, the handler registry, and a <code>worker</code>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "dispatch",
+      "text": "Dispatch"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/OrderService.ts"
+    },
+    {
+      "type": "h3",
+      "id": "handle",
+      "text": "Handle"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/SendReceipt.ts"
+    },
+    {
+      "type": "p",
+      "text": "One class can also handle several jobs, one method each, with <code>@OnJob</code> (a name-less <code>@JobHandler()</code> marks the class for scanning):"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/Jobs.ts"
+    },
+    {
+      "type": "h3",
+      "id": "process",
+      "text": "Process"
+    },
+    {
+      "type": "p",
+      "text": "Run the worker in a long-running process. It reserves each job, runs its handler and acks it; on failure it retries with linear backoff up to <code>maxAttempts</code>, then dead-letters."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/Consumer.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Serverless needs no worker",
+      "body": "On FaaS there is no long-running worker: the provider queue adapter (SQS, Pub/Sub, Azure) invokes your function per message and routes to the same handlers. The Node worker is for long-running processes."
+    },
+    {
+      "type": "h2",
+      "id": "drivers",
+      "text": "Drivers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "memory",
+          "type": "built-in",
+          "desc": "In-process, with delay, retries and a dead-letter list. Zero-config default; single process."
+        },
+        {
+          "name": "redis",
+          "type": "ioredis",
+          "desc": "Shared and reliable: ready LIST + delayed ZSET + processing LIST (crash-safe reservation)."
+        },
+        {
+          "name": "provider",
+          "type": "coming next",
+          "desc": "SQS, Pub/Sub, Azure Storage Queue, wired to the FaaS adapters."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Cache",
+          "path": "/docs/extensions/cache"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        },
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        }
+      ]
+    }
+  ]
+}

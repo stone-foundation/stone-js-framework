@@ -1,0 +1,70 @@
+{
+  "eyebrow": "Context",
+  "title": "Write the domain.<br/><accent>Context does the rest.</accent>",
+  "lead": "Pick a context. Your domain stays the same service; only the entry point changes, to the one that context needs. This is the real code.",
+  "terms": {
+    "application": "Application",
+    "domain": "Domain",
+    "context": "Context"
+  },
+  "domain": {
+    "file": "· {{file}}",
+    "window": "the part you write",
+    "adds": "· what you add"
+  },
+  "tabs": {
+    "label": "Choose a context"
+  },
+  "resolution": {
+    "term": "Resolution",
+    "heading": "Resolution · {{title}}"
+  },
+  "caption": {
+    "collapsed": "ψ collapsed →",
+    "note": "· {{note}}"
+  },
+  "contexts": {
+    "node": {
+      "label": "node-http",
+      "title": "Node HTTP server",
+      "note": "An HTTP request in, a response out. The handler never sees the socket.",
+      "scene": "An HTTP response with the task list as JSON"
+    },
+    "lambda": {
+      "label": "aws-lambda",
+      "title": "AWS Lambda",
+      "note": "A Lambda event in, a Lambda response out. The very same handler.",
+      "scene": "A Lambda event in, the task list as the response"
+    },
+    "edge": {
+      "label": "edge",
+      "title": "Edge, Fetch",
+      "note": "A Fetch Request in, a Response out. Cloudflare, Deno, Bun, Vercel, Netlify.",
+      "scene": "A Fetch request becoming a response at the edge"
+    },
+    "browser": {
+      "label": "browser",
+      "title": "Browser",
+      "note": "A navigation in, a rendered page out. A page, with its real component.",
+      "scene": "The task list rendered in a browser window"
+    },
+    "mobile": {
+      "label": "mobile",
+      "title": "React Native",
+      "note": "A screen in a native shell. The same page model, with React Native components.",
+      "scene": "The task list rendered on a phone"
+    },
+    "cli": {
+      "label": "cli",
+      "title": "Command line",
+      "note": "A command in, text out. Your tooling, from the same services.",
+      "scene": "The task list printed in a terminal"
+    },
+    "agent": {
+      "label": "agent",
+      "title": "AI agent, MCP",
+      "note": "A tool call in, a result out. A route that said so becomes a tool.",
+      "scene": "An agent calling a tool and receiving the task list"
+    }
+  }
+}

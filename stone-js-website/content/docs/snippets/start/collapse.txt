@@ -1,0 +1,23 @@
+=== c01 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@NodeHttp()   // the context: serve the domain over HTTP on Node
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c02 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)
+=== c03 ===
+npm run dev
+curl localhost:8080/tasks           # []  (empty list)
+curl -X POST localhost:8080/tasks -d 'title=Ship it'
+curl localhost:8080/tasks           # [{ "id": "...", "title": "Ship it", "done": false }]

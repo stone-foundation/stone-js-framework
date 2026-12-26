@@ -1,0 +1,63 @@
+=== c01 ===
+npm i @stone-js/auth
+=== c02 ===
+import { Auth } from '@stone-js/auth'
+import { StoneApp } from '@stone-js/core'
+
+@Auth()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { authBlueprint } from '@stone-js/auth'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+=== c04 ===
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+@Configuration()
+export class AuthConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint
+      .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
+      .set('stone.auth.issuer', 'https://your-issuer.example')
+      .set('stone.auth.audience', 'your-api')
+      .set('stone.auth.ttl', '1h')
+  }
+}
+=== c05 ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/', { middleware: [requireAuth()] })              // must be authenticated
+  list () { return this.tasks.list() }
+
+  @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
+  create (event) { return this.tasks.add(event.get('title')) }
+}
+=== c06 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'list'),
+    { path: '/tasks', method: 'GET', middleware: [requireAuth()] }],
+  [defineEventHandler(TaskController, 'create'),
+    { path: '/tasks', method: 'POST', middleware: [requireScopes('tasks:write')] }]
+])
+=== c07 ===
+@Get('/mine', { middleware: [requireAuth()] })
+mine (event: IncomingHttpEvent) {
+  const user = event.getUser()           // the authenticated principal
+  return this.tasks.ownedBy(user.id)
+}
+=== c08 ===
+@Auth({
+  resolveUser: async (claims) => await users.findById(claims.sub)   // awaited: a store lookup
+})
+export class Application {}
+=== c09 ===
+const user = event.getUser<User>()   // the authenticated principal, or undefined

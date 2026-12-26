@@ -1,0 +1,32 @@
+=== c01 ===
+import { Service } from '@stone-js/core'
+
+@Service({ alias: 'tasks', singleton: true })
+export class TaskService {
+  // Other services arrive by their alias, destructured.
+  constructor ({ db, logger }: { db: Db, logger: ILogger }) {
+    this.db = db
+    this.logger = logger
+  }
+
+  list () { return this.db.query('tasks') }
+}
+=== c02 ===
+import { defineService } from '@stone-js/core'
+
+const TaskService = ({ db, logger }) => ({
+  list: () => db.query('tasks')
+})
+
+export const services = [
+  defineService(TaskService, { alias: 'tasks', singleton: true }, true)
+]
+=== c03 ===
+@EventHandler('/tasks')
+export class TaskController {
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+}
+=== c04 ===
+const TaskController = ({ tasks }) => ({
+  list: () => tasks.list()
+})

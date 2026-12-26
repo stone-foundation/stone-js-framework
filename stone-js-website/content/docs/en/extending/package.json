@@ -1,0 +1,127 @@
+{
+  "head": {
+    "title": "Create a package or plugin",
+    "description": "Package a capability as a reusable Stone.js extension: a blueprint, providers, and the decorators or define* helpers consumers add."
+  },
+  "eyebrow": "Extending",
+  "title": "Create a package or plugin",
+  "lead": "A Stone.js package bundles a capability so others can add it in one line. It is not a special artifact: it is a normal npm package that exports a blueprint (and usually some providers, decorators or services), plus the seams that let consumers wire it declaratively or imperatively.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-anatomy",
+      "text": "The anatomy"
+    },
+    {
+      "type": "p",
+      "text": "A well-formed extension exports, at minimum, a blueprint that registers everything it needs. Optionally it ships decorators and <code>define*</code> helpers so consumers get both paradigms, and a service provider that does the actual wiring."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Export",
+      "rows": [
+        {
+          "name": "xxxBlueprint",
+          "type": "blueprint",
+          "desc": "The single entry point: registers providers, middleware, config defaults."
+        },
+        {
+          "name": "@Xxx() decorator",
+          "type": "declarative",
+          "desc": "Optional: lets consumers enable the package with an annotation."
+        },
+        {
+          "name": "defineXxx(...)",
+          "type": "imperative",
+          "desc": "Optional: the define* twin, for the imperative paradigm."
+        },
+        {
+          "name": "XxxServiceProvider",
+          "type": "provider",
+          "desc": "Registers and boots the package’s services."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "a-minimal-blueprint",
+      "text": "A minimal blueprint"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "src/blueprint.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-provider-that-wires-it",
+      "text": "The provider that wires it"
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "src/CacheServiceProvider.ts"
+    },
+    {
+      "type": "h2",
+      "id": "how-consumers-add-it",
+      "text": "How consumers add it"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "test-your-extension",
+      "text": "Test your extension"
+    },
+    {
+      "type": "p",
+      "text": "Test a package the way apps are tested: boot a real app with just your blueprint and assert the behaviour it adds. <code>createTestApp</code> takes your blueprint directly, so a test needs no host app."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "tests/cache.test.ts"
+    },
+    {
+      "type": "h2",
+      "id": "publishing",
+      "text": "Publishing"
+    },
+    {
+      "type": "list",
+      "items": [
+        "ESM only (<code>\"type\": \"module\"</code>), TypeScript, ship types.",
+        "Declare <code>@stone-js/*</code> peers you build on; inside a workspace, use <code>workspace:*</code>.",
+        "Own a config namespace under <code>stone.*</code> and document your keys.",
+        "Publish under your scope (or propose it for <code>@stone-js/*</code>); it appears in the marketplace beside first-party packages, with no privileged access."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "First-party has no special powers",
+      "body": "Every first-party extension is built exactly this way. A community package that exports a blueprint and a provider sits beside <code>@stone-js/auth</code> as an equal. That is the point of a core that never reaches out."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Service providers",
+          "path": "/docs/di/providers"
+        },
+        {
+          "title": "The Blueprint",
+          "path": "/docs/blueprint"
+        },
+        {
+          "title": "Create a decorator",
+          "path": "/docs/extending/decorator"
+        }
+      ]
+    }
+  ]
+}

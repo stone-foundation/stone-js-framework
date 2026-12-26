@@ -1,0 +1,42 @@
+=== c01 ===
+import { CacheServiceProvider } from './CacheServiceProvider'
+
+export const cacheBlueprint = {
+  stone: {
+    providers: [CacheServiceProvider],
+    cache: { driver: 'memory' }          // config defaults consumers can override
+  }
+}
+=== c02 ===
+import { Provider } from '@stone-js/core'
+
+@Provider()
+export class CacheServiceProvider {
+  constructor ({ container, blueprint }) { this.container = container; this.blueprint = blueprint }
+
+  register () {
+    const driver = this.blueprint.get('stone.cache.driver', 'memory')
+    this.container.singleton('cache', () => createCache(driver))
+  }
+}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { cacheBlueprint } from '@acme/stone-cache'
+
+// imperative:
+export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, cacheBlueprint])
+
+// or declarative, if you ship a decorator:
+@Cache({ driver: 'redis' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c04 ===
+import { createTestApp } from '@stone-js/testing'
+import { cacheBlueprint } from '../src/blueprint'
+
+it('registers the cache service', async () => {
+  const app = await createTestApp({ blueprint: cacheBlueprint })
+  const cache = app.container().make('cache')
+  cache.set('k', 1)
+  expect(cache.get('k')).toBe(1)
+})

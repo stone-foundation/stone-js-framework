@@ -1,0 +1,185 @@
+{
+  "head": {
+    "title": "React Native adapter",
+    "description": "Run the app on a phone: the adapter that turns deep links, in-app navigation and the launch intent into incoming events."
+  },
+  "eyebrow": "Adapters",
+  "title": "React Native",
+  "lead": "<code>@stone-js/react-native-adapter</code> makes a phone a context like any other. It captures native causes, a launch, a deep link, an in-app navigation, normalises them into incoming events, and hands the resolution back to the renderer. Paired with <link to=\"/docs/frontend/native\">use-react-native</link> it runs your pages as screens.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-enable",
+      "text": "Install & enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Two things a React Native project must set up",
+      "body": "React Native's built-in <code>URL</code> is a stub without a usable <code>pathname</code>, and the router reads <code>pathname</code> on every event, so the polyfill is required rather than optional. And <code>babel-preset-expo</code> applies the decorators plugin itself, in legacy mode by default: configure the semantics through the preset's own option and never add the plugin separately, or Babel reports the two plugins as a conflict."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "babel.config.js",
+      "lang": "js"
+    },
+    {
+      "type": "h2",
+      "id": "what-it-captures",
+      "text": "What it captures"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "launch",
+          "type": "on start",
+          "desc": "The URL the application was opened with, or `/` when it was opened plainly. Every run therefore begins with a resolved route."
+        },
+        {
+          "name": "deep link",
+          "type": "while running",
+          "desc": "A URL with your own scheme, `myapp://tasks/42`, matched by the router like any other path."
+        },
+        {
+          "name": "in-app navigation",
+          "type": "from a screen",
+          "desc": "`useNavigate()` goes through the router, so a screen never renders another screen itself."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "All three arrive as the same kind of event a browser application receives, which is why the pages, the middleware and the loaders are unchanged. What the adapter never does is decide what a resolution looks like: that is the renderer's job, and the split is the same one every Stone.js platform is built along."
+    },
+    {
+      "type": "h2",
+      "id": "deep-links",
+      "text": "Deep links"
+    },
+    {
+      "type": "p",
+      "text": "Declare your scheme in <code>app.json</code> and the adapter does the rest: the launch URL and every later link are read through React Native's own linking module and dispatched."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app.json",
+      "lang": "json"
+    },
+    {
+      "type": "p",
+      "text": "<code>myapp://tasks/42</code> then reaches the page that owns <code>/tasks/:id</code>, with <code>42</code> readable through <code>event.get('id')</code>. A query string works as it does anywhere else."
+    },
+    {
+      "type": "h2",
+      "id": "the-entry-point",
+      "text": "The entry point"
+    },
+    {
+      "type": "p",
+      "text": "One boot, one root component. The module list comes from a file the build generates, which is explained on the <link to=\"/docs/frontend/native\">native screens</link> page."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "index.ts"
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "stone.reactNative.navigationSource",
+          "type": "NavigationSource",
+          "desc": "The source of navigation events. Supply your own to drive the application from a test, or to change the base URL its links are resolved against."
+        },
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "default": "stone://",
+          "desc": "The origin a scheme-less path is resolved against when building the event. Set it to your own scheme so a generated link matches what the platform delivers."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "running-and-shipping",
+      "text": "Running and shipping"
+    },
+    {
+      "type": "h3",
+      "id": "in-development",
+      "text": "In development"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone dev native</code> collects your modules and hands over to Expo, so there is one vocabulary across platforms. Running <code>npx expo start</code> directly works exactly as well, and still collects them: that part lives in the Metro configuration rather than in the command."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h3",
+      "id": "for-production",
+      "text": "For production"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone build native</code> produces a Hermes bytecode bundle per platform. Producing an installable application stays <code>npx expo run:ios</code> or an EAS build, which need a native toolchain and are better commands than a wrapper around them would be."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Deliberately thin",
+      "body": "Expo and Metro own native bundling, and they know about Hermes, per-platform resolution, the native projects and the dev client. Stone.js answers the one question they cannot, which modules make up your application, and stays out of the rest."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Native screens",
+          "path": "/docs/frontend/native"
+        },
+        {
+          "title": "Mobile context",
+          "path": "/docs/contexts/mobile"
+        },
+        {
+          "title": "Browser adapter",
+          "path": "/docs/adapters/browser"
+        },
+        {
+          "title": "Write your own adapter",
+          "path": "/docs/extending/adapter"
+        }
+      ]
+    }
+  ]
+}

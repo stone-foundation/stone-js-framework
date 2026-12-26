@@ -1,0 +1,139 @@
+{
+  "head": {
+    "title": "Event Bus",
+    "description": "Emit domain events to local and/or cloud targets, and route incoming bus events to @OnBusEvent handlers on any simple cloud adapter. EventBridge driver, key-router dispatch."
+  },
+  "eyebrow": "Extensions",
+  "title": "Event Bus",
+  "lead": "<code>emit</code> on one side, <code>@OnBusEvent</code> on the other. The in-process <code>EventEmitter</code> already handles local events; <code>@stone-js/event-bus</code> handles the cloud: publish a domain event to <code>local</code> and/or <code>cloud</code> targets, and route incoming bus events to their handlers, on any simple cloud adapter. No dedicated adapter, no touching the core.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "emit",
+      "text": "Emit"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Publishing a domain fact is part of the domain. Whether a listener is in this process or another service reached through a cloud bus is context. The code emits once; the runtime resolves who hears it."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "One <code>emit(name, payload, { targets })</code>. <code>local</code> uses the app's <code>EventEmitter</code> (used, not modified); <code>cloud</code> publishes through the driver. <code>eventBus</code> is injected."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/OrderService.ts"
+    },
+    {
+      "type": "h2",
+      "id": "listen-on-any-cloud-adapter",
+      "text": "Listen, on any cloud adapter"
+    },
+    {
+      "type": "p",
+      "text": "The listener side needs no adapter of its own: it is the light key-router from <code>@stone-js/router</code>. <code>@BusListener</code>, <code>@BusHandler</code> and <code>@OnBusEvent</code> are bus-flavoured aliases of <code>@KeyRouting</code>, <code>@KeyHandler</code> and <code>@OnKey</code>, so the router installs itself as the kernel event handler. Stack <code>@BusListener()</code> on a simple cloud adapter (here AWS Lambda); the adapter receives the event, the light router dispatches it."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/Orders.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-routing-key-is-configurable",
+      "text": "The routing key is configurable"
+    },
+    {
+      "type": "p",
+      "text": "The <code>source</code> names the incoming-event property holding the key. It defaults to <code>detail-type</code> (where the EventBridge driver puts the event name, so the pair round-trips), and is never hard-coded: set another property, or pass a full <code>extractor</code> for any bus shape."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "emit → Lambda → handler, and → postToConnection",
+      "body": "The consumer function is the generic cloud adapter plus the key-router, no bespoke wiring. The same emit-to-fan-out shape backs realtime on API Gateway: broadcast becomes an emit, a Lambda relays it to connections via <code>postToConnection</code>."
+    },
+    {
+      "type": "h2",
+      "id": "drivers",
+      "text": "Drivers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "local",
+          "type": "built-in",
+          "desc": "The app EventEmitter. In-process delivery, zero-config."
+        },
+        {
+          "name": "memory",
+          "type": "built-in",
+          "desc": "Records emitted messages for tests and local dev."
+        },
+        {
+          "name": "eventbridge",
+          "type": "AWS SDK",
+          "desc": "PutEvents (Source / DetailType / Detail); rules fan out to consumer functions."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Queue",
+          "path": "/docs/extensions/queue"
+        },
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "title": "AWS API Gateway WebSocket adapter",
+          "path": "/docs/adapters/aws-apigw-ws"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        }
+      ]
+    }
+  ]
+}

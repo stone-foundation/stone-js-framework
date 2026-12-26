@@ -1,0 +1,372 @@
+{
+  "head": {
+    "title": "Notifications",
+    "description": "One declaration reaches a person wherever they are: the mailbox, the phone, and the tab they already have open, in their own language."
+  },
+  "eyebrow": "Extensions",
+  "title": "Notifications",
+  "lead": "One declaration reaches a person wherever they are: the mailbox, the phone, and the tab they already have open. Delivered out of band, in their own language, without the application wiring the three together.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Reaching someone is one intention, not three integrations. Where they are reached, and in which language, is a property of the person rather than of the code that decided to tell them."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A notifier resolves who the person is, renders a template key in their locale, and hands the delivery to a queue. Channels are drivers behind one port, so adding the phone changes configuration rather than callers."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "With nothing configured, nothing is delivered",
+      "body": [
+        {
+          "type": "p",
+          "text": "Notifications go to the log and say so on first use. A default that quietly sent real mail would send it from the first test run, to real people. Reaching them is a decision, so it is written down."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "a-notice-what-someone-receives",
+      "text": "A notice: what someone receives"
+    },
+    {
+      "type": "aphorism",
+      "text": "The decorator carries the metadata. The class carries the content."
+    },
+    {
+      "type": "p",
+      "text": "There is no <code>content</code> option, and that is deliberate: text in a decorator is text that cannot be translated, formatted, or read off the event. The class is built through the container, so it asks for whatever it needs."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/ConsentNeeded.ts"
+    },
+    {
+      "type": "h3",
+      "id": "nobody-calls-the-notifier",
+      "text": "Nobody calls the notifier"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "the path"
+    },
+    {
+      "type": "p",
+      "text": "The notice subscribes through the light key router, the same one <code>@stone-js/event-bus</code> routes domain events through, so the emitting module imports nothing and is never reopened when a channel is added. That is the whole reason this is a declaration rather than a service call: a coupling that does not exist cannot become a cycle."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A body per channel",
+      "body": [
+        {
+          "type": "p",
+          "text": "A text message is not an email: one has a subject and room to explain, the other a hundred and sixty characters. A channel the notice says nothing about falls back to the declared template rather than sending an empty body. And the <em>nature</em> of the message decides its channels, not the caller: a service inviting a guardian has no reason to know whether that goes by mail or by text."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "tell-someone-something",
+      "text": "Tell someone something"
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/GuardianshipService.ts"
+    },
+    {
+      "type": "p",
+      "text": "A <strong>template key</strong>, never a rendered body. What is not copied does not have to be erased, and a message queued before a translation was fixed goes out fixed."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/anywhere.ts"
+    },
+    {
+      "type": "h2",
+      "id": "what-this-module-decides-and-what-it-does-not",
+      "text": "What this module decides, and what it does not"
+    },
+    {
+      "type": "aphorism",
+      "text": "It decides who learns what, through which channel, and in which language. It never decides whether to send."
+    },
+    {
+      "type": "p",
+      "text": "Consent, preferences, quiet hours and audiences are yours, because the rules that matter there are about your own people: a framework imposing them would be wrong for the first application whose rules differ. Make that call, then call here."
+    },
+    {
+      "type": "h2",
+      "id": "channels",
+      "text": "Channels"
+    },
+    {
+      "type": "props",
+      "nameHeader": "channel",
+      "rows": [
+        {
+          "name": "log",
+          "type": "built-in",
+          "desc": "The zero-config default. Writes the message where you write everything else and reaches nobody. Right in development and in tests, and not a channel anywhere else."
+        },
+        {
+          "name": "in-app",
+          "type": "realtime",
+          "desc": "Broadcasts on the recipient's own realtime channel, so an open tab receives it. Needs @stone-js/realtime."
+        },
+        {
+          "name": "smtp",
+          "type": "nodemailer",
+          "desc": "Email over SMTP. SMTP rather than a provider's API, so one channel reaches all of them without this package choosing a vendor for you."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>sms</code> and <code>push</code> are not shipped, deliberately: a channel that picked a vendor would be wrong for everyone who chose a different one. Register yours, and it is a channel like any other."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "app/TwilioChannel.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-port-a-channel-implements",
+      "text": "The port a channel implements"
+    },
+    {
+      "type": "p",
+      "text": "<code>send(message, recipient)</code> <strong>returns</strong> an outcome and does not throw, for everything it can foresee. The outcome says whether another attempt could work: a provider being down is retryable, an address that does not exist never will be, and retrying that forever is how a queue fills with work that cannot succeed."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A channel that throws anyway",
+      "body": "It is treated as retryable, because a throw is an adapter bug rather than a verdict. Burying a channel's whole traffic the day a provider client changes its error shapes would be worse than one retry too many."
+    },
+    {
+      "type": "h2",
+      "id": "the-language-a-message-is-written-in",
+      "text": "The language a message is written in"
+    },
+    {
+      "type": "p",
+      "text": "The <strong>recipient's</strong>, never the request's. A French-speaking guardian invited by an English-speaking member of staff reads French. Getting that backwards is invisible in every test written by one person in one language, and obvious to the person who receives it."
+    },
+    {
+      "type": "p",
+      "text": "Keys are looked up in <code>@stone-js/i18n</code> under <code>&lt;key&gt;.subject</code> and <code>&lt;key&gt;.body</code>, in that person's locale. Without a catalogue, declare templates in configuration."
+    },
+    {
+      "type": "code",
+      "snippet": "c11",
+      "file": "app/AppConfig.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A missing translation renders its key",
+      "body": "Never an empty string. An empty subject looks like a broken mail client and gets ignored for months, while <code>guardianship.consent_needed</code> is visibly ours and gets reported the same day."
+    },
+    {
+      "type": "h2",
+      "id": "delivery-is-out-of-band",
+      "text": "Delivery is out of band"
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "the path"
+    },
+    {
+      "type": "p",
+      "text": "Deciding who learns what is fast. Reaching a mail provider is not, and a request that waits for one is a request that times out on the endpoint the user is watching. The worker runs the same code the inline path runs, so a retry means exactly what the first attempt meant."
+    },
+    {
+      "type": "p",
+      "text": "Without a queue, delivery happens in the request, which is right for development and says so when it was not what you asked for. And <code>notify()</code> never throws at its caller: a notification is almost always a side effect of something that already succeeded, and failing that operation because a provider was down would undo work that was correct."
+    },
+    {
+      "type": "h2",
+      "id": "the-same-message-twice",
+      "text": "The same message twice"
+    },
+    {
+      "type": "p",
+      "text": "The most common production failure of any notification system: a queue is at-least-once, a retry half succeeded, or two events describe one fact. Name the occurrence and the repeat is dropped."
+    },
+    {
+      "type": "code",
+      "snippet": "c13",
+      "file": "app/anywhere.ts"
+    },
+    {
+      "type": "p",
+      "text": "A notice states its own through <code>dedupe(event)</code>. Keys are claimed atomically in the cache store the application already chose, so this module stores nothing of its own. Without the cache module, deduplication does not happen and says so once: sending twice in silence is the failure it exists to prevent."
+    },
+    {
+      "type": "h2",
+      "id": "who-received-what",
+      "text": "Who received what"
+    },
+    {
+      "type": "p",
+      "text": "This module keeps no delivery ledger, because the answer to \"why did they never receive it\" belongs in whatever the application already queries. It announces instead, and you write the row you need."
+    },
+    {
+      "type": "code",
+      "snippet": "c14",
+      "file": "app/NotificationLedger.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The event carries an id, never an address",
+      "body": "It leaves the process, and an address in an event is an address in every log that event passes through."
+    },
+    {
+      "type": "h2",
+      "id": "seeing-it-before-sending-it",
+      "text": "Seeing it before sending it"
+    },
+    {
+      "type": "code",
+      "snippet": "c15",
+      "file": "app/anywhere.ts"
+    },
+    {
+      "type": "p",
+      "text": "Exactly what delivery would render, per channel, with nothing sent. For the screen that shows a member of staff what a guardian is about to receive, and for a test that checks a notice without a channel."
+    },
+    {
+      "type": "h2",
+      "id": "later-rather-than-now",
+      "text": "Later rather than now"
+    },
+    {
+      "type": "code",
+      "snippet": "c16",
+      "file": "app/anywhere.ts"
+    },
+    {
+      "type": "p",
+      "text": "Deferred by the queue, because a timer held in a process a cold start can end is not a reminder."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "channels",
+          "type": "ChannelConfig[]",
+          "desc": "The channels this application configures."
+        },
+        {
+          "name": "default",
+          "type": "string[]",
+          "default": "['log']",
+          "desc": "The channels a notification uses when it names none."
+        },
+        {
+          "name": "recipients",
+          "type": "function",
+          "desc": "How to turn an id into a person. The one thing this module cannot ship: the address is then read at send time rather than copied into a message."
+        },
+        {
+          "name": "templates",
+          "type": "object",
+          "desc": "Templates, for an application with no translation catalogue. Also the override when there is one."
+        },
+        {
+          "name": "dispatch",
+          "type": "'queue' | 'inline'",
+          "desc": "Defaults to queue when a queue is enabled, and to inline otherwise, saying so once."
+        },
+        {
+          "name": "queue",
+          "type": "string",
+          "desc": "Which queue to dispatch on."
+        },
+        {
+          "name": "attempts",
+          "type": "number",
+          "desc": "How many times a queued delivery is retried."
+        },
+        {
+          "name": "notices",
+          "type": "NoticeDeclaration[]",
+          "desc": "Notices declared in configuration rather than with @Notice. Both are read."
+        },
+        {
+          "name": "dedupe",
+          "type": "{ ttl, store }",
+          "desc": "Where a repeated occurrence is recognised. Keys live in @stone-js/cache."
+        },
+        {
+          "name": "announce",
+          "type": "boolean",
+          "desc": "Emit notification.delivered and notification.failed on the bus. On when a bus is enabled."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Queue",
+          "path": "/docs/extensions/queue"
+        },
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "title": "i18n",
+          "path": "/docs/extensions/i18n"
+        }
+      ]
+    }
+  ]
+}

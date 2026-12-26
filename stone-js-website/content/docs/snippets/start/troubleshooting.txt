@@ -1,0 +1,50 @@
+=== c01 ===
+{
+  "compilerOptions": {
+    // Appeases the compiler for method decorators. Babel emits 2023-11 at build time,
+    // so the legacy form never reaches the runtime.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": false
+  }
+}
+=== c02 ===
+{
+  "plugins": [["@babel/plugin-proposal-decorators", { "version": "2023-11" }]]
+}
+=== c03 ===
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  esbuild: {
+    tsconfigRaw: {
+      compilerOptions: { experimentalDecorators: false, useDefineForClassFields: true }
+    }
+  },
+  test: { globals: true, include: ['tests/**/*.spec.ts'] }
+})
+=== c04 ===
+import babel from 'vite-plugin-babel'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [
+    babel({
+      filter: /\.[jt]sx?$/,
+      babelConfig: {
+        babelrc: false,
+        configFile: false,
+        presets: ['@babel/preset-typescript'],
+        plugins: [['@babel/plugin-proposal-decorators', { version: '2023-11' }]]
+      }
+    })
+  ]
+})
+=== c05 ===
+Reflect.ownKeys(MyClass[Symbol.metadata] ?? {})   // the real keys
+JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trust it
+=== c06 ===
+stone cache clear      # drop the .stone codegen cache
+npm run dev            # or: npm run build
+=== c07 ===
+pnpm build             # build every package (topological)
+# or a single graph:  pnpm --filter @stone-js/core... build

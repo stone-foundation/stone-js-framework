@@ -1,0 +1,21 @@
+=== c01 ===
+import { Hook, StoneApp } from '@stone-js/core'
+
+@StoneApp({ name: 'tasks' })
+export class Application {
+  @Hook('onStart')
+  async warmUp ({ container }) {
+    await container.resolve('db').connect()   // once, at startup
+  }
+
+  @Hook('onTerminate')
+  async drain ({ container }) {
+    await container.resolve('db').close()      // once, at shutdown
+  }
+}
+=== c02 ===
+import { defineHookListener } from '@stone-js/core'
+
+export const hooks = [
+  defineHookListener('onStart', ({ container }) => container.resolve('db').connect())
+]

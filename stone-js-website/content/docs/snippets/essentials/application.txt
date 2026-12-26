@@ -1,0 +1,21 @@
+=== c01 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@NodeHttp()
+@Routing()
+@StoneApp({
+  name: 'tasks',
+  logger: { level: 'info' }
+})
+export class Application {}
+=== c02 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks', logger: { level: 'info' } },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)

@@ -1,0 +1,32 @@
+=== c01 ===
+npm i @stone-js/tencent-scf-http-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { TencentScfHttp } from '@stone-js/tencent-scf-http-adapter'
+
+@TencentScfHttp()   // Tencent SCF HTTP (API Gateway) trigger
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { tencentScfHttpAdapterBlueprint } from '@stone-js/tencent-scf-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, tencentScfHttpAdapterBlueprint]
+)
+=== c04 ===
+// The SCF function entry
+exports.main_handler = await stoneApp.run()
+=== c05 ===
+import { TencentScf } from '@stone-js/tencent-scf-adapter'
+
+@TencentScf()
+@StoneApp({ name: 'workers' })
+export class Application {}
+=== c06 ===
+npm run build
+serverless deploy

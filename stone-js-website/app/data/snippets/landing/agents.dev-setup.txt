@@ -1,0 +1,2 @@
+$ npm i -D @stone-js/mcp-dev
+$ npx stone mcp --init   # writes .mcp.json

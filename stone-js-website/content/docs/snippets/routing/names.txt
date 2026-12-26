@@ -1,0 +1,16 @@
+=== c01 ===
+@Get('/tasks/:id', { name: 'tasks.show' })
+show (event: IncomingHttpEvent) { /* ... */ }
+=== c02 ===
+const url = router.generate({
+  name: 'tasks.show',
+  params: { id: 42 },
+  query: { ref: 'email' }
+})
+// -> "/tasks/42?ref=email"
+=== c03 ===
+const router = useRouter()
+
+<StoneLink to={router.generate({ name: 'tasks.show', params: { id: task.id } })}>
+  {task.title}
+</StoneLink>

@@ -1,0 +1,6 @@
+=== c01 ===
+// read, with a default
+const level = config.get('stone.logger.level', 'info')
+
+// set, imperatively, in a meta-module
+export const appConfig = { stone: { name: 'tasks', logger: { level: 'debug' } } }

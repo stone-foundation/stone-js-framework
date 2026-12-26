@@ -1,0 +1,16 @@
+{
+  "authors": {
+    "evens-pierre": { "name": "Evens Pierre" }
+  },
+  "posts": [
+    { "slug": "agent-superpowers", "date": "2026-07-22", "author": "evens-pierre", "starter": "agent-superpowers" },
+    { "slug": "stateless-auth-at-the-edge", "date": "2026-07-22", "author": "evens-pierre", "starter": "stateless-auth" },
+    { "slug": "one-domain-three-runtimes", "date": "2026-07-21", "author": "evens-pierre", "starter": "continuum-showcase" },
+    { "slug": "introducing-stone-js", "date": "2026-07-20", "author": "evens-pierre" },
+    { "slug": "isomorphic-validation", "date": "2026-07-19", "author": "evens-pierre", "starter": "isomorphic-validation" },
+    { "slug": "openapi-from-your-schemas", "date": "2026-07-18", "author": "evens-pierre", "starter": "openapi-contract" },
+    { "slug": "multi-tenant-subdomains", "date": "2026-07-16", "author": "evens-pierre", "starter": "multi-tenant" },
+    { "slug": "signed-url-file-uploads", "date": "2026-07-15", "author": "evens-pierre", "starter": "signed-url-uploads" },
+    { "slug": "real-time-features", "date": "2026-07-14", "author": "evens-pierre", "starter": "realtime-chat" }
+  ]
+}

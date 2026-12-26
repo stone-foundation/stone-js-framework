@@ -1,0 +1,69 @@
+=== c01 ===
+npm i @stone-js/resources
+=== c02 ===
+import { ApiResource, Resource } from '@stone-js/resources'
+import { z } from 'zod'
+
+@ApiResource('task')
+export class TaskResource extends Resource<Task> {
+  schema () {
+    return z.object({
+      id: z.number(),
+      title: z.string(),
+      done: z.boolean()
+      // no ownerId, no internal flags: the schema is the contract, in both directions.
+    })
+  }
+}
+=== c03 ===
+export const taskResource = defineResource<Task>({
+  schema: z.object({ id: z.number(), title: z.string(), done: z.boolean() })
+})
+=== c04 ===
+constructor ({ comments }) {
+  super()
+  this.comments = comments
+}
+
+async data (task: Task) {
+  return { ...task, commentCount: await this.comments.countFor(task.id) }
+}
+=== c05 ===
+blueprint.set('stone.resources.envelope', { payload: 'items' })
+// or several words, if your API has more than one: { payload: ['items', 'data'] }
+=== c06 ===
+class MyAccountResource extends Resource<Account, ResourceOutput, IncomingHttpEvent, Actor> {
+  schema (context: ResourceContext<IncomingHttpEvent, Actor>) {
+    return context.principal?.isSelf === true ? fullSchema : publicSchema   // typed, not unknown
+  }
+
+  async data (account: Account, context: ResourceContext<IncomingHttpEvent, Actor>) {
+    return { ...account, email: context.principal?.actorId === account.id ? account.email : undefined }
+  }
+}
+=== c07 ===
+fragments () {
+  return { summary: z.object({ id: z.number(), title: z.string() }) }
+}
+
+// GET /tasks?view=summary
+=== c08 ===
+@Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
+export class Application {}
+=== c09 ===
+const one = await taskResource.item(task)
+const many = await taskResource.collection(tasks)
+const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }
+=== c10 ===
+@Get('/', { resource: TaskResource })
+list (): Task[] {
+  return this.tasks.list()        // the model, whole; the route decides what leaves
+}
+
+@Returns(TaskResource)            // the same thing, with no route to hang it on
+handle (): Task[] { … }
+=== c11 ===
+@ApiResource('task')
+export class TaskResource { … }
+
+// @Get('/', { resource: 'task' })

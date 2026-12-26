@@ -1,0 +1,32 @@
+=== c01 ===
+npm i @stone-js/alibaba-fc-http-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { AlibabaFcHttp } from '@stone-js/alibaba-fc-http-adapter'
+
+@AlibabaFcHttp()   // Alibaba FC HTTP trigger
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { alibabaFcHttpAdapterBlueprint } from '@stone-js/alibaba-fc-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, alibabaFcHttpAdapterBlueprint]
+)
+=== c04 ===
+// The FC HTTP function entry
+exports.handler = await stoneApp.run()
+=== c05 ===
+import { AlibabaFc } from '@stone-js/alibaba-fc-adapter'
+
+@AlibabaFc()
+@StoneApp({ name: 'workers' })
+export class Application {}
+=== c06 ===
+npm run build
+s deploy   # Serverless Devs

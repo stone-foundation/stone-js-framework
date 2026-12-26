@@ -1,0 +1,2 @@
+cause     → adapter  → event
+domain    → response → effect

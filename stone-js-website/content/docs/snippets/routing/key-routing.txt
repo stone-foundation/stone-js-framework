@@ -1,0 +1,48 @@
+=== c01 ===
+npm i @stone-js/router
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { KeyRouting } from '@stone-js/router'
+
+@KeyRouting({ source: 'detail-type' })   // which incoming property carries the key
+@AwsLambda()
+@StoneApp({ name: 'consumer' })
+export class Application {}
+=== c03 ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { keyRoutingBlueprint } from '@stone-js/router'
+import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+export const App = defineStoneApp(
+  { name: 'consumer' },
+  [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
+)
+
+// which incoming property carries the key
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRouting.source', 'detail-type'))
+=== c04 ===
+import { KeyHandler, OnKey } from '@stone-js/router'
+
+@KeyHandler()
+export class Handlers {
+  @OnKey('order.shipped')   async onShipped (payload) { /* … */ }
+  @OnKey('order.cancelled') async onCancelled (payload) { /* … */ }
+}
+=== c05 ===
+import { defineConfig } from '@stone-js/core'
+import { defineConfig } from '@stone-js/core'
+import { defineKeyRoute } from '@stone-js/router'
+
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.keyRouting', {
+  source: 'detail-type',
+  definitions: [ defineKeyRoute('order.shipped', OnShipped, { isClass: true }) ]
+}))
+=== c06 ===
+@KeyRouting({
+  extractor: (event) => {
+    const raw = event.get('metadata', {})
+    return { key: raw.type, payload: raw.data }
+  },
+  strict: true
+})

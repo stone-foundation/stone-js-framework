@@ -1,0 +1,26 @@
+=== c01 ===
+npm i @stone-js/config-source
+# only the drivers you use (optional, lazy):
+npm i @aws-sdk/client-ssm @aws-sdk/client-secrets-manager @aws-sdk/client-kms js-yaml
+=== c02 ===
+import { Configuration } from '@stone-js/core'
+import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
+
+@Configuration()
+export class AppConfig {
+  async configure (blueprint) {
+    await loadConfigSources(blueprint, [
+      envSource({ prefix: 'APP_' }),
+      fileSource({ path: './config.yaml', optional: true }),
+      ssmSource({ path: '/my-app/' }),
+      secretsSource({ secretId: 'my-app/prod' })
+    ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
+  }
+}
+=== c03 ===
+@Configuration({ live: true })
+export class LiveConfig {
+  async configure (blueprint) {
+    await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
+  }
+}

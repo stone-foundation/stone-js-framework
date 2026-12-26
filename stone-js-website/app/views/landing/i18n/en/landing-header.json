@@ -1,0 +1,22 @@
+{
+  "announcement": {
+    "label": "Announcement",
+    "badge": "1.0",
+    "headline": "Stone.js 1.0 is out.",
+    "detail": "The Continuum Architecture, stable and in production.",
+    "cta": "Read the release notes →"
+  },
+  "header": {
+    "home": "Stone.js home",
+    "navLabel": "Primary",
+    "nav": {
+      "docs": "Docs",
+      "modules": "Modules",
+      "starters": "Starters",
+      "blog": "Blog",
+      "manifesto": "Manifesto"
+    },
+    "github": "GitHub",
+    "start": "Get started"
+  }
+}

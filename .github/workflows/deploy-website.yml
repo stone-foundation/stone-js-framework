@@ -5,10 +5,11 @@ on:
     branches: [main]
     paths:
       - 'stone-js-website/**'
-      # The header shows the published version, generated from @stone-js/core's manifest by the
-      # site's `sync-version` script at build time. A release commit bumps that manifest without
-      # touching stone-js-website/**, so without this path the site kept advertising the previous
-      # version until the next unrelated site change.
+      # The header shows the version published on npm, resolved by the site's `sync:version` script
+      # at build time. A release commit bumps this manifest without touching stone-js-website/**, so
+      # without this path the site kept advertising the previous version until the next unrelated
+      # site change. The script waits for the release to be on npm, as the publish runs in the same
+      # push as this deploy.
       - 'stone-js-core/package.json'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
@@ -25,7 +26,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build (SSG + Pagefind index)
+    name: Build (checks + SSG)
     runs-on: ubuntu-latest
     # Least privilege: the build only reads the repo and uploads the Pages artifact.
     permissions:
@@ -52,7 +53,13 @@ jobs:
       - name: Build framework packages
         run: pnpm run build:ci
 
-      # The website's build script runs `stone build && pagefind --site dist`.
+      # Typecheck, no copy in code, catalogs consistent, content valid: the site's own architecture
+      # contract (see stone-js-website/ARCHITECTURE.md). Cheaper than the build, so it fails first.
+      - name: Check website
+        run: pnpm --filter @stone-js/website run check
+
+      # The website's build script syncs the version, pre-renders every page (`stone build --ssg`),
+      # then writes the API reference and the RSS feed into the output.
       - name: Build website
         run: pnpm --filter @stone-js/website run build
 

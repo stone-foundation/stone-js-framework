@@ -1,0 +1,17 @@
+{
+  "eyebrow": "Support",
+  "title": "Help keep Stone.js free <accent>and independent.</accent>",
+  "lead": "Stone.js is open source and MIT licensed, built in the open by the Stone Foundation. Sponsors keep it that way.",
+  "funds": {
+    "maintenance": { "title": "Maintenance", "text": "Fixes, security patches and upgrades, across every package." },
+    "documentation": { "title": "Documentation", "text": "Guides and examples that stay true to what is published." },
+    "releases": { "title": "Releases", "text": "Every package versioned together and published with provenance." }
+  },
+  "wall": {
+    "sponsors": { "title": "Sponsors", "caption": "Companies that build with Stone.js", "slot": "+ Your logo" },
+    "backers": { "title": "Backers", "caption": "People who back the project" },
+    "note": "The wall is empty today. The first names go here.",
+    "become": "Become a sponsor",
+    "tiers": "See the tiers →"
+  }
+}

@@ -1,0 +1,51 @@
+=== c01 ===
+constructor ({ eventEmitter }) { this.events = eventEmitter }
+
+create (event: IncomingHttpEvent) {
+  const task = this.tasks.add(event.get('title'))
+  this.events.emit('task.created', { task })   // fire and forget
+  return task
+}
+=== c02 ===
+const create = ({ tasks, eventEmitter }) => (event) => {
+  const task = tasks.add(event.get('title'))
+  eventEmitter.emit('task.created', { task })
+  return task
+}
+=== c03 ===
+import { Listener } from '@stone-js/core'
+
+@Listener({ event: 'task.created' })
+export class NotifyOnCreate {
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }
+
+  handle (event: { task: Task }) {
+    return this.mailer.send('a task was created', event.task)
+  }
+}
+=== c04 ===
+import { defineEventListener } from '@stone-js/core'
+
+const NotifyOnCreate = ({ mailer }) => (event) =>
+  mailer.send('a task was created', event.task)
+
+export const listeners = [
+  defineEventListener(NotifyOnCreate, { event: 'task.created' }, true)
+]
+=== c05 ===
+import { Subscriber } from '@stone-js/core'
+
+@Subscriber()
+export class TaskSubscriber {
+  constructor ({ metrics }: { metrics: Metrics }) { this.metrics = metrics }
+
+  subscribe (emitter) {
+    emitter.on('task.created', (e) => this.metrics.inc('tasks.created'))
+    emitter.on('task.deleted', (e) => this.metrics.inc('tasks.deleted'))
+  }
+}
+=== c06 ===
+@Listener({ event: 'task.*' })       // task.created, task.updated, task.deleted, ...
+export class AuditTaskEvents {
+  handle (event, name) { this.audit.record(name, event) }
+}

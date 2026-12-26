@@ -1,0 +1,10 @@
+=== c01 ===
+@Any('*', { fallback: true })
+notFound (event: IncomingHttpEvent) {
+  return { error: 'not_found', path: event.get('path') }
+}
+=== c02 ===
+import { useRoute } from '@stone-js/use-react'
+
+const route = useRoute()
+const isActive = route?.name === 'tasks.list'

@@ -1,0 +1,252 @@
+{
+  "head": {
+    "title": "Participate in the build",
+    "description": "Let a package take part in the CLI build and bundle: generate code into .stone/, contribute modules and config to the built app, all through an agnostic plugin contract."
+  },
+  "eyebrow": "Extending",
+  "title": "Participate in the build",
+  "lead": "Some packages need to do work at build time, not just at runtime: generate a module, pre-scan a folder, inject configuration the app will read once bundled. A Stone.js CLI plugin is how a package takes part in the build and bundle. The contract is fully agnostic: the CLI never knows what a plugin does, only when to call it.",
+  "blocks": [
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The CLI is a Stone.js app",
+      "body": "The build itself is a Stone.js application. Plugins do not reach into private internals: they receive a small, stable context and contribute through it. The same seams the CLI uses for its own React and server builds are the ones a plugin uses."
+    },
+    {
+      "type": "h2",
+      "id": "the-contract",
+      "text": "The contract"
+    },
+    {
+      "type": "p",
+      "text": "A plugin is a plain object (usually the return of a factory). It exposes a name and up to three optional hooks, one per moment of the lifecycle."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Field",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "A unique, human-readable name. Shown when the plugin is loaded."
+        },
+        {
+          "name": "description",
+          "type": "string?",
+          "desc": "A short summary of what the plugin does."
+        },
+        {
+          "name": "blueprintMiddleware",
+          "type": "middleware[]?",
+          "desc": "Config phase: run in the CLI blueprint pipeline to read or augment stone.builder.* before any command."
+        },
+        {
+          "name": "onPrepare",
+          "type": "(ctx) => void?",
+          "desc": "Codegen phase (build and dev): write files into .stone/ and contribute modules or blueprint statements to the built app."
+        },
+        {
+          "name": "onBundle",
+          "type": "(ctx) => void?",
+          "desc": "Bundle phase: run just before Rollup or Vite, for advanced bundler-level participation."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "three-moments-earliest-to-latest",
+      "text": "Three moments, earliest to latest"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Hook",
+      "rows": [
+        {
+          "name": "blueprintMiddleware",
+          "type": "config",
+          "desc": "Augment builder config. Runs for every command, before the builders."
+        },
+        {
+          "name": "onPrepare",
+          "type": "codegen",
+          "desc": "The workhorse. Runs once per build and per dev run, before the entry point is generated."
+        },
+        {
+          "name": "onBundle",
+          "type": "bundle",
+          "desc": "Runs after every onPrepare, right before the bundler. Reach for it only for bundler options."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "the-plugin-context",
+      "text": "The plugin context"
+    },
+    {
+      "type": "p",
+      "text": "Build hooks receive a stable facade. Everything a plugin needs is here, and nothing else: plugin authors depend on these helpers, never on CLI internals, so the CLI can evolve without breaking published plugins."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Member",
+      "rows": [
+        {
+          "name": "blueprint",
+          "type": "IBlueprint",
+          "desc": "Read stone.builder.*, or set config the built app will read."
+        },
+        {
+          "name": "command",
+          "type": "string",
+          "desc": "Which command is driving the lifecycle: build, dev, preview, ..."
+        },
+        {
+          "name": "event",
+          "type": "IncomingEvent",
+          "desc": "The console event, carrying the CLI flags and arguments."
+        },
+        {
+          "name": "reporter",
+          "type": "StoneReporter",
+          "desc": "Branded output that matches the CLI look."
+        },
+        {
+          "name": "writeFile",
+          "type": "(path, content) => string",
+          "desc": "Write a file into .stone, under plugins/ by convention. Emptied at the start of every run."
+        },
+        {
+          "name": "addModule",
+          "type": "(specifier) => void",
+          "desc": "Add a module to the built app: its exports join the app modules, exactly like app/** files."
+        },
+        {
+          "name": "addBlueprint",
+          "type": "(statement) => void",
+          "desc": "Inject a statement into the entry configure step, where a local blueprint is in scope (server and console entries)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Write under plugins/, never into .stone/tmp",
+      "body": "<code>.stone/tmp</code> is scratch for a build and is <strong>deleted when the build ends</strong>. What a plugin generates is imported by the application, so a development server keeps loading it for the whole session: a file written there disappeared under a running dev server the moment some build finished, as <code>ENOENT: no such file or directory</code> from Vite's own transform step. <code>writeFile</code> puts your file under <code>.stone</code>, and <code>.stone/plugins</code> is emptied at the <em>start</em> of every run, so a module is always fresh, never missing mid-session, and one left behind by a plugin that is no longer installed is never served in its place."
+    },
+    {
+      "type": "h2",
+      "id": "a-minimal-plugin",
+      "text": "A minimal plugin"
+    },
+    {
+      "type": "p",
+      "text": "The common shape: in <code>onPrepare</code>, generate a module into <code>.stone/</code>, then add it to the app with <code>addModule</code>. Its exports are collected like any other app module, so a generated <code>defineConfig(...)</code> reaches the built app."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "src/cli.ts"
+    },
+    {
+      "type": "h2",
+      "id": "two-ways-to-load-a-plugin",
+      "text": "Two ways to load a plugin"
+    },
+    {
+      "type": "p",
+      "text": "Both paths end in the same place. Which one you use is a trust decision, not a capability one."
+    },
+    {
+      "type": "h3",
+      "id": "explicit-in-stone-config-any-package",
+      "text": "Explicit, in stone.config (any package)"
+    },
+    {
+      "type": "p",
+      "text": "The primary path, open to every package. List the plugins your app uses. This is always available and always safe: the developer sees exactly what runs at build time."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "stone.config.mjs"
+    },
+    {
+      "type": "h3",
+      "id": "auto-discovered-first-party-only-stone-js",
+      "text": "Auto-discovered, first-party only (@stone-js/*)"
+    },
+    {
+      "type": "p",
+      "text": "A package advertises its plugin through a contract in its own <code>package.json</code>. The CLI loads it automatically, but only for first-party <code>@stone-js/*</code> packages, and only from your project direct dependencies. This keeps first-party modules truly zero-config while never running unvetted build-time code from a third party."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "node_modules/@stone-js/i18n/package.json"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "The trust boundary",
+      "body": "Auto-discovery is enabled by default, but scoped to <code>@stone-js/*</code>, the packages the framework controls, and to direct dependencies only, never transitive ones. Every third-party plugin must be declared in <code>stone.config</code>. Each auto-discovered plugin is announced on every build, so a build never silently executes code you cannot see. Opt out entirely with <code>autoDiscoverPlugins: false</code>."
+    },
+    {
+      "type": "h2",
+      "id": "how-contributions-reach-the-app",
+      "text": "How contributions reach the app"
+    },
+    {
+      "type": "p",
+      "text": "The built app assembles its blueprint at runtime from the modules the bundler collected. A plugin does not mutate the CLI blueprint and hope it carries over: it contributes real modules and config that the entry point bundles. <code>addModule</code> works everywhere, including the browser build. <code>addBlueprint</code> targets the server and console entries, where a live blueprint is in scope; for the browser, prefer a generated module that exports <code>defineConfig(...)</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "First-party has no special powers",
+      "body": "The i18n plugin that gives you zero-config translations is built exactly this way. It has no privileged access: a community package that writes a module in <code>onPrepare</code> and adds it with <code>addModule</code> participates in the build as an equal."
+    },
+    {
+      "type": "h2",
+      "id": "register-a-whole-build-target",
+      "text": "Register a whole build target"
+    },
+    {
+      "type": "p",
+      "text": "A plugin can go further than contributing to a build: it can <em>be</em> one. A target is a declaration on the Blueprint, so a package that knows how to turn its own sources into an application says so, and the CLI resolves it like any other."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "src/cli/index.ts"
+    },
+    {
+      "type": "p",
+      "text": "Three fields carry the whole contract. <code>match</code> answers whether this target is the one for this project, so detection stays with the package that can detect it. <code>devMode</code> says whether the CLI supervises a process it started or follows one that hosts itself. <code>resolver</code> returns the builder, whose middleware pipelines are ordinary pipelines: a plugin can insert into them by priority."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The framework did this to itself, and it is the proof",
+      "body": "The CLI used to know how to build a React application, and shipped Vite to prove it, so a backend project installed a web bundler it never ran. That knowledge now lives in <link to=\"/docs/frontend\">the renderer</link>, registered through this exact mechanism, and the CLI keeps one target of its own. Its dependency on the renderer is gone with it. Nothing about the public path was reserved for first-party packages: the React target and a target of yours are declared by the same key, which is the only way the public path is worth anything."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Create a package or plugin",
+          "path": "/docs/extending/package"
+        },
+        {
+          "title": "Create CLI commands",
+          "path": "/docs/extending/commands"
+        },
+        {
+          "title": "The Blueprint",
+          "path": "/docs/blueprint"
+        }
+      ]
+    }
+  ]
+}

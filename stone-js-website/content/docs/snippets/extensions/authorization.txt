@@ -1,0 +1,67 @@
+=== c01 ===
+npm i @stone-js/authz
+=== c02 ===
+import { Authz } from '@stone-js/authz'
+import { StoneApp } from '@stone-js/core'
+
+@Authz()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { authzBlueprint } from '@stone-js/authz'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])
+=== c04 ===
+import { defineAbility } from '@stone-js/authz'
+
+export const abilityFor = (user) => defineAbility((can, cannot) => {
+  can('read', 'Task')                              // RBAC: anyone reads
+  can('update', 'Task', { ownerId: user.id })      // ABAC: only your own
+  can('update', 'Task', ['title', 'done'])         // field-level: only these fields
+  if (user.role === 'admin') can('manage', 'Task') // 'manage' = every action
+  cannot('delete', 'Task', { locked: true })       // an explicit exception
+})
+=== c05 ===
+import { EventHandler, Delete } from '@stone-js/router'
+import { authorize } from '@stone-js/authz'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
+  remove (event) { return this.tasks.remove(event.get('id')) }
+}
+=== c06 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { authorize } from '@stone-js/authz'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'remove'),
+    { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')] }]
+])
+=== c07 ===
+update (event: IncomingHttpEvent) {
+  const task = this.tasks.find(event.get('id'))
+  // Check against a concrete instance (ABAC) with subject() typing.
+  this.authorizer.authorize(event.get('user'), 'update', subject('Task', task))
+  return this.tasks.update(task, event.get('body'))
+}
+=== c08 ===
+@EventHandler('/', { authz: 'policy.parent' })
+export class AdminController {
+  @Get('/name', { authz: 'platform.operate' })
+  name () { … }        // enforced: policy.parent, then platform.operate
+}
+=== c09 ===
+@Policy('post.update')
+export class PostPolicy implements IPolicy<IncomingHttpEvent> {
+  constructor ({ posts }) { this.posts = posts }        // resolved, like any service
+
+  async authorize (event: IncomingHttpEvent): Promise<boolean> {
+    const post = await this.posts.find(event.get('id'))
+    return post.authorId === event.getUser<Actor>()?.id
+  }
+}
+=== c10 ===
+{ability.can('delete', task) && <button onClick={remove}>Delete</button>}
+<input disabled={ability.cannot('update', task, 'title')} />

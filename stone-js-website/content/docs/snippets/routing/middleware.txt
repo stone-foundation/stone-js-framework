@@ -1,0 +1,53 @@
+=== c01 ===
+import { EventHandler, Get, Post, Delete } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+import { authorize } from '@stone-js/authz'
+import { validate } from '@stone-js/validation'
+
+@EventHandler('/tasks', { middleware: [requireAuth()] })   // group-wide
+export class TaskController {
+  @Get('/')
+  list () { /* just requireAuth, from the group */ }
+
+  @Post('/', { middleware: [validate({ body: NewTask }), requireScopes('tasks:write')] })
+  create (event) { /* group + route middleware, in order */ }
+
+  @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
+  remove (event) { /* ... */ }
+}
+=== c02 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+import { authorize } from '@stone-js/authz'
+import { validate } from '@stone-js/validation'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'list'),
+    { path: '/tasks', method: 'GET', middleware: [requireAuth()] }],
+  [defineEventHandler(TaskController, 'create'),
+    { path: '/tasks', method: 'POST', middleware: [requireAuth(), validate({ body: NewTask }), requireScopes('tasks:write')] }],
+  [defineEventHandler(TaskController, 'remove'),
+    { path: '/tasks/:id', method: 'DELETE', middleware: [requireAuth(), authorize('delete', 'Task')] }]
+])
+=== c03 ===
+@EventHandler('/tasks', { middleware: [requireAuth()] })
+export class TaskController {
+  // A public endpoint inside an otherwise-guarded controller.
+  @Get('/public', { excludeMiddleware: [requireAuth] })
+  public () { /* no auth here */ }
+}
+=== c04 ===
+export class OrganizationGuard {
+  constructor ({ router, organizations }) {
+    this.router = router
+    this.organizations = organizations
+  }
+
+  async handle (event, next) {
+    const orgCode = await this.router.findParam(event, 'orgCode', '')
+    if (orgCode !== '' && !await this.organizations.exists(orgCode)) {
+      throw new NotFoundError('No organization ' + orgCode)
+    }
+    return next(event)
+  }
+}

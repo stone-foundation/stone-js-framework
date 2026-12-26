@@ -1,0 +1,73 @@
+{
+  "head": {
+    "title": "Defining middleware",
+    "description": "Write middleware as a class, a factory or a function. Configurable middleware is a factory that returns a pipe."
+  },
+  "eyebrow": "Middleware",
+  "title": "Defining middleware",
+  "lead": "Middleware follows the three forms like everything else. A class carries its dependencies; a factory receives the container; a plain function is the bare pipe. Choose by what the middleware needs.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-three-forms",
+      "text": "The three forms"
+    },
+    {
+      "type": "p",
+      "text": "A class implements <code>handle(event, next)</code>. A functional middleware is just that signature as a function. A factory receives the container and returns the pipe, which is how middleware gets its own dependencies."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/middleware/EnsureJson.ts"
+    },
+    {
+      "type": "h3",
+      "id": "configurable-middleware",
+      "text": "Configurable middleware"
+    },
+    {
+      "type": "p",
+      "text": "Middleware that takes options is a function returning a pipe. This is exactly how the built-in guards work: <code>requireAuth()</code> and <code>validate(schema)</code> are factories that return the actual middleware."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/middleware/rateLimit.ts"
+    },
+    {
+      "type": "h2",
+      "id": "on-the-way-out",
+      "text": "On the way out"
+    },
+    {
+      "type": "p",
+      "text": "Because a middleware wraps <code>next</code>, it can also transform the response after the handler runs: set a header, wrap a body, measure timing. Await <code>next(event)</code>, then work with what it returns."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/middleware/wrap.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Keep middleware single-purpose",
+      "body": "One middleware, one concern. Compose several small pipes rather than one that does auth, validation and logging at once; they are easier to reorder, reuse and reason about."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Registering middleware",
+          "path": "/docs/middleware/registering"
+        },
+        {
+          "title": "The three forms",
+          "path": "/docs/foundations/forms"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+=== c01 ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withDefaults = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (!blueprint.has('stone.tasks.pageSize')) {
+    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+  }
+  return next(context)   // hand it to the next step
+})

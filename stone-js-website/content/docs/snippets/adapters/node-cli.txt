@@ -1,0 +1,44 @@
+=== c01 ===
+npm i @stone-js/node-cli-adapter
+=== c02 ===
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+
+@NodeConsole()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
+
+export const App = defineStoneApp({ name: 'tasks' }, [nodeConsoleAdapterBlueprint])
+=== c04 ===
+import { NodeConsole, Command } from '@stone-js/node-cli-adapter'
+
+@Command({
+  name: 'tasks:prune',
+  alias: 'prune',
+  args: ['[days]'],
+  description: 'Delete tasks done more than [days] ago (default 30).'
+})
+export class PruneCommand {
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  handle (event: NodeCliEvent) {
+    const days = Number(event.get('days', 30))
+    const removed = this.tasks.prune(days)
+    return `Pruned ${removed} tasks`
+  }
+}
+=== c05 ===
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const PruneCommand = ({ tasks }) => ({
+  handle: (event) => `Pruned ${tasks.prune(Number(event.get('days', 30)))} tasks`
+})
+
+export const commands = [
+  defineCommand(PruneCommand, { name: 'tasks:prune', args: ['[days]'] }, true)
+]
+=== c06 ===
+node app tasks:prune 14     # run it
+node app prune 14           # via its alias

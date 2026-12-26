@@ -1,0 +1,125 @@
+=== c01 ===
+npm i @stone-js/i18n
+=== c02 ===
+import { I18n } from '@stone-js/i18n'
+import { StoneApp } from '@stone-js/core'
+
+@I18n({ locales: ['en', 'fr'], fallbackLocale: 'en' })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { i18nBlueprint } from '@stone-js/i18n'
+
+export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlueprint])
+=== c04 ===
+● [stone] i18n: 2 catalog(s), 2 locale(s) (en, fr)
+● [stone] i18n: no catalog found. Expected `<root>/**/i18n/<locale>/<namespace>.json`
+=== c05 ===
+app/i18n/
+  en/
+    common.json     { "hello": "Hello {{name}}!" }
+    cart.json       { "items_one": "{{count}} item", "items_other": "{{count}} items" }
+  fr/
+    common.json     { "hello": "Bonjour {{name}} !" }
+    cart.json       { "items_one": "{{count}} article", "items_other": "{{count}} articles" }
+=== c06 ===
+app/
+  i18n/                        <- shared across the app
+    en/common.json
+    fr/common.json
+  modules/
+    billing/
+      BillingService.ts
+      i18n/                    <- owned by the billing module
+        en/invoice.json
+        fr/invoice.json
+    crm/contacts/i18n/fr/contact.json
+=== c07 ===
+import { i18nCliPlugin } from '@stone-js/i18n/cli'
+
+// stone.config.mjs
+export default defineBuilderConfig({ plugins: [i18nCliPlugin()] })
+=== c08 ===
+// Lazy is the default. To bundle every locale eagerly instead:
+export default defineBuilderConfig({ plugins: [i18nCliPlugin({ lazy: false })] })
+=== c09 ===
+// Catalogs named `locales/` instead of `i18n/`, anywhere under `src`
+export default defineBuilderConfig({ plugins: [i18nCliPlugin({ root: 'src', dirname: 'locales' })] })
+
+// Full control, for a layout no convention describes
+export default defineBuilderConfig({ plugins: [i18nCliPlugin({ pattern: 'packages/*/translations/*/*.json' })] })
+=== c10 ===
+import { defineConfig } from '@stone-js/core'
+import { loadTranslations } from '@stone-js/i18n'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.i18n.locales', ['en', 'fr'])
+  blueprint.set(
+    'stone.i18n.resources',
+    loadTranslations(import.meta.glob('./i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
+  )
+})
+=== c11 ===
+import { translatorFor } from '@stone-js/i18n'
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/greet')
+export class GreetController {
+  @Get('/')
+  greet (event) {
+    const t = translatorFor(event)              // bound to the request locale, concurrency-safe
+    return {
+      message: t.t('hello', { name: 'Ada' }),   // "Bonjour Ada !" for a fr request
+      items: t.t('items', { ns: 'cart', count: 3 }), // ICU pluralization
+      price: t.currency(19.9, 'EUR'),           // "19,90 €"
+      reach: t.compact(1_500_000)               // "1,5 M"
+    }
+  }
+}
+=== c12 ===
+// A locale switcher in the browser
+await i18n.setLocale('fr')                      // re-renders in French
+document.documentElement.dir = i18n.dir()       // 'ltr' | 'rtl' for the <html> element
+=== c13 ===
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.i18n', {
+  locale: 'en',                    // active locale
+  locales: ['en', 'fr', 'ar'],     // negotiated set (fr-CA -> fr)
+  fallbackLocale: 'en',            // used for missing keys
+  defaultNamespace: 'translation',
+  timeZone: 'America/New_York',    // default for date formatting, per-call overridable
+  param: 'lang',                   // resolve the locale from a :lang route param
+  onMissingKey: (key, locale, ns) => console.warn('missing', locale, ns, key)
+}))
+=== c14 ===
+import { Page } from '@stone-js/use-react'
+import type { II18n } from '@stone-js/i18n'
+
+@Page('/faq')
+export class FaqPage {
+  private readonly i18n: II18n
+
+  constructor ({ i18n }: { i18n: II18n }) {
+    this.i18n = i18n
+  }
+
+  head () {
+    // looked up in "faq", then in "common"
+    const t = this.i18n.forNamespace(['faq', 'common'])
+
+    return { title: t('meta.title'), description: t('meta.description') }
+  }
+
+  render () {
+    const t = this.i18n.forNamespace(['faq', 'common'])
+
+    return (
+      <section>
+        <h2>{t('title')}</h2>
+        {t.items<{ q: string, a: string }>('items').map((item) => (
+          <details key={item.q}><summary>{item.q}</summary>{item.a}</details>
+        ))}
+      </section>
+    )
+  }
+}

@@ -1,0 +1,29 @@
+=== c01 ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/', { middleware: [requireAuth()] })              // must be authenticated
+  list () { return this.tasks.list() }
+
+  @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
+  create (event) { return this.tasks.add(event.get('title')) }
+
+  @Get('/mine', { middleware: [requireAuth()] })
+  mine (event) {
+    const user = event.get('user')          // the verified principal
+    return this.tasks.ownedBy(user.id)
+  }
+}
+=== c02 ===
+import { Authenticator, AuthenticationError } from '@stone-js/auth'
+
+export class ApiKeyAuthenticator extends Authenticator {
+  async authenticate (event) {
+    const key = event.getHeader('x-api-key')
+    const user = await this.keys.resolve(key)
+    if (user === undefined) throw new AuthenticationError('Invalid API key')  // -> 401
+    return user                                    // becomes event.get('user')
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "head": {
+    "title": "Environment",
+    "description": "Read the environment through typed, validated getters, so a bad value fails loudly at the edge instead of surfacing as a mystery later."
+  },
+  "eyebrow": "Essentials",
+  "title": "Environment",
+  "lead": "The environment is the least trustworthy input an app has: strings, possibly missing, possibly malformed. <code>@stone-js/env</code> reads it through typed getters that parse and validate, turning a whole class of runtime mysteries into a loud failure at startup.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "A separate package, and not every starter ships it: reading the environment is a choice, not a tax on an application that has nothing to read. The full starters already depend on it, so check before installing twice."
+    },
+    {
+      "type": "h2",
+      "id": "typed-getters",
+      "text": "Typed getters"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Reading <code>process.env.X</code> gives you a string or <code>undefined</code>, and every caller re-implements parsing and validation. Centralise it: read each value once, typed and checked, and fail immediately when it is wrong."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Each getter parses to a type and validates. A required value that is absent or malformed throws an <code>EnvError</code> at read time, so misconfiguration is caught at the edge, not deep in a handler."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/config.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-getters",
+      "text": "The getters"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Getter",
+      "rows": [
+        {
+          "name": "getString(key, default?)",
+          "type": "string",
+          "desc": "A required or defaulted string."
+        },
+        {
+          "name": "getNumber(key, default?)",
+          "type": "number",
+          "desc": "Parsed and checked as a number."
+        },
+        {
+          "name": "getBoolean(key, default?)",
+          "type": "boolean",
+          "desc": "Parses true/false/1/0."
+        },
+        {
+          "name": "getUrl(key, default?)",
+          "type": "URL",
+          "desc": "Validates a URL."
+        },
+        {
+          "name": "getEnum(key, values, default?)",
+          "type": "union",
+          "desc": "Restricts to a set of allowed values."
+        },
+        {
+          "name": "getJson(key, default?)",
+          "type": "object",
+          "desc": "Parses a JSON value."
+        },
+        {
+          "name": "getArray / getEmail / getHost / getObject",
+          "type": "various",
+          "desc": "Further typed getters for common shapes."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Read at the edge, inject inward",
+      "body": "Read the environment in config or a provider, then feed the results into the Blueprint and inject them. Handlers and services should receive resolved values, never read <code>process.env</code> themselves, so they stay portable across platforms."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Configuration",
+          "path": "/docs/essentials/configuration"
+        },
+        {
+          "title": "Service providers",
+          "path": "/docs/foundations/providers"
+        }
+      ]
+    }
+  ]
+}

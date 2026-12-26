@@ -1,0 +1,23 @@
+=== c01 ===
+npm i @stone-js/use-react react react-dom
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+
+@Browser()   // run in the browser
+@UseReact()  // render with React
+@Routing()
+@StoneApp({ name: 'tasks-ui' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks-ui' },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint]
+)

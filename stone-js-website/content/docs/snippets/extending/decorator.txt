@@ -1,0 +1,23 @@
+=== c01 ===
+import { addMetadata } from '@stone-js/core'
+
+export interface FeatureOptions { flag: string }
+
+// A class decorator (TC39 stage-3): (target, context) => void
+export const Feature = (options: FeatureOptions) => (target: unknown, context: ClassDecoratorContext) => {
+  addMetadata(context, 'feature', options)   // records onto context.metadata (Symbol.metadata)
+}
+
+// usage:
+@Feature({ flag: 'beta-tasks' })
+export class TaskController {}
+=== c02 ===
+import { addBlueprint } from '@stone-js/core'
+import { cacheBlueprint } from '../blueprint'
+
+export const Cache = (options: { driver?: string } = {}) =>
+  (target: ClassType, context: ClassDecoratorContext) => {
+    addBlueprint(target, context, cacheBlueprint, { stone: { cache: options } })
+  }
+
+// @Cache({ driver: 'redis' }) @StoneApp() class Application {}

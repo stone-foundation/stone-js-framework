@@ -1,0 +1,132 @@
+{
+  "head": {
+    "title": "Azure Functions adapter",
+    "description": "Run your domain on Azure Functions v4 HTTP triggers, unchanged. Azure v4 is Web-standard (HttpRequest → HttpResponseInit), so the adapter maps it straight to an intention and back."
+  },
+  "eyebrow": "Adapters",
+  "title": "Azure Functions",
+  "lead": "Azure Functions v4 invokes an HTTP-triggered function with a Web-standard <code>HttpRequest</code> and expects an <code>HttpResponseInit</code> back. <code>@stone-js/azure-functions-http-adapter</code> maps that request to an intention, runs your kernel, and builds the response object the host writes, so your routes run on Azure Functions unchanged.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. Because Azure v4 is Web-standard, the request normalization is the same one the Fetch adapter uses; only the response differs (an <code>HttpResponseInit</code> object rather than a <code>Response</code>)."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the handler you register with <code>@azure/functions</code>. Use a catch-all route so the universal router owns matching."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "src/functions/stone.ts"
+    },
+    {
+      "type": "h2",
+      "id": "generic-non-http-triggers",
+      "text": "Generic (non-HTTP) triggers"
+    },
+    {
+      "type": "p",
+      "text": "For triggers that are not HTTP, a Queue Storage or Service Bus message, an Event Grid or Event Hub event, a Timer or a Blob, use the generic <code>@stone-js/azure-functions-adapter</code> with <code>@AzureFunctions()</code>. The host invokes your function with a trigger input and an <code>InvocationContext</code>; the adapter normalizes it into an intention whose metadata carries the trigger payload and <code>context.triggerMetadata</code>, so one handler can dispatch on the trigger."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Register the returned handler with the matching binding, e.g. <code>app.storageQueue(...)</code> or <code>app.serviceBusQueue(...)</code>. On a thrown error the adapter rethrows by default so Azure applies the trigger's retry / poison-queue policy; opt out with <code>stone.adapter.rethrowOnError = false</code>."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build the function output and deploy with the Azure Functions Core Tools or your IaC of choice. The per-invocation model matches the Continuum's per-event context exactly."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "which-adapter",
+      "text": "Which adapter"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Package",
+      "rows": [
+        {
+          "name": "@stone-js/azure-functions-http-adapter",
+          "type": "@AzureFunctionsHttp",
+          "desc": "HTTP-triggered functions (v4 HttpRequest → HttpResponseInit). Use with @Routing."
+        },
+        {
+          "name": "@stone-js/azure-functions-adapter",
+          "type": "@AzureFunctions",
+          "desc": "Generic non-HTTP triggers (Queue Storage, Service Bus, Event Grid, Timer, Blob)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Stack it to keep options open",
+      "body": "Add <code>@NodeHttp()</code> or <code>@Fetch()</code> alongside <code>@AzureFunctionsHttp()</code> and the same build runs locally on Node, on the edge, and on Azure Functions; the runtime that receives the request collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "Fetch adapter",
+          "path": "/docs/adapters/fetch"
+        },
+        {
+          "title": "GCP Cloud Functions adapter",
+          "path": "/docs/adapters/gcp-cloud-functions"
+        },
+        {
+          "title": "Superposition & collapse",
+          "path": "/docs/foundations/superposition"
+        }
+      ]
+    }
+  ]
+}

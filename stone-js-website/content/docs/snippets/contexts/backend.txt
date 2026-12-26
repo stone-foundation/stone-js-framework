@@ -1,0 +1,74 @@
+=== c01 ===
+import { Service } from '@stone-js/core'
+
+@Service({ alias: 'tasks' })
+export class TaskService {
+  private readonly items = new Map<string, Task>()
+
+  list (done?: boolean): Task[] {
+    const all = [...this.items.values()]
+    return done === undefined ? all : all.filter((t) => t.done === done)
+  }
+
+  find (id: string): Task | undefined { return this.items.get(id) }
+
+  add (title: string): Task {
+    const task: Task = { id: crypto.randomUUID(), title, done: false }
+    this.items.set(task.id, task)
+    return task
+  }
+}
+=== c02 ===
+import { RuntimeError } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Get, Post, EventHandler } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list (event: IncomingHttpEvent): Task[] {
+    return this.tasks.list(event.get<boolean>('done'))
+  }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent): Task {
+    const task = this.tasks.find(event.get<string>('id'))
+    if (task === undefined) throw new RuntimeError('Task not found')
+    return task
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent): Task {
+    return this.tasks.add(event.get<string>('title'))
+  }
+}
+=== c03 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+
+@NodeHttp()      // serve the domain over HTTP on Node
+@NodeConsole()   // ...and expose the same domain as CLI commands
+@Routing()
+@StoneApp()
+export class Application {}
+=== c04 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint, nodeConsoleAdapterBlueprint]
+)
+=== c05 ===
+npm run dev
+# HTTP:
+curl localhost:8080/tasks
+# CLI (same domain, different cause):
+node app tasks:list

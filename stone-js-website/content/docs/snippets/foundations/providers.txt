@@ -1,0 +1,33 @@
+=== c01 ===
+import { Provider } from '@stone-js/core'
+
+@Provider()
+export class TasksProvider {
+  constructor ({ container, blueprint }) {
+    this.container = container
+    this.blueprint = blueprint
+  }
+
+  // Bind services into the container.
+  register () {
+    this.container.singleton('tasks', () => new TaskService(this.container))
+  }
+
+  // Run setup that needs other services to exist first.
+  async boot () {
+    await this.container.resolve('tasks').warmUp()
+  }
+}
+=== c02 ===
+import { defineServiceProvider } from '@stone-js/core'
+
+const TasksProvider = ({ container }) => ({
+  register () {
+    container.singleton('tasks', () => new TaskService(container))
+  },
+  async boot () {
+    await container.resolve('tasks').warmUp()
+  }
+})
+
+export const providers = [defineServiceProvider(TasksProvider, {}, true)]

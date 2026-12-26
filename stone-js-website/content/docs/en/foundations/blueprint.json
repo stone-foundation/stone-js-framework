@@ -1,0 +1,70 @@
+{
+  "head": {
+    "title": "Blueprint: config as a manifest",
+    "description": "The single, immutable manifest of the whole application, built once before any event from your decorators or define* modules."
+  },
+  "eyebrow": "Foundations",
+  "title": "Blueprint: config as a manifest",
+  "lead": "The Blueprint is how Stone.js incarnates the setup dimension: one manifest that describes the entire application, assembled once before the first event and then frozen. Everything the framework does at runtime, it reads from here.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "configuration-as-a-single-source",
+      "text": "Configuration as a single source"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "When configuration is scattered and mutable, behaviour depends on the order things happened to be set. Collapse it into one manifest, computed once before anything runs, and behaviour depends only on what the manifest declares. Setup stops being a runtime concern."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The Blueprint is a config store addressed by dotted <code>stone.*</code> keys. It is built by introspecting your decorators or by merging imperative meta-modules, then made immutable. Adapters, providers, middleware and routes all live here as data."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "two-ways-to-fill-it-one-result",
+      "text": "Two ways to fill it, one result"
+    },
+    {
+      "type": "p",
+      "text": "Declarative and imperative are just two syntaxes that produce the same Blueprint. A decorator writes keys by introspection; a <code>define*</code> meta-module writes the same keys explicitly. Downstream, nothing can tell which was used, because the manifest is identical."
+    },
+    {
+      "type": "aphorism",
+      "text": "Decorators and define* are two pens. The Blueprint is the one page they both write."
+    },
+    {
+      "type": "h2",
+      "id": "reading-it-at-runtime",
+      "text": "Reading it at runtime"
+    },
+    {
+      "type": "p",
+      "text": "Inside the app, the config store is injected like any service and read by the same dotted keys. It is read-only; the manifest never changes mid-flight."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The manifest is a value, so it travels",
+      "body": "Because the Blueprint is plain data resolved at startup, the same domain can be handed a different manifest per deployment, dev on Node, prod on the edge, agents in staging, without touching a line of domain code. The next page shows how that manifest is actually built: as a pipeline."
+    }
+  ]
+}

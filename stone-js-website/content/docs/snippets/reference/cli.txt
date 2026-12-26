@@ -1,0 +1,6 @@
+=== c01 ===
+npm create @stone-js@latest my-app   # scaffold
+cd my-app
+npm run dev                          # stone dev
+npm run build                        # stone build
+npm run preview                      # stone preview

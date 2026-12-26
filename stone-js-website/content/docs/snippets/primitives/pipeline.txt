@@ -1,0 +1,14 @@
+=== c01 ===
+import { Pipeline } from '@stone-js/pipeline'
+
+const result = await Pipeline
+  .create<number, number>()
+  .send(1)
+  .through([
+    (n, next) => next(n + 1),         // 2
+    (n, next) => next(n * 10),        // 20
+    (n, next) => n > 15 ? 15 : next(n) // clamps, may short-circuit
+  ])
+  .then((n) => n)
+
+// result === 15

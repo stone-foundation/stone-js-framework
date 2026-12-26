@@ -1,0 +1,56 @@
+=== c01 ===
+npm i @stone-js/react-native-adapter @stone-js/use-react-native react-native-url-polyfill
+=== c02 ===
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+import { UseReactNative } from '@stone-js/use-react-native'
+import { ReactNative } from '@stone-js/react-native-adapter'
+
+@Routing()
+@ReactNative()      // run on a phone
+@UseReactNative()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { routerBlueprint } from '@stone-js/router'
+import { defineStoneReactNativeApp } from '@stone-js/use-react-native'
+import { reactNativeAdapterBlueprint } from '@stone-js/react-native-adapter'
+
+export const Application = defineStoneReactNativeApp(
+  { name: 'tasks' },
+  [routerBlueprint, reactNativeAdapterBlueprint]
+)
+=== c04 ===
+module.exports = function (api) {
+  api.cache(true)
+  return {
+    presets: [
+      ['babel-preset-expo', { decorators: { version: '2023-11' } }]
+    ]
+  }
+}
+=== c05 ===
+{
+  "expo": {
+    "scheme": "myapp"
+  }
+}
+=== c06 ===
+// Platform polyfills first, before anything from Stone.js loads.
+import 'react-native-url-polyfill/auto'
+
+import { stoneApp } from '@stone-js/core'
+import { registerRootComponent } from 'expo'
+import { modules } from './.stone/modules'
+import App from './App'
+
+void stoneApp({ modules }).run()
+
+registerRootComponent(App)
+=== c07 ===
+stone dev native            # then press i for iOS, a for Android
+npx expo start --web        # the same app in a browser tab, with Fast Refresh
+=== c08 ===
+stone build native --platform ios   # a Hermes bundle
+npx expo run:ios                    # an installable build, locally
+eas build --platform ios            # or in the cloud

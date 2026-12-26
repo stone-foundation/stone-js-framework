@@ -1,0 +1,195 @@
+{
+  "sections": {
+    "start-here": {
+      "title": "Start here",
+      "blurb": "From zero to your first collapse."
+    },
+    "foundations": {
+      "title": "Foundations",
+      "blurb": "The ideas that hold in every context."
+    },
+    "essentials": {
+      "title": "Essentials",
+      "blurb": "The runtime building blocks, in detail."
+    },
+    "dependency-injection": {
+      "title": "Dependency injection",
+      "blurb": "Declare what you need; the container provides it."
+    },
+    "blueprint-build": {
+      "title": "Blueprint & build",
+      "blurb": "How the manifest is composed and built."
+    },
+    "middleware": {
+      "title": "Middleware",
+      "blurb": "The pipeline every event flows through."
+    },
+    "frontend": {
+      "title": "Frontend",
+      "blurb": "React on the universal kernel: pages, views, rendering."
+    },
+    "contexts": {
+      "title": "Contexts",
+      "blurb": "The dimensions. The same domain, collapsed differently."
+    },
+    "adapters": {
+      "title": "Adapters",
+      "blurb": "Each platform, A to Z: install, enable, configure, deploy."
+    },
+    "extensions": {
+      "title": "Extensions",
+      "blurb": "Opt-in capabilities that graft onto the kernel."
+    },
+    "routing": {
+      "title": "Routing",
+      "blurb": "One universal router, in full."
+    },
+    "extending-stone-js": {
+      "title": "Extending Stone.js",
+      "blurb": "Author the framework’s own building blocks."
+    },
+    "primitives": {
+      "title": "Primitives",
+      "blurb": "The three libraries the kernel is built on."
+    },
+    "frontier": {
+      "title": "Frontier",
+      "blurb": "Bring the future to your stack."
+    },
+    "ecosystem": {
+      "title": "Ecosystem",
+      "blurb": "A keystone kernel. Everything else plugs in."
+    },
+    "reference": {
+      "title": "Reference",
+      "blurb": "Look it up."
+    }
+  },
+  "pages": {
+    "index": "Why Stone.js",
+    "start/install": "Install & create",
+    "start/first-domain": "Your first domain",
+    "start/collapse": "Collapse it",
+    "start/anatomy": "Project anatomy",
+    "start/troubleshooting": "Troubleshooting & FAQ",
+    "foundations/continuum": "The Continuum",
+    "foundations/domain-context": "Domain × Context → Resolution",
+    "foundations/uncertainty": "The uncertainty principle",
+    "foundations/superposition": "Superposition & collapse",
+    "foundations/ephemeral-context": "The ephemeral context",
+    "foundations/blueprint": "Blueprint: config as a manifest",
+    "foundations/build-phase": "Blueprint as a pipeline",
+    "foundations/lifecycle": "Lifecycle & the kernel",
+    "foundations/middleware": "Middleware & the pipeline",
+    "foundations/container": "Service container & DI",
+    "foundations/providers": "Service providers",
+    "foundations/adapters": "Adapters",
+    "foundations/paradigms": "The two paradigms",
+    "foundations/forms": "The three forms",
+    "essentials/application": "Application & bootstrap",
+    "essentials/event-handlers": "Event handlers",
+    "essentials/incoming-event": "Incoming event",
+    "essentials/outgoing-response": "Outgoing response",
+    "essentials/cookies": "Cookies",
+    "essentials/filesystem": "Filesystem & storage",
+    "essentials/configuration": "Configuration",
+    "essentials/environment": "Environment",
+    "essentials/events": "Events & listeners",
+    "essentials/errors": "Error handling",
+    "essentials/logging": "Logging",
+    "essentials/hooks": "Hooks & lifecycle",
+    "di/index": "The container",
+    "di/services": "Services",
+    "di/providers": "Service providers",
+    "blueprint/index": "The Blueprint",
+    "blueprint/middleware": "Blueprint middleware",
+    "blueprint/meta-modules": "Meta-modules & define*",
+    "blueprint/build": "The build & targets",
+    "middleware/index": "Overview",
+    "middleware/defining": "Defining middleware",
+    "middleware/registering": "Registering middleware",
+    "middleware/terminating": "Terminating middleware",
+    "frontend/index": "Overview",
+    "frontend/pages": "Pages",
+    "frontend/layouts": "Layouts",
+    "frontend/components": "Components & links",
+    "frontend/navigation": "Navigation",
+    "frontend/data": "Data fetching",
+    "frontend/head": "Head & metadata",
+    "frontend/error-pages": "Error pages",
+    "frontend/assets": "Assets",
+    "frontend/rendering": "Rendering: CSR, SSR, SSG",
+    "frontend/native": "Native screens",
+    "frontend/use-view": "use-view",
+    "contexts/backend": "Backend",
+    "contexts/frontend": "Frontend",
+    "contexts/edge": "Edge & Serverless",
+    "contexts/agents": "Agents",
+    "contexts/mobile": "Mobile",
+    "adapters/index": "Overview",
+    "adapters/node-http": "Node HTTP",
+    "adapters/node-ws": "Node WebSocket",
+    "adapters/node-cli": "Node CLI",
+    "adapters/fetch": "Fetch (edge & serverless)",
+    "adapters/aws-lambda": "AWS Lambda",
+    "adapters/aws-apigw-ws": "AWS API Gateway WebSocket",
+    "adapters/gcp-cloud-functions": "GCP Cloud Functions",
+    "adapters/azure-functions": "Azure Functions",
+    "adapters/alibaba-fc": "Alibaba Cloud FC",
+    "adapters/tencent-scf": "Tencent Cloud SCF",
+    "adapters/browser": "Browser",
+    "adapters/mobile": "Mobile",
+    "extensions/index": "Overview",
+    "extensions/validation": "Validation",
+    "extensions/auth": "Auth",
+    "extensions/authorization": "Authorization",
+    "extensions/resources": "Resources",
+    "extensions/i18n": "i18n",
+    "extensions/cloud-file": "Cloud File (storage)",
+    "extensions/cache": "Cache",
+    "extensions/rate-limit": "Rate limit",
+    "extensions/notifications": "Notifications",
+    "extensions/queue": "Queue",
+    "extensions/realtime": "Realtime",
+    "extensions/event-bus": "Event Bus",
+    "extensions/config-source": "Config Source",
+    "extensions/openapi": "OpenAPI",
+    "extensions/store": "Store (universal state)",
+    "extensions/testing": "Testing",
+    "extensions/mcp-server": "MCP server",
+    "extensions/mcp": "MCP dev server",
+    "extensions/telemetry": "Telemetry",
+    "routing/index": "Overview",
+    "routing/definitions": "Route definitions",
+    "routing/parameters": "Parameters & constraints",
+    "routing/query-body": "Query & body",
+    "routing/binding": "Model binding",
+    "routing/groups": "Groups & prefixes",
+    "routing/names": "Named routes & URL generation",
+    "routing/middleware": "Route middleware",
+    "routing/redirects": "Redirects & responses",
+    "routing/matching": "Matching & precedence",
+    "routing/key-routing": "Key routing (light)",
+    "routing/misc": "Misc",
+    "extending/index": "Overview",
+    "extending/adapter": "Write your own adapter",
+    "extending/package": "Create a package or plugin",
+    "extending/decorator": "Create a decorator",
+    "extending/commands": "Create CLI commands",
+    "extending/cli-plugins": "Participate in the build",
+    "primitives/index": "Overview",
+    "primitives/pipeline": "Pipeline",
+    "primitives/service-container": "Service container",
+    "primitives/config": "Config",
+    "frontier/universal": "Universal apps",
+    "frontier/agent-native": "Agent-native patterns",
+    "frontier/performance": "Performance & cold starts",
+    "frontier/security": "Security posture",
+    "frontier/internals": "Internals",
+    "ecosystem/index": "Marketplace",
+    "reference/api": "API",
+    "reference/cli": "CLI",
+    "reference/config": "Configuration",
+    "reference/glossary": "Glossary"
+  }
+}

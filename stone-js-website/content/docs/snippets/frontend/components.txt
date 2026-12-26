@@ -1,0 +1,18 @@
+=== c01 ===
+import { StoneLink } from '@stone-js/use-react'
+
+export function TaskRow ({ task }: { task: Task }) {
+  return <StoneLink name='tasks.show' params={{ id: task.id }}>{task.title}</StoneLink>
+}
+=== c02 ===
+<StoneLink name='tasks.index' query={{ page: 2 }} hash='top'>Page 2</StoneLink>
+<StoneLink href='https://stonejs.dev' external>The site</StoneLink>   // no route describes it
+<StoneLink to={`/tasks/${task.id}`}>Still works</StoneLink>          // the older way
+=== c03 ===
+import { useData, useRouter } from '@stone-js/use-react'
+
+export function TaskCount () {
+  const tasks = useData<Task[]>() ?? []
+  const router = useRouter()
+  return <a href={router.generate({ name: 'tasks.list' })}>{tasks.length} tasks</a>
+}

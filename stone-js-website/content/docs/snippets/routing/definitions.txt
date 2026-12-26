@@ -1,0 +1,35 @@
+=== c01 ===
+import { EventHandler, Get, Post, Put, Patch, Delete, Any, Match } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/')            list ()            { /* GET /tasks */ }
+  @Get('/:id')         show (e: IncomingHttpEvent) { /* GET /tasks/:id */ }
+  @Post('/')           create (e: IncomingHttpEvent) { /* POST /tasks */ }
+  @Put('/:id')         replace (e: IncomingHttpEvent) { /* PUT /tasks/:id */ }
+  @Patch('/:id')       update (e: IncomingHttpEvent) { /* PATCH /tasks/:id */ }
+  @Delete('/:id')      remove (e: IncomingHttpEvent) { /* DELETE /tasks/:id */ }
+  @Any('/search')      search (e: IncomingHttpEvent) { /* any method */ }
+  @Match(['GET', 'HEAD'], '/health') health () { /* specific methods */ }
+}
+=== c02 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'list'),    { path: '/tasks',     method: 'GET' }],
+  [defineEventHandler(TaskController, 'show'),    { path: '/tasks/:id', method: 'GET' }],
+  [defineEventHandler(TaskController, 'create'),  { path: '/tasks',     method: 'POST' }],
+  [defineEventHandler(TaskController, 'replace'), { path: '/tasks/:id', method: 'PUT' }],
+  [defineEventHandler(TaskController, 'update'),  { path: '/tasks/:id', method: 'PATCH' }],
+  [defineEventHandler(TaskController, 'remove'),  { path: '/tasks/:id', method: 'DELETE' }],
+  [defineEventHandler(TaskController, 'search'),  { path: '/search',    methods: ['GET', 'POST'] }]
+])
+=== c03 ===
+@Post('/tasks', { response: { type: 'json', status: 201 } })
+create (event: IncomingHttpEvent): Task {
+  return this.tasks.add(event.get('body'))   // the payload, nothing else
+}
+
+@Delete('/tasks/:id', { response: { type: 'no-content' } })
+remove (event: IncomingHttpEvent): void { this.tasks.remove(event.get('id')) }

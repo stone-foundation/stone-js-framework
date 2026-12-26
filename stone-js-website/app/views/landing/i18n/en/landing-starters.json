@@ -1,0 +1,36 @@
+{
+  "eyebrow": "Then build",
+  "title": "Start from a real shape.",
+  "lead": "Every starter is a working app, written in both paradigms. Scaffold one with a single command and grow from there.",
+  "items": {
+    "services": {
+      "title": "APIs and services",
+      "text": "Routes, validation and auth on a kernel that knows nothing of HTTP. Run it on Node today, on a function tomorrow."
+    },
+    "web": {
+      "title": "Full-stack web",
+      "text": "React on the server and in the browser. Pages and handlers keep their own routes, and share what your architecture lets them share: services, models, schemas."
+    },
+    "mobile": {
+      "title": "Mobile",
+      "text": "A React Native app built like a web page: @Page, handle, render. Live development with stone dev native."
+    },
+    "serverless": {
+      "title": "Serverless and edge",
+      "text": "Install the adapter for your function or edge runtime and build. The handler you tested is the handler that ships."
+    },
+    "realtime": {
+      "title": "Realtime and events",
+      "text": "One Broadcaster API for backend and frontend, events routed to any target, work queued with retries."
+    },
+    "agents": {
+      "title": "Agent tools",
+      "text": "Mark a route with an mcp option and it becomes an agent tool. Add mcp-dev and your coding agent reads your app live."
+    }
+  },
+  "footnote": {
+    "packages": "{{count}} packages in all, from validation to realtime.",
+    "packages_one": "{{count}} package in all, from validation to realtime.",
+    "link": "Browse the ecosystem →"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "head": {
+    "title": "Tencent Cloud SCF adapter",
+    "description": "Run your domain on Tencent Cloud Serverless Cloud Function HTTP triggers, unchanged. The adapter maps the API Gateway proxy event to an intention and back."
+  },
+  "eyebrow": "Adapters",
+  "title": "Tencent Cloud SCF",
+  "lead": "Tencent Cloud Serverless Cloud Function fronts HTTP with API Gateway's proxy integration: the function is invoked with a proxy event (<code>httpMethod</code>, <code>path</code>, <code>headers</code>, <code>queryString</code>, <code>body</code>) and returns <code>{ statusCode, headers, body, isBase64Encoded }</code>. <code>@stone-js/tencent-scf-http-adapter</code> maps that to an intention, runs your kernel, and returns the response, so your routes run on SCF unchanged.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. Your routes, validation, cookies and request/response model are the runtime-agnostic ones from <code>@stone-js/http-core</code>; nothing in the domain changes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the <code>(event, context)</code> handler SCF invokes. Export it as the function entry point."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "index.js"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Enable proxy integration",
+      "body": "Turn on API Gateway's proxy integration (\"集成响应\") and base64 for binary so SCF passes the full request event and returns the structured response the adapter builds."
+    },
+    {
+      "type": "h2",
+      "id": "generic-non-http-triggers",
+      "text": "Generic (non-HTTP) triggers"
+    },
+    {
+      "type": "p",
+      "text": "For triggers that are not HTTP, a COS object change, a CMQ/TDMQ message, a Timer or CKafka records, use the generic <code>@stone-js/tencent-scf-adapter</code> with <code>@TencentScf()</code>. The function is invoked with <code>(event, context)</code>; the adapter normalizes it into an intention whose metadata carries the event payload, so one handler can dispatch on the trigger."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "On a thrown error the adapter rethrows by default so SCF applies its retry / dead-letter policy; opt out with <code>stone.adapter.rethrowOnError = false</code>."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build the function output and deploy with Serverless Framework or the console. The per-invocation model matches the Continuum's per-event context exactly."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "triggers",
+      "text": "Triggers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Package",
+      "rows": [
+        {
+          "name": "@stone-js/tencent-scf-http-adapter",
+          "type": "@TencentScfHttp",
+          "desc": "HTTP-triggered functions (API Gateway proxy event). Use with @Routing."
+        },
+        {
+          "name": "@stone-js/tencent-scf-adapter",
+          "type": "@TencentScf",
+          "desc": "Generic event triggers (COS, CMQ/TDMQ, Timer, CKafka)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Stack it to keep options open",
+      "body": "Add <code>@NodeHttp()</code> or <code>@Fetch()</code> alongside <code>@TencentScfHttp()</code> and the same build runs locally on Node, on the edge, and on SCF; the runtime that receives the request collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Alibaba Cloud FC adapter",
+          "path": "/docs/adapters/alibaba-fc"
+        },
+        {
+          "title": "Superposition & collapse",
+          "path": "/docs/foundations/superposition"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "head": {
+    "title": "Query & body",
+    "description": "Read query strings and request bodies the same way you read path parameters: one accessor, transport-agnostic."
+  },
+  "eyebrow": "Routing",
+  "title": "Query & body",
+  "lead": "Path parameters, query strings and request bodies all arrive as one thing: values on the event. A single accessor reads them, so your handler never branches on where a value came from, only on what it means.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "one-accessor-for-everything",
+      "text": "One accessor for everything"
+    },
+    {
+      "type": "p",
+      "text": "<code>event.get(key, default?)</code> reads a value whatever its source. The typed overload <code>event.get&lt;T&gt;(key, default)</code> documents the shape you expect. Precedence and the raw containers are available when you need to be explicit."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "reading-specific-sources",
+      "text": "Reading specific sources"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Accessor",
+      "rows": [
+        {
+          "name": "event.get(k, d?)",
+          "type": "(key, default?)",
+          "desc": "Read a value from any source (params, query, body), with an optional default."
+        },
+        {
+          "name": "event.has(k)",
+          "type": "(key)",
+          "desc": "Whether a key is present."
+        },
+        {
+          "name": "event.query",
+          "type": "URLSearchParams-like",
+          "desc": "The parsed query string."
+        },
+        {
+          "name": "event.body",
+          "type": "unknown",
+          "desc": "The parsed request body (JSON, form, ...)."
+        },
+        {
+          "name": "event.params",
+          "type": "Record<string, string>",
+          "desc": "The captured path parameters."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Validate before you trust",
+      "body": "Query and body values are user input. Do not trust their shape: put a <code>validate(...)</code> middleware on the route, so the handler only runs on well-formed data. See the Validation extension."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Uploads and files",
+      "body": "File uploads arrive on the event too, exposed by the HTTP layer. The dedicated Essentials page on the incoming event covers bodies, files and headers in full; routing just hands you the event."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

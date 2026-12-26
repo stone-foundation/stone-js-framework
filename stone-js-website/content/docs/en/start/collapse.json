@@ -1,0 +1,75 @@
+{
+  "head": {
+    "title": "Collapse it",
+    "description": "Choose where the domain runs by adding an adapter to the manifest, not by rewriting a line of the domain."
+  },
+  "eyebrow": "Start here",
+  "title": "Collapse it",
+  "lead": "The domain from the previous page runs nowhere yet: it is pure potential. Choosing where it runs is a single, separate act, adding an adapter to the application manifest. The manifest is the only file that knows about platforms.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-manifest-names-the-context",
+      "text": "The manifest names the context"
+    },
+    {
+      "type": "p",
+      "text": "<code>Application.ts</code> is the manifest. Add the Node HTTP adapter and the Tasks domain becomes a running HTTP service. Notice that <code>Tasks.ts</code> is not touched and not even imported here: the adapter finds your handlers through the Blueprint."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "change-the-where-keep-the-what",
+      "text": "Change the where, keep the what"
+    },
+    {
+      "type": "p",
+      "text": "To run the same domain somewhere else, you change the adapter, not the domain. Swap <code>@NodeHttp()</code> for <code>@Fetch()</code> and it deploys to Cloudflare, Deno, Bun, Vercel or Netlify. Swap it for <code>@AwsLambdaHttp()</code> and it is a Lambda. The handler and service stay byte-for-byte identical."
+    },
+    {
+      "type": "aphorism",
+      "text": "The runtime is a value you set in the manifest, not a foundation you pour under the code."
+    },
+    {
+      "type": "h2",
+      "id": "your-app-exists-in-every-runtime-until-you-run-it",
+      "text": "Your app exists in every runtime. Until you run it."
+    },
+    {
+      "type": "p",
+      "text": "<code>npm run build</code> emits a single self-contained artifact in <code>dist/</code>, with no <code>node_modules</code> to carry. That one artifact drops onto any JavaScript runtime; the adapter you chose decides which shape it takes."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Node servers</strong> and <strong>Docker</strong> containers.",
+        "<strong>Serverless</strong>: AWS Lambda, Azure Functions, and the like.",
+        "<strong>Edge</strong>: Cloudflare Workers, Vercel Edge, Deno Deploy, Bun.",
+        "<strong>Static hosts / CDNs</strong> for frontend (CSR/SSG) builds."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Running is the measurement",
+      "body": "Adding an adapter does not collapse anything; it adds a possible context. The collapse happens when the app <em>runs</em>: at run time Stone.js resolves which adapter answers the cause. Deployment only decides where the artifact lives; running it, locally or in production, is the observation, and you just performed it with <code>npm run dev</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "You can stack them",
+      "body": "Nothing forces a single adapter. Add several and the domain stays superposed across all of them until, at runtime, a real cause selects one. That is the subject of Foundations, next."
+    }
+  ]
+}

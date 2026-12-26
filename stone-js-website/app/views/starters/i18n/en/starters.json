@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "title": "Starters",
+    "description": "Ready-to-use Stone.js starters: official templates and community solutions, scaffolded in one command and deployable anywhere."
+  },
+  "hero": {
+    "eyebrow": "Ready to use",
+    "title": "Starters",
+    "lede": "Scaffold a working Stone.js app in one command. Official templates and community solutions, every one a real repo you can run and deploy anywhere."
+  },
+  "filters": {
+    "label": "Filter starters"
+  },
+  "scope": {
+    "all": "all",
+    "official": "official",
+    "community": "community"
+  },
+  "target": {
+    "all": "all",
+    "backend": "backend",
+    "frontend": "frontend",
+    "edge": "edge",
+    "full": "full"
+  },
+  "paradigm": {
+    "all": "all",
+    "decorators": "decorators",
+    "define": "define*",
+    "both": "both"
+  },
+  "badge": {
+    "official": "Official",
+    "community": "Community"
+  },
+  "count_one": "{{count}} starter",
+  "count_other": "{{count}} starters",
+  "card": {
+    "about": "About",
+    "source": "Source →"
+  },
+  "copy": {
+    "label": "Copy command",
+    "text": "Copy",
+    "done": "Copied"
+  },
+  "dialog": {
+    "close": "Close",
+    "byline": "By {{author}}",
+    "bylineFeatured": "By {{author}} · featured in the blog"
+  },
+  "contribute": {
+    "title": "Share your solution",
+    "body": "Built something worth reusing? Add it to the registry with a PR. First-party and community starters sit side by side, the same way first-party and community modules do.",
+    "cta": "Add your starter →"
+  },
+  "matrix": {
+    "title": "{{tier}} {{kind}} · {{paradigm}}",
+    "description": "Stone.js {{tier}} starter for {{what}}, {{paradigm}} paradigm.",
+    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} Build once and deploy the same domain to Node, serverless, the edge or the browser.",
+    "tier": {
+      "basic": {
+        "name": "basic",
+        "label": "Basic",
+        "summary": "the minimal skeleton: routing over HTTP, wired and ready to run, nothing to remove."
+      },
+      "standard": {
+        "name": "standard",
+        "label": "Standard",
+        "summary": "a real starting point: routing, middleware and config in the idiomatic layout."
+      },
+      "full": {
+        "name": "full",
+        "label": "Full",
+        "summary": "the fullest scaffold: adds the filesystem, environment config and a CLI console alongside the HTTP server, with the testing setup in place."
+      }
+    },
+    "kind": {
+      "react": {
+        "label": "React",
+        "what": "a React app (SSR/SSG)"
+      },
+      "service": {
+        "label": "Service",
+        "what": "a backend service"
+      }
+    },
+    "paradigm": {
+      "decorators": "Decorators",
+      "define": "define*"
+    }
+  },
+  "items": {
+    "continuum-showcase": {
+      "title": "Continuum Showcase",
+      "description": "The full Continuum tour: one domain running across every context.",
+      "about": "A guided showcase of the Continuum Architecture: the same domain served over HTTP, on the edge, as a CLI and as agent tools, with both paradigms side by side. The best place to feel \"your app exists in every runtime, until you run it\"."
+    },
+    "realtime-chat": {
+      "title": "Realtime chat",
+      "description": "Channels, presence and broadcast over WebSockets, ready to run.",
+      "about": "The realtime recipe as a runnable app: @NodeWs bridges sockets to the kernel, @Realtime broadcasts, and a @RealtimeGateway handles connect / disconnect / message. This is an opt-in blog starter kept out of the default listing: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command). Switch the driver to redis to scale across nodes; the same gateway runs unchanged on the AWS API Gateway WebSocket adapter."
+    },
+    "multi-tenant": {
+      "title": "Multi-tenant (subdomain routing)",
+      "description": "Capture the tenant from the subdomain and scope every request to it.",
+      "about": "Multi-tenancy as routing: a controller scoped to {tenant}.example.com captures the tenant from the host during matching, and every handler reads it off the event, no header parsing, no lookup middleware. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "isomorphic-validation": {
+      "title": "Isomorphic validation",
+      "description": "One schema, enforced at the API boundary and reusable on the form.",
+      "about": "Write the shape of the data once as a Zod schema: validate({ body: NewTask }) gates the route and rejects a malformed body with a 422 before the handler runs, while the same schema validates the frontend form, so the API and UI can never drift. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "stateless-auth": {
+      "title": "Stateless auth",
+      "description": "Verify a JWT at the boundary and guard routes, no session store.",
+      "about": "Identity established once at the edge: a kernel middleware verifies the Bearer token on every request, then requireAuth() (401) and requireScopes(...) (403) guard routes. Nothing touches a session store, so the same code runs on Node, serverless and the edge. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "agent-superpowers": {
+      "title": "Agent superpowers (MCP dev)",
+      "description": "Give your coding agent Stone.js superpowers: `stone mcp` serves the framework + your app.",
+      "about": "One command, stone mcp, starts an MCP server (stdio) that gives your coding agent the framework knowledge (stone_search, stone_brief) AND a read-only view of this app (stone_routes, stone_app, stone_config), plus any tools you declare, so it stops guessing. `npx stone mcp --init` writes .mcp.json and your agent starts the server itself; the package also ships Agent Skills. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "openapi-contract": {
+      "title": "OpenAPI contract from your schemas",
+      "description": "Generate an OpenAPI document from your Zod schemas, served with Swagger UI.",
+      "about": "A hand-written OpenAPI spec drifts immediately. Here OpenApiGenerator derives the document from the same Zod schema the API validates with, so the contract stays a view of the code; GET /openapi.json serves it to tools and agents, GET /docs serves a Swagger UI for humans. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "signed-url-uploads": {
+      "title": "Direct-to-cloud uploads",
+      "description": "Upload straight to the bucket with signed URLs, the bytes never touch your function.",
+      "about": "Large files should not travel through your function. @CloudFile injects the agnostic fileSystem; /sign mints a short-lived temporaryUploadUrl so the client PUTs straight to the bucket, /complete stores only the metadata, and /:id/url mints a private read URL. S3-compatible: AWS, R2, MinIO, Spaces. An opt-in blog starter, add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    }
+  }
+}

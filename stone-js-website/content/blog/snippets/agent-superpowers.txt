@@ -1,0 +1,13 @@
+=== c01 ===
+npm i -D @stone-js/mcp-dev   # that is the whole setup
+npx stone mcp --init         # registers the server in .mcp.json
+=== c02 ===
+agent -> tools/list
+stone <- stone_routes · stone_app · stone_config · project_notes · stone_search
+agent -> stone_routes
+stone <- GET /tasks (Tasks.list) · POST /tasks (Tasks.create)
+agent -> stone_search { query: "how do adapters collapse at runtime" }
+stone <- the runtime collapse selects one adapter per invocation …
+=== c03 ===
+stone mcp --init   # create/merge .mcp.json
+mkdir -p .claude/skills && cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/

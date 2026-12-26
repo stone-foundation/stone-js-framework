@@ -1,0 +1,52 @@
+=== c01 ===
+head ({ data }: { data: Task }): HeadContext {
+  return {
+    title: data.title,
+    titleTemplate: '%s · Tasks',
+    description: `Task: ${data.title}`,
+    metas: [{ property: 'og:type', content: 'article' }]
+  }
+}
+=== c02 ===
+head ({ data }: { data: Task }): HeadContext {
+  const url = `https://tasks.example.com/tasks/${data.id}`
+  return {
+    title: data.title,
+    description: data.summary,
+    links: [{ rel: 'canonical', href: url }],
+    metas: [
+      // Open Graph
+      { property: 'og:type', content: 'article' },
+      { property: 'og:title', content: data.title },
+      { property: 'og:description', content: data.summary },
+      { property: 'og:url', content: url },
+      { property: 'og:image', content: data.cover },
+      // Twitter
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: data.title }
+    ]
+  }
+}
+=== c03 ===
+head ({ data }): HeadContext {
+  return {
+    title: data.title,
+    jsonLd: [{
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWork',
+      name: data.title,
+      dateModified: data.updatedAt
+    }]
+  }
+}
+=== c04 ===
+head () {
+  return { metas: [{ name: 'robots', content: 'noindex, nofollow' }] }
+}
+=== c05 ===
+import { useHead } from '@stone-js/use-react'
+
+export function Gallery () {
+  useHead({ links: [{ rel: 'preconnect', href: 'https://images.example.com' }] })
+  return <div className='gallery'>{/* ... */}</div>
+}

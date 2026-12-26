@@ -1,0 +1,13 @@
+=== c01 ===
+@Get('/')
+list (event: IncomingHttpEvent) {
+  const status = event.get<string>('status', 'all')   // ?status=done
+  const limit  = Number(event.get<string>('limit', '20'))
+  return this.tasks.list({ status, limit })
+}
+
+@Post('/')
+create (event: IncomingHttpEvent) {
+  const title = event.get<string>('title')            // from the body
+  return this.tasks.add(title)
+}

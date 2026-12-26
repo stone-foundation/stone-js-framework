@@ -1,0 +1,15 @@
+{
+  "eyebrow": "Start here",
+  "statement": "So start with the domain.<br/><accent>Everything else is context.</accent>",
+  "steps": {
+    "write": { "title": "Write it once", "text": "Handlers and services in JavaScript or TypeScript. No structure imposed." },
+    "run": { "title": "Run it anywhere", "text": "Node, serverless, the edge, the browser, mobile, the command line, agents." },
+    "verify": { "title": "Verify it for real", "text": "Tests boot the real kernel. Your contract is read off your routes." },
+    "free": { "title": "Keep it free", "text": "MIT licensed, built in the open by the Stone Foundation." }
+  },
+  "cta": {
+    "kicker": "Your first command",
+    "start": "Get started",
+    "docs": "Explore the docs →"
+  }
+}

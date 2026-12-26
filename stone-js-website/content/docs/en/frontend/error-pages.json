@@ -1,0 +1,63 @@
+{
+  "head": {
+    "title": "Error pages",
+    "description": "Render a view for an error instead of a raw payload. Map error types to pages; handle adapter-level failures separately."
+  },
+  "eyebrow": "Frontend",
+  "title": "Error pages",
+  "lead": "On a React context, an error should become a page, not a stack trace. The same error-mapping you saw on the backend renders a component here: a not-found page, a forbidden page, a friendly fallback, chosen by the type of error thrown.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "mapping-an-error-to-a-page",
+      "text": "Mapping an error to a page"
+    },
+    {
+      "type": "p",
+      "text": "Mark a component with <code>@ErrorPage({ error })</code> (or register a <code>defineErrorPage</code>). When a matching error propagates, its <code>render</code> receives the error and a status code and returns the view."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/errors/NotFoundPage.tsx"
+    },
+    {
+      "type": "h3",
+      "id": "the-error-render-context",
+      "text": "The error render context"
+    },
+    {
+      "type": "p",
+      "text": "An error page's <code>render</code> extends the page render context with the <code>error</code> and a <code>statusCode</code>, so it can show a tailored message and set the right status on the response."
+    },
+    {
+      "type": "h2",
+      "id": "adapter-error-pages",
+      "text": "Adapter error pages"
+    },
+    {
+      "type": "p",
+      "text": "Some failures happen before the kernel even runs, at the adapter boundary. An <code>@AdapterErrorPage</code> handles those integration-level errors, so even a failure in the plumbing renders something human instead of a blank 500."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Same mechanism as the backend",
+      "body": "Error pages are the frontend face of the error handling you already know: throw a meaningful error in a page loader or component, and the matching error page renders. On an API context the same throw becomes a JSON error instead. One model, two faces."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Error handling",
+          "path": "/docs/essentials/errors"
+        },
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        }
+      ]
+    }
+  ]
+}
