@@ -30,7 +30,8 @@ const builderRegistry = (devMode: 'self-hosted' | 'supervised'): any => ({
 
 const pmStart = vi.fn()
 const pmRestart = vi.fn()
-const pmCreate = vi.fn(() => ({ start: pmStart, restart: pmRestart }))
+const pmStop = vi.fn()
+const pmCreate = vi.fn(() => ({ start: pmStart, restart: pmRestart, stop: pmStop }))
 
 vi.mock('../../src/server/ProcessManager', () => ({
   ProcessManager: { create: pmCreate }
@@ -68,9 +69,22 @@ describe('ServeCommand', () => {
   let serveCommandOptions: any
   let context: any
   let event: IncomingEvent
+  // The handlers the process had before a test installed its own: a dev server owns the stop of the
+  // process, so each test that runs it would otherwise leave one behind.
+  const signals = ['SIGINT', 'SIGTERM'] as const
+  let before: Record<string, Function[]>
+
+  afterEach(() => {
+    signals.forEach((signal) => {
+      process.listeners(signal).filter((listener) => !before[signal].includes(listener)).forEach((listener) => process.off(signal, listener as () => void))
+    })
+  })
 
   beforeEach(async () => {
     vi.clearAllMocks()
+    // A fresh `shutdown` module: which command owns the stop, and whether a stop has begun, is module state.
+    vi.resetModules()
+    before = Object.fromEntries(signals.map((signal) => [signal, process.listeners(signal)]))
 
     const mod = await import('../../src/commands/ServeCommand')
     ServeCommand = mod.ServeCommand
@@ -125,6 +139,41 @@ describe('ServeCommand', () => {
     expect(exitSpy).toHaveBeenCalledWith(2)
     onExit(null) // null → 0 via ?? fallback
     expect(exitSpy).toHaveBeenCalledWith(0)
+    exitSpy.mockRestore()
+  })
+
+  it('ends with 0 when a signal interrupts the first build, with nothing launched to stop', async () => {
+    // A dev server is a server from the moment it starts: a Ctrl+C while it is still building is the
+    // developer ending it, not a build that failed.
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+    let finishBuild: () => void = () => {}
+    selfHostedDev.mockImplementationOnce(async () => await new Promise<void>((resolve) => { finishBuild = resolve }))
+
+    const running = new ServeCommand(context).handle(event)
+    process.emit('SIGINT')
+
+    await vi.waitFor(() => { expect(exitSpy).toHaveBeenCalledWith(0) })
+    expect(pmCreate).not.toHaveBeenCalled()
+
+    finishBuild()
+    await running
+    exitSpy.mockRestore()
+  })
+
+  it('stops the server it launched when a signal arrives, and only then ends with 0', async () => {
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+    let serverGone: () => void = () => {}
+    pmStop.mockImplementationOnce(async () => await new Promise<void>((resolve) => { serverGone = resolve }))
+
+    await new ServeCommand(context).handle(event)
+    process.emit('SIGTERM')
+
+    expect(pmStop).toHaveBeenCalledTimes(1)
+    expect(exitSpy).not.toHaveBeenCalled()
+
+    serverGone()
+
+    await vi.waitFor(() => { expect(exitSpy).toHaveBeenCalledWith(0) })
     exitSpy.mockRestore()
   })
 

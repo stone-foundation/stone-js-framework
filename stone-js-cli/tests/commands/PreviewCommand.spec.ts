@@ -1,13 +1,6 @@
+import { EventEmitter } from 'node:events'
 import { Argv } from 'yargs'
 import { IncomingEvent } from '@stone-js/core'
-
-vi.mock('../../src/utils', async () => {
-  const actual = await vi.importActual<any>('../../src/utils')
-  return {
-    ...actual,
-    setupProcessSignalHandlers: vi.fn()
-  }
-})
 
 const previewStep = vi.fn()
 const fallbackPreviewStep = vi.fn()
@@ -95,8 +88,20 @@ describe('PreviewCommand', async () => {
     } as unknown as IncomingEvent
   })
 
+  // The handlers the process had before a test installed its own: a preview owns the stop of the
+  // process, and every test loads a fresh module, so each would otherwise leave a handler behind.
+  const signals = ['SIGINT', 'SIGTERM'] as const
+  let before: Record<string, Function[]>
+
+  beforeEach(() => {
+    before = Object.fromEntries(signals.map((signal) => [signal, process.listeners(signal)]))
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
+    signals.forEach((signal) => {
+      process.listeners(signal).filter((listener) => !before[signal].includes(listener)).forEach((listener) => process.off(signal, listener as () => void))
+    })
   })
 
   it('should spawn file if valid filename is provided', async () => {
@@ -151,6 +156,47 @@ describe('PreviewCommand', async () => {
       stdio: 'inherit',
       cwd: undefined
     })
+  })
+
+  it('stops the server on a signal, waits for it, and ends with 0 without mirroring its status', async () => {
+    // A preview is a server that runs until someone stops it. Leaving before it is gone would leave it
+    // running without a parent, and mirroring its status would end a stop that was asked for with
+    // whatever the server answers it with.
+    const server: any = new EventEmitter()
+    server.exitCode = null
+    server.signalCode = null
+    server.kill = vi.fn(() => true)
+    spawnMock.mockReturnValue(server)
+    event.get = vi.fn().mockReturnValue(undefined)
+    pathExistsSync.mockReturnValue(false)
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+
+    await new PreviewCommand(context).handle(event)
+    process.emit('SIGINT')
+
+    expect(server.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(exit).not.toHaveBeenCalled()
+
+    server.exitCode = 143
+    server.emit('exit', 143, null)
+
+    await vi.waitFor(() => { expect(exit).toHaveBeenCalledWith(0) })
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('mirrors the status of a server that ends on its own', async () => {
+    const server: any = new EventEmitter()
+    server.exitCode = null
+    server.signalCode = null
+    spawnMock.mockReturnValue(server)
+    event.get = vi.fn().mockReturnValue(undefined)
+    pathExistsSync.mockReturnValue(false)
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+
+    await new PreviewCommand(context).handle(event)
+    server.emit('exit', 7, null)
+
+    expect(exit).toHaveBeenCalledWith(7)
   })
 
   it('should define correct CLI metadata', () => {

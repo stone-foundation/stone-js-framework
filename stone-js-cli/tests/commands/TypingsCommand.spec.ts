@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { Argv } from 'yargs'
 import { IncomingEvent } from '@stone-js/core'
 
@@ -21,9 +22,14 @@ describe('TypingsCommand', async () => {
   let nodeModulesPath: any
   let context: any
   let event: IncomingEvent
+  // The handlers the process had before a test installed its own: a watch owns the stop of the
+  // process, and every test loads a fresh module, so each would otherwise leave a handler behind.
+  const signals = ['SIGINT', 'SIGTERM'] as const
+  let before: Record<string, Function[]>
 
   beforeEach(async () => {
     vi.resetModules()
+    before = Object.fromEntries(signals.map((signal) => [signal, process.listeners(signal)]))
 
     spawnMock = vi.fn(() => ({
       on: vi.fn()
@@ -55,6 +61,9 @@ describe('TypingsCommand', async () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    signals.forEach((signal) => {
+      process.listeners(signal).filter((listener) => !before[signal].includes(listener)).forEach((listener) => process.off(signal, listener as () => void))
+    })
   })
 
   it('should spawn tsc with --noEmit when not in watch mode', async () => {
@@ -81,6 +90,32 @@ describe('TypingsCommand', async () => {
       ['/my/project/node_modules/.bin/tsc', '--noEmit', '--watch'],
       { stdio: 'inherit' }
     )
+  })
+
+  it('stops the checker of a watch on a signal, waits for it, and ends with 0', async () => {
+    // A watch ends when the developer ends it, so that is its normal end, and the checker must be gone
+    // by then: the process leaving first would leave it running without a parent.
+    const checker: any = new EventEmitter()
+    checker.exitCode = null
+    checker.signalCode = null
+    checker.kill = vi.fn(() => true)
+    spawnMock.mockReturnValue(checker)
+    event.get = vi.fn().mockReturnValue(true)
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+
+    await new TypingsCommand(context).handle(event)
+    process.emit('SIGTERM')
+
+    expect(checker.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(exit).not.toHaveBeenCalled()
+
+    // The checker answers the request with the signal's own status, as many tools do.
+    checker.exitCode = 143
+    checker.emit('exit', 143, null)
+
+    await vi.waitFor(() => { expect(exit).toHaveBeenCalledWith(0) })
+    expect(exit).toHaveBeenCalledTimes(1)
+    exit.mockRestore()
   })
 
   it('should skip process spawn if not a typescript app', async () => {

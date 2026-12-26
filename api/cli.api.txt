@@ -113,9 +113,11 @@ function  injectPluginBlueprints
 function  injectPluginModules
 function  isStoneCliPlugin
 function  isUnresolvableOptionalPeer
+function  listenForShutdown
 function  materializeStarter
 function  multiEntry
 function  onwarnSkipVendorCycles
+function  ownShutdown
 function  parseStarterLink
 function  PrintBannerHook
 function  readStarterEntries
@@ -126,6 +128,7 @@ function  setCache
 function  setupProcessSignalHandlers
 function  shouldBuild
 function  stoneBanner
+function  stopChild
 function  toVanillaSource
 interface AppBuilderOptions
 interface AssetsConfig

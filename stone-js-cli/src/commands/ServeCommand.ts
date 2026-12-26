@@ -3,6 +3,7 @@ import { IncomingEvent } from '@stone-js/core'
 import { buildPath } from '@stone-js/filesystem'
 import { ConsoleContext } from '../declarations'
 import { StoneReporter } from '../StoneReporter'
+import { ownShutdown } from '../shutdown'
 import { ProcessManager } from '../server/ProcessManager'
 import { CommandOptions } from '@stone-js/node-cli-adapter'
 import { StoneBuilderDefinition } from '../builders/declarations'
@@ -72,6 +73,11 @@ export class ServeCommand {
    * @param event - The incoming event.
    */
   async handle (event: IncomingEvent): Promise<void> {
+    // A dev server is a server from the moment the command starts, so a Ctrl+C during the first build
+    // ends it the way a Ctrl+C later does: what was launched, if anything, is stopped, and the status is
+    // `0`. Once the child is launched, its manager takes over the same stop for the rest of the run.
+    ownShutdown(async () => await this.processManager?.stop())
+
     // Which target answers, and how it wants to be supervised, are the target's business.
     // This command only knows the two ways a dev server can be run.
     const definition = resolveBuilderDefinition(this.context, event)

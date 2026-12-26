@@ -1,5 +1,6 @@
 import spawn from 'cross-spawn'
 import { ChildProcess } from 'node:child_process'
+import { ownShutdown, stopChild } from '../shutdown'
 
 /**
  * Options for a {@link ProcessManager}.
@@ -9,6 +10,8 @@ export interface ProcessManagerOptions {
   command: string
   /** The command arguments. */
   args: string[]
+  /** The directory to run the command in. Defaults to the current one. */
+  cwd?: string
   /** Milliseconds to wait for a graceful exit before force-killing. Default 5000. */
   killTimeout?: number
   /** Called when the supervised child exits on its own (not during a managed restart/stop). */
@@ -21,8 +24,9 @@ export interface ProcessManagerOptions {
  * A naive `kill(); spawn()` restart races on the listening port (the old process has not yet
  * released it → intermittent `EADDRINUSE`). This manager makes restarts deterministic: it
  * sends `SIGTERM`, **waits for the child's `exit` event** (force-killing with `SIGKILL` after a
- * timeout), and only then spawns the replacement. It also owns a single set of `SIGINT`/
- * `SIGTERM` handlers so `Ctrl+C` always tears the child down instead of leaving an orphan.
+ * timeout), and only then spawns the replacement. It also owns the stop of the process: on `SIGINT`/
+ * `SIGTERM` it stops the child, waits until it is gone, and leaves with `0` (see {@link ownShutdown}),
+ * so `Ctrl+C` always tears the child down instead of leaving an orphan.
  */
 export class ProcessManager {
   private child?: ChildProcess
@@ -60,7 +64,7 @@ export class ProcessManager {
   start (): void {
     if (this.stopped) { return }
     this.bindSignals()
-    this.child = spawn(this.options.command, this.options.args, { stdio: 'inherit' })
+    this.child = spawn(this.options.command, this.options.args, { stdio: 'inherit', cwd: this.options.cwd })
     this.child.on('exit', (code) => {
       if (!this.restarting && !this.stopped) { this.options.onExit?.(code) }
     })
@@ -91,37 +95,23 @@ export class ProcessManager {
     const child = this.child
     this.child = undefined
 
-    if (child === undefined || child.exitCode !== null || child.killed) { return }
+    if (child === undefined) { return }
 
     this.restarting = true
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => {
-        child.kill('SIGKILL')
-        resolve()
-      }, this.options.killTimeout ?? 5000)
-
-      child.once('exit', () => {
-        clearTimeout(timer)
-        resolve()
-      })
-
-      child.kill('SIGTERM')
-    })
+    await stopChild(child, this.options.killTimeout)
     this.restarting = false
   }
 
   /**
-   * Bind SIGINT/SIGTERM once so the child is always cleaned up on shutdown.
+   * Take over the process's stop, once, so the child is always cleaned up on shutdown.
+   *
+   * The process-wide handlers belong to {@link ownShutdown}: a handler of our own that exits would
+   * race the entry point's, which ends the process at once and leaves the child running.
    */
   private bindSignals (): void {
     if (this.signalsBound) { return }
     this.signalsBound = true
 
-    const shutdown = (): void => {
-      void this.stop().finally(() => process.exit(0))
-    }
-
-    process.once('SIGINT', shutdown)
-    process.once('SIGTERM', shutdown)
+    ownShutdown(async () => await this.stop())
   }
 }
