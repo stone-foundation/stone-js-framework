@@ -17,9 +17,13 @@ export function resolveModuleDefault<T = any> (mod: any): T {
  * Gateways receive `(payload, event)`; use this to reach the originating connection uniformly across
  * `@OnConnect`, `@OnEvent`, and the rest.
  *
+ * The adapter keeps the raw event as the event's metadata, with the connection on it, so it is
+ * `event.metadata.connection`. `event.get('metadata')` would be `metadata.metadata`: `get(key)` reads
+ * a path inside the metadata.
+ *
  * @param event - The incoming event.
  * @returns The connection, or `undefined` when absent.
  */
 export function connectionOf<T = unknown> (event: IncomingEvent): Connection<T> | undefined {
-  return event.get<Record<string, any>>('metadata', {})?.connection
+  return (event.metadata as Record<string, any> | undefined)?.connection
 }

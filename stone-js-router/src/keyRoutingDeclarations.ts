@@ -64,12 +64,16 @@ export interface KeyRoutingConfig {
  * Reads the incoming event's `metadata` (the raw event the adapter captured), takes the key from the
  * configurable `source` property, and the payload from `metadata.detail` or the whole metadata.
  *
+ * It reads `event.metadata`, the raw event itself. `event.get('metadata')` is not the same thing:
+ * `get(key)` reads a path *inside* the metadata, so that is `metadata.metadata`, which no adapter
+ * sets, and a raw event never reached its handler.
+ *
  * @param source - The metadata property holding the routing key.
  * @returns An extractor.
  */
 export function defaultExtractor (source: string): KeyRoutingExtractor {
   return (event: IncomingEvent) => {
-    const metadata = event.get<Record<string, any>>('metadata', {}) ?? {}
+    const metadata = event.metadata as Record<string, any>
     const key = metadata[source]
     return { key: typeof key === 'string' ? key : undefined, payload: metadata.detail ?? metadata }
   }
