@@ -1,18 +1,20 @@
 import { Routing } from '@stone-js/router'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
+import { Validation } from '@stone-js/validation'
 import { NodeHttp } from '@stone-js/node-http-adapter'
-import { StoneApp, LogLevel } from '@stone-js/core'
+import { LogLevel, StoneApp } from '@stone-js/core'
 
 /**
  * Application
  *
- * The validation app entry point.
+ * The application entry point: the context, stated once.
  *
- * @Routing() enables the universal router; the validation lives on the route as middleware.
- * @NodeHttp() serves it over HTTP, where a failed schema becomes a 422 (see ValidationErrorHandler).
+ * @Validation() enables the validation module: the `validation` route option and the `validator` service.
+ * @Routing() enables the universal router the controller registers its routes on.
+ * @NodeHttp() serves the API over HTTP. An adapter is mandatory.
+ * @StoneApp() bootstraps the application, it is required.
  */
+@Validation()
 @Routing()
-@NodeConsole()
 @NodeHttp({ default: true })
 @StoneApp({ name: 'IsomorphicValidation', logger: { level: LogLevel.INFO } })
 export class Application {}
