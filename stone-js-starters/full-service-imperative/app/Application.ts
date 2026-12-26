@@ -316,7 +316,7 @@ export const AppConfig = defineConfig({
 
     if (blueprint.is('stone.adapter.platform', NODE_HTTP_PLATFORM)) {
       blueprint
-        .set('stone.adapter.url', getString('BASE_URL', 'http://localhost:8080'))
+        .set('stone.adapter.url', getString('BASE_URL')) // declared only when set: a declared url wins over PORT
         .add('stone.adapter.middleware', [MetaFilesEventMiddleware])
     }
   }

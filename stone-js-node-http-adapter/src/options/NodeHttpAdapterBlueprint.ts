@@ -26,12 +26,21 @@ IncomingHttpEventOptions,
 OutgoingHttpResponse
 > {
   /**
-   * The base URL used by the node http to run the application.
+   * The address the server listens on, host and port.
+   *
+   * Left out, the server listens on `http://localhost:8080`, and the `PORT` and `HOST` environment
+   * variables of the platform apply. The default is not written in the blueprint on purpose: a value
+   * that is there is a declaration, and a declaration always wins over the environment, even when it
+   * spells the default.
    */
-  url: string
+  url?: string
 
   /**
-   * Determines if the server should use SSL.
+   * Whether the server speaks TLS.
+   *
+   * Left out, the scheme of `url` decides when `server` holds a key and a certificate (or a PFX
+   * bundle), and the server speaks plain HTTP otherwise, with a warning at start when `url` is `https`.
+   * Set, it decides, whatever the scheme of `url` says.
    */
   isSsl?: boolean
 
@@ -41,7 +50,11 @@ OutgoingHttpResponse
   server: NodeServerOptions
 
   /**
-   * Determines if the server should print the URL when starting.
+   * Whether the server announces the address it listens on once it is bound.
+   *
+   * `false` keeps it silent. A build that has to learn the address (`stone build --ssg` reads this
+   * announcement to know where to crawl) asks for it anyway, through `STONE_PRINT_URLS=true` in the
+   * environment of the process it starts, so a silent application can still be pre-rendered.
    */
   printUrls?: boolean
 
@@ -101,7 +114,6 @@ export const nodeHttpAdapterBlueprint: NodeHttpAdapterBlueprint = {
         default: false,
         variant: 'server',
         serverMiddleware: [],
-        url: 'http://localhost:8080',
         platform: NODE_HTTP_PLATFORM,
         shutdownGracePeriod: 10000,
         middleware: [

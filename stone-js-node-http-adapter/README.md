@@ -103,16 +103,64 @@ export const AppConfig = defineConfig({
 
 | Option               | Type                                      | Description                                                     |
 | -------------------- | ----------------------------------------- | --------------------------------------------------------------- |
-| `url`                | `string`                                  | Base URL of the server. Example: `http://localhost:3000`        |
-| `isSsl`              | `boolean`                                 | Whether to use HTTPS                                            |
-| `server`             | `NodeServerOptions`                       | Native Node server configuration                                |
-| `printUrls`          | `boolean`                                 | Log URL(s) to console on server start                           |
+| `url`                | `string`                                  | Address the server listens on. Example: `http://127.0.0.1:3000`. Left out: `http://localhost:8080`, or what `PORT` and `HOST` say (see below) |
+| `isSsl`              | `boolean`                                 | Whether the server speaks HTTPS. Left out: decided by the scheme of `url` and the TLS material in `server` (see below) |
+| `server`             | `NodeServerOptions`                       | Native Node server configuration (`key`, `cert` or `pfx` for TLS) |
+| `printUrls`          | `boolean`                                 | Announce where the server listens once it is bound. `false` keeps it silent (see below) |
 | `serverMiddleware[]` | `Array<(req, res, next) => void>`         | Platform-level connect-like middleware before Stone.js kicks in |
 | `alias`              | `string`                                  | Optional name for referencing the adapter                       |
 | `default`            | `boolean`                                 | Set as default adapter for the app                              |
 | `current`            | `boolean`                                 | Mark this as the active adapter during runtime                  |
 | `middleware[]`       | `AdapterMixedPipeType[]`                  | Middleware for request/response within the Stone.js lifecycle   |
 | `errorHandlers`      | `Record<string, MetaAdapterErrorHandler>` | Fine-grained adapter-level error handling                       |
+
+## Where the server listens
+
+The server listens on the address you declare, exactly as you wrote it:
+
+```ts
+@NodeHttp({ default: true, url: 'http://127.0.0.1:3000' })
+```
+
+* **A declaration wins.** `url` is the address, host and port, and the `PORT` and `HOST` environment variables do not override it. That holds whatever you wrote: `url: 'http://localhost:8080'` is a declaration like any other, even though it spells the default.
+* **The default yields to the platform.** While you declare no `url`, the server listens on `http://localhost:8080`, `PORT` sets the port and `HOST` the interface. When only `PORT` is set the server listens on every interface, because a platform that assigns a port reaches the process from outside. Locally, with nothing set, the default stays on loopback. The default is not written in the blueprint, which is how the adapter knows nothing was declared. To let the platform decide when your own variable is not set, leave `url` out in that case: `url: process.env.PUBLIC_URL` is `undefined` when the variable is missing, and `undefined` declares nothing.
+* **IPv6 is written the way a URL writes it**, in brackets: `http://[::1]:3000` for loopback, `http://[::]:3000` for every interface. `HOST=::1` and `HOST=::` work without brackets.
+* **Port `0` means any free port.** The adapter announces the port the operating system chose, so tooling that reads the announcement (the SSG crawler does) follows it.
+
+### HTTP or HTTPS
+
+`isSsl` decides the protocol the server speaks, when you set it, in either direction. When you do not, the scheme of `url` decides, with the evidence beside it:
+
+```ts
+@NodeHttp({
+  default: true,
+  url: 'https://localhost:3443',
+  server: { key: readFileSync('key.pem'), cert: readFileSync('cert.pem') }
+})
+```
+
+* **`https` and TLS material** (`key` and `cert`, a `pfx`, a `SNICallback` or a `secureContext` in `server`): the server speaks HTTPS, no `isSsl` needed.
+* **`https` and no TLS material**: the server speaks plain HTTP and says so once at start, with what to write to get HTTPS (`isSsl: true`, plus `key` and `cert` in `server`). This is a warning and not an error, because the URL may be the public address of a server behind a proxy that terminates TLS.
+* **`isSsl: false` with an `https` URL**: plain HTTP, and the same warning.
+* **`http` with `isSsl: true`**: HTTPS, as before.
+
+The announcement always says the scheme the server really speaks.
+
+### The announcement
+
+With `printUrls` on (a server built by `stone build` turns it on unless you say otherwise), the adapter announces where it really answers once it is bound:
+
+```
+  ➜  Local:    http://127.0.0.1:3000/
+```
+
+That line is the address to connect to, not an echo of the declaration: the real port, the scheme the server speaks, and for a server bound to every IPv4 interface (`0.0.0.0`) the loopback address `127.0.0.1` that answers. `stone build --ssg` reads this line to know where to crawl.
+
+The announcement and the HTTPS warning above are log lines, so they follow the log level of the application (`stone.logger.level`): the default level only shows errors, and `info` shows the announcement.
+
+`printUrls: false` keeps the server silent. A process that a tool starts can still ask for the line with `STONE_PRINT_URLS=true` (or `1`) in its environment, which is what `stone build --ssg` does for the server it crawls, so an application that is silent on purpose, or one left at the default log level, can be pre-rendered. That line is written to the standard output whatever the log level, and the request travels only in the environment of that process: the same application started any other way stays as silent as it was written.
+
+This is the address of the Node HTTP server, which is what runs in production and in `stone build --ssg`. `stone dev` and `stone preview` for a React application start Vite's own development and preview servers instead, and those are configured under `vite.server` and `vite.preview` in `stone.config.mjs`.
 
 ## Adapter Context Shape
 
