@@ -12,6 +12,9 @@ export const mcpCommandOptions: CommandOptions = {
   name: 'mcp',
   alias: 'm',
   desc: 'Start an MCP server (stdio) exposing Stone.js knowledge + your app + your tools to a coding agent',
+  // The stdio transport speaks JSON-RPC on stdout, so nothing else may be written there, not even the
+  // CLI's banner. The command says so, and the CLI keeps out of the way.
+  reservesStdout: true,
   options: (yargs: IArgv) => {
     return yargs
       .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit' })
