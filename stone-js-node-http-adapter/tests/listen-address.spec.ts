@@ -301,10 +301,14 @@ describe('the address the server really listens on', () => {
   describe('the scheme of the declared URL and the protocol the server speaks', () => {
     const tlsOptions = (): Record<string, unknown> => ({ server: { key: credentials?.key, cert: credentials?.cert } })
 
-    /** Whether the server completes a TLS handshake, which a plain HTTP server cannot do. */
+    /**
+     * Whether the server completes a TLS handshake, which a plain HTTP server cannot do. The client trusts the very
+     * certificate the server was given and asks for the name it is made for, so the whole chain is verified: nothing
+     * about certificate validation is switched off to answer the question.
+     */
     async function speaksTls (port: number): Promise<boolean> {
       return await new Promise((resolve) => {
-        const socket = tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, () => { socket.destroy(); resolve(true) })
+        const socket = tls.connect({ host: '127.0.0.1', servername: 'localhost', port, ca: credentials?.cert }, () => { socket.destroy(); resolve(true) })
         socket.on('error', () => { socket.destroy(); resolve(false) })
       })
     }
