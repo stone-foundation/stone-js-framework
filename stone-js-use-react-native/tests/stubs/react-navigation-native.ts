@@ -8,3 +8,9 @@
  * each other.
  */
 export const NavigationContainer = ({ children }: any): any => children
+
+/**
+ * A container reference that is never ready: with nothing to navigate, `StoneNativeStack` has nothing to ask.
+ * A test that cares what it is asked mocks this module and answers for itself.
+ */
+export const useNavigationContainerRef = (): any => ({ isReady: () => false, navigate: () => undefined })

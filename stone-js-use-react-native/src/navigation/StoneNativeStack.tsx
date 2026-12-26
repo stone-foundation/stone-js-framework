@@ -1,7 +1,7 @@
-import { JSX, useCallback } from 'react'
+import { JSX, useCallback, useEffect } from 'react'
 import { shouldPopStone } from './reconcile'
 import { useScreens, useScreenStack } from '../hooks'
-import { NavigationContainer } from '@react-navigation/native'
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native'
 import { createNativeStackNavigator, NativeStackNavigationOptions } from '@react-navigation/native-stack'
 
 const Stack = createNativeStackNavigator()
@@ -30,8 +30,10 @@ export interface StoneNativeStackOptions {
  * covers it. None of that can be imitated in JavaScript.
  *
  * **The pages do not change.** Stone's stack is still the truth, the router still resolves every
- * route, and this component only displays what landed. What it adds is the other direction: a gesture
- * is a navigation the framework has not heard about yet, so it is reported back (see
+ * route, and this component only displays what landed. It does so in both directions. Stone to the
+ * navigator: the navigator moves by actions, not by the list of screens it was declared, so the screen
+ * on top of Stone's stack is asked for by name every time it changes. The navigator to Stone: a
+ * gesture is a navigation the framework has not heard about yet, so it is reported back (see
  * {@link shouldPopStone}).
  *
  * Behind `@stone-js/use-react-native/navigation`, so `@react-navigation/native` and its own native
@@ -63,12 +65,29 @@ export function StoneNativeStack ({ fallback = null, screenOptions }: StoneNativ
     if (shouldPopStone(key, stack.all())) { stack.pop() }
   }, [stack])
 
+  // Declaring a `<Stack.Screen>` says that a screen exists, not that it is the one on display: the
+  // navigator's own state decides that, and it only moves when an action is dispatched. A screen Stone
+  // pushed would be declared, and never shown. So the top of Stone's stack is asked for by name, and
+  // `pop` makes that mean "go back to it if it is already in the navigator, push it if it is not", which
+  // is also why it is harmless when it is already the one on display (a swipe has moved the navigator
+  // first). What Stone removed needs no action: the navigator drops a route whose screen is no longer
+  // declared.
+  const navigation = useNavigationContainerRef()
+  const top = screens[screens.length - 1]?.key
+  const showTop = useCallback(() => {
+    if (top !== undefined && navigation.isReady()) { navigation.navigate(top, undefined, { pop: true }) }
+  }, [navigation, top])
+
+  useEffect(showTop, [showTop])
+
   // Nothing resolved yet: there is no navigator to show, because a navigator with no screens is a
   // runtime error in `@react-navigation/native-stack` rather than an empty view.
   if (screens.length === 0) { return fallback }
 
   return (
-    <NavigationContainer>
+    // `onReady` as well: the container cannot be navigated before it is ready, so a screen pushed
+    // before then (a deep link opening two screens at launch) is shown once it is.
+    <NavigationContainer ref={navigation} onReady={showTop}>
       <Stack.Navigator screenOptions={screenOptions}>
         {screens.map((screen) => (
           <Stack.Screen

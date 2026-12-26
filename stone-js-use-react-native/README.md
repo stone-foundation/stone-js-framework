@@ -176,7 +176,9 @@ registerRootComponent(() => <StoneNativeStack screenOptions={{ headerShown: true
 ```
 
 Nothing about your pages changes. Each Stone screen becomes a native one, keyed by its own identity
-so the navigator keeps its state as the stack grows, and titled from the page's `head`.
+so the navigator keeps its state as the stack grows, and titled from the page's `head`. Whatever the
+router resolves is what the navigator shows: a `push`, a `replace`, a `reset` or a `goBack` each end
+with the screen on top of Stone's stack on display, and the navigator's own transition does the rest.
 
 **It is behind `/navigation` so the dependencies stay optional.** An application happy with the floor
 installs none of them, and a bundler never looks for them: the package's main entry imports nothing
