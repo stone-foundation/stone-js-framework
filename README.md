@@ -97,7 +97,7 @@ This repository is the **monorepo** for the whole framework: every `@stone-js/*`
 | [`@stone-js/auth`](./stone-js-auth) | Stateless, edge-native JWT/OAuth authentication. |
 | [`@stone-js/authz`](./stone-js-authz) | Isomorphic authorization (CASL-based). |
 | [`@stone-js/resources`](./stone-js-resources) | API resources: shape what the domain returns. |
-| [`@stone-js/openapi`](./stone-js-openapi) | OpenAPI 3.1 derived from your validation schemas. |
+| [`@stone-js/openapi`](./stone-js-openapi) | OpenAPI 3.0 derived from your validation schemas. |
 | [`@stone-js/realtime`](./stone-js-realtime) | Channels, presence and broadcast over WebSockets. |
 | [`@stone-js/event-bus`](./stone-js-event-bus) | Agnostic cloud event bus (emit + key-routed handling). |
 | [`@stone-js/queue`](./stone-js-queue) | Agnostic job queue (delay, retries, backoff). |

@@ -16,6 +16,11 @@ import { DEFAULT_DOCS_PATH, DEFAULT_SPEC_PATH, OpenApiHandler } from '../OpenApi
  * Both routes are added to `stone.router.definitions`, the same array the router scans, so nothing
  * here depends on the router package itself.
  *
+ * Both carry `contract: false`, the opt-out every route has, because they are how the document is
+ * served and not part of what it describes. A contract listing `/openapi.json` would be a contract of
+ * the tool, and a spec written from the code would carry `/docs` for as long as the module is on. To
+ * document one of them anyway, describe it under `stone.openapi.routes`.
+ *
  * @param context - The blueprint context.
  * @param next - The next blueprint middleware.
  * @returns The blueprint.
@@ -42,6 +47,7 @@ export const OpenApiRoutesMiddleware = async (
       path: specPath,
       method: 'GET',
       name: 'openapi.spec',
+      contract: false,
       handler: { module: OpenApiHandler, action: 'spec', isClass: true }
     }
   ])
@@ -54,6 +60,7 @@ export const OpenApiRoutesMiddleware = async (
         path: docsPath,
         method: 'GET',
         name: 'openapi.docs',
+        contract: false,
         handler: { module: OpenApiHandler, action: 'docs', isClass: true }
       }
     ])
