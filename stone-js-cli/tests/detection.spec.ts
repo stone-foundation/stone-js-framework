@@ -51,9 +51,11 @@ afterEach(() => {
  * parses, and in none of them is the sample code. Samples have no braces, angle brackets, backticks
  * or `${`, so every wrapper can hold every sample.
  */
+const jsxAttribute = (value: string): string => `"${value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`
+
 const carriers: Array<[string, (sample: string) => string]> = [
   ['JSX text', (sample) => `export const Page = () => <pre>${sample}</pre>\n`],
-  ['a JSX attribute', (sample) => `export const Page = () => <Code sample=${JSON.stringify(sample)} />\n`],
+  ['a JSX attribute', (sample) => `export const Page = () => <Code sample=${jsxAttribute(sample)} />\n`],
   ['a string', (sample) => `export const sample = ${JSON.stringify(sample)}\n`],
   ['a template literal', (sample) => `export const sample = \`${sample}\`\n`],
   ['a block comment', (sample) => `/*\n${sample}\n*/\nexport const nothing = 1\n`],
