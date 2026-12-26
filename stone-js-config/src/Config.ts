@@ -47,7 +47,7 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
       }
     })
 
-    this.items = { ...items }
+    this.items = cloneValue({ ...items })
   }
 
   /**
@@ -164,6 +164,10 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
   /**
    * Set a given configuration value.
    *
+   * The Config keeps a copy of the plain objects and arrays it is given (functions, classes, class
+   * instances and special objects such as Date or Map stay as they are). What is stored is the
+   * Config's own, so a later write into the Config never reaches the object the value came from.
+   *
    * @param key - The key or keys to set in the configuration.
    * @param value - The value to set.
    * @returns The current Config instance.
@@ -175,11 +179,11 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
         if (isObjectLike(items) && isObjectLike(val)) {
           setPath(this.items, name, deepMerge(items, val))
         } else {
-          setPath(this.items, name, val)
+          setPath(this.items, name, cloneValue(val))
         }
       })
     } else {
-      setPath(this.items, key, value)
+      setPath(this.items, key, cloneValue(value))
     }
 
     return this
@@ -206,13 +210,16 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
   public add<TValue>(key: PropertyKey, value: TValue): this {
     const items = this.get(key)
 
+    // What the Config already holds is its own: only what comes in is copied, once.
     if (Array.isArray(items)) {
-      return this.set(key, items.concat(value))
+      setPath(this.items, key, items.concat(cloneValue(value)))
     } else if (isObjectLike(items) && isObjectLike(value)) {
-      return this.set(key, deepMerge(items, value))
+      setPath(this.items, key, deepMerge(items, value))
+    } else {
+      return this.set(key, value)
     }
 
-    return this.set(key, value)
+    return this
   }
 
   /**
@@ -222,7 +229,7 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
    * @returns The current Config instance.
    */
   public setItems (items: TObject): this {
-    this.items = { ...items }
+    this.items = cloneValue({ ...items })
     return this
   }
 
