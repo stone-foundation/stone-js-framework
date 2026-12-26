@@ -23,7 +23,7 @@ import { isSSR,
   setupProcessSignalHandlers,
   getDefaultPublicEnvOptions,
   generatePublicEnvironmentsFile,
-  declaresAppLevelDecorator, stripNonDeclarations } from '../src/utils'
+  declaresAppLevelDecorator, stripNonDeclarations, checkAppLevelDecoratorsInTsx } from '../src/utils'
 import Dotenv from 'dotenv'
 import { importModule } from '@stone-js/filesystem'
 import { builder } from '../src/options/BuilderConfig'
@@ -591,6 +591,168 @@ describe('declaresAppLevelDecorator', () => {
   it('ignores decorators that are not app-level', () => {
     expect(declaresAppLevelDecorator('@Page(\'/home\')\nexport class Home {}')).toBe(false)
     expect(declaresAppLevelDecorator('@EventHandler(\'/x\')\nexport class H {}')).toBe(false)
+  })
+})
+
+describe('declaresAppLevelDecorator, what counts as a declaration', () => {
+  // Characterisation of what the text scan already detected before the check read the syntax tree.
+  // None of these may change: each one is a decorator attached to a class, which is a declaration.
+  it.each([
+    ['a bare decorator before an exported class', '@StoneApp()\nexport class Application {}'],
+    ['a decorator before `export default class`', '@UseReact({ ssr: true })\nexport default class Application {}'],
+    ['a decorator before a plain class', '@Browser()\nclass Application {}'],
+    ['a decorator without parentheses', '@Provider\nexport class P {}'],
+    ['a space between the arobase and the name', '@ Configuration()\nexport class C {}'],
+    ['an indented decorator', '  @Configuration()\n  export class C {}'],
+    ['a tab indented decorator', '\t@Configuration()\n\texport class C {}'],
+    ['stacked decorators on separate lines', '@Page(\'/home\')\n@StoneApp()\nexport class A {}'],
+    ['stacked decorators, the app-level one last', '@Page(\'/home\')\n@Configuration({ a: 1 })\nexport class A {}'],
+    ['arguments spanning several lines', '@StoneApp({\n  name: \'docs\',\n  debug: true\n})\nexport class A {}'],
+    ['a decorator on the same line as the class', '@StoneApp() export class A {}'],
+    ['a decorator on the same line as a plain class', '@Provider() class P {}'],
+    ['a declaration after other statements', 'import x from \'y\'\nconst a = 1\n\n@Configuration()\nexport class C {}'],
+    ['a declaration after a comment that mentions it', '// @StoneApp is declared below\n@StoneApp()\nexport class A {}'],
+    ['a declaration after a template that mentions it', 'const s = `@Provider()`\n@Provider()\nexport class P {}'],
+    ['a tsx file with a declaration and JSX', '@Browser()\nexport class A {}\nexport const V = () => <div>hi</div>']
+  ])('detects %s', (_name, source) => {
+    expect(declaresAppLevelDecorator(source)).toBe(true)
+  })
+
+  it.each([
+    ['a mention in a line comment', '// @StoneApp()\nexport class A {}'],
+    ['a mention in a block comment', '/*\n@StoneApp()\n*/\nexport class A {}'],
+    ['a mention in a JSDoc block', '/**\n * @Configuration()\n */\nexport class A {}'],
+    ['a mention in a template literal', 'const s = `\n@StoneApp()\nexport class A {}\n`'],
+    ['a decorator that is not app-level', '@Page(\'/x\')\n@Routing()\nexport class A {}'],
+    ['a name that only starts like an app-level one', '@StoneAppExtra()\nexport class A {}'],
+    ['a file without any decorator', 'export const a = 1'],
+    ['an empty file', '']
+  ])('ignores %s', (_name, source) => {
+    expect(declaresAppLevelDecorator(source)).toBe(false)
+  })
+})
+
+describe('declaresAppLevelDecorator, text that only looks like a declaration', () => {
+  // A docs page shows a code sample as plain JSX text. The line starts with the decorator, exactly
+  // as a declaration would, and a text scan cannot tell the two apart. The consequence in a real
+  // project is a failed build: the page is treated as application configuration.
+  it('ignores a code sample rendered as JSX text', () => {
+    const source = [
+      'export const Doc = () => (',
+      '  <pre>',
+      '    @StoneApp()',
+      '    export class Application {\'{}\'}',
+      '  </pre>',
+      ')'
+    ].join('\n')
+
+    expect(declaresAppLevelDecorator(source, 'Doc.tsx')).toBe(false)
+  })
+
+  it.each(['StoneApp', 'Browser', 'UseReact', 'Configuration', 'Provider'])('ignores @%s rendered as JSX text', (name) => {
+    const source = `export const Doc = () => (\n  <code>\n    @${name}()\n    export class A {}\n  </code>\n)`
+
+    expect(declaresAppLevelDecorator(source, 'Doc.tsx')).toBe(false)
+  })
+
+  it('ignores a decorator on the first line of a JSX text node', () => {
+    expect(declaresAppLevelDecorator('const V = () => <p>\n@Configuration()\n</p>', 'V.tsx')).toBe(false)
+  })
+
+  it('ignores a code sample passed to a JSX attribute as a string', () => {
+    const source = 'export const Doc = () => <Snippet code="\n@StoneApp()\nexport class A {}" />'
+
+    expect(declaresAppLevelDecorator(source, 'Doc.tsx')).toBe(false)
+  })
+
+  it('ignores a decorator inside an ordinary string literal', () => {
+    expect(declaresAppLevelDecorator('const s = \'abc\\\n@StoneApp()\\\nclass A {}\'', 'a.ts')).toBe(false)
+    expect(declaresAppLevelDecorator('const s = "x\\\n@Provider()"', 'a.ts')).toBe(false)
+  })
+
+  it('ignores a sample in a string expression container inside JSX', () => {
+    expect(declaresAppLevelDecorator('const V = () => <p>{\'a\\\n@StoneApp()\'}</p>', 'V.tsx')).toBe(false)
+  })
+
+  it('still finds a declaration that sits next to such a sample', () => {
+    const source = [
+      '@StoneApp()',
+      'export class Application {}',
+      'export const Doc = () => (',
+      '  <pre>',
+      '    @Configuration()',
+      '  </pre>',
+      ')'
+    ].join('\n')
+
+    expect(declaresAppLevelDecorator(source, 'Application.tsx')).toBe(true)
+  })
+
+  it('finds a declaration whose class comes from a class expression', () => {
+    expect(declaresAppLevelDecorator('export default @Configuration() class {}', 'a.tsx')).toBe(true)
+    expect(declaresAppLevelDecorator('export @StoneApp() class A {}', 'a.tsx')).toBe(true)
+    expect(declaresAppLevelDecorator('const A = @Provider() class {}', 'a.tsx')).toBe(true)
+  })
+
+  it('does not take a decorator on a class member for an application declaration', () => {
+    expect(declaresAppLevelDecorator('export class A {\n  @Provider()\n  method () {}\n}', 'a.ts')).toBe(false)
+  })
+
+  it('falls back to the text scan for a file the parser cannot read', () => {
+    // An unterminated template: no tree can be built, so the file keeps the behaviour it always had.
+    expect(declaresAppLevelDecorator('@StoneApp()\nexport class A {\n  x = `oops\n}', 'a.ts')).toBe(true)
+    expect(declaresAppLevelDecorator('// @StoneApp()\nexport class A {\n  x = `oops\n}', 'a.ts')).toBe(false)
+    expect(declaresAppLevelDecorator('const s = `\n@Provider()\n`\nexport class A {\n  x = `oops\n}', 'a.ts')).toBe(false)
+  })
+
+  it('reads a file the way its extension says', () => {
+    expect(declaresAppLevelDecorator('@StoneApp()\nexport class A {}', 'a.ts')).toBe(true)
+    expect(declaresAppLevelDecorator('@StoneApp()\nexport class A {}', 'a.jsx')).toBe(true)
+    expect(declaresAppLevelDecorator('@StoneApp()\nexport class A {}', 'a.mjsx')).toBe(true)
+    expect(declaresAppLevelDecorator('@StoneApp()\nexport class A {}')).toBe(true)
+  })
+})
+
+describe('checkAppLevelDecoratorsInTsx', () => {
+  const blueprint = (views?: string): IBlueprint => ({
+    get: vi.fn((_key: string, fallback?: unknown) => views ?? fallback)
+  } as unknown as IBlueprint)
+
+  beforeEach(() => {
+    fs.rmSync(path.join(TMP_DIR, 'app'), { recursive: true, force: true })
+  })
+
+  afterAll(() => {
+    fs.rmSync(path.join(TMP_DIR, 'app'), { recursive: true, force: true })
+  })
+
+  it('flags the files that declare an app-level decorator and only those', () => {
+    writeFile(path.join(TMP_DIR, 'app/Application.tsx'), '@StoneApp()\nexport class Application {}\n')
+    writeFile(path.join(TMP_DIR, 'app/config/Config.tsx'), '@Configuration()\nexport class Config {}\n')
+    writeFile(path.join(TMP_DIR, 'app/pages/Home.tsx'), '@Page(\'/\')\nexport class Home {}\n')
+    writeFile(path.join(TMP_DIR, 'app/pages/Docs.tsx'), [
+      'export const Docs = () => (',
+      '  <pre>',
+      '    @StoneApp()',
+      '    @Configuration()',
+      '    export class Application {\'{}\'}',
+      '  </pre>',
+      ')',
+      ''
+    ].join('\n'))
+
+    const found = checkAppLevelDecoratorsInTsx(blueprint()).map((file) => path.relative(TMP_DIR, file).split(path.sep).join('/')).sort()
+
+    expect(found).toEqual(['app/Application.tsx', 'app/config/Config.tsx'])
+  })
+
+  it('reads each file by its own extension', () => {
+    writeFile(path.join(TMP_DIR, 'app/A.jsx'), '@Provider()\nexport class A {}\n')
+    writeFile(path.join(TMP_DIR, 'app/B.jsx'), 'export const B = () => <p>\n@Provider()\n</p>\n')
+
+    const found = checkAppLevelDecoratorsInTsx(blueprint()).map((file) => path.basename(file))
+
+    expect(found).toEqual(['A.jsx'])
   })
 })
 
