@@ -53,7 +53,7 @@ describe('OpenApiHandler', () => {
 
       const document = handler.spec(eventOf('http://localhost/openapi.json'))
 
-      expect(document.paths['/tasks']?.get?.summary).toBe('List tasks')
+      expect((document.paths['/tasks'] as any)?.get?.summary).toBe('List tasks')
     })
 
     it('serves a pre-built document untouched when the app assembles its own', () => {

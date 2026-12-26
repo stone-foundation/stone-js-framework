@@ -35,7 +35,7 @@ describe('NodeWsAdapter (realtime bridge, kernel-routed)', () => {
     expect(socket.on).toHaveBeenCalledWith('error', expect.any(Function))
     expect(dispatch).toHaveBeenCalledWith(socket, expect.objectContaining({ id: expect.any(String) }), 'connect')
 
-    const connection = dispatch.mock.calls[0][1]
+    const connection = dispatch.mock.calls[0][1] as { id: string }
     const store = (adapter as any).store() as ConnectionStore
     await store.subscribe(connection.id, 'room')
     await broadcaster.to('room').emit('ping', { n: 1 })

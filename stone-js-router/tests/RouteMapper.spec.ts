@@ -85,7 +85,7 @@ describe('RouteMapper', () => {
       name: 'users',
       path: '/users',
       handler: { module: UserController },
-      bindings: { id: vi.fn() },
+      bindings: { id: vi.fn() as any },
       rules: { id: /^\d+$/ },
       middleware: ['auth'],
       excludeMiddleware: ['log'],

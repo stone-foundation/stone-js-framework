@@ -12,7 +12,7 @@ describe('Singleton', () => {
   beforeEach(() => {
     container = Container.create()
     resolverMock = vi.fn().mockReturnValue('resolvedValue')
-    singleton = new Singleton(resolverMock)
+    singleton = new Singleton(resolverMock as any)
   })
 
   it('should resolve and cache the value on the first call', () => {

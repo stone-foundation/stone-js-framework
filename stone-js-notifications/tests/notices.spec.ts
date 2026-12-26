@@ -63,7 +63,7 @@ describe('declaring a notice', () => {
       notify (): any { return { body: 'Please confirm.' } }
     }
 
-    expect(getBlueprint(ConsentNeeded)?.stone?.notifications?.notices).toEqual([
+    expect(getBlueprint<any, any>(ConsentNeeded)?.stone?.notifications?.notices).toEqual([
       { name: 'consent.needed', on: 'identity.guardian.invited.v1', channels: ['smtp'], module: ConsentNeeded, isClass: true }
     ])
   })
@@ -84,7 +84,7 @@ describe('declaring a notice', () => {
     class Welcome { notify (): any { return { body: 'Hi' } } }
 
     expect((Welcome as any)[Symbol.for('Symbol.metadata')]).toBeDefined()
-    expect(getBlueprint(Welcome)?.stone?.notifications?.notices?.[0]?.name).toBe('welcome')
+    expect(getBlueprint<any, any>(Welcome)?.stone?.notifications?.notices?.[0]?.name).toBe('welcome')
   })
 
   it('keeps its own metadata readable by another package', () => {
