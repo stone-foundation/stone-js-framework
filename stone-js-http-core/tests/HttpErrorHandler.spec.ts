@@ -35,6 +35,14 @@ describe('HttpErrorHandler', () => {
     handler = new HttpErrorHandler({ logger: mockLogger })
   })
 
+  test('should let an error through, unanswered and unlogged, when the event is not an HTTP one', () => {
+    const error = new NotFoundError('Resource not found')
+
+    expect(() => handler.handle(error, { source: { platform: 'node_console' } } as any)).toThrow(error)
+    expect(() => handler.handle(error, undefined as any)).toThrow(error)
+    expect(mockLogger.error).not.toHaveBeenCalled()
+  })
+
   test('should throw an IntegrationError if logger is not provided', () => {
     expect(() => new HttpErrorHandler({ logger: undefined as any })).toThrowError(IntegrationError)
   })
