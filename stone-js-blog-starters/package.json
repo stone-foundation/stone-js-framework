@@ -40,7 +40,7 @@
       {
         "value": "multi-tenant",
         "title": "Multi-tenant (subdomain routing)",
-        "description": "Capture the tenant from the subdomain and scope every request to it, with the universal router.",
+        "description": "Resolve the tenant from the host once, in a guard, and scope every request to it: an unknown host is a 404 and a query string cannot pick the tenant.",
         "tags": [
           "routing",
           "multi-tenant",
