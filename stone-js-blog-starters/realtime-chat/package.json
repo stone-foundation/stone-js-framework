@@ -14,15 +14,16 @@
     "build": "stone build",
     "preview": "stone preview dist/server.mjs",
     "typings": "stone typings",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage"
+    "chat": "node scripts/chat.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "stone test",
+    "test:cvg": "stone test --coverage"
   },
   "dependencies": {
     "@stone-js/core": "^0.8.20",
-    "@stone-js/node-cli-adapter": "^0.8.20",
-    "@stone-js/node-http-adapter": "^0.8.20",
     "@stone-js/node-ws-adapter": "^0.8.20",
     "@stone-js/realtime": "^0.8.20",
+    "@stone-js/router": "^0.8.20",
     "ws": "^8.23.0"
   },
   "devDependencies": {
@@ -32,7 +33,9 @@
     "@stone-js/cli": "^0.8.20",
     "@types/node": "^24.0.7",
     "@types/ws": "^8.5.10",
-    "@vitest/coverage-v8": "^4.1.12",
-    "vitest": "^4.1.12"
+    "@vitest/coverage-v8": "~4.0.18",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "~4.0.18"
   }
 }
