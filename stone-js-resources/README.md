@@ -27,6 +27,10 @@ npm i @stone-js/resources
 
 ## Usage
 
+Enable it with `@Resources()` or `resourcesBlueprint`. An application that declares `resource` on a route, or
+`@Returns` on a handler, without enabling the module does not start: it fails at startup, naming the route,
+instead of returning the whole model.
+
 ```ts
 import { defineResource, only } from '@stone-js/resources'
 

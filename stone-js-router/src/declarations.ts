@@ -524,6 +524,28 @@ export type RouteDefinitionRedirect<
 > = (route: Route<IncomingEventType, OutgoingResponseType>, event: IncomingEventType) => Promiseable<string | Record<string, unknown>>
 
 /**
+ * A route option that a module reads, and where to find that module.
+ *
+ * The router never reads these options: a module's route middleware does, and only once the module
+ * is enabled. What the router knows is that the option exists, so an application that declares it
+ * without enabling the module can be refused at start instead of served without it.
+ */
+export interface GuardedRouteOption {
+  /** The package whose module reads the option. */
+  package: string
+  /** How to enable it, in the words an application writes: its decorator, or its blueprint. */
+  activate: string
+  /** The handler decorator that says the same thing as the option, if the module has one. */
+  decorator?: string
+  /**
+   * The metadata key that decorator records on the handler.
+   *
+   * A string, so the router can look for the declaration by key without importing the module.
+   */
+  metadataKey?: string
+}
+
+/**
  * Options for configuring the router.
  */
 export interface RouterOptions<
@@ -541,6 +563,27 @@ export interface RouterOptions<
    * every child on top of the child's own.
    */
   composableProps?: string[]
+
+  /**
+   * The route options a module reads, by name: what a route may declare that only an enabled module
+   * enforces (`auth`, `authz`, `validation`, `rateLimit`, `resource`).
+   *
+   * A route that declares one of these, or whose handler carries the decorator that says the same,
+   * while no enabled module enforces it (see `enforcedOptions`), stops the application at start:
+   * left alone, the declaration would be ignored without a word and the route would run without it.
+   * A third-party module adds its own entry here, and an option that is not listed is the
+   * application's own and is never checked.
+   */
+  guardedOptions?: Record<string, GuardedRouteOption>
+
+  /**
+   * The route options an enabled module (or the application) enforces.
+   *
+   * Contributed by modules through their blueprints (`stone.router.enforcedOptions`), never by the
+   * router: enabling `@stone-js/auth`, by its decorator or its blueprint, is what adds `auth` here.
+   * An application that reads an option with a middleware of its own adds the name itself.
+   */
+  enforcedOptions?: string[]
 
   /** Enables strict path matching. */
   strict?: boolean

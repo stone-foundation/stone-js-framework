@@ -66,6 +66,30 @@ export const routes = defineRoutes([
 ])
 ```
 
+## Route options that a module enforces
+
+A route may declare `auth`, `authz`, `validation`, `rateLimit` or `resource`, and a handler may carry `@Protect`,
+`@Can`, `@Validate`, `@Throttle` or `@Returns`. The router carries those declarations and never reads them: the
+module that owns them does, and only once it is enabled. An application that declares one without enabling its
+module does not start. It fails with a `SetupError` that names the route, what it declares and the package to
+enable (its decorator, or its blueprint), instead of serving the route as if it declared nothing.
+
+An option that is not in that list is yours, and is never checked. If something else enforces one of the listed
+names, a middleware of your own or a gateway in front of the application, say so, and the router lets it through:
+
+```ts
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [
+  routerBlueprint,
+  { stone: { router: { enforcedOptions: ['auth'] } } }
+])
+```
+
+A module of your own joins the same way: it lists its option under `stone.router.guardedOptions`, with the
+`package` and the way to `activate` it, and claims it under `stone.router.enforcedOptions` from its own blueprint.
+
 ## Learn More
 
 This package is part of the Stone.js ecosystem, a modern JavaScript framework built around the Continuum Architecture.

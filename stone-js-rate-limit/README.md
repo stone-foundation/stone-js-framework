@@ -55,7 +55,9 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.rateLi
 }))
 ```
 
-Enabling the module limits nothing on its own. Nothing is throttled until a route says so.
+Enabling the module limits nothing on its own. Nothing is throttled until a route says so. The other way round
+holds too: an application that declares `rateLimit` on a route, or `@Throttle` on a handler, without enabling the
+module does not start. It fails at startup, naming the route, instead of serving the route unthrottled.
 
 ## Declare a budget
 
