@@ -2,10 +2,11 @@ import { EnvError } from './EnvError'
 import { Options } from './declarations'
 import { email, safeParse, string, pipe, number, ip, url } from 'valibot'
 
-/**
- * Env module to manage environment variables.
- */
-let envCache: Record<string, any> = {}
+// Env module to manage environment variables.
+//
+// Nothing is kept between two reads: every read goes to the environment. A module-level cache is
+// process state, and two applications booted in one process (two test apps, a dev server that
+// reloads) would each read the environment of the first.
 
 /**
  * Get the specified env variable value.
@@ -502,68 +503,13 @@ export function getHost (key: string, options?: Options | string): string | unde
 export function custom<T = any> (key: string, validator: (key: string, value: string | undefined, options: Options) => T, options?: Options | T): T {
   options = normalizeOptions(options)
 
-  // Cache per (key, accessor-type, options): the validator source is stable per accessor, so
-  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry, and the options
-  // (default, optional, format, ...) are part of the read, so a default served for one read never
-  // satisfies a later read that asks for something else.
-  const cacheKey = buildCacheKey(key, validator, options)
-  const cachedValue = cacheKey === undefined ? undefined : envCache[cacheKey]
-
-  if (cachedValue !== undefined) {
-    return cachedValue
-  }
-
   const value = getEnv(key)
 
   if (options.optional === false && isEmpty(value)) {
     throw new EnvError(`Value for ${key} is required.`)
   }
 
-  const validatedValue = validator(key, value, options)
-
-  if (validatedValue !== undefined && cacheKey !== undefined) {
-    envCache[cacheKey] = validatedValue
-  }
-
-  return validatedValue
-}
-
-/**
- * Build the cache key of a read: the variable name, the accessor (its validator source) and the
- * normalized options, joined by NUL (which neither a variable name nor JSON text can contain).
- *
- * @param key - The environment variable key.
- * @param validator - The accessor's validator.
- * @param options - The normalized options.
- * @returns The cache key, or `undefined` when the options cannot be serialized (a circular default), in which case the read is not cached.
- */
-function buildCacheKey (key: string, validator: (...args: any[]) => unknown, options: Options): string | undefined {
-  try {
-    return `${key}\u0000${validator.toString()}\u0000${JSON.stringify(options, canonicalize)}`
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * `JSON.stringify` replacer that makes the serialization canonical: object keys are sorted, and values
- * JSON cannot carry (functions, symbols, bigints) are written by their source or description, so two
- * reads with the same options in another order share an entry and two different defaults never do.
- *
- * @param _key - The property being serialized.
- * @param value - Its value.
- * @returns The value to serialize.
- */
-function canonicalize (_key: string, value: unknown): unknown {
-  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') {
-    return `${typeof value}:${String(value)}`
-  }
-
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-  }
-
-  return value
+  return validator(key, value, options)
 }
 
 /**
@@ -650,10 +596,13 @@ export function isTesting (): boolean {
 /**
  * Clear the environment variable cache.
  *
- * @returns The Env class.
+ * There is no cache any more: every read goes to the environment, so there is nothing to clear. The
+ * function stays exported so that code written for the earlier versions keeps working, and does nothing.
+ *
+ * @deprecated Reads are no longer cached. Remove the call.
  */
 export function clearCache (): void {
-  envCache = {}
+  // Nothing to clear: no value is kept between two reads.
 }
 
 /**
