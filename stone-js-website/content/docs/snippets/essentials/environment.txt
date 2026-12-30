@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/env
-=== c02 ===
+=== c02 compile ===
 import { getString, getNumber, getBoolean, getUrl, getEnum } from '@stone-js/env'
 
 const dbUrl   = getUrl('DATABASE_URL')                 // throws if absent or not a URL

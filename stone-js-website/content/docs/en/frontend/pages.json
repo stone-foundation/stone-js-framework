@@ -21,7 +21,7 @@
       "nameHeader": "Method",
       "rows": [
         {
-          "name": "handle(context)",
+          "name": "handle(event)",
           "type": "loader",
           "desc": "Load the page data before render; its return is available as data. Optional."
         },
@@ -42,7 +42,8 @@
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
-      "file": "app/pages/TasksPage.tsx"
+      "file": "app/pages/TasksPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",

@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/aws-lambda-http-adapter
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
@@ -9,7 +9,7 @@ import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
 @Routing()
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
@@ -18,7 +18,8 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, awsLambdaHttpAdapterBlueprint]
 )
-=== c04 ===
+=== c04 compile ===
+import { StoneApp } from '@stone-js/core'
 import { AwsLambda } from '@stone-js/aws-lambda-adapter'
 
 @AwsLambda()

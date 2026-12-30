@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { defineBlueprintMiddleware } from '@stone-js/core'
 
 export const withDefaults = defineBlueprintMiddleware((context, next) => {

@@ -8,6 +8,7 @@ by scripts, not by goodwill.
 stone.config.mjs      the build: rendering, SSG. Zero-config except where the site is special
 index.html            the shell every page is rendered into (no fixed language: each page sets <html lang dir>)
 content/              long-form content, one file per page and per language (docs, blog), loaded on demand
+llms/                 the words of the generated machine-readable files (llms.txt, llms-full.txt, the Markdown twins)
 app/
   Application.ts      the manifest: adapters and modules, as decorators. Nothing else
   config/             one @Configuration class per concern, published on the Blueprint under app.*
@@ -22,7 +23,7 @@ app/
   layouts/            @PageLayout classes: the frames pages sit in
   i18n/<locale>/      catalogs shared across the app (seo, common)
 assets/css/           styles
-scripts/              build helpers and the checks below
+scripts/              build helpers (the Markdown twins, the feed, the API reference) and the checks below
 ```
 
 ## Contracts
@@ -124,7 +125,7 @@ A route that is one page: a `@Page` class in `app/pages`, one view in `app/views
 A collection (a documentation page, an article): one entry in the collection's data file, one content file per language
 under `content/`, and the collection's single page class loads it by id. For a documentation page that is a line in
 `app/data/docs.json` (id and path, the same file `stone.config.mjs` reads to know which pages to pre-render), its title in
-the `docs-nav` catalog, and `content/docs/en/<id>.json` with its listings in `content/docs/snippets/<id>.txt`. No component,
+the `docs-nav` catalog, and `content/docs/en/<id>.json` with its listings in `content/docs/snippets/<id>.txt` (each JavaScript or TypeScript listing opened by `=== name compile ===` or `=== name skip: reason ===`). No component,
 view or page class is touched.
 
 ## Prompts for an AI assistant
@@ -160,3 +161,21 @@ it like it answers for code, and one script proves it (`pnpm check:prompts`).
 
 - `pnpm check`: types, layers respected (`check:layers`), no copy in code, catalogs consistent, content well formed, prompts proven (`check:prompts`).
 - `pnpm build`: the SSG build. The prerendered pages are the product.
+
+## Made for assistants
+
+Each docs page and each article has a **Markdown twin** at its address followed by `.md`, and the site has an `llms.txt` and an
+`llms-full.txt`. They are written at build by `scripts/build-markdown.mjs` from the same blocks and catalogs the pages are drawn
+from (a page and its twin cannot say different things), with the words of the generated files in `llms/<locale>.json`. The
+twin of a page is `twinOf(path)` in `app/lib/twin.ts`, and `PageSeo.twin` is how a page's head points at it.
+
+The code of the docs is held to the same standard as the framework: every JavaScript or TypeScript listing is marked `compile`
+(type-checked against the built packages by `check:snippets`) or `skip: <reason>`, and a listing with no mark fails the check.
+A new page's listings are checked the day they are written.
+
+## Verifying
+
+- `pnpm check`: types, layers respected (`check:layers`), no copy in code, catalogs consistent, content well formed, every code
+  sample compiled or marked with the reason it is not (`check:snippets`, which needs the packages built).
+- `pnpm test`: the Markdown twins and `llms.txt` read back (every page has its twin, the links land, both paradigms are there).
+- `pnpm build`: the SSG build, then the twins and the `llms` files. The prerendered pages are the product.

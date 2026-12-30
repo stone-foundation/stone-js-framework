@@ -33,7 +33,7 @@
         },
         {
           "label": "Handler",
-          "sub": "event.get('user')",
+          "sub": "event.getUser()",
           "kind": "domain"
         },
         {
@@ -62,12 +62,12 @@
     },
     {
       "type": "p",
-      "text": "JWT and OAuth are built in. When you need something else, an API key, a bespoke provider, implement an <code>Authenticator</code>: it turns a request into a principal (or rejects it), and the same <code>requireAuth</code>/<code>requireScopes</code> guards work on top unchanged."
+      "text": "JWT and OAuth are built in. When you need something else, an API key, a bespoke provider, write a middleware that does for your credential what the built-in one does for a bearer token: it turns the request into a principal and puts it on the event, and the same <code>requireAuth</code>/<code>requireScopes</code> guards work on top unchanged."
     },
     {
       "type": "code",
       "snippet": "c02",
-      "file": "app/ApiKeyAuthenticator.ts"
+      "file": "app/ApiKeyMiddleware.ts"
     },
     {
       "type": "h2",

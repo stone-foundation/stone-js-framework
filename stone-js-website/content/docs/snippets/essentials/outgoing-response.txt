@@ -1,30 +1,79 @@
-=== c01 ===
-@Get('/:id')
-show (event: IncomingHttpEvent) {
-  return this.tasks.find(event.get('id'))   // -> 200 + JSON, on an HTTP context
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    return this.tasks.find(event.getParam<string>('id', ''))   // -> 200 + JSON, on an HTTP context
+  }
 }
-=== c02 ===
+=== c02 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { add: (title: string) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    const task = this.tasks.add(title)
+    const response = jsonHttpResponse(task, 201)   // explicit status
+    response.setHeader('Location', `/tasks/${task.id}`)
+    return response
+  }
+}
+=== c03 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TaskService { add: (title: string) => { id: string, title: string } }
+interface Checks { run: () => Promise<{ ok: boolean }> }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // on the route, when the status is a constant of the endpoint
+  @Post('/', { response: { type: 'json', status: 201 } })
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<{ title: string }>({ title: '' }).title) }
+}
+
+export class HealthHandler {
+  private readonly checks: Checks
+
+  constructor ({ checks }: { checks: Checks }) { this.checks = checks }
+
+  // from the handler, when the status is decided at run time
+  async handle (event: IncomingEvent) {
+    const report = await this.checks.run()
+    return { content: report, statusCode: report.ok ? 200 : 503 }
+  }
+}
+=== c04 compile ===
 import { jsonHttpResponse } from '@stone-js/http-core'
 
-@Post('/')
-create (event: IncomingHttpEvent) {
-  const task = this.tasks.add(event.get('title'))
-  const response = jsonHttpResponse(task, 201)   // explicit status
-  response.setHeader('Location', `/tasks/${task.id}`)
-  return response
-}
-=== c03 ===
-// on the route, when the status is a constant of the endpoint
-@Post('/', { response: { type: 'json', status: 201 } })
-create (event: IncomingHttpEvent) { return this.tasks.add(event.get('title')) }
+interface Report { hash: string, updatedAt: Date }
 
-// from the handler, when the status is decided at run time
-async handle (event: IncomingEvent) {
-  const report = await this.checks.run()
-  return { content: report, statusCode: report.ok ? 200 : 503 }
-}
-=== c04 ===
-return jsonHttpResponse(report)
+export const sendReport = (report: Report) => jsonHttpResponse(report)
   .setStatus(200)
   .setHeader('Cache-Control', 'public, max-age=60')
   .setEtag(report.hash)            // enables 304 on re-request

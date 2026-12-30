@@ -1,20 +1,20 @@
 {
   "head": {
     "title": "Query & body",
-    "description": "Read query strings and request bodies the same way you read path parameters: one accessor, transport-agnostic."
+    "description": "Read path parameters, query strings and request bodies off the event, each through its own accessor, transport-agnostic."
   },
   "eyebrow": "Routing",
   "title": "Query & body",
-  "lead": "Path parameters, query strings and request bodies all arrive as one thing: values on the event. A single accessor reads them, so your handler never branches on where a value came from, only on what it means.",
+  "lead": "Path parameters, query strings and request bodies all arrive as one thing: values on the event. Each source has its own accessor, so a handler says where a value comes from, and a value from one source is never mistaken for another.",
   "blocks": [
     {
       "type": "h2",
       "id": "one-accessor-for-everything",
-      "text": "One accessor for everything"
+      "text": "One event, three sources"
     },
     {
       "type": "p",
-      "text": "<code>event.get(key, default?)</code> reads a value whatever its source. The typed overload <code>event.get&lt;T&gt;(key, default)</code> documents the shape you expect. Precedence and the raw containers are available when you need to be explicit."
+      "text": "Read a path parameter with <code>event.getParam(name)</code>, a query value with <code>event.query.get(name)</code> and the parsed body with <code>event.getBody()</code>. The typed overload <code>event.getBody&lt;T&gt;(default)</code> documents the shape you expect. <code>event.get(key)</code> is a different tool: it looks a key up across parameters, body and query, in that order, so a value from one source can answer for another. Prefer the explicit accessor."
     },
     {
       "type": "code",
@@ -31,29 +31,29 @@
       "nameHeader": "Accessor",
       "rows": [
         {
-          "name": "event.get(k, d?)",
-          "type": "(key, default?)",
-          "desc": "Read a value from any source (params, query, body), with an optional default."
-        },
-        {
-          "name": "event.has(k)",
-          "type": "(key)",
-          "desc": "Whether a key is present."
+          "name": "event.getParam(name, d?)",
+          "type": "(name, default?)",
+          "desc": "One captured path parameter, with an optional default."
         },
         {
           "name": "event.query",
-          "type": "URLSearchParams-like",
-          "desc": "The parsed query string."
+          "type": "URLSearchParams",
+          "desc": "The parsed query string: event.query.get('status')."
         },
         {
-          "name": "event.body",
-          "type": "unknown",
-          "desc": "The parsed request body (JSON, form, ...)."
+          "name": "event.getBody(d?)",
+          "type": "(default?)",
+          "desc": "The parsed request body (JSON, form, ...), with an optional default."
         },
         {
           "name": "event.params",
-          "type": "Record<string, string>",
-          "desc": "The captured path parameters."
+          "type": "Record<string, unknown>",
+          "desc": "All the captured path parameters."
+        },
+        {
+          "name": "event.get(k, d?)",
+          "type": "(key, default?)",
+          "desc": "Look a key up across parameters, body and query, in that order. Convenient, but it hides where a value came from."
         }
       ]
     },

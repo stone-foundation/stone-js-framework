@@ -3,6 +3,7 @@ import { RouteNotFoundError } from '@stone-js/router'
 import { SeoService } from '../services/SeoService'
 import { BlogService } from '../services/BlogService'
 import { cardOf } from '../data/blog'
+import { twinOf } from '../lib/twin'
 import { ArticleView } from '../views/blog/ArticleView'
 import type { BlogArticle } from '../contracts/content/blog'
 import { HeadContext, IPage, Page, PageHeadContext, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react'
@@ -36,6 +37,7 @@ export class BlogArticlePage implements IPage<ReactIncomingEvent> {
       type: 'article',
       image: cardOf(slug),
       path: `/blog/${slug}`,
+      twin: twinOf(`/blog/${slug}`),
       article: { publishedAt: date, author }
     })
   }

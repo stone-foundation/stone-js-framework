@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Prefix a segment with <code>:</code> to capture it. Inside the handler, read it with <code>event.get(name)</code>, exactly as you read query or body values, so the handler never cares where the value came from."
+      "text": "Prefix a segment with <code>:</code> to capture it. Inside the handler, read it with <code>event.getParam(name)</code>: it is the value the router captured from the path, so the handler never parses a URL."
     },
     {
       "type": "codetabs",
@@ -71,7 +71,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Parameters are strings",
-      "body": "Captured parameters arrive as strings. Convert at the edge of your handler (<code>Number(event.get('n'))</code>), or let model binding turn an id into a real entity, which is the next page."
+      "body": "Captured parameters arrive as strings. Convert at the edge of your handler (<code>Number(event.getParam('n'))</code>), or let model binding turn an id into a real entity, which is the next page."
     },
     {
       "type": "seealso",

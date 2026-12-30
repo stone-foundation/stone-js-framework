@@ -30,7 +30,8 @@
     {
       "type": "code",
       "snippet": "c01",
-      "file": "app/pages/TasksPage.tsx"
+      "file": "app/pages/TasksPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h2",

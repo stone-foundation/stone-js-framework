@@ -1,17 +1,31 @@
-=== c01 ===
-show (event: IncomingHttpEvent) {
-  const theme = event.cookies.get('theme', 'light')   // name, default
-  const seen = event.cookies.has('seen')
-  return { theme, seen }
-}
-=== c02 ===
-import { jsonHttpResponse } from '@stone-js/http-core'
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
-const response = jsonHttpResponse({ ok: true })
-response.setCookie('theme', 'dark', {
-  maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax'
-})
-return response
+@EventHandler('/session')
+export class SessionController {
+  @Get('/')
+  show (event: IncomingHttpEvent) {
+    const theme = event.cookies.getValue<string>('theme', 'light')   // name, default
+    const seen = event.cookies.has('seen')
+    return { theme, seen }
+  }
+}
+=== c02 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { CookieSameSite, jsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/session')
+export class SessionController {
+  @Post('/theme')
+  update () {
+    const response = jsonHttpResponse({ ok: true })
+    response.setCookie('theme', 'dark', {
+      maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
+      httpOnly: true,
+      secure: true,
+      sameSite: CookieSameSite.Lax
+    })
+    return response
+  }
+}

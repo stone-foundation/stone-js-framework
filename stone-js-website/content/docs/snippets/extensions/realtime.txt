@@ -2,14 +2,14 @@
 npm i @stone-js/realtime
 npm i ioredis   # only for the Redis (multi-node) fan-out
 npm i ws        # only for the Node client (the browser uses the global WebSocket)
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 
 @Realtime({ driver: 'redis', url: 'redis://localhost:6379' })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { realtimeBlueprint } from '@stone-js/realtime'
 
@@ -17,45 +17,58 @@ import { realtimeBlueprint } from '@stone-js/realtime'
 export const App = defineStoneApp({ name: 'app' }, [realtimeBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.realtime', {
-  default: 'redis',
-  connections: [
-    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'rt' },
-    { name: 'local', driver: 'memory' }
-  ]
-}))
-=== c04 ===
-export class OrderService {
-  constructor (private readonly realtime) {}          // the default broadcaster
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.realtime', {
+    default: 'redis',
+    connections: [
+      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'rt' },
+      { name: 'local', driver: 'memory' }
+    ]
+  })
+})
+=== c04 compile ===
+import { Broadcaster } from '@stone-js/realtime'
 
-  async ship (order) {
+export class OrderService {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }          // the default broadcaster
+
+  async ship (order: { id: string }): Promise<void> {
     // every subscriber of the channel receives it, on this node or across the Redis fleet
     await this.realtime.to(`order:${order.id}`).emit('shipped', { at: Date.now() })
   }
 }
-=== c05 ===
-import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+=== c05 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { Broadcaster, RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
 
-  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* greet, authorize… */ }
-  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  @OnConnect()    onConnect (_: unknown, event: IncomingEvent) { const connection = connectionOf(event) /* greet, authorize… */ }
+  @OnDisconnect() onLeave (_: unknown, event: IncomingEvent)   { /* clean up presence… */ }
 
   @OnEvent('room:1', 'message')
-  async onMessage (payload, event) {
+  async onMessage (payload: unknown, event: IncomingEvent) {
     await this.realtime.to('room:1').emit('message', payload)
   }
 }
-=== c06 ===
+=== c06 compile ===
+import { Broadcaster } from '@stone-js/realtime'
+
 export class Room {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
   async who (channel: string) {
     return await this.realtime.members(channel)   // [{ connectionId, info }]
   }
 }
-=== c07 ===
+=== c07 skip: a file of the reader's own project (render is not shown) ===
 import { RealtimeClient } from '@stone-js/realtime'
 
 const realtime = RealtimeClient.create({ url: 'wss://api.example.com/ws' })

@@ -1,6 +1,7 @@
 // Checks the long-form content (`content/docs`, `content/blog`): every document is well formed, every listing it names
 // exists, every internal link lands on a page of the site, every entry of the docs' site map and of the blog's list has its
 // article, and a translation keeps the structure of the reference language.
+// It also checks the words of the machine-readable files (`llms/<locale>.json`) and that every page can be described in `llms.txt`.
 //   node scripts/check-content.mjs
 import fs from 'node:fs'
 import path from 'node:path'
@@ -146,7 +147,7 @@ for (const { kind, listed, required, where: listedIn } of COLLECTIONS) {
       if (kind === 'docs' && doc.head !== undefined) for (const k of ['title', 'description']) if (typeof doc.head[k] !== 'string') fail(where, `head.${k} missing`)
       checkRich(`${where}.lead`, doc.lead)
       const snippetFile = path.join(base, 'snippets', `${id}.txt`)
-      const snippets = new Set(fs.existsSync(snippetFile) ? [...fs.readFileSync(snippetFile, 'utf8').matchAll(/^=== ([\w.-]+) ===$/gm)].map((m) => m[1]) : [])
+      const snippets = new Set(fs.existsSync(snippetFile) ? [...fs.readFileSync(snippetFile, 'utf8').matchAll(/^=== ([\w.-]+)(?: (?:compile|skip: .*?))? ===$/gm)].map((m) => m[1]) : [])
       const ctx = { kind, snippets, used: new Set(), ids: new Set() }
       ;(doc.blocks ?? []).forEach((b, i) => checkBlock(`${where}.blocks[${i}]`, b, ctx))
       for (const s of snippets) if (!ctx.used.has(s)) fail(where, `snippet ${s} is never used`)
@@ -185,6 +186,28 @@ for (const file of walk(path.join(ROOT, 'app')).filter((f) => /[\\/]i18n[\\/][^\
     for (const text of [card.title, card.excerpt, ...(card.tags ?? [])]) if (/[\u2013\u2014]/.test(text ?? '')) fail(where, `posts.${slug}: em-dash or en-dash in content`)
   }
   for (const slug of Object.keys(cards)) if (!slugs.has(slug)) fail(where, `posts.${slug} is not in the blog list`)
+}
+
+// The machine-readable surfaces (`scripts/build-markdown.mjs`): the words of `llms.txt` and of the Markdown twins live in
+// `llms/<locale>.json`, and every page that has a twin needs what the generated files say about it (a description for `llms.txt`).
+const llmsFile = path.join(ROOT, 'llms', `${DEFAULT_LOCALE}.json`)
+if (!fs.existsSync(llmsFile)) fail('llms/en.json', 'missing: it holds the words of llms.txt, llms-full.txt and the Markdown twins')
+else {
+  const llms = JSON.parse(fs.readFileSync(llmsFile, 'utf8'))
+  const text = (where, value) => { if (typeof value !== 'string' || value === '') fail(`llms/en.json ${where}`, 'expected a text'); else if (/[\u2013\u2014]/.test(value)) fail(`llms/en.json ${where}`, 'em-dash or en-dash in content') }
+  for (const [where, value] of [['site.summary', llms.site?.summary], ['sections.title', llms.sections?.title], ['blog.title', llms.blog?.title], ['optional.title', llms.optional?.title], ...['title', 'version', 'generated', 'url', 'section'].map((k) => [`full.${k}`, llms.full?.[k]]), ...['canonical', 'docs', 'blog', 'tags'].map((k) => [`twin.${k}`, llms.twin?.[k]]), ...['hooks', 'diagram'].map((k) => [`words.${k}`, llms.words?.[k]])]) text(where, value)
+  ;(llms.site?.details ?? []).forEach((d, i) => text(`site.details[${i}]`, d))
+  for (const group of ['sections', 'optional']) {
+    ;(llms[group]?.items ?? []).forEach((item, i) => {
+      text(`${group}.items[${i}].title`, item.title); text(`${group}.items[${i}].note`, item.note)
+      if (item.path === undefined && item.url === undefined) fail(`llms/en.json ${group}.items[${i}]`, 'needs a path (an address of the site) or a url')
+    })
+  }
+}
+for (const page of pages.filter((p) => p.soon !== true)) {
+  if (page.path.endsWith('.md')) fail(`app/data/docs.json ${page.id}`, 'a page address cannot end in .md: that is where its Markdown twin lives')
+  const description = structure[`docs/${DEFAULT_LOCALE}/${page.id}`] === undefined ? undefined : JSON.parse(fs.readFileSync(path.join(ROOT, 'content/docs', DEFAULT_LOCALE, `${page.id}.json`), 'utf8')).head?.description
+  if (typeof description === 'string' && description.trim() === '') fail(`content/docs/${DEFAULT_LOCALE}/${page.id}`, 'head.description is empty: llms.txt describes each page with it')
 }
 
 if (problems.length > 0) {

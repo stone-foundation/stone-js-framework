@@ -5,14 +5,14 @@ npm i @stone-js/cloud-file
 npm i @aws-sdk/client-s3 @aws-sdk/s3-request-presigner   # S3 / R2 / MinIO / Spaces / OSS / COS
 npm i @google-cloud/storage                              # Google Cloud Storage
 npm i @azure/storage-blob                                # Azure Blob
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { CloudFile } from '@stone-js/cloud-file'
 
 @CloudFile({ driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { cloudFileBlueprint } from '@stone-js/cloud-file'
 
@@ -21,33 +21,42 @@ export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
 // Then configure it. defineConfig takes a function (or an object carrying `configure`):
 // handed a bare { filesystem: ... } fragment it silently configures nothing.
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
-  default: 's3',
-  disks: [
-    { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
-    { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
-  ]
-}))
-=== c04 ===
-export class UploadService {
-  constructor (private readonly fileSystem) {}          // the default disk
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.filesystem', {
+    default: 's3',
+    disks: [
+      { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
+      { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
+    ]
+  })
+})
+=== c04 compile ===
+import { FileSystem } from '@stone-js/filesystem'
 
-  async save (path, bytes) {
+export class UploadService {
+  private readonly fileSystem: FileSystem
+  constructor ({ fileSystem }: { fileSystem: FileSystem }) { this.fileSystem = fileSystem }   // the default disk
+
+  async save (path: string, bytes: Buffer) {
     await this.fileSystem.put(path, bytes)              // same API on local, S3, R2, ...
     return await this.fileSystem.url(path)
   }
 }
-=== c05 ===
+=== c05 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Post } from '@stone-js/router'
+import { FileSystem, SignedUrlCapable } from '@stone-js/filesystem'
 
 @EventHandler('/uploads')
 export class UploadController {
-  constructor (private readonly fileSystem) {}
+  private readonly fileSystem: FileSystem & SignedUrlCapable
+  constructor ({ fileSystem }: { fileSystem: FileSystem & SignedUrlCapable }) { this.fileSystem = fileSystem }
 
   @Post('/sign')
-  async sign (event) {
+  async sign (event: IncomingHttpEvent) {
+    const { id } = event.getBody<{ id: string }>({ id: 'new' })
     // hand the client a short-lived PUT target
-    return await this.fileSystem.temporaryUploadUrl(`avatars/${event.get('id')}.png`, {
+    return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
       contentType: 'image/png',
       expiresIn: 600
     })

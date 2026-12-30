@@ -1,29 +1,54 @@
-=== c01 ===
+=== c01 compile ===
 import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { requireAuth, requireScopes } from '@stone-js/auth'
+
+interface User { id: string }
+interface Task { id: string, title: string }
+interface TaskService {
+  list: () => Task[]
+  add: (title: string) => Task
+  ownedBy: (userId: string) => Task[]
+}
 
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
   @Get('/', { middleware: [requireAuth()] })              // must be authenticated
   list () { return this.tasks.list() }
 
   @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
-  create (event) { return this.tasks.add(event.get('title')) }
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title', 'Untitled')) }
 
   @Get('/mine', { middleware: [requireAuth()] })
-  mine (event) {
-    const user = event.get('user')          // the verified principal
+  mine (event: IncomingHttpEvent) {
+    const user = event.getUser<User>()      // the verified principal
     return this.tasks.ownedBy(user.id)
   }
 }
-=== c02 ===
-import { Authenticator, AuthenticationError } from '@stone-js/auth'
+=== c02 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
-export class ApiKeyAuthenticator extends Authenticator {
-  async authenticate (event) {
-    const key = event.getHeader('x-api-key')
-    const user = await this.keys.resolve(key)
-    if (user === undefined) throw new AuthenticationError('Invalid API key')  // -> 401
-    return user                                    // becomes event.get('user')
+interface ApiKeyUser { id: string, scopes: string[] }
+interface ApiKeyStore { resolve: (key: string) => Promise<ApiKeyUser | undefined> }
+
+@Middleware({ global: true })
+export class ApiKeyMiddleware {
+  private readonly keys: ApiKeyStore
+
+  constructor ({ keys }: { keys: ApiKeyStore }) { this.keys = keys }
+
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const key = event.getHeader<string>('x-api-key', '')
+    const user = key.length > 0 ? await this.keys.resolve(key) : undefined
+    if (user !== undefined) {
+      event.setMetadataValue('auth', { sub: user.id, scope: user.scopes })  // what the guards read
+      event.setUserResolver(() => user)                                     // what event.getUser() returns
+    }
+    return await next(event)
   }
 }

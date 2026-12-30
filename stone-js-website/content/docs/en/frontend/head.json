@@ -19,7 +19,8 @@
     {
       "type": "code",
       "snippet": "c01",
-      "file": "app/pages/TaskPage.tsx"
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h2",
@@ -87,7 +88,8 @@
     {
       "type": "code",
       "snippet": "c02",
-      "file": "app/pages/TaskPage.tsx"
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h2",
@@ -101,7 +103,8 @@
     {
       "type": "code",
       "snippet": "c03",
-      "file": "app/pages/TaskPage.tsx"
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",
@@ -115,7 +118,8 @@
     {
       "type": "code",
       "snippet": "c04",
-      "file": "app/pages/DraftPage.tsx"
+      "file": "app/pages/DraftPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",

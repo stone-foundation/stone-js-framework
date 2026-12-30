@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { Hook, StoneApp } from '@stone-js/core'
 
 @StoneApp({ name: 'tasks' })
@@ -9,11 +9,11 @@ export class Application {
   @Hook('onTerminate')
   async drain () { /* flush and close, once at shutdown */ }
 }
-=== c02 ===
-import { defineHookListener } from '@stone-js/core'
+=== c02 compile ===
+import { defineHookListeners } from '@stone-js/core'
 
-// The same two moments, registered imperatively as a list of hook listeners.
-export const hooks = [
-  defineHookListener('onStart', () => { /* open pools, prime caches, once at startup */ }),
-  defineHookListener('onTerminate', () => { /* flush and close, once at shutdown */ })
-]
+// The same two moments, registered imperatively as hook listeners, by hook name.
+export const hooks = defineHookListeners({
+  onStart: [() => { /* open pools, prime caches, once at startup */ }],
+  onTerminate: [() => { /* flush and close, once at shutdown */ }]
+})

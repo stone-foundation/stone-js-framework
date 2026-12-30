@@ -31,7 +31,7 @@
       "type": "list",
       "items": [
         "<strong>Order</strong>: group middleware first, then route middleware, top to bottom. Put guards before transforms (authenticate, then validate).",
-        "<strong>Opt out</strong>: a route in a guarded group can drop an inherited middleware with <code>excludeMiddleware</code>."
+        "<strong>Opt out</strong>: a route in a guarded group can drop an inherited middleware with <code>excludeMiddleware</code>. The exclusion matches by identity, so keep the middleware in a constant and name that same constant in both places."
       ]
     },
     {
@@ -59,7 +59,7 @@
       "rows": [
         {
           "name": "router.findParam(event, name, fallback?)",
-          "type": "Promise<T>",
+          "type": "Promise<T | undefined>",
           "desc": "One parameter, from any layer. Answers the fallback when no route matches: the 404 belongs to the router at dispatch, not to whoever peeked."
         },
         {

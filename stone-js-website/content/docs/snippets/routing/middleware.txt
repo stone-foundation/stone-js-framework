@@ -1,8 +1,12 @@
-=== c01 ===
+=== c01 compile ===
+import { z } from 'zod'
 import { EventHandler, Get, Post, Delete } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { requireAuth, requireScopes } from '@stone-js/auth'
 import { authorize } from '@stone-js/authz'
 import { validate } from '@stone-js/validation'
+
+const NewTask = z.object({ title: z.string().min(1) })
 
 @EventHandler('/tasks', { middleware: [requireAuth()] })   // group-wide
 export class TaskController {
@@ -10,40 +14,64 @@ export class TaskController {
   list () { /* just requireAuth, from the group */ }
 
   @Post('/', { middleware: [validate({ body: NewTask }), requireScopes('tasks:write')] })
-  create (event) { /* group + route middleware, in order */ }
+  create (event: IncomingHttpEvent) { /* group + route middleware, in order */ }
 
   @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
-  remove (event) { /* ... */ }
+  remove (event: IncomingHttpEvent) { /* ... */ }
 }
-=== c02 ===
+=== c02 skip: framework: TS2769 requireAuth(), validate(), requireScopes() and authorize() return a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth, authz, validation) ===
+import { z } from 'zod'
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth, requireScopes } from '@stone-js/auth'
 import { authorize } from '@stone-js/authz'
 import { validate } from '@stone-js/validation'
 
+const NewTask = z.object({ title: z.string().min(1) })
+
+// The same TaskController, as a plain class: `action` names the method to call.
+class TaskController {
+  list () { /* GET /tasks */ }
+  create (event) { /* POST /tasks */ }
+  remove (event) { /* DELETE /tasks/:id */ }
+}
+
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),
-    { path: '/tasks', method: 'GET', middleware: [requireAuth()] }],
-  [defineEventHandler(TaskController, 'create'),
-    { path: '/tasks', method: 'POST', middleware: [requireAuth(), validate({ body: NewTask }), requireScopes('tasks:write')] }],
-  [defineEventHandler(TaskController, 'remove'),
-    { path: '/tasks/:id', method: 'DELETE', middleware: [requireAuth(), authorize('delete', 'Task')] }]
+  { path: '/tasks', method: 'GET', middleware: [requireAuth()],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+  { path: '/tasks', method: 'POST', middleware: [requireAuth(), validate({ body: NewTask }), requireScopes('tasks:write')],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) },
+  { path: '/tasks/:id', method: 'DELETE', middleware: [requireAuth(), authorize('delete', 'Task')],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'remove' }) }
 ])
-=== c03 ===
-@EventHandler('/tasks', { middleware: [requireAuth()] })
+=== c03 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const auth = requireAuth()   // keep the instance: a route excludes a middleware by identity
+
+@EventHandler('/tasks', { middleware: [auth] })
 export class TaskController {
   // A public endpoint inside an otherwise-guarded controller.
-  @Get('/public', { excludeMiddleware: [requireAuth] })
+  @Get('/public', { excludeMiddleware: [auth] })
   public () { /* no auth here */ }
 }
-=== c04 ===
+=== c04 skip: framework: TS2345 router.findParam(event, name, fallback) is typed Promise<T | undefined> even with a fallback, so the string | undefined result is not assignable to string (@stone-js/router) ===
+import { NextMiddleware } from '@stone-js/core'
+import { Router } from '@stone-js/router'
+import { IncomingHttpEvent, NotFoundError } from '@stone-js/http-core'
+
+interface OrganizationService { exists: (code: string) => Promise<boolean> }
+
 export class OrganizationGuard {
-  constructor ({ router, organizations }) {
+  private readonly router: Router
+  private readonly organizations: OrganizationService
+
+  constructor ({ router, organizations }: { router: Router, organizations: OrganizationService }) {
     this.router = router
     this.organizations = organizations
   }
 
-  async handle (event, next) {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent>) {
     const orgCode = await this.router.findParam(event, 'orgCode', '')
     if (orgCode !== '' && !await this.organizations.exists(orgCode)) {
       throw new NotFoundError('No organization ' + orgCode)

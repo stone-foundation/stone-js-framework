@@ -111,8 +111,8 @@
         },
         {
           "name": "event.getFile(name)",
-          "type": "(name) => UploadedFile",
-          "desc": "An uploaded file, when the body is multipart."
+          "type": "(name) => UploadedFile[] | undefined",
+          "desc": "The files uploaded under a field name, when the body is multipart."
         },
         {
           "name": "event.clone()",

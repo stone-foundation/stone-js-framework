@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Mark a method with <code>@Hook(name)</code>. The kernel calls it at the matching moment, with the app's dependencies available. Startup and shutdown hooks fire once; per-event hooks fire inside each ephemeral container."
+      "text": "Mark a method with <code>@Hook(name)</code>. The kernel calls it at the matching moment. Startup and shutdown hooks (<code>onStart</code>, <code>onStop</code>) fire once per process and receive <code>{ blueprint, context }</code>; the other hooks fire per event, inside each ephemeral container, and receive that container."
     },
     {
       "type": "code",
@@ -32,8 +32,8 @@
       "rows": [
         {
           "name": "onInit",
-          "type": "process",
-          "desc": "The app is being initialised, before it starts."
+          "type": "per event",
+          "desc": "The event's container is ready: services and providers are registered."
         },
         {
           "name": "onStart",
@@ -62,8 +62,8 @@
         },
         {
           "name": "onTerminate",
-          "type": "process",
-          "desc": "Final teardown; flush and close."
+          "type": "per event",
+          "desc": "The event has been answered; release what it opened."
         }
       ]
     },

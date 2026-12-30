@@ -184,7 +184,8 @@
     {
       "type": "code",
       "snippet": "c03",
-      "file": "node_modules/@stone-js/i18n/package.json"
+      "file": "node_modules/@stone-js/i18n/package.json",
+      "lang": "json"
     },
     {
       "type": "callout",

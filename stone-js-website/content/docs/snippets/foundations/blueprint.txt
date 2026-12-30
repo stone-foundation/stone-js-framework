@@ -1,13 +1,13 @@
-=== c01 ===
-import { StoneApp } from '@stone-js/core'
+=== c01 compile ===
+import { StoneApp, LogLevel } from '@stone-js/core'
 
 @StoneApp({
   name: 'tasks',
-  logger: { level: 'info' }
+  logger: { level: LogLevel.INFO }
 })
 export class Application {}
 // The decorator's options are read into the Blueprint under the stone.* namespace.
-=== c02 ===
+=== c02 compile ===
 import { defineStoneApp } from '@stone-js/core'
 
 // A meta-module: an imperative description merged into the Blueprint.
@@ -16,7 +16,14 @@ export const appConfig = {
 }
 
 export const App = defineStoneApp(appConfig, [/* blueprints */])
-=== c03 ===
-constructor ({ config }) {
-  this.pageSize = config.get('stone.tasks.pageSize', 20)  // key, default
+=== c03 compile ===
+import { Service, IBlueprint } from '@stone-js/core'
+
+@Service({ alias: 'tasks' })
+export class TaskService {
+  private readonly pageSize: number
+
+  constructor ({ config }: { config: IBlueprint }) {
+    this.pageSize = config.get('stone.tasks.pageSize', 20)  // key, default
+  }
 }

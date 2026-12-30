@@ -20,7 +20,8 @@
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
-      "file": "app/layouts/BaseLayout.tsx"
+      "file": "app/layouts/BaseLayout.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",
@@ -35,7 +36,8 @@
       "type": "codetabs",
       "decl": "c03",
       "imp": "c04",
-      "file": "app/pages/AdminPage.tsx"
+      "file": "app/pages/AdminPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "callout",
@@ -56,7 +58,8 @@
       "type": "codetabs",
       "decl": "c05",
       "imp": "c06",
-      "file": "app/AppProviders.tsx"
+      "file": "app/AppProviders.tsx",
+      "lang": "tsx"
     },
     {
       "type": "callout",

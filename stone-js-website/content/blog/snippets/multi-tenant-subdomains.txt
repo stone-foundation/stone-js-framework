@@ -1,16 +1,29 @@
-=== c01 ===
+=== c01 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Get } from '@stone-js/router'
+
+interface TenantService { dashboard: (tenant: string) => unknown }
 
 @EventHandler('/', { domain: '{tenant}.example.com' })   // capture a subdomain
 export class TenantController {
+  private readonly tenants: TenantService
+
+  constructor ({ tenants }: { tenants: TenantService }) { this.tenants = tenants }
+
   @Get('/dashboard')
-  dashboard (event) {
-    const tenant = event.get('tenant')      // from the host, not the path
+  dashboard (event: IncomingHttpEvent) {
+    const tenant = event.getParam<string>('tenant', '')      // from the host, not the path
     return this.tenants.dashboard(tenant)
   }
 }
-=== c02 ===
-@Get('/', { domain: 'admin.example.com' })   // the reserved host, matched first
+=== c02 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler()
+export class AdminController {
+  @Get('/', { domain: 'admin.example.com' })   // the reserved host, matched first
+  home () { /* ... */ }
+}
 
 @EventHandler('/', {
   domain: '{tenant}.example.com',

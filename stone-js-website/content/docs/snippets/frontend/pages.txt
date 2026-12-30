@@ -1,12 +1,17 @@
-=== c01 ===
+=== c01 compile ===
 import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
-import { JSX } from 'react'
+
+interface Task { id: string, title: string }
+interface TaskService { list: () => Task[] }
 
 @Page('/tasks')
 export class TasksPage implements IPage<ReactIncomingEvent> {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
   // Optional loader: runs before render (server or client).
-  handle ({ tasks }: { tasks: TaskService }) {
-    return tasks.list()
+  handle () {
+    return this.tasks.list()
   }
 
   // Optional document head for this page.
@@ -15,17 +20,17 @@ export class TasksPage implements IPage<ReactIncomingEvent> {
   }
 
   // Required: return the view.
-  render ({ data }: { data: Task[] }): JSX.Element {
+  render ({ data = [] }: { data?: Task[] }) {
     return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { definePage } from '@stone-js/use-react'
 
 const TasksPage = ({ tasks }) => ({
   handle: () => tasks.list(),
   head: () => ({ title: 'Tasks', description: 'Everything to do.' }),
-  render: ({ data }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  render: ({ data = [] }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
 })
 
-export const pages = [definePage(TasksPage, { path: '/tasks' }, true)]
+export const pages = [definePage(TasksPage, { path: '/tasks' })]

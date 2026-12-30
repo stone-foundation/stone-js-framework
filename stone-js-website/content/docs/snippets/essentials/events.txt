@@ -1,51 +1,87 @@
-=== c01 ===
-constructor ({ eventEmitter }) { this.events = eventEmitter }
+=== c01 compile ===
+import { EventEmitter } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
-create (event: IncomingHttpEvent) {
-  const task = this.tasks.add(event.get('title'))
-  this.events.emit('task.created', { task })   // fire and forget
-  return task
+interface Task { id: string, title: string }
+interface TaskService { add: (title: string) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  private readonly events: EventEmitter
+
+  constructor ({ tasks, eventEmitter }: { tasks: TaskService, eventEmitter: EventEmitter }) {
+    this.tasks = tasks
+    this.events = eventEmitter
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    const task = this.tasks.add(title)
+    void this.events.emit('task.created', { task })   // fire and forget
+    return task
+  }
 }
-=== c02 ===
+=== c02 compile ===
 const create = ({ tasks, eventEmitter }) => (event) => {
-  const task = tasks.add(event.get('title'))
-  eventEmitter.emit('task.created', { task })
+  const { title } = event.getBody()
+  const task = tasks.add(title)
+  void eventEmitter.emit('task.created', { task })
   return task
 }
-=== c03 ===
+=== c03 compile ===
 import { Listener } from '@stone-js/core'
+
+interface Task { id: string, title: string }
+interface Mailer { send: (subject: string, task: Task) => Promise<void> }
 
 @Listener({ event: 'task.created' })
 export class NotifyOnCreate {
+  private readonly mailer: Mailer
+
   constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }
 
   handle (event: { task: Task }) {
     return this.mailer.send('a task was created', event.task)
   }
 }
-=== c04 ===
+=== c04 compile ===
 import { defineEventListener } from '@stone-js/core'
 
 const NotifyOnCreate = ({ mailer }) => (event) =>
   mailer.send('a task was created', event.task)
 
 export const listeners = [
-  defineEventListener(NotifyOnCreate, { event: 'task.created' }, true)
+  defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
 ]
-=== c05 ===
-import { Subscriber } from '@stone-js/core'
+=== c05 compile ===
+import { EventEmitter, Subscriber } from '@stone-js/core'
+
+interface Metrics { inc: (name: string) => void }
 
 @Subscriber()
 export class TaskSubscriber {
+  private readonly metrics: Metrics
+
   constructor ({ metrics }: { metrics: Metrics }) { this.metrics = metrics }
 
-  subscribe (emitter) {
-    emitter.on('task.created', (e) => this.metrics.inc('tasks.created'))
-    emitter.on('task.deleted', (e) => this.metrics.inc('tasks.deleted'))
+  subscribe (emitter: EventEmitter) {
+    emitter.on('task.created', () => this.metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => this.metrics.inc('tasks.deleted'))
   }
 }
-=== c06 ===
+=== c06 skip: framework: EventEmitter does not match the pattern 'task.*' (a literal name), only the '*' catch-all, called as (name, event) ===
+import { Listener } from '@stone-js/core'
+
+interface Audit { record: (name: string, payload: unknown) => void }
+
 @Listener({ event: 'task.*' })       // task.created, task.updated, task.deleted, ...
 export class AuditTaskEvents {
-  handle (event, name) { this.audit.record(name, event) }
+  private readonly audit: Audit
+
+  constructor ({ audit }: { audit: Audit }) { this.audit = audit }
+
+  handle (event: unknown, name: string) { this.audit.record(name, event) }
 }

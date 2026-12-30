@@ -1,7 +1,9 @@
 === c01 ===
 npm i -D @stone-js/mcp-dev
-=== c02 ===
+=== c02 skip: framework: TS2353 BuilderConfig has no mcpDev key (Object literal may only specify known properties, and 'mcpDev' does not exist in type 'Partial<BuilderConfig>'), @stone-js/cli ===
 import { defineBuilderConfig } from '@stone-js/cli'
+
+const myOwnTool = { name: 'ping', description: 'Answer pong', handler: () => 'pong' }
 
 export default defineBuilderConfig({
   mcpDev: {
@@ -14,17 +16,19 @@ export default defineBuilderConfig({
 npx stone mcp --init
 === c04 ===
 npm i -D @stone-js/mcp-dev
-=== c05 ===
-import { McpDev } from '@stone-js/mcp-dev'
+=== c05 skip: framework: TS2353 BuilderConfig has no mcpDev key (Object literal may only specify known properties, and 'mcpDev' does not exist in type 'Partial<BuilderConfig>'), @stone-js/cli ===
+import { defineBuilderConfig } from '@stone-js/cli'
 
-@McpDev({
-  name: 'my-app-dev',
-  tools: [
-    { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
-  ]
+const readSchema = () => 'users(id, email)'   // your own code
+
+export default defineBuilderConfig({
+  mcpDev: {
+    name: 'my-app-dev',
+    tools: [
+      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
+    ]
+  }
 })
-@StoneApp({ name: 'my-app' })
-export class Application {}
 === c06 ===
 mkdir -p .claude/skills
 cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/

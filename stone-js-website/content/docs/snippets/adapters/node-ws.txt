@@ -1,7 +1,7 @@
 === c01 ===
 npm i @stone-js/node-ws-adapter @stone-js/realtime
 npm i ws   # the WebSocket server (optional peer, imported lazily)
-=== c02 ===
+=== c02 skip: framework: TS2353 NodeWsAdapterAdapterConfig declares no url, so @NodeWs({ url }) is rejected (Object literal may only specify known properties, and 'url' does not exist in type 'Partial<NodeWsAdapterAdapterConfig>'), @stone-js/node-ws-adapter ===
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 import { NodeWs } from '@stone-js/node-ws-adapter'
@@ -10,7 +10,7 @@ import { NodeWs } from '@stone-js/node-ws-adapter'
 @Realtime({ driver: 'memory' })
 @StoneApp({ name: 'chat' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { realtimeBlueprint } from '@stone-js/realtime'
 import { nodeWsAdapterBlueprint } from '@stone-js/node-ws-adapter'
@@ -19,18 +19,20 @@ export const App = defineStoneApp(
   { name: 'chat' },
   [realtimeBlueprint, nodeWsAdapterBlueprint]
 )
-=== c04 ===
-import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+=== c04 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, Broadcaster, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
 
-  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
-  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
+  @OnConnect()    onConnect (_: unknown, event: IncomingEvent) { const connection = connectionOf(event) /* authorize, greet… */ }
+  @OnDisconnect() onLeave (_: unknown, event: IncomingEvent)   { /* clean up presence… */ }
 
   @OnEvent('room:1', 'message')
-  async onMessage (payload, event) {
+  async onMessage (payload: unknown, event: IncomingEvent) {
     await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
   }
 }

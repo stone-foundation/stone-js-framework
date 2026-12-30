@@ -1,5 +1,7 @@
-=== c01 ===
+=== c01 compile ===
 import { Service } from '@stone-js/core'
+
+export interface Task { id: string, title: string, done: boolean }
 
 @Service({ alias: 'tasks' })
 export class TaskService {
@@ -18,10 +20,11 @@ export class TaskService {
     return task
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { RuntimeError } from '@stone-js/core'
 import { IncomingHttpEvent } from '@stone-js/http-core'
 import { Get, Post, EventHandler } from '@stone-js/router'
+import { Task, TaskService } from './TaskService'
 
 @EventHandler('/tasks')
 export class TaskController {
@@ -35,17 +38,17 @@ export class TaskController {
 
   @Get('/:id')
   show (event: IncomingHttpEvent): Task {
-    const task = this.tasks.find(event.get<string>('id'))
+    const task = this.tasks.find(event.get<string>('id', ''))
     if (task === undefined) throw new RuntimeError('Task not found')
     return task
   }
 
   @Post('/')
   create (event: IncomingHttpEvent): Task {
-    return this.tasks.add(event.get<string>('title'))
+    return this.tasks.add(event.get<string>('title', 'Untitled'))
   }
 }
-=== c03 ===
+=== c03 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { NodeHttp } from '@stone-js/node-http-adapter'
@@ -56,7 +59,7 @@ import { NodeConsole } from '@stone-js/node-cli-adapter'
 @Routing()
 @StoneApp()
 export class Application {}
-=== c04 ===
+=== c04 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'

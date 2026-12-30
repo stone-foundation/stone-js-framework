@@ -1,9 +1,18 @@
-=== c01 ===
-import { Provider } from '@stone-js/core'
+=== c01 compile ===
+import { Provider, IBlueprint, IContainer } from '@stone-js/core'
+
+class TaskService {
+  private readonly container: IContainer
+  constructor (container: IContainer) { this.container = container }
+  async warmUp (): Promise<void> { /* ... */ }
+}
 
 @Provider()
 export class TasksProvider {
-  constructor ({ container, blueprint }) {
+  private readonly container: IContainer
+  private readonly blueprint: IBlueprint
+
+  constructor ({ container, blueprint }: { container: IContainer, blueprint: IBlueprint }) {
     this.container = container
     this.blueprint = blueprint
   }
@@ -15,11 +24,16 @@ export class TasksProvider {
 
   // Run setup that needs other services to exist first.
   async boot () {
-    await this.container.resolve('tasks').warmUp()
+    await this.container.resolve<TaskService>('tasks').warmUp()
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineServiceProvider } from '@stone-js/core'
+
+class TaskService {
+  constructor (container) { this.container = container }
+  async warmUp () { /* ... */ }
+}
 
 const TasksProvider = ({ container }) => ({
   register () {
@@ -30,4 +44,4 @@ const TasksProvider = ({ container }) => ({
   }
 })
 
-export const providers = [defineServiceProvider(TasksProvider, {}, true)]
+export const providers = defineServiceProvider(TasksProvider, { isFactory: true })

@@ -1,18 +1,18 @@
 === c01 ===
 npm i @stone-js/auth
-=== c02 ===
+=== c02 compile ===
 import { Auth } from '@stone-js/auth'
 import { StoneApp } from '@stone-js/core'
 
 @Auth()
 @StoneApp({ name: 'my-app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { authBlueprint } from '@stone-js/auth'
 
 export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
-=== c04 ===
+=== c04 compile ===
 import { getString } from '@stone-js/env'
 import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
 
@@ -26,38 +26,76 @@ export class AuthConfiguration implements IConfiguration {
       .set('stone.auth.ttl', '1h')
   }
 }
-=== c05 ===
-import { EventHandler, Get, Post } from '@stone-js/router'
+=== c05 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { requireAuth, requireScopes } from '@stone-js/auth'
+import { EventHandler, Get, Post } from '@stone-js/router'
+
+interface TaskService { list: () => unknown[], add: (title: string) => unknown }
 
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
   @Get('/', { middleware: [requireAuth()] })              // must be authenticated
   list () { return this.tasks.list() }
 
   @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
-  create (event) { return this.tasks.add(event.get('title')) }
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<{ title: string }>({ title: 'Untitled' }).title) }
 }
-=== c06 ===
+=== c06 skip: framework: TS2769 defineRoutes types a route middleware as MixedPipe<IIncomingEvent, unknown>, so requireAuth() (FunctionalMiddleware<IncomingEvent, OutgoingResponse>) is not assignable (IncomingEvent is missing url, host, pathname, method), @stone-js/router ===
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth, requireScopes } from '@stone-js/auth'
 
-export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'),
-    { path: '/tasks', method: 'GET', middleware: [requireAuth()] }],
-  [defineEventHandler(TaskController, 'create'),
-    { path: '/tasks', method: 'POST', middleware: [requireScopes('tasks:write')] }]
-])
-=== c07 ===
-@Get('/mine', { middleware: [requireAuth()] })
-mine (event: IncomingHttpEvent) {
-  const user = event.getUser()           // the authenticated principal
-  return this.tasks.ownedBy(user.id)
+class TaskController {
+  constructor ({ tasks }) { this.tasks = tasks }
+  list () { return this.tasks.list() }
+  create (event) { return this.tasks.add(event.getBody({ title: 'Untitled' }).title) }
 }
-=== c08 ===
+
+export const routes = defineRoutes([
+  { path: '/tasks', method: 'GET', middleware: [requireAuth()],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+  { path: '/tasks', method: 'POST', middleware: [requireScopes('tasks:write')],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) }
+])
+=== c07 compile ===
+import { requireAuth } from '@stone-js/auth'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+
+interface User { id: string }
+interface TaskService { ownedBy: (userId: string) => unknown[] }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/mine', { middleware: [requireAuth()] })
+  mine (event: IncomingHttpEvent) {
+    const user = event.getUser<User>()   // the authenticated principal
+    return this.tasks.ownedBy(user.id)
+  }
+}
+=== c08 compile ===
+import { Auth } from '@stone-js/auth'
+import { StoneApp } from '@stone-js/core'
+
+declare const users: { findById: (id?: string) => Promise<unknown> }   // your user store
+
 @Auth({
   resolveUser: async (claims) => await users.findById(claims.sub)   // awaited: a store lookup
 })
+@StoneApp({ name: 'my-app' })
 export class Application {}
-=== c09 ===
-const user = event.getUser<User>()   // the authenticated principal, or undefined
+=== c09 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface User { id: string }
+
+export const whoAmI = (event: IncomingHttpEvent) => {
+  const user = event.getUser<User>()   // the authenticated principal, or undefined
+  return user
+}

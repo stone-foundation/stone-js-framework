@@ -12,7 +12,7 @@ tsconfig.json        type-checker config (experimentalDecorators is for the typi
 .env                 local environment variables (never commit secrets)
 .stone/              generated on build (safe to delete, never edit)
 dist/                the build output (a single, self-contained artifact)
-=== c02 ===
+=== c02 compile ===
 import { defineBuilderConfig } from '@stone-js/cli'
 
 export default defineBuilderConfig({

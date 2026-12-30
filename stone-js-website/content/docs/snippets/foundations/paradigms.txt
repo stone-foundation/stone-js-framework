@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { Service } from '@stone-js/core'
 import { Get, EventHandler } from '@stone-js/router'
 
@@ -9,20 +9,21 @@ export class TaskService {
 
 @EventHandler('/tasks')
 export class TaskController {
-  constructor ({ tasks }) { this.tasks = tasks }
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   @Get('/')
   list () { return this.tasks.list() }
 }
-=== c02 ===
+=== c02 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
 import { defineService } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRoutes } from '@stone-js/router'
 
 const TaskService = () => ({ list: () => [/* ... */] })
 
-const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+const listTasks = ({ tasks }) => () => tasks.list()
 
-export const services = [defineService(TaskService, { alias: 'tasks' }, true)]
+export const services = defineService(TaskService, { alias: 'tasks' })
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
 ])

@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/react-native-adapter @stone-js/use-react-native react-native-url-polyfill
-=== c02 ===
+=== c02 compile ===
 import { Routing } from '@stone-js/router'
 import { StoneApp } from '@stone-js/core'
 import { UseReactNative } from '@stone-js/use-react-native'
@@ -11,7 +11,7 @@ import { ReactNative } from '@stone-js/react-native-adapter'
 @UseReactNative()
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { routerBlueprint } from '@stone-js/router'
 import { defineStoneReactNativeApp } from '@stone-js/use-react-native'
 import { reactNativeAdapterBlueprint } from '@stone-js/react-native-adapter'
@@ -20,7 +20,7 @@ export const Application = defineStoneReactNativeApp(
   { name: 'tasks' },
   [routerBlueprint, reactNativeAdapterBlueprint]
 )
-=== c04 ===
+=== c04 compile ===
 module.exports = function (api) {
   api.cache(true)
   return {
@@ -35,7 +35,7 @@ module.exports = function (api) {
     "scheme": "myapp"
   }
 }
-=== c06 ===
+=== c06 skip: needs expo, which the workspace does not install ===
 // Platform polyfills first, before anything from Stone.js loads.
 import 'react-native-url-polyfill/auto'
 

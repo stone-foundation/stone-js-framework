@@ -1,18 +1,35 @@
-=== c01 ===
-constructor ({ storage }) { this.disk = storage.disk('local') }
+=== c01 compile ===
+import { FileSystem, StorageManager } from '@stone-js/filesystem'
 
-async save (name: string, contents: string) {
-  await this.disk.put(`reports/${name}`, contents)
-}
+export class Reports {
+  private readonly disk: FileSystem
 
-async load (name: string) {
-  if (!(await this.disk.exists(`reports/${name}`))) return undefined
-  return this.disk.get(`reports/${name}`)
+  constructor ({ storage }: { storage: StorageManager }) { this.disk = storage.disk('local') }
+
+  async save (name: string, contents: string) {
+    await this.disk.put(`reports/${name}`, contents)
+  }
+
+  async load (name: string) {
+    if (!(await this.disk.exists(`reports/${name}`))) return undefined
+    return this.disk.get(`reports/${name}`)
+  }
 }
-=== c02 ===
-@Post('/import')
-async import (event: IncomingHttpEvent) {
-  const file = event.getFile('csv')            // an UploadedFile
-  await this.storage.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
-  return { imported: true }
+=== c02 compile ===
+import { StorageManager } from '@stone-js/filesystem'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/uploads')
+export class UploadController {
+  private readonly storage: StorageManager
+
+  constructor ({ storage }: { storage: StorageManager }) { this.storage = storage }
+
+  @Post('/import')
+  async import (event: IncomingHttpEvent) {
+    const [file] = event.getFile('csv') ?? []     // an UploadedFile
+    await this.storage.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
+    return { imported: true }
+  }
 }

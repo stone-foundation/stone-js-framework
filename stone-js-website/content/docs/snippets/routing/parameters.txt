@@ -1,38 +1,64 @@
-=== c01 ===
+=== c01 compile ===
 import { Get, EventHandler } from '@stone-js/router'
 import { IncomingHttpEvent } from '@stone-js/http-core'
 
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined, page: (n: number) => Task[] }
+interface StorageService { read: (path: string) => unknown }
+
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
+  private readonly storage: StorageService
+  constructor ({ tasks, storage }: { tasks: TaskService, storage: StorageService }) {
+    this.tasks = tasks
+    this.storage = storage
+  }
+
   // Required param, constrained to digits.
   @Get('/:id', { rules: { id: /\d+/ } })
   show (event: IncomingHttpEvent) {
-    return this.tasks.find(event.get<string>('id'))
+    return this.tasks.find(event.getParam<string>('id', ''))
   }
 
   // Optional param with a default.
   @Get('/page/:n?', { defaults: { n: '1' } })
   page (event: IncomingHttpEvent) {
-    return this.tasks.page(Number(event.get<string>('n')))
+    return this.tasks.page(Number(event.getParam('n')))
   }
 
   // Catch-all: matches the rest of the path.
   @Get('/files/:path*')
   file (event: IncomingHttpEvent) {
-    return this.storage.read(event.get<string>('path'))
+    return this.storage.read(event.getParam<string>('path', ''))
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 
+// The same TaskController, as a plain class: `action` names the method to call.
+class TaskController {
+  show (event) { /* ... */ }
+  page (event) { /* ... */ }
+  file (event) { /* ... */ }
+}
+
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'show'),
-    { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ } }],
-  [defineEventHandler(TaskController, 'page'),
-    { path: '/tasks/page/:n?', method: 'GET', defaults: { n: '1' } }],
-  [defineEventHandler(TaskController, 'file'),
-    { path: '/tasks/files/:path*', method: 'GET' }]
+  { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ },
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) },
+  { path: '/tasks/page/:n?', method: 'GET', defaults: { n: '1' },
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'page' }) },
+  { path: '/tasks/files/:path*', method: 'GET',
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'file' }) }
 ])
-=== c03 ===
-@Get('/:id', { rules: { id: /\d+/ } })        // digits only
-@Get('/:slug', { rules: { slug: '[a-z-]+' } }) // a string pattern works too
+=== c03 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/:id', { rules: { id: /\d+/ } })          // digits only
+  show () { /* ... */ }
+
+  @Get('/:slug', { rules: { slug: '[a-z-]+' } })  // a string pattern works too
+  showBySlug () { /* ... */ }
+}

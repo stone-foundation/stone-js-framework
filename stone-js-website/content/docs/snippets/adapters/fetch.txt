@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/fetch-adapter
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { Fetch } from '@stone-js/fetch-adapter'
@@ -9,7 +9,7 @@ import { Fetch } from '@stone-js/fetch-adapter'
 @Routing()
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
@@ -18,17 +18,19 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, fetchAdapterBlueprint]
 )
-=== c04 ===
-import { App } from './Application'
+=== c04 compile ===
+import { Application } from './Application'
 import {
   serveCloudflare, serveDeno, serveBun, serveVercel, serveNetlify
 } from '@stone-js/edge-adapter'
 
 // Pick the entry for your target; each wraps the same fetch handler.
-export default serveCloudflare(App)   // Cloudflare Worker default export
-// export default serveVercel(App)    // Vercel edge/serverless
-// Deno.serve(serveDeno(App))         // Deno
-// Bun.serve({ fetch: serveBun(App) })// Bun
+// With the imperative form, import `App` instead and pass `modules: [App]`.
+export default serveCloudflare({ modules: [Application] })   // Cloudflare Worker default export
+// export default serveVercel({ modules: [Application] })    // Vercel edge/serverless
+// export default serveNetlify({ modules: [Application] })   // Netlify Edge Function
+// serveDeno({ modules: [Application] }, { port: 8080 })     // Deno: starts Deno.serve itself
+// export default serveBun({ modules: [Application] })       // Bun: a Bun.serve-compatible object
 === c05 ===
 npm run build
 # then, per platform, e.g.:

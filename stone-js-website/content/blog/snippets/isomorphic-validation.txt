@@ -1,18 +1,26 @@
-=== c01 ===
+=== c01 compile ===
 import { z } from 'zod'
 import { validate } from '@stone-js/validation'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Post } from '@stone-js/router'
 
 export const NewTask = z.object({ title: z.string().min(1).max(120) })
 
+type NewTaskInput = z.infer<typeof NewTask>
+interface TaskService { add: (input: NewTaskInput) => unknown }
+
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
   @Post('/', { middleware: [validate({ body: NewTask })] })
-  create (event) {
-    return this.tasks.add(event.get('body'))   // reaches here only if body matched NewTask
+  create (event: IncomingHttpEvent) {
+    return this.tasks.add(event.getBody() as NewTaskInput)   // reaches here only if body matched NewTask
   }
 }
-=== c02 ===
+=== c02 skip: fragment: a member or statement shown outside its class or file ===
 import { NewTask } from '../Tasks'
 
 const result = NewTask.safeParse(formValues)

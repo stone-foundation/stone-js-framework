@@ -1,35 +1,50 @@
-=== c01 ===
-import { Middleware, NextPipe } from '@stone-js/core'
-import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+=== c01 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
 @Middleware()
 export class EnsureJson {
-  async handle (event: IncomingHttpEvent, next: NextPipe<IncomingHttpEvent, OutgoingHttpResponse>) {
-    if (event.get('contentType') !== 'application/json') {
-      throw new RuntimeError('JSON required')       // short-circuit: never calls next
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    if (event.contentType !== 'application/json') {
+      throw new HttpError('JSON required', 415)     // short-circuit: never calls next
     }
     return next(event)
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
 // Functional: the simplest form.
-export const ensureJson = defineMiddleware((event, next) => {
-  if (event.get('contentType') !== 'application/json') throw new RuntimeError('JSON required')
-  return next(event)
-})
-=== c03 ===
-export const rateLimit = (perMinute: number) =>
-  defineMiddleware((event, next) => {
-    if (overLimit(event, perMinute)) throw new RuntimeError('Too many requests')
+export const ensureJson = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    if (event.contentType !== 'application/json') throw new HttpError('JSON required', 415)
     return next(event)
-  })
+  }
+)
+=== c03 compile ===
+import { FunctionalMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+declare function overLimit (event: IncomingHttpEvent, perMinute: number): boolean   // your own check
+
+export const rateLimit = (perMinute: number): FunctionalMiddleware<IncomingHttpEvent, OutgoingHttpResponse> =>
+  (event, next) => {
+    if (overLimit(event, perMinute)) throw new HttpError('Too many requests', 429)
+    return next(event)
+  }
 
 // used on a route: middleware: [rateLimit(60)]
-=== c04 ===
-export const envelope = defineMiddleware(async (event, next) => {
+=== c04 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const envelope = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
   const response = await next(event)
-  response.setContent({ data: response.getContent(), meta: { at: Date.now() } })
+  response.setContent({ data: response.content, meta: { at: Date.now() } })
   return response
 })

@@ -485,7 +485,10 @@ a.mod { text-decoration: none; color: inherit; display: block; }
 .crumb-here { color: var(--encre); }
 
 .doc-top { margin-bottom: 30px; }
-.doc-eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--braise-txt); margin: 0 0 12px; }
+.doc-top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+.doc-eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--braise-txt); margin: 0; }
+.doc-twin { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--gres); border: 1px solid var(--trait); border-radius: 999px; padding: 2px 10px; text-decoration: none; transition: color .2s var(--ease), border-color .2s var(--ease); }
+.doc-twin:hover, .doc-twin:focus-visible { color: var(--braise-txt); border-color: var(--braise-txt); }
 .doc-h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.06; letter-spacing: -.015em; }
 .doc-lead { font-size: 20px; line-height: 1.55; color: var(--encre); margin: 0 0 30px; }
 .doc-article p { color: color-mix(in srgb, var(--encre) 86%, var(--gres)); margin: 0 0 18px; }

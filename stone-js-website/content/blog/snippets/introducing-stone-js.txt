@@ -1,13 +1,22 @@
-=== c01 ===
+=== c01 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Get, Post } from '@stone-js/router'
+
+interface Task { id: string, title: string }
+interface TaskService {
+  all: () => Task[]
+  add: (title: string) => Task
+}
 
 @EventHandler('/tasks')
 export class TaskController {
-  constructor ({ tasks }) { this.tasks = tasks }
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   @Get('/')
   list () { return this.tasks.all() }
 
   @Post('/')
-  create (event) { return this.tasks.add(event.get('title')) }
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title', 'Untitled')) }
 }

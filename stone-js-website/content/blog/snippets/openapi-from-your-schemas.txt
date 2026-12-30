@@ -1,11 +1,11 @@
-=== c01 ===
+=== c01 compile ===
 import { OpenApiGenerator } from '@stone-js/openapi'
 
 export const spec = OpenApiGenerator
   .create({ title: 'Tasks API', version: '1.0.0' })
   .addServer('https://api.example.com')
   .build()   // a valid OpenAPI document
-=== c02 ===
+=== c02 compile ===
 import { EventHandler, Get } from '@stone-js/router'
 import { spec } from './openapi'
 

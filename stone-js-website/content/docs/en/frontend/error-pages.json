@@ -20,7 +20,8 @@
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
-      "file": "app/errors/NotFoundPage.tsx"
+      "file": "app/errors/NotFoundPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",

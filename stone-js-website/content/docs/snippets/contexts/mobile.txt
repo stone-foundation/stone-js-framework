@@ -1,15 +1,17 @@
-=== c01 ===
+=== c01 compile ===
 import { Routing } from '@stone-js/router'
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, StoneBlueprint } from '@stone-js/core'
 import { UseReact } from '@stone-js/use-react'
 import { Browser } from '@stone-js/browser-adapter'
+
+declare const domainBlueprint: StoneBlueprint   // exported by your shared domain package
 
 @Routing()
 @Browser()          // where events come from
 @UseReact()         // what a resolved route becomes
 @StoneApp({ name: 'acme' }, [domainBlueprint])
 export class Application {}
-=== c02 ===
+=== c02 skip: a file of the reader's own project (domainBlueprint comes from the shared domain package, which is not shown) ===
 import { routerBlueprint } from '@stone-js/router'
 import { useReactBlueprint } from '@stone-js/use-react'
 import { defineStoneApp } from '@stone-js/core'
@@ -19,18 +21,20 @@ export const Application = defineStoneApp(
   { name: 'acme' },
   [routerBlueprint, browserAdapterBlueprint, useReactBlueprint, domainBlueprint]
 )
-=== c03 ===
+=== c03 compile ===
 import { Routing } from '@stone-js/router'
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, StoneBlueprint } from '@stone-js/core'
 import { UseReactNative } from '@stone-js/use-react-native'
 import { ReactNative } from '@stone-js/react-native-adapter'
+
+declare const domainBlueprint: StoneBlueprint   // exported by your shared domain package
 
 @Routing()
 @ReactNative()      // where events come from
 @UseReactNative()   // what a resolved route becomes
 @StoneApp({ name: 'acme' }, [domainBlueprint])
 export class Application {}
-=== c04 ===
+=== c04 skip: a file of the reader's own project (domainBlueprint comes from the shared domain package, which is not shown) ===
 import { routerBlueprint } from '@stone-js/router'
 import { defineStoneReactNativeApp } from '@stone-js/use-react-native'
 import { reactNativeAdapterBlueprint } from '@stone-js/react-native-adapter'
@@ -39,23 +43,30 @@ export const Application = defineStoneReactNativeApp(
   { name: 'acme' },
   [routerBlueprint, reactNativeAdapterBlueprint, domainBlueprint]
 )
-=== c05 ===
+=== c05 skip: needs react-native, which the workspace does not install ===
+import { View, Text } from 'react-native'
+import { Page, IPage, PageHeadContext, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react-native'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Promise<Task> }
+
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<ReactIncomingEvent> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   // Identical on both platforms. Answering a route is not a platform question.
   async handle (event: ReactIncomingEvent) {
-    return await this.tasks.find(event.get('id'))
+    return await this.tasks.find(event.get<string>('id', ''))
   }
 
-  head ({ data }) {
-    return { title: data.title }
+  head ({ data }: PageHeadContext<Task>) {
+    return { title: data?.title }
   }
 
   // The only difference, and only in what it draws with.
-  render ({ data }) {
-    return <View><Text>{data.title}</Text></View>
+  render ({ data }: PageRenderContext<Task>) {
+    return <View><Text>{data?.title}</Text></View>
   }
 }
 === c06 ===
@@ -67,7 +78,7 @@ acme/
 ├── packages/domain/     @acme/domain   the entities and the behaviour
 ├── apps/web/            @acme/web      @Browser + @UseReact
 └── apps/mobile/         @acme/mobile   @ReactNative + @UseReactNative
-=== c09 ===
+=== c09 skip: needs expo, which the workspace does not install ===
 const { getDefaultConfig } = require('expo/metro-config')
 const { withStone } = require('@stone-js/use-react-native/metro')
 

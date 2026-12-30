@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 skip: fragment: a member or statement shown outside its class or file ===
 // read, with a default
 const level = config.get('stone.logger.level', 'info')
 

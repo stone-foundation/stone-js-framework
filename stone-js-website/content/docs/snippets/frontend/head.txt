@@ -1,49 +1,93 @@
-=== c01 ===
-head ({ data }: { data: Task }): HeadContext {
-  return {
-    title: data.title,
-    titleTemplate: '%s · Tasks',
-    description: `Task: ${data.title}`,
-    metas: [{ property: 'og:type', content: 'article' }]
+=== c01 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+
+interface Task { id: string, title: string }
+
+@Page('/tasks/:id')
+export class TaskPage implements IPage<ReactIncomingEvent> {
+  head ({ data }: { data?: Task }): HeadContext {
+    const title = data?.title ?? 'Task'
+    return {
+      title,
+      titleTemplate: '%s · Tasks',
+      description: `Task: ${title}`,
+      metas: [{ property: 'og:type', content: 'article' }]
+    }
+  }
+
+  render ({ data }: { data?: Task }) {
+    return <h1>{data?.title}</h1>
   }
 }
-=== c02 ===
-head ({ data }: { data: Task }): HeadContext {
-  const url = `https://tasks.example.com/tasks/${data.id}`
-  return {
-    title: data.title,
-    description: data.summary,
-    links: [{ rel: 'canonical', href: url }],
-    metas: [
-      // Open Graph
-      { property: 'og:type', content: 'article' },
-      { property: 'og:title', content: data.title },
-      { property: 'og:description', content: data.summary },
-      { property: 'og:url', content: url },
-      { property: 'og:image', content: data.cover },
-      // Twitter
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: data.title }
-    ]
+=== c02 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+
+interface Task { id: string, title: string, summary: string, cover: string }
+
+@Page('/tasks/:id')
+export class TaskPage implements IPage<ReactIncomingEvent> {
+  head ({ data }: { data?: Task }): HeadContext {
+    if (data === undefined) return { title: 'Task not found' }
+    const url = `https://tasks.example.com/tasks/${data.id}`
+    return {
+      title: data.title,
+      description: data.summary,
+      links: [{ rel: 'canonical', href: url }],
+      metas: [
+        // Open Graph
+        { property: 'og:type', content: 'article' },
+        { property: 'og:title', content: data.title },
+        { property: 'og:description', content: data.summary },
+        { property: 'og:url', content: url },
+        { property: 'og:image', content: data.cover },
+        // Twitter
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: data.title }
+      ]
+    }
+  }
+
+  render ({ data }: { data?: Task }) {
+    return <h1>{data?.title}</h1>
   }
 }
-=== c03 ===
-head ({ data }): HeadContext {
-  return {
-    title: data.title,
-    jsonLd: [{
-      '@context': 'https://schema.org',
-      '@type': 'CreativeWork',
-      name: data.title,
-      dateModified: data.updatedAt
-    }]
+=== c03 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+
+interface Task { id: string, title: string, updatedAt: string }
+
+@Page('/tasks/:id')
+export class TaskPage implements IPage<ReactIncomingEvent> {
+  head ({ data }: { data?: Task }): HeadContext {
+    return {
+      title: data?.title,
+      jsonLd: [{
+        '@context': 'https://schema.org',
+        '@type': 'CreativeWork',
+        name: data?.title,
+        dateModified: data?.updatedAt
+      }]
+    }
+  }
+
+  render ({ data }: { data?: Task }) {
+    return <h1>{data?.title}</h1>
   }
 }
-=== c04 ===
-head () {
-  return { metas: [{ name: 'robots', content: 'noindex, nofollow' }] }
+=== c04 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+
+@Page('/drafts/:id')
+export class DraftPage implements IPage<ReactIncomingEvent> {
+  head (): HeadContext {
+    return { metas: [{ name: 'robots', content: 'noindex, nofollow' }] }
+  }
+
+  render () {
+    return <h1>Draft</h1>
+  }
 }
-=== c05 ===
+=== c05 compile ===
 import { useHead } from '@stone-js/use-react'
 
 export function Gallery () {

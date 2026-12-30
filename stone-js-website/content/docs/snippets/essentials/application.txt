@@ -1,5 +1,5 @@
-=== c01 ===
-import { StoneApp } from '@stone-js/core'
+=== c01 compile ===
+import { StoneApp, LogLevel } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
@@ -7,15 +7,15 @@ import { NodeHttp } from '@stone-js/node-http-adapter'
 @Routing()
 @StoneApp({
   name: 'tasks',
-  logger: { level: 'info' }
+  logger: { level: LogLevel.INFO }
 })
 export class Application {}
-=== c02 ===
-import { defineStoneApp } from '@stone-js/core'
+=== c02 compile ===
+import { defineStoneApp, LogLevel } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
 
 export const App = defineStoneApp(
-  { name: 'tasks', logger: { level: 'info' } },
+  { name: 'tasks', logger: { level: LogLevel.INFO } },
   [routerBlueprint, nodeHttpAdapterBlueprint]
 )

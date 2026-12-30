@@ -1,16 +1,23 @@
-=== c01 ===
+=== c01 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Post } from '@stone-js/router'
+import { FileSystem, SignedUrlCapable } from '@stone-js/filesystem'
+
+interface FileStore { save: (file: { key: string, title: string }) => unknown }
 
 @EventHandler('/uploads')
 export class UploadController {
-  constructor ({ fileSystem, files }) {
+  private readonly fileSystem: FileSystem & SignedUrlCapable
+  private readonly files: FileStore
+
+  constructor ({ fileSystem, files }: { fileSystem: FileSystem & SignedUrlCapable, files: FileStore }) {
     this.fileSystem = fileSystem   // the default disk, injected by @CloudFile
     this.files = files             // your metadata store
   }
 
   // 1. The client asks for permission to upload one object.
   @Post('/sign')
-  async sign (event) {
+  async sign () {
     const key = `uploads/${crypto.randomUUID()}.png`
     // a signed, direct-to-storage PUT target: no bytes here
     return await this.fileSystem.temporaryUploadUrl(key, { contentType: 'image/png', expiresIn: 300 })
@@ -18,12 +25,15 @@ export class UploadController {
 
   // 2. After the direct upload succeeds, the client records the pointer.
   @Post('/complete')
-  async complete (event) {
-    const { key, title } = event.get('body')
+  async complete (event: IncomingHttpEvent) {
+    const { key, title } = event.getBody<{ key: string, title: string }>({ key: '', title: '' })
     return this.files.save({ key, title })   // record the pointer, not the file
   }
 }
-=== c02 ===
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { CloudFile } from '@stone-js/cloud-file'
+
 @CloudFile({ driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
 @StoneApp({ name: 'uploads' })
 export class Application {}

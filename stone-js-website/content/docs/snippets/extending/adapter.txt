@@ -1,28 +1,81 @@
-=== c01 ===
-export class MyPlatformAdapter {
-  static create (blueprint) { return new MyPlatformAdapter(blueprint) }
-  constructor (blueprint) { this.blueprint = blueprint }
+=== c01 compile ===
+import {
+  Adapter, AdapterContext, AdapterEventBuilder, IBlueprint, IncomingEvent,
+  IncomingEventOptions, IRawResponseWrapper, OutgoingResponse, RawResponseOptions
+} from '@stone-js/core'
 
-  async run (kernel) {
-    platform.on('request', async (raw) => {
-      const event = this.toIncomingEvent(raw)     // 1. capture -> 2. normalise
-      const response = await kernel.handle(event) // 3. resolve (fresh container per event)
-      raw.respond(this.fromResponse(response))    // 4. emit the native effect
+// What your platform delivers, and what it expects back.
+export interface RawRequest { text: string, respond: (answer: string) => void }
+export type MyContext = AdapterContext<RawRequest, string, unknown, IncomingEvent, IncomingEventOptions, OutgoingResponse>
+declare const platform: { on: (name: 'request', listener: (raw: RawRequest) => Promise<void>) => void }   // your platform's SDK
+
+// 4. Emit: turn the fields the response middleware collected into the platform's native answer.
+export class RawResponseWrapper implements IRawResponseWrapper<string> {
+  static create (options: Partial<RawResponseOptions>): RawResponseWrapper { return new this(options) }
+  private constructor (private readonly options: Partial<RawResponseOptions>) {}
+  respond (): string { return String(this.options.body ?? '') }
+}
+
+export class MyPlatformAdapter extends Adapter<RawRequest, string, unknown, IncomingEvent, IncomingEventOptions, OutgoingResponse, MyContext> {
+  static create (blueprint: IBlueprint): MyPlatformAdapter { return new this(blueprint) }
+
+  async run<ExecutionResultType = unknown> (): Promise<ExecutionResultType> {
+    await this.executeHooks('onStart')
+    platform.on('request', async (raw) => {                    // 1. capture the raw cause
+      const context: MyContext = {
+        rawEvent: raw,
+        executionContext: undefined,
+        incomingEventBuilder: AdapterEventBuilder.create<IncomingEventOptions, IncomingEvent>({
+          resolver: (options) => IncomingEvent.create(options)
+        }),
+        rawResponseBuilder: AdapterEventBuilder.create<RawResponseOptions, RawResponseWrapper>({
+          resolver: (options) => RawResponseWrapper.create(options)
+        })
+      }
+      // 2. normalise (adapter middleware) -> 3. resolve (kernel, fresh container per event) -> 4. emit
+      raw.respond(await this.sendEventThroughDestination(context, this.resolveEventHandler()))
     })
+    return platform as ExecutionResultType
   }
 }
-=== c02 ===
-export const myPlatformAdapterBlueprint = {
-  stone: { adapters: [{ name: 'my-platform', adapter: MyPlatformAdapter, default: false }] }
+=== c02 compile ===
+import { NextMiddleware, StoneBlueprint, defaultKernelResolver, IncomingEvent } from '@stone-js/core'
+import { MyPlatformAdapter, MyContext, RawResponseWrapper } from './MyPlatformAdapter'
+
+type Builder = MyContext['rawResponseBuilder']
+
+// The adapter's own pipeline: shape the event on the way in, the raw response on the way out.
+class MyPlatformMiddleware {
+  async handle (context: MyContext, next: NextMiddleware<MyContext, Builder>): Promise<Builder> {
+    context.incomingEventBuilder.add('metadata', { text: context.rawEvent.text })      // 2. normalise
+    const builder = await next(context)                                              // 3. resolve
+    return builder.add('body', String(context.outgoingResponse?.content ?? ''))      // 4. emit
+  }
+}
+
+export const myPlatformAdapterBlueprint: Partial<StoneBlueprint<IncomingEvent>> = {
+  stone: {
+    adapters: [{
+      platform: 'my-platform',
+      variant: 'server',
+      current: false,
+      default: false,
+      middleware: [{ module: MyPlatformMiddleware, isClass: true }],
+      resolver: (blueprint) => MyPlatformAdapter.create(blueprint),
+      eventHandlerResolver: defaultKernelResolver,
+      errorHandlers: {}                                    // added per platform, see below
+    }]
+  }
 }
 
 // consumers add it like any other:
 // defineStoneApp({ name: 'app' }, [routerBlueprint, myPlatformAdapterBlueprint])
-=== c03 ===
+=== c03 compile ===
 import { defineAdapterErrorHandler } from '@stone-js/core'
 
 // Turn a boundary failure into a platform-shaped response, even if the kernel
 // never ran (e.g. a malformed raw request).
-export const onBoundaryError = defineAdapterErrorHandler((error, context) => {
-  return context.rawResponse({ status: 400, body: 'Bad request' })
-})
+export const onBoundaryError = defineAdapterErrorHandler(
+  (error, context) => context.rawResponseBuilder.add('body', 'Bad request'),
+  { platform: 'my-platform', error: 'default' }
+)

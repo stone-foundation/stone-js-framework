@@ -13,6 +13,8 @@ export interface PageSeo {
   path?: string
   /** Set for an article. */
   article?: { publishedAt: string, author: string }
+  /** The path of the page's Markdown twin. When given, the head says it is there, for the readers that prefer Markdown (agents, tools). */
+  twin?: string
   /** The home page is the brand: its title stands alone. */
   bare?: boolean
   /** Extra `<meta>` and `<link>` tags of the page itself (the home page's keywords, the blog's feed). */

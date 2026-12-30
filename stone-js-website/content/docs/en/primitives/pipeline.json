@@ -49,8 +49,8 @@
           "desc": "The value to push through."
         },
         {
-          "name": ".through(pipes)",
-          "type": "(pipes) => this",
+          "name": ".through(...pipes)",
+          "type": "(...pipes) => this",
           "desc": "The ordered pipes."
         },
         {

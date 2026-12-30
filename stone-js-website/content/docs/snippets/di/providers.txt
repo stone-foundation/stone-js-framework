@@ -1,9 +1,18 @@
-=== c01 ===
-import { Provider } from '@stone-js/core'
+=== c01 compile ===
+import { IBlueprint, IContainer, Provider } from '@stone-js/core'
+
+// Your own database client.
+class Db {
+  constructor (readonly options: unknown) {}
+  async connect (): Promise<void> {}
+}
 
 @Provider()
 export class DataProvider {
-  constructor ({ container, blueprint }) {
+  private readonly container: IContainer
+  private readonly blueprint: IBlueprint
+
+  constructor ({ container, blueprint }: { container: IContainer, blueprint: IBlueprint }) {
     this.container = container
     this.blueprint = blueprint
   }
@@ -16,7 +25,7 @@ export class DataProvider {
 
   // Phase 2: everything is registered; resolving is now safe.
   async boot () {
-    await this.container.make('db').connect()
+    await this.container.make<Db>('db').connect()
   }
 
   // Optional: skip this provider in contexts where it does not apply.
@@ -24,8 +33,14 @@ export class DataProvider {
     return this.blueprint.get('stone.db') === undefined
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineServiceProvider } from '@stone-js/core'
+
+// Your own database client.
+class Db {
+  constructor (options) { this.options = options }
+  async connect () {}
+}
 
 const DataProvider = ({ container, blueprint }) => ({
   register () {
@@ -40,17 +55,36 @@ const DataProvider = ({ container, blueprint }) => ({
   }
 })
 
-export const providers = [defineServiceProvider(DataProvider, {}, true)]
-=== c03 ===
-// The store is chosen, and the application knows what it chose.
-blueprint.set('stone.cache', {
-  default: 'shared',
-  stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
-})
-=== c04 ===
-blueprint.set('stone.rateLimit', {
-  default: 'table',
-  limiters: [{ name: 'table', factory: () => ({
-    hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
-  }) }]
-})
+export const providers = [defineServiceProvider(DataProvider, { isFactory: true })]
+=== c03 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfig {
+  configure (blueprint: IBlueprint): void {
+    // The store is chosen, and the application knows what it chose.
+    blueprint.set('stone.cache', {
+      default: 'shared',
+      stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+    })
+  }
+}
+=== c04 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+import { RateLimitHit } from '@stone-js/rate-limit'
+
+// Your own counter: one row per key, in a table every instance shares.
+const countInMyTable = async (key: string, limit: number, windowMs: number): Promise<RateLimitHit> =>
+  ({ allowed: true, resetAt: Date.now() + windowMs })
+
+@Configuration()
+export class AppConfig {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.rateLimit', {
+      default: 'table',
+      limiters: [{ name: 'table', factory: () => ({
+        hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
+      }) }]
+    })
+  }
+}
