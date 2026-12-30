@@ -244,6 +244,36 @@ const LEGACY_DECORATOR_HINT =
   'See https://stonejs.dev/docs/start/troubleshooting'
 
 /**
+ * The name of the member a decorator was applied to, from whichever form it arrived in.
+ *
+ * The 2023-11 form passes a context object with a `name`; the legacy form passes the property key
+ * itself, which is exactly the form this error is about.
+ *
+ * @param context - The second argument the decorator received.
+ * @returns The member's name.
+ */
+function memberName (context: unknown): string {
+  return typeof context === 'object' && context !== null ? String((context as { name?: unknown }).name) : String(context)
+}
+
+/**
+ * The error a decorator throws when it arrives in a form Stone.js cannot run on.
+ *
+ * One place states the code and the docs pointer, so a tool reading the error (an assistant, a CI
+ * log parser, `stone check`) recognises every one of these by `error.code` instead of by its wording.
+ *
+ * @param message - What happened and what to do about it.
+ * @param where - The target that was decorated (a class or a member name, or the kind of target).
+ * @returns The error to throw.
+ */
+function legacyDecoratorError (message: string, where: string): SetupError {
+  return new SetupError(message, {
+    code: 'STONE_LEGACY_DECORATORS',
+    metadata: { docs: '/docs/start/troubleshooting', where }
+  })
+}
+
+/**
  * Wraps a class decorator to ensure compatibility with both legacy and 2023-11 proposal contexts.
  *
  * This wrapper enforces that the decorator is only applied in a valid 2023-11 proposal context
@@ -263,12 +293,10 @@ export function classDecoratorLegacyWrapper<T extends ClassType = ClassType> (
       if (potentialContext.kind === 'class') {
         return decorator(target as unknown as T, potentialContext) as (TFunction | undefined)
       } else {
-        throw new SetupError(
-          'This decorator can only be applied to classes. ' + LEGACY_DECORATOR_HINT
-        )
+        throw legacyDecoratorError('This decorator can only be applied to classes. ' + LEGACY_DECORATOR_HINT, memberName(potentialContext))
       }
     } else {
-      throw new SetupError('Class decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT)
+      throw legacyDecoratorError('Class decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT, target.name)
     }
   }
 }
@@ -297,13 +325,14 @@ export function methodDecoratorLegacyWrapper<T extends Function = Function> (
       if ((potentialContext as ClassMethodDecoratorContext).kind === 'method') {
         return decorator(target as T, potentialContext as ClassMethodDecoratorContext) as TypedPropertyDescriptor<TFunction>
       } else {
-        throw new SetupError(
+        throw legacyDecoratorError(
           'This decorator can only be applied to class methods. ' +
-          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting'
+          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting',
+          memberName(potentialContext)
         )
       }
     } else {
-      throw new SetupError('Class method decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT)
+      throw legacyDecoratorError('Class method decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT, 'a method')
     }
   }
 }
@@ -330,13 +359,14 @@ export function propertyDecoratorLegacyWrapper (
       if ((potentialContext as ClassFieldDecoratorContext).kind === 'field') {
         return decorator(undefined, potentialContext as ClassFieldDecoratorContext)
       } else {
-        throw new SetupError(
+        throw legacyDecoratorError(
           'This decorator can only be applied to class fields. ' +
-          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting'
+          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting',
+          memberName(potentialContext)
         )
       }
     } else {
-      throw new SetupError('Class field decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT)
+      throw legacyDecoratorError('Class field decorators must be used with the 2023-11 decorators proposal. ' + LEGACY_DECORATOR_HINT, 'a field')
     }
   }
 }

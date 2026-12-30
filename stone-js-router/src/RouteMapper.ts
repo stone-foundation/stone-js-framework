@@ -203,11 +203,18 @@ export class RouteMapper<
       throw new RouterError('Route definition must have a path')
     }
     if (definition.method === undefined || !HTTP_METHODS.includes(definition.method)) {
-      throw new RouterError(`Invalid method(${String(definition.method)}), valid methods are(${String(HTTP_METHODS.join(','))})`)
+      throw new RouterError(`Invalid method(${String(definition.method)}), valid methods are(${String(HTTP_METHODS.join(','))})`, {
+        code: 'STONE_ROUTER_INVALID_METHOD',
+        metadata: { docs: '/docs/routing/definitions', where: String(definition.path) }
+      })
     }
     // One of the following must be defined
     if (definition.handler === undefined && definition.redirect === undefined) {
-      throw new RouterError('Route definition must have one of the following: action, or redirect')
+      throw new RouterError(
+        `Route definition must have one of the following: action, or redirect. The route ${String(definition.path)} declares neither: ` +
+        'give it a handler (a controller action or a function), or a `redirect` target.',
+        { code: 'STONE_ROUTER_NO_HANDLER', metadata: { docs: '/docs/routing/definitions', where: String(definition.path) } }
+      )
     }
 
     return {
