@@ -38,15 +38,15 @@ const blueprintWith = (version?: string): Config => {
   return Config.create({ stone: { adapter: { commands }, builder: version === undefined ? {} : { version } } })
 }
 
-/** The event a command line becomes: its first word is the task. */
-const eventFor = (task: string | undefined): IncomingEvent => {
-  return IncomingEvent.create({ source: { platform: 'node_console', rawEvent: {}, rawContext: {} } as never, metadata: { _task: task } })
+/** The event a command line becomes: its first word is the task, the flags the user typed follow. */
+const eventFor = (task: string | undefined, flags: Record<string, unknown> = {}): IncomingEvent => {
+  return IncomingEvent.create({ source: { platform: 'node_console', rawEvent: {}, rawContext: {} } as never, metadata: { ...flags, _task: task } })
 }
 
 /** Run the hook for one command line and return what reached the console. */
-const runHook = (task: string | undefined, version?: string): string[] => {
+const runHook = (task: string | undefined, version?: string, flags: Record<string, unknown> = {}): string[] => {
   const { stdConsole, lines } = recordingConsole()
-  PrintBannerHook({ commandOutput: outputOn(stdConsole), blueprint: blueprintWith(version), event: eventFor(task) })
+  PrintBannerHook({ commandOutput: outputOn(stdConsole), blueprint: blueprintWith(version), event: eventFor(task, flags) })
   return lines
 }
 
@@ -107,23 +107,14 @@ describe('PrintBannerHook', () => {
   })
 
   it('prints nothing when the command was asked for JSON, because stdout is then data', () => {
-    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
-    const blueprint: any = { get: vi.fn(() => '') }
-    const event: any = { getMetadataValue: (key: string, fallback: unknown) => key === 'json' ? true : fallback }
-
-    PrintBannerHook({ commandOutput, blueprint, event })
-
-    expect(commandOutput.show).not.toHaveBeenCalled()
-    expect(blueprint.get).not.toHaveBeenCalled()
+    // `stone check --json` writes one document on stdout for a program to parse: a logo in front of it
+    // is not JSON. The command does not reserve stdout in general, only for this run.
+    expect(runHook('build', undefined, { json: true })).toEqual([])
+    expect(runHook('prod', undefined, { json: true })).toEqual([])
   })
 
   it('still prints it for a command that did not ask for JSON', () => {
-    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
-    const blueprint: any = { get: vi.fn(() => '') }
-    const event: any = { getMetadataValue: (_key: string, fallback: unknown) => fallback, get: () => 'build' }
-
-    PrintBannerHook({ commandOutput, blueprint, event })
-
-    expect(commandOutput.show).toHaveBeenCalled()
+    expect(bannerCount(runHook('build', undefined, { json: false }))).toBe(1)
+    expect(bannerCount(runHook('build'))).toBe(1)
   })
 })
