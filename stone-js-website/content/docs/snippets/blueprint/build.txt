@@ -3,7 +3,6 @@ stone dev            # dev server with hot reload
 stone build          # production build (rendering deduced from adapters)
 stone build --ssg    # same, pre-rendered to static HTML
 stone preview        # serve the production build
-stone export         # emit static output (SSG)
 === c02 compile ===
 import { defineBuilderConfig } from '@stone-js/cli'
 
@@ -14,7 +13,55 @@ export default defineBuilderConfig({})
 import { defineBuilderConfig } from '@stone-js/cli'
 
 export default defineBuilderConfig({
-  target: 'react',                 // 'server' | 'react' | 'native' | yours (usually deduced)
-  rendering: 'ssg',                // pin instead of using the --ssg flag
-  ssg: { routes: ['/sitemap'] }    // ADDED to the auto-derived routes
+  target: 'react',                           // 'server' | 'react' | 'native' | yours (usually deduced)
+  rendering: 'ssg',                          // pin instead of using the --ssg flag
+  ssg: { routes: ['/posts/hello-world'] }    // ADDED to the auto-derived routes
+})
+=== c04 ===
+APP_NAME=Tasks
+API_URL=https://api.example.org
+APP_TITLE="L'équipe de nuit"
+BANNER="first line
+second line"
+WIN_PATH='C:\temp\new'
+SERVER_URL=${API_URL}/v1
+=== c05 compile ===
+import vm from 'node:vm'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Config } from '@stone-js/config'
+import { builder, generatePublicEnvironmentsFile } from '@stone-js/cli'
+
+const out = mkdtempSync(join(tmpdir(), 'public-env-'))
+generatePublicEnvironmentsFile(Config.create({ stone: { builder } }), out)
+
+// What the browser does: run the generated file on a page that has a window.
+/** @type {any} */
+const window = {}
+vm.runInNewContext(readFileSync(join(out, 'environments.js'), 'utf-8'), { window })
+console.log(window.process.env)
+
+// And how the application reads it there.
+globalThis.window = window
+const { getString } = await import('@stone-js/env')
+console.log(getString('APP_TITLE'), getString('SERVER_URL'))
+=== c06 ===
+{
+  APP_NAME: 'Tasks',
+  API_URL: 'https://api.example.org',
+  APP_TITLE: "L'équipe de nuit",
+  BANNER: 'first line\nsecond line',
+  WIN_PATH: 'C:\\temp\\new',
+  SERVER_URL: 'https://api.example.org/v1'
+}
+L'équipe de nuit https://api.example.org/v1
+=== c07 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  dotenv: {
+    options: { expand: false },
+    public: { web: { path: '.env.web', default: true } }
+  }
 })

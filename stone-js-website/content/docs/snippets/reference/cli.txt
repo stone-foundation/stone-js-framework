@@ -4,3 +4,8 @@ cd my-app
 npm run dev                          # stone dev
 npm run build                        # stone build
 npm run preview                      # stone preview
+=== c02 ===
+stone build &
+pid=$!
+kill -TERM $pid     # a CI timeout, a supervisor, kill
+wait $pid; echo $?  # 143: an interrupted build is not a success
