@@ -1,0 +1,5 @@
+{
+  "title": "A route that needs a signed-in caller",
+  "paradigm": "imperative",
+  "base": "stone-js-starters/standard-service-imperative, plus @stone-js/auth and @stone-js/env"
+}

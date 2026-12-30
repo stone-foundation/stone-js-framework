@@ -1,0 +1,5 @@
+{
+  "title": "A middleware that applies to every route",
+  "paradigm": "imperative",
+  "base": "stone-js-starters/standard-service-imperative"
+}

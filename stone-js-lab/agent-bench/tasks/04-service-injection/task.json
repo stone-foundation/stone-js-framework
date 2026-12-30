@@ -1,0 +1,5 @@
+{
+  "title": "A service injected into a handler",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative"
+}
