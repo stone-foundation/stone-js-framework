@@ -111,6 +111,7 @@ const     jsonpHttpResponse
 const     JsonpHttpResponse
 const     MetaCompressionMiddleware
 const     MetaHandleCorsMiddleware
+const     MetaRequestLimitsMiddleware
 const     MetaRouteResponseMiddleware
 const     MetaStaticFileMiddleware
 const     methodNotAllowedHttpResponse
@@ -151,8 +152,10 @@ function  isValidHostname
 function  normalizeWebRequest
 function  readRawBody
 function  resolveIp
+function  resolveUploadLimits
 function  streamFile
 interface BinaryFileResponseOptions
+interface CookieErrorOptions
 interface CookieOptions
 interface CorsAppConfig
 interface CorsBlueprint

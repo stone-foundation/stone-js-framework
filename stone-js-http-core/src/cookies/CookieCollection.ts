@@ -239,7 +239,8 @@ export class CookieCollection {
     if (isSignableCookieSecret(secret) && isCookieValueSigned(value)) {
       value = unsignCookieValue(value, secret)
       if (value === false) {
-        throw new CookieError('Failed to unsign the value.')
+        // The client sent it: a signature that does not verify is a tampered request, not a fault of the server.
+        throw new CookieError('Failed to unsign the value.', { statusCode: 400 })
       }
     }
 

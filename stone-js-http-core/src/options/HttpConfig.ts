@@ -2,6 +2,7 @@ import { Encoding } from 'node:crypto'
 import { CookieOptions } from '../declarations'
 import { HttpErrorHandler } from '../HttpErrorHandler'
 import { MetaRouteResponseMiddleware } from '../middleware/RouteResponseMiddleware'
+import { MetaRequestLimitsMiddleware } from '../middleware/RequestLimitsMiddleware'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
@@ -93,8 +94,9 @@ export interface HttpConfig {
   }
   /**
    * Request limits — defence-in-depth against denial-of-service via oversized requests.
-   * Applied by `RequestLimitsMiddleware` (and effective across every adapter, incl. serverless
-   * where the Node server knobs are unavailable). Set a value to `0` to disable that check.
+   * Applied by `RequestLimitsMiddleware`, which every HTTP blueprint registers by default
+   * (effective across every adapter, incl. serverless where the Node server knobs are
+   * unavailable). A request beyond a limit is answered `431`. Set a value to `0` to disable that check.
    */
   limits: {
     /** Maximum number of distinct request headers accepted (0 = unlimited). Default 100. */
@@ -147,7 +149,18 @@ export interface HttpConfig {
    */
   files: {
     /**
-     * Configuration for file uploads.
+     * Configuration for file uploads (read by a `FilesEventMiddleware`, which an application opts into).
+     *
+     * `limits` bounds an upload, and a request beyond a limit is answered `413`. Sizes are a number
+     * of bytes or a string (`'1kb'`, `'2mb'`, `'1.5gb'`, any case); a value that cannot be read is
+     * refused when the application starts instead of lifting the limit.
+     *
+     * - `fileSize`: the largest file (default `'10mb'`).
+     * - `fieldSize`: the largest value of a form field (default `'1mb'`).
+     * - `fieldNameSize`: the longest field name, in bytes (default `100`).
+     * - `files`: the most files in one request (default `20`).
+     * - `fields`: the most form fields in one request (default `1000`).
+     * - `parts`: the most parts, files and fields together (default `1020`).
      */
     upload: Record<string, any>
     /**
@@ -225,6 +238,10 @@ export interface HttpCoreBlueprint extends StoneBlueprint<IncomingHttpEvent, Out
 export const httpCoreBlueprint: HttpCoreBlueprint = {
   stone: {
     kernel: {
+      // Enforces `stone.http.limits` (100 headers and 50 cookies unless the application says otherwise,
+      // `0` to disable a check). Registered here, on the blueprint every HTTP adapter starts from, so
+      // that configuring a limit is enough: a middleware nobody registered enforced nothing.
+      middleware: [MetaRequestLimitsMiddleware],
       errorHandlers: {
         default: { module: HttpErrorHandler, isClass: true }
       }
@@ -267,7 +284,19 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
         replacer: undefined
       },
       files: {
-        upload: {},
+        // Opting into upload parsing is a decision of the application (a parsed file lives on disk
+        // until the application moves or deletes it), but what bounds it is not: these are the limits
+        // in force, in the form an application overrides.
+        upload: {
+          limits: {
+            fileSize: '10mb',
+            fieldSize: '1mb',
+            fieldNameSize: 100,
+            files: 20,
+            fields: 1000,
+            parts: 1020
+          }
+        },
         download: {},
         defaultCompressionEncoding: {
           '.br': 'br',

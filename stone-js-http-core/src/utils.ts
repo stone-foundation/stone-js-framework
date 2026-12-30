@@ -1,7 +1,6 @@
 import { RESPONSE_KEY } from './constants'
-import { addMetadata } from '@stone-js/core'
+import { addMetadata, SetupError } from '@stone-js/core'
 import send from 'send'
-import bytes from 'bytes'
 import Busboy from 'busboy'
 import typeIs from 'type-is'
 import { tmpdir } from 'node:os'
@@ -11,9 +10,10 @@ import { randomUUID } from 'node:crypto'
 import { extname, join } from 'node:path'
 import ipRangeCheck from 'ip-range-check'
 import { rm } from 'node:fs/promises'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, type WriteStream } from 'node:fs'
 import { IncomingHttpHeaders, IncomingMessage, OutgoingMessage } from 'node:http'
 import { StreamFileOptions } from './declarations'
+import { HttpError } from './errors/HttpError'
 import { NotFoundError } from './errors/NotFoundError'
 import { BadRequestError } from './errors/BadRequestError'
 import { OutgoingHttpResponse } from './OutgoingHttpResponse'
@@ -211,57 +211,181 @@ export function getHostname (
 }
 
 /**
+ * The units a size can be written in, and what each one is worth in bytes.
+ */
+const SIZE_UNITS: Record<string, number> = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3 }
+
+/**
+ * A size written as text: a number, then an optional unit (`1kb`, `2MB`, `1.5gb`, `512`).
+ */
+const SIZE_PATTERN = /^(\d+(?:\.\d+)?)\s*(b|kb|mb|gb)?$/i
+
+/**
+ * The defaults of an upload, applied to every limit the application leaves out.
+ *
+ * A multipart upload is NOT bounded by the global `body.limit`, so without these a client could
+ * stream an arbitrarily large file and exhaust the disk or the memory. They are also written in the
+ * blueprint (`stone.http.files.upload.limits`), where the application finds and overrides them.
+ */
+const DEFAULT_UPLOAD_LIMITS = {
+  fileSize: 10 * SIZE_UNITS.mb,
+  fieldSize: SIZE_UNITS.mb,
+  fieldNameSize: 100,
+  files: 20,
+  fields: 1000,
+  parts: 1020
+}
+
+/**
+ * Read a size: a number of bytes, or a string such as `'1kb'`, `'2MB'` or `'1.5gb'`.
+ *
+ * Anything else throws. The parser used to take a string it could not read as "no limit", and the
+ * limit was lifted without a word: the one value that is a mistake must not be the one that turns the
+ * protection off.
+ *
+ * @param value - The configured value.
+ * @param key - The configuration key, named in the error.
+ * @returns The size in bytes.
+ * @throws {SetupError} When the value is neither a size nor a number of bytes.
+ */
+function readSize (value: unknown, key: string): number {
+  if (typeof value === 'number' && value >= 0) { return Math.floor(value) }
+
+  const match = typeof value === 'string' ? SIZE_PATTERN.exec(value.trim()) : null
+
+  if (match !== null) { return Math.floor(Number(match[1]) * SIZE_UNITS[(match[2] ?? 'b').toLowerCase()]) }
+
+  throw new SetupError(
+    `Invalid \`${key}\`: ${JSON.stringify(value)}. ` +
+    "Use a number of bytes or a size such as '512kb', '10mb' or '1.5gb' (units: b, kb, mb, gb)."
+  )
+}
+
+/**
+ * Read a count: a whole number, or a string holding one (an environment variable is always a string).
+ *
+ * @param value - The configured value.
+ * @param key - The configuration key, named in the error.
+ * @returns The count.
+ * @throws {SetupError} When the value is not a whole number.
+ */
+function readCount (value: unknown, key: string): number {
+  if (typeof value === 'number' && value >= 0) { return value }
+
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) { return Number(value) }
+
+  throw new SetupError(`Invalid \`${key}\`: ${JSON.stringify(value)}. Use a whole number.`)
+}
+
+/**
+ * Resolve the limits of an upload: what the application configured, in bytes and counts, and the
+ * defaults for what it left out.
+ *
+ * Sizes are written as a number of bytes or as a string (`'1kb'`, `'2mb'`, `'1.5gb'`, any case).
+ * A value that cannot be read throws, so that an application whose configuration is wrong refuses
+ * to start instead of running without the limit it thought it had.
+ *
+ * @param limits - The configured limits, from `stone.http.files.upload.limits`.
+ * @returns The limits handed to the parser. Keys that are not known here pass through untouched.
+ * @throws {SetupError} When a configured limit cannot be read.
+ */
+export function resolveUploadLimits (limits: Record<string, unknown> = {}): Record<string, number> {
+  const key = (name: string): string => `stone.http.files.upload.limits.${name}`
+  const read = (name: keyof typeof DEFAULT_UPLOAD_LIMITS, reader: (value: unknown, key: string) => number): number =>
+    limits[name] === undefined || limits[name] === null ? DEFAULT_UPLOAD_LIMITS[name] : reader(limits[name], key(name))
+
+  return {
+    ...limits as Record<string, number>,
+    fileSize: read('fileSize', readSize),
+    fieldSize: read('fieldSize', readSize),
+    fieldNameSize: read('fieldNameSize', readSize),
+    files: read('files', readCount),
+    fields: read('fields', readCount),
+    parts: read('parts', readCount)
+  }
+}
+
+/**
  * Get file uploads.
  *
  * Get streamed or pre-read(not streamed) file upload.
  *
+ * Every limit is enforced: a request that goes beyond one is refused with `413`, the temporary files
+ * already written for it are removed, and nothing is truncated on the way. The limits come from
+ * `options.limits` and are read by {@link resolveUploadLimits}.
+ *
  * @param event - The incoming event containing the file data.
  * @param options - The options for file upload limits.
  * @returns A promise that resolves with the uploaded files and fields.
+ * @throws {SetupError} When a configured limit cannot be read.
+ * @throws {HttpError} `413` when the request goes beyond a limit.
  */
 export async function getFilesUploads (
   event: IncomingMessage | { headers: IncomingHttpHeaders, body: unknown },
   options: Record<string, any>
 ): Promise<{ files: Record<string, UploadedFile[]>, fields: Record<string, string> }> {
-  return await new Promise((resolve, reject) => {
-    // Secure-by-default limits: a multipart upload is NOT bounded by the global `body.limit`, so
-    // without these an attacker could stream an arbitrarily large file and exhaust the disk (DoS).
-    // Callers can raise/lower each via `stone.http.files.upload.limits`.
-    options.limits = {
-      fileSize: bytes.parse(options.limits?.fileSize) ?? bytes.parse('10mb'),
-      fieldSize: bytes.parse(options.limits?.fieldSize) ?? bytes.parse('1mb'),
-      fieldNameSize: bytes.parse(options.limits?.fieldNameSize) ?? 100,
-      files: options.limits?.files ?? 20,
-      fields: options.limits?.fields ?? 1000,
-      parts: options.limits?.parts ?? 1020,
-      ...options.limits
-    }
+  // Resolved before anything is read, and not written back into `options`: that object is the
+  // blueprint's own, shared by every request.
+  const limits = resolveUploadLimits(options.limits)
 
+  return await new Promise((resolve, reject) => {
+    let failed = false
     const createdFiles: string[] = []
+    const writeStreams: WriteStream[] = []
     const writePromises: Array<Promise<void>> = []
-    const busboy = Busboy({ headers: event.headers, ...options })
+    const busboy = Busboy({ headers: event.headers, ...options, limits })
     const result: { files: Record<string, UploadedFile[]>, fields: Record<string, string> } = { files: {}, fields: {} }
 
     // Best-effort removal of every temp file already written, so a failed/aborted upload never
-    // leaks files on disk (combined with the limits above, prevents disk exhaustion).
+    // leaks files on disk (combined with the limits above, prevents disk exhaustion). A stream is
+    // closed first: a file is created when its stream opens, which may be after the failure, and a
+    // file removed before that would be created behind the cleanup and stay.
     const removeQuietly = async (path: string): Promise<void> => { await rm(path, { force: true }).catch(() => {}) }
+    const closeStream = async (stream: WriteStream): Promise<void> => {
+      if (stream.closed) { return }
+      const closed = once(stream, 'close')
+      stream.destroy()
+      await closed
+    }
     const cleanup = async (): Promise<void> => {
+      await Promise.all(writeStreams.map(async (stream) => await closeStream(stream).catch(() => {})))
       await Promise.all(createdFiles.map(removeQuietly))
     }
-    const fail = (error: Error): void => { void cleanup().finally(() => reject(error)) }
+    const fail = (error: Error): void => {
+      if (failed) { return }
+      failed = true
+      // Stop feeding the parser: whatever the client still sends is not going to be used.
+      if (event instanceof IncomingMessage) { event.unpipe(busboy) }
+      void cleanup().finally(() => reject(error))
+    }
+    const tooLarge = (message: string): void => fail(new HttpError(message, 413))
 
     busboy
-      .on('field', (fieldname, value) => { result.fields[fieldname] = value })
+      .on('field', (fieldname, value, info) => {
+        // Busboy cuts a value at its limit and says so here, it does not throw: kept as it is, a form
+        // field was silently truncated. (A multipart field name is never cut: `fieldNameSize` bounds
+        // the names of urlencoded forms only.)
+        if (info.valueTruncated) {
+          tooLarge(`Form field "${fieldname}" exceeds the allowed size limit.`)
+        } else {
+          result.fields[fieldname] = value
+        }
+      })
       .on('file', (fieldname, file, { filename, mimeType }) => {
+        // A file that arrives after the upload failed must not be written: nothing would remove it.
+        if (failed) { file.resume(); return }
+
         result.files[fieldname] ??= []
         // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions
         const originalExt = extname(filename) || '.tmp'
         const filepath = join(tmpdir(), `${String(options.prefix ?? 'file')}-${randomUUID()}${originalExt}`)
         const writeStream = createWriteStream(filepath)
         createdFiles.push(filepath)
+        writeStreams.push(writeStream)
 
         const writePromise = once(writeStream, 'close').then(() => {
-          result.files[fieldname].push(UploadedFile.createFile(filepath, filename, mimeType))
+          // A file of a failed upload is removed: nothing is left to hand to the application.
+          if (!failed) { result.files[fieldname].push(UploadedFile.createFile(filepath, filename, mimeType)) }
         })
 
         writePromises.push(writePromise)
@@ -269,18 +393,20 @@ export async function getFilesUploads (
         file.pipe(writeStream)
 
         // Busboy emits `limit` on the file stream when `fileSize` is exceeded: reject loudly.
-        file.on('limit', () => fail(new BadRequestError(`Uploaded file "${filename}" exceeds the allowed size limit.`)))
+        file.on('limit', () => tooLarge(`Uploaded file "${filename}" exceeds the allowed size limit.`))
         file.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
         writeStream.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
       })
-      .on('filesLimit', () => fail(new BadRequestError('Too many files uploaded.')))
-      .on('fieldsLimit', () => fail(new BadRequestError('Too many form fields.')))
-      .on('partsLimit', () => fail(new BadRequestError('Too many multipart parts.')))
+      .on('filesLimit', () => tooLarge('Too many files uploaded.'))
+      .on('fieldsLimit', () => tooLarge('Too many form fields.'))
+      .on('partsLimit', () => tooLarge('Too many multipart parts.'))
       .on('error', (error: any) => fail(new FilesystemError(error.message, { cause: error })))
       .on('close', () => {
         Promise
           .all(writePromises)
-          .then(() => resolve(result))
+          // A request that failed meanwhile is rejected once the files it had written are gone, never
+          // resolved with what is left of it.
+          .then(() => { if (!failed) { resolve(result) } })
           .catch((error: any) => fail(new FilesystemError('Error while completing file writes', { cause: error })))
       })
 
