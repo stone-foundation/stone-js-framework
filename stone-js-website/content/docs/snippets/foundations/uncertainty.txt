@@ -1,10 +1,3 @@
-=== c01 skip: fragment: a member or statement shown outside its class or file ===
-@Post('/')
-create (event) {
-  // "title" is an intention. Its transport is unknown here, on purpose.
-  const title = event.get('title')
-  return this.store.add({ title })
-}
 === c02 skip: fragment: a member or statement shown outside its class or file ===
 // Coupled: knows the platform exactly. Runs on Node, and only Node.
 create (req, res) {
@@ -15,3 +8,33 @@ create (req, res) {
 create (event) {
   return store.add({ title: event.get('title') })              // no platform in sight
 }
+=== c03 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+
+interface TaskStore { add: (task: { title: unknown }) => unknown }
+
+@EventHandler('/tasks')
+export class Tasks {
+  private readonly store: TaskStore
+  constructor ({ store }: { store: TaskStore }) { this.store = store }
+
+  @Post('/')
+  create (event: IncomingEvent) {
+    // "title" is an intention. Its transport is unknown here, on purpose.
+    const title = event.get('title')
+    return this.store.add({ title })
+  }
+}
+=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ store }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ store: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ store }) => (event) => {
+  // "title" is an intention. Its transport is unknown here, on purpose.
+  const title = event.get('title')
+  return store.add({ title })
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true }]
+])

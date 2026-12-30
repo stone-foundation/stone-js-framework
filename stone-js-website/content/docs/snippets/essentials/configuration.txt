@@ -10,11 +10,11 @@ export class Application {}
 === c02 compile ===
 import { defineStoneApp } from '@stone-js/core'
 
-export const appConfig = {
-  stone: { name: 'tasks', tasks: { pageSize: 20, allowGuests: false } }
-}
-
-export const App = defineStoneApp(appConfig, [/* blueprints */])
+// The options are the ones @StoneApp takes: they are written under stone.* for you.
+export const App = defineStoneApp(
+  { name: 'tasks', tasks: { pageSize: 20, allowGuests: false } },
+  [/* blueprints */]
+)
 === c03 compile ===
 import { Configuration, IBlueprint } from '@stone-js/core'
 
@@ -120,3 +120,26 @@ import { getNumber } from '@stone-js/env'
 export const appConfig = {
   stone: { tasks: { pageSize: getNumber('PAGE_SIZE', 20) } }
 }
+=== c12 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig({
+  configure (blueprint) {
+    blueprint.set('stone.tasks.pageSize', 20)
+  },
+
+  afterConfigure (blueprint) {
+    // Every module has declared its middleware by now, so this can react to the final list.
+    blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
+  }
+})
+=== c13 compile ===
+import { defineConfig } from '@stone-js/core'
+
+// Your own source of flags: a flag service, a table, a file.
+const fetchFlags = async () => ({ newCheckout: true })
+
+export const FlagsConfiguration = defineConfig(
+  async (blueprint) => { blueprint.set('stone.tasks.flags', await fetchFlags()) },
+  { live: true }
+)

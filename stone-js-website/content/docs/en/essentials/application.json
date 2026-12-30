@@ -48,16 +48,15 @@
           "desc": "Verbose diagnostics and richer error output."
         },
         {
-          "name": "middleware",
-          "type": "MixedPipe[]",
-          "desc": "Global middleware for every event."
-        },
-        {
           "name": "providers",
           "type": "MixedServiceProvider[]",
           "desc": "Service providers to register."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "Global middleware is not an app option. Register it with <code>@Middleware({ global: true })</code> or <code>defineMiddleware</code>, as <link to=\"/docs/middleware/registering\">Registering middleware</link> shows: a <code>middleware</code> key on the manifest is not read, and the middleware it lists never runs."
     },
     {
       "type": "h2",

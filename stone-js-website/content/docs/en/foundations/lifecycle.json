@@ -38,7 +38,7 @@
     },
     {
       "type": "p",
-      "text": "There are two timelines. The first runs once: the app is built, collapses to one context at run time, starts, serves events, and terminates. The long-lived adapter is the only thing that persists across events."
+      "text": "There are two timelines. The first runs once: the app is built, collapses to one context at run time, starts, serves events, and stops. The long-lived adapter is the only thing that persists across events."
     },
     {
       "type": "lifecycle",
@@ -51,14 +51,6 @@
           "hooks": [
             "onPreparingBlueprint",
             "onBlueprintPrepared"
-          ]
-        },
-        {
-          "phase": "Initialization",
-          "title": "Initialize",
-          "detail": "The container comes up and providers register; the app is wired but not yet listening.",
-          "hooks": [
-            "onInit"
           ]
         },
         {
@@ -82,10 +74,10 @@
         },
         {
           "phase": "Shutdown · once",
-          "title": "Terminate",
-          "detail": "On shutdown the app drains and closes; the adapter stops.",
+          "title": "Stop",
+          "detail": "When the process is told to stop, the adapter runs its stop hook, drains and closes.",
           "hooks": [
-            "onTerminate"
+            "onStop"
           ]
         }
       ]
@@ -128,8 +120,9 @@
         {
           "phase": "Initialization · kernel",
           "title": "Fresh ephemeral container",
-          "detail": "The kernel creates a container for this one event and resolves handlers and services into it.",
+          "detail": "The kernel creates a container for this one event, registers the providers and resolves handlers and services into it.",
           "hooks": [
+            "onInit",
             "onHandlingEvent"
           ]
         },
@@ -174,7 +167,8 @@
           "title": "Emit the native effect",
           "detail": "The adapter turns the response into the platform’s native effect; the ephemeral container is discarded.",
           "hooks": [
-            "onBuildingRawResponse"
+            "onBuildingRawResponse",
+            "onTerminate"
           ]
         }
       ]
@@ -206,8 +200,8 @@
     {
       "type": "list",
       "items": [
-        "<strong>Global hooks</strong> fire once over the app's lifetime (<code>onInit</code>, <code>onStart</code>, <code>onTerminate</code>), plus the setup pair around the Blueprint (<code>onPreparingBlueprint</code>, <code>onBlueprintPrepared</code>). They live with the long-lived adapter.",
-        "<strong>Per-intent hooks</strong> fire for every event, inside its ephemeral container (<code>onHandlingEvent</code>, <code>onProcessingKernelMiddleware</code>, <code>onExecutingEventHandler</code>, <code>onEventHandled</code>, <code>onExecutingErrorHandler</code>, <code>onPreparingResponse</code>), from the moment the context is created to when the response is sent and it is torn down."
+        "<strong>Global hooks</strong> fire once over the app's lifetime (<code>onStart</code>, <code>onStop</code>), plus the setup pair around the Blueprint (<code>onPreparingBlueprint</code>, <code>onBlueprintPrepared</code>). They live with the long-lived adapter.",
+        "<strong>Per-intent hooks</strong> fire for every event, inside its ephemeral container (<code>onInit</code>, <code>onHandlingEvent</code>, <code>onProcessingKernelMiddleware</code>, <code>onExecutingEventHandler</code>, <code>onEventHandled</code>, <code>onExecutingErrorHandler</code>, <code>onPreparingResponse</code>, <code>onTerminate</code>), from the moment the context is created (<code>onInit</code>) to when the response is built and it is torn down (<code>onTerminate</code>). What each hook receives is on the <link to=\"/docs/essentials/hooks\">Hooks</link> page."
       ]
     },
     {
@@ -224,7 +218,7 @@
       "type": "callout",
       "kind": "future",
       "title": "Long-lived vs per-event, again",
-      "body": "<code>onStart</code>/<code>onTerminate</code> fire once, in the long-lived adapter's life; the per-event hooks fire inside each ephemeral container. The lifecycle makes the two time scales, the process and the request, explicit and separately addressable."
+      "body": "<code>onStart</code>/<code>onStop</code> fire once, in the long-lived adapter's life; the per-event hooks, <code>onInit</code> and <code>onTerminate</code> included, fire inside each ephemeral container. The lifecycle makes the two time scales, the process and the request, explicit and separately addressable."
     }
   ]
 }

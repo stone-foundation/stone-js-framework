@@ -5,7 +5,7 @@
   },
   "eyebrow": "Foundations",
   "title": "The uncertainty principle",
-  "lead": "The Continuum borrows its name from physics, and this is where the borrowing earns its keep. There is a real trade-off at the heart of every application, and it is too often resolved in the wrong direction.",
+  "lead": "The Continuum borrows its name from physics, and this is where the borrowing earns its keep. There is a real trade-off at the heart of every application, and the way an architecture resolves it decides how well the application ages.",
   "blocks": [
     {
       "type": "h2",
@@ -59,8 +59,9 @@
       "text": "The domain reads meaning from the event. Whether the value arrived as a JSON body, a query string, a CLI flag or an agent argument is the adapter's problem, and stays the adapter's problem."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
       "file": "app/Tasks.ts"
     },
     {

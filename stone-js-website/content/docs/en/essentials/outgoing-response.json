@@ -23,13 +23,14 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "Return an object or array and it becomes the body, serialised by the context. Throw a domain error and the error handler maps it to the right status. Most handlers never build a response at all."
+          "text": "Return an object or array and it becomes the body, serialised by the context. Throw an error that carries a status, a <code>NotFoundError</code> for one, and the error handler answers with it. Most handlers never build a response at all."
         }
       ]
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c05",
       "file": "app/Tasks.ts"
     },
     {
@@ -42,8 +43,9 @@
       "text": "When you need a specific status, headers, or cookies, build a response with the HTTP layer's helpers and set what you need."
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c06",
       "file": "app/Tasks.ts"
     },
     {
@@ -56,8 +58,9 @@
       "text": "Those helpers are HTTP, which is right in a handler that knows it serves HTTP and wrong in a module meant to run anywhere. There are two portable ways to answer with a status, and both leave the shaping to the boundary:"
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c07",
       "file": "app/Tasks.ts"
     },
     {
@@ -104,9 +107,9 @@
           "desc": "Stream or download a file."
         },
         {
-          "name": "emptyHttpResponse()",
-          "type": "() => Response",
-          "desc": "An empty body (defaults to 200)."
+          "name": "emptyHttpResponse(status?)",
+          "type": "(status) => Response",
+          "desc": "An empty body (defaults to 204)."
         }
       ]
     },
@@ -163,7 +166,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Errors are responses too",
-      "body": "You rarely return error responses by hand. Throw a domain error and the error handler maps it to a status (a not-found to 404, a validation failure to 422). See Error handling."
+      "body": "You rarely return error responses by hand. Throw an error that carries a status and the error handler answers with it (a <code>NotFoundError</code> to 404). An error that carries none, a <code>ValidationError</code> among them, is answered <code>500</code> until your application maps it with an error handler: say once what a validation failure means for your API. See Error handling."
     },
     {
       "type": "seealso",

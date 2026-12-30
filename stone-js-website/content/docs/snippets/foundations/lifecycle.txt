@@ -6,7 +6,7 @@ export class Application {
   @Hook('onStart')
   async warmUp () { /* open pools, prime caches, once at startup */ }
 
-  @Hook('onTerminate')
+  @Hook('onStop')
   async drain () { /* flush and close, once at shutdown */ }
 }
 === c02 compile ===
@@ -15,5 +15,5 @@ import { defineHookListeners } from '@stone-js/core'
 // The same two moments, registered imperatively as hook listeners, by hook name.
 export const hooks = defineHookListeners({
   onStart: [() => { /* open pools, prime caches, once at startup */ }],
-  onTerminate: [() => { /* flush and close, once at shutdown */ }]
+  onStop: [() => { /* flush and close, once at shutdown */ }]
 })

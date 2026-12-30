@@ -28,8 +28,9 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c01",
       "file": "app/steps.ts"
     },
     {
@@ -46,8 +47,9 @@
       "text": "Because steps run in order, a later step can inspect what earlier ones wrote and react. That is how an extension can, say, register a default only when an adapter is present, without the two knowing about each other."
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c02",
       "file": "app/steps.ts"
     },
     {

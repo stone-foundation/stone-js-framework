@@ -24,7 +24,7 @@ export function Lifecycle ({ stages, caption, collapseLabel }: LifecycleProps): 
                 {s.phase}
                 {s.collapse === true && <span className='lc-tag'>{collapseLabel}</span>}
               </p>
-              <h4 className='lc-title'>{s.title}</h4>
+              <h3 className='lc-title'>{s.title}</h3>
               <p className='lc-detail'>{s.detail}</p>
               {s.hooks !== undefined && s.hooks.length > 0 && (
                 <div className='lc-hooks'>

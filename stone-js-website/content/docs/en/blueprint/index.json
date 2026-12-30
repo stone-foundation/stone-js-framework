@@ -80,9 +80,9 @@
           "desc": "Registered service providers."
         },
         {
-          "name": "stone.middleware",
+          "name": "stone.kernel.middleware",
           "type": "array",
-          "desc": "Global middleware."
+          "desc": "Global middleware: every event goes through it. A stone.middleware key puts nothing on a pipeline, so what it lists never runs."
         },
         {
           "name": "stone.router",

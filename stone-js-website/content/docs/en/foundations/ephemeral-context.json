@@ -41,8 +41,9 @@
       "text": "The <strong>adapter</strong> is the only long-lived thing: it holds the connection to the platform and builds a new context per cause. The <strong>Blueprint</strong> is built once and read-only. Everything else, the container and everything in it, is per-event."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
       "file": "app/Tasks.ts"
     },
     {

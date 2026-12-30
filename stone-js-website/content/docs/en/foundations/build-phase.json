@@ -41,8 +41,9 @@
       "text": "A blueprint step is a pipe: it receives the build context (the manifest under construction) and calls <code>next</code> to pass it on. It can inspect what previous steps decided and contribute accordingly."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c01",
       "file": "app/steps.ts"
     },
     {

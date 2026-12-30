@@ -29,3 +29,20 @@ export class SessionController {
     return response
   }
 }
+=== c03 compile ===
+import { CookieSameSite } from '@stone-js/http-core'
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class CookieConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+  }
+}
+=== c04 compile ===
+import { CookieSameSite } from '@stone-js/http-core'
+import { defineConfig } from '@stone-js/core'
+
+export const CookieConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+})
