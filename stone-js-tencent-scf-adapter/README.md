@@ -21,7 +21,7 @@ The **Tencent SCF Adapter** lets your Stone.js application run on **event-driven
 
 ## Introduction
 
-In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP SCF triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. The event payload is exposed on the event metadata, so one handler can dispatch on the trigger.
+In Stone.js, **adapters** are the translation layer between a platform and your domain. This adapter targets the non-HTTP SCF triggers: the function is invoked with `(event, context)`, and the adapter turns that into a standardized `IncomingEvent`, runs it through your kernel, and returns a raw response. When the event is an object (the JSON document of a Timer, COS or CMQ trigger), its properties are the event's metadata, so `event.get('TriggerName')` reads them and one handler can dispatch on the trigger. When it is not an object (a string), the metadata stays empty and the event is on `event.source.rawEvent`. The invocation context is on `event.source.rawContext`.
 
 It does **not** own a server: `run()` returns the `(event, context)` handler SCF invokes.
 
@@ -42,33 +42,99 @@ yarn add @stone-js/tencent-scf-adapter
 Declarative (decorator):
 
 ```ts
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { TencentScf } from '@stone-js/tencent-scf-adapter'
 
 @TencentScf()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    return { trigger: event.get<string>('TriggerName') }
+  }
+}
 ```
 
 Imperative (blueprint):
 
 ```ts
-import { defineStoneApp } from '@stone-js/core'
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
 import { tencentScfAdapterBlueprint } from '@stone-js/tencent-scf-adapter'
 
-export const App = defineStoneApp({ name: 'workers' }, [tencentScfAdapterBlueprint])
+const handler = async (event: IncomingEvent) => {
+  return { trigger: event.get<string>('TriggerName') }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [tencentScfAdapterBlueprint])
 ```
 
-`run()` returns the `(event, context)` handler SCF invokes:
+`run()` returns the `(event, context)` handler SCF invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the SCF function entry
-exports.main_handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const main_handler = await stoneApp({ modules: [Application] }).run()
+```
+
+### What your handler returns
+
+When your handler returns an object, its properties are the result of the invocation. A handler that returns nothing answers with an empty response. A value that is not a plain object (a string, a number, an array) is not forwarded.
+
+```ts
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { TencentScf } from '@stone-js/tencent-scf-adapter'
+
+@StoneApp()
+@TencentScf()
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    return { trigger: event.get<string>('TriggerName'), status: 'processed' }
+  }
+}
 ```
 
 ### Failures and retries
 
-SCF treats an event invocation as **failed** only when the handler rejects. On failure the adapter rethrows by default so SCF's retry / dead-letter policy applies, set `stone.adapter.rethrowOnError = false` to opt out and manage failures yourself.
+SCF treats an event invocation as **failed** only when the handler rejects, which is what triggers SCF's retry and dead-letter policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, `onTerminate`) and then rejects with the **original error**, so the platform sees the failure.
+
+An app that reports its failures itself can opt out with `rethrowOnError: false`. The invocation then resolves with the error handler's response (`{ statusCode: 500 }` by default) instead of failing:
+
+```ts
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { TencentScf } from '@stone-js/tencent-scf-adapter'
+
+@StoneApp()
+@TencentScf({ rethrowOnError: false })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+```
+
+With the imperative API, set the option on the current adapter:
+
+```ts
+import { defineStoneApp, defineConfig, IncomingEvent, IBlueprint } from '@stone-js/core'
+import { TENCENT_SCF_PLATFORM, tencentScfAdapterBlueprint } from '@stone-js/tencent-scf-adapter'
+
+const handler = async (event: IncomingEvent) => {
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, {}, [tencentScfAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint: IBlueprint) {
+    if (blueprint.is('stone.adapter.platform', TENCENT_SCF_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})
+```
+
+> The option belongs to the adapter configuration, so its key is `stone.adapter.rethrowOnError`, and `rethrowOnError` in the decorator options.
 
 ## Documentation
 
