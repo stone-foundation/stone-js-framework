@@ -1,7 +1,7 @@
 {
   "head": {
     "title": "Tencent Cloud SCF adapter",
-    "description": "Run your domain on Tencent Cloud Serverless Cloud Function HTTP triggers, unchanged. The adapter maps the API Gateway proxy event to an intention and back."
+    "description": "Run your domain on Tencent Cloud Serverless Cloud Function HTTP triggers, unchanged. The adapter maps the API Gateway proxy event to an intention and back. A generic adapter handles the other triggers."
   },
   "eyebrow": "Adapters",
   "title": "Tencent Cloud SCF",
@@ -40,12 +40,13 @@
     },
     {
       "type": "p",
-      "text": "<code>run()</code> returns the <code>(event, context)</code> handler SCF invokes. Export it as the function entry point."
+      "text": "<code>run()</code> returns the <code>(event, context)</code> handler SCF invokes. The package is an ES module, so the function entry is one too: export the handler under the name your function is configured to call."
     },
     {
-      "type": "code",
-      "snippet": "c04",
-      "file": "index.js"
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "index.ts"
     },
     {
       "type": "callout",
@@ -54,22 +55,132 @@
       "body": "Turn on API Gateway's proxy integration (\"集成响应\") and base64 for binary so SCF passes the full request event and returns the structured response the adapter builds."
     },
     {
+      "type": "h3",
+      "id": "request-bodies",
+      "text": "Request bodies"
+    },
+    {
+      "type": "p",
+      "text": "The adapter reads the body for you, according to the request's <code>Content-Type</code>, with nothing to add to your configuration:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.body</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code>",
+          "the parsed value (<code>{}</code> when the body is empty)"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a <code>URLSearchParams</code>"
+        ],
+        [
+          "<code>text/*</code>",
+          "a string"
+        ],
+        [
+          "binary (<code>application/octet-stream</code>, base64 encoded by the gateway)",
+          "a <code>Buffer</code> with the exact bytes"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The untouched payload stays on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error. The failure is still logged."
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "The adapter answers"
+      ],
+      "rows": [
+        [
+          "A JSON body that is not valid JSON",
+          "<code>400 Bad Request</code>"
+        ],
+        [
+          "A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default)",
+          "<code>413 Payload Too Large</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The error is a <code>TencentScfHttpAdapterError</code>, so an error handler registered for it receives these two cases; it carries a <code>statusCode</code>, which is what a custom handler should read. To accept larger bodies, raise the limit:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/AppConfiguration.ts"
+    },
+    {
       "type": "h2",
       "id": "generic-non-http-triggers",
       "text": "Generic (non-HTTP) triggers"
     },
     {
       "type": "p",
-      "text": "For triggers that are not HTTP, a COS object change, a CMQ/TDMQ message, a Timer or CKafka records, use the generic <code>@stone-js/tencent-scf-adapter</code> with <code>@TencentScf()</code>. The function is invoked with <code>(event, context)</code>; the adapter normalizes it into an intention whose metadata carries the event payload, so one handler can dispatch on the trigger."
+      "text": "For triggers that are not HTTP, a COS object change, a CMQ/TDMQ message, a Timer or CKafka records, use the generic <code>@stone-js/tencent-scf-adapter</code> with <code>@TencentScf()</code>. The function is invoked with <code>(event, context)</code>. When the event is an object (the JSON document of a Timer, COS or CMQ trigger), its properties are the event's metadata, so <code>event.get('TriggerName')</code> reads them and one handler can dispatch on the trigger. When it is not an object (a string), the metadata stays empty and the event is on <code>event.source.rawEvent</code>. The invocation context is on <code>event.source.rawContext</code>."
     },
     {
       "type": "code",
-      "snippet": "c05",
+      "snippet": "c10",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c11",
       "file": "app/Application.ts"
     },
     {
       "type": "p",
-      "text": "On a thrown error the adapter rethrows by default so SCF applies its retry / dead-letter policy; opt out with <code>stone.adapter.rethrowOnError = false</code>."
+      "text": "The function entry is the same one as above: pass the generic app to <code>stoneApp</code> and export <code>main_handler</code>."
+    },
+    {
+      "type": "h3",
+      "id": "what-your-handler-returns",
+      "text": "What your handler returns"
+    },
+    {
+      "type": "p",
+      "text": "When your handler returns an object, its properties are the result of the invocation, which is what a function invoked directly gets back. A handler that returns nothing answers with an empty response. A value that is not a plain object (a string, a number, an array) is not forwarded."
+    },
+    {
+      "type": "h3",
+      "id": "failures-and-retries",
+      "text": "Failures and retries"
+    },
+    {
+      "type": "p",
+      "text": "SCF treats an invocation as failed only when the handler rejects, which is what triggers its retry and dead-letter policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, <code>onTerminate</code>) and then rejects with the original error, so the platform sees the failure instead of acknowledging the event."
+    },
+    {
+      "type": "p",
+      "text": "A failure before the handler runs fails the invocation the same way. The kernel is built for each event, so an <code>onInit</code> hook runs on every invocation, not only on a cold start: one that throws fails every invocation, the handler does not run, and <code>onTerminate</code> still does. A failure while the module starts, an <code>onStart</code> hook that throws, rejects <code>run()</code> itself, so the top-level <code>await</code> of your entry fails before any invocation."
+    },
+    {
+      "type": "p",
+      "text": "An app that reports its own failures can opt out with <code>stone.adapter.rethrowOnError = false</code>. The invocation then resolves with the error handler's response (<code>{ statusCode: 500 }</code> by default) instead of failing, and the error is still logged."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c12",
+      "imp": "c13",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set it in afterConfigure, and mind what it gives up",
+      "body": "The adapter in use is copied to <code>stone.adapter</code> after your <code>configure</code> step has run, so a plain <code>defineConfig((blueprint) =&gt; blueprint.set(...))</code> that sets this key has no effect. Use <code>afterConfigure</code> as above, or the decorator option. And with the opt-out on, a handler that throws does not fail the invocation: the platform sees a success and does not retry."
     },
     {
       "type": "h2",
@@ -103,7 +214,30 @@
         {
           "name": "@stone-js/tencent-scf-adapter",
           "type": "@TencentScf",
-          "desc": "Generic event triggers (COS, CMQ/TDMQ, Timer, CKafka)."
+          "desc": "Generic event triggers (COS, CMQ/TDMQ, Timer, CKafka). A failed invocation rejects."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "adapter-options",
+      "text": "Adapter options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "stone.adapter.rethrowOnError",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Generic adapter. Reject the invocation when the handler throws, so SCF applies its retry and dead-letter policy. Set it on the adapter configuration: <code>rethrowOnError</code> in the <code>@TencentScf()</code> options, or <code>afterConfigure</code> for the imperative form."
+        },
+        {
+          "name": "stone.http.body.limit",
+          "type": "string",
+          "default": "'100kb'",
+          "desc": "HTTP adapter. The largest request body the adapter reads; a bigger one is answered 413."
         }
       ]
     },

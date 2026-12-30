@@ -1,7 +1,7 @@
 {
   "head": {
     "title": "Alibaba Cloud Function Compute adapter",
-    "description": "Run your domain on Alibaba Cloud Function Compute HTTP triggers, unchanged. The adapter maps FC's (req, resp, context) handler to an intention and back."
+    "description": "Run your domain on Alibaba Cloud Function Compute HTTP triggers, unchanged. The adapter maps FC's (req, resp, context) handler to an intention and back. A generic adapter handles the other triggers."
   },
   "eyebrow": "Adapters",
   "title": "Alibaba Cloud Function Compute",
@@ -40,12 +40,13 @@
     },
     {
       "type": "p",
-      "text": "<code>run()</code> returns the <code>(req, resp, context)</code> handler FC invokes. Export it as the function entry point."
+      "text": "<code>run()</code> returns the <code>(req, resp, context)</code> handler FC invokes. The package is an ES module, so the function entry is one too: export the handler under the name your function is configured to call."
     },
     {
-      "type": "code",
-      "snippet": "c04",
-      "file": "index.js"
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "index.ts"
     },
     {
       "type": "callout",
@@ -54,22 +55,82 @@
       "body": "FC 3.0 runs a container with an ordinary HTTP server. Use <code>@stone-js/node-http-adapter</code> there as-is, this adapter is for the FC 2.0 HTTP trigger's <code>(req, resp, context)</code> model."
     },
     {
+      "type": "h3",
+      "id": "request-bodies",
+      "text": "Request bodies"
+    },
+    {
+      "type": "p",
+      "text": "FC hands the adapter the body already read into a <code>Buffer</code>. The adapter exposes the untouched text on <code>event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body) and parses two kinds of body into <code>event.body</code>: JSON (<code>application/json</code> or <code>+json</code>: an object or an array as it is, or <code>{ value }</code> when the JSON is a scalar, a number, a string, a boolean or <code>null</code>) and forms (<code>application/x-www-form-urlencoded</code>, a plain object of string fields). For any other body, text or binary, <code>event.body</code> is <code>{}</code> and the payload is on <code>event.metadata.rawBody</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A JSON body that does not parse is not an error here",
+      "body": "The Alibaba adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. The adapter applies no size limit of its own either: <code>stone.http.body.limit</code> is not read by this adapter."
+    },
+    {
       "type": "h2",
       "id": "generic-non-http-triggers",
       "text": "Generic (non-HTTP) triggers"
     },
     {
       "type": "p",
-      "text": "For triggers that are not HTTP, an OSS object change, an MNS/queue message, a Timer or an EventBridge event, use the generic <code>@stone-js/alibaba-fc-adapter</code> with <code>@AlibabaFc()</code>. The function is invoked with <code>(event, context)</code>; the adapter normalizes it into an intention whose metadata carries the event payload, so one handler can dispatch on the trigger."
+      "text": "For triggers that are not HTTP, an OSS object change, an MNS/queue message, a Timer or an EventBridge event, use the generic <code>@stone-js/alibaba-fc-adapter</code> with <code>@AlibabaFc()</code>. The function is invoked with <code>(event, context)</code>. FC hands a Node.js event function its payload as a <code>Buffer</code>, which is not an object of properties, so the event's metadata stays empty: read the payload from <code>event.source.rawEvent</code>, for instance <code>JSON.parse(event.source.rawEvent.toString())</code>, and dispatch on the trigger from there. (When the payload is already an object, its properties are the metadata.) The invocation context is on <code>event.source.rawContext</code>."
     },
     {
       "type": "code",
-      "snippet": "c05",
+      "snippet": "c08",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c09",
       "file": "app/Application.ts"
     },
     {
       "type": "p",
-      "text": "On a thrown error the adapter rethrows by default so FC applies its retry / dead-letter policy; opt out with <code>stone.adapter.rethrowOnError = false</code>."
+      "text": "The function entry is the same one as above: pass the generic app to <code>stoneApp</code> and export <code>handler</code>."
+    },
+    {
+      "type": "h3",
+      "id": "what-your-handler-returns",
+      "text": "What your handler returns"
+    },
+    {
+      "type": "p",
+      "text": "When your handler returns an object, its properties are the result of the invocation, which is what a function invoked directly gets back. A handler that returns nothing answers with an empty response. A value that is not a plain object (a string, a number, an array, a <code>Buffer</code>) is not forwarded."
+    },
+    {
+      "type": "h3",
+      "id": "failures-and-retries",
+      "text": "Failures and retries"
+    },
+    {
+      "type": "p",
+      "text": "FC treats an invocation as failed only when the handler rejects, which is what triggers its retry and dead-letter policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, <code>onTerminate</code>) and then rejects with the original error, so the platform sees the failure instead of acknowledging the event."
+    },
+    {
+      "type": "p",
+      "text": "A failure before the handler runs fails the invocation the same way. The kernel is built for each event, so an <code>onInit</code> hook runs on every invocation, not only on a cold start: one that throws fails every invocation, the handler does not run, and <code>onTerminate</code> still does. A failure while the module starts, an <code>onStart</code> hook that throws, rejects <code>run()</code> itself, so the top-level <code>await</code> of your entry fails before any invocation."
+    },
+    {
+      "type": "p",
+      "text": "An app that reports its own failures can opt out with <code>stone.adapter.rethrowOnError = false</code>. The invocation then resolves with the error handler's response (<code>{ statusCode: 500 }</code> by default) instead of failing, and the error is still logged."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c11",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set it in afterConfigure, and mind what it gives up",
+      "body": "The adapter in use is copied to <code>stone.adapter</code> after your <code>configure</code> step has run, so a plain <code>defineConfig((blueprint) =&gt; blueprint.set(...))</code> that sets this key has no effect. Use <code>afterConfigure</code> as above, or the decorator option. And with the opt-out on, a handler that throws does not fail the invocation: the platform sees a success and does not retry."
     },
     {
       "type": "h2",
@@ -103,7 +164,24 @@
         {
           "name": "@stone-js/alibaba-fc-adapter",
           "type": "@AlibabaFc",
-          "desc": "Generic event triggers (OSS, MNS, Timer, EventBridge, Log)."
+          "desc": "Generic event triggers (OSS, MNS, Timer, EventBridge, Log). A failed invocation rejects."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "adapter-options",
+      "text": "Adapter options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "stone.adapter.rethrowOnError",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Generic adapter. Reject the invocation when the handler throws, so FC applies its retry and dead-letter policy. Set it on the adapter configuration: <code>rethrowOnError</code> in the <code>@AlibabaFc()</code> options, or <code>afterConfigure</code> for the imperative form."
         }
       ]
     },

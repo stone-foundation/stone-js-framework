@@ -18,16 +18,76 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, alibabaFcHttpAdapterBlueprint]
 )
-=== c04 skip: pseudo code: not a call of a real API ===
-// The FC HTTP function entry
-exports.handler = await stoneApp.run()
+=== c04 compile ===
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+
+export const handler = await stoneApp({ modules: [Application] }).run()
 === c05 compile ===
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AlibabaFc } from '@stone-js/alibaba-fc-adapter'
 
 @AlibabaFc()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // FC hands an event function its payload as a Buffer: read it from the source
+    const payload = JSON.parse(String((event.source as { rawEvent: Buffer }).rawEvent)) as { triggerName: string }
+
+    // The returned object is the result of the invocation
+    return { trigger: payload.triggerName, status: 'processed' }
+  }
+}
 === c06 ===
 npm run build
 s deploy   # Serverless Devs
+=== c07 compile ===
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+
+export const handler = await stoneApp({ modules: [App] }).run()
+=== c08 ===
+npm i @stone-js/alibaba-fc-adapter
+=== c09 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { alibabaFcAdapterBlueprint } from '@stone-js/alibaba-fc-adapter'
+
+const handler = async (event) => {
+  // FC hands an event function its payload as a Buffer: read it from the source
+  const payload = JSON.parse(String(event.source.rawEvent))
+
+  // The returned object is the result of the invocation
+  return { trigger: payload.triggerName, status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [alibabaFcAdapterBlueprint])
+=== c10 skip: framework: TS2353 AlibabaFc({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AlibabaFcAdapterAdapterConfig>'), @stone-js/alibaba-fc-adapter ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { AlibabaFc } from '@stone-js/alibaba-fc-adapter'
+
+@AlibabaFc({ rethrowOnError: false })   // stone.adapter.rethrowOnError
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+=== c11 compile ===
+import { defineStoneApp, defineConfig } from '@stone-js/core'
+import { ALIBABA_FC_PLATFORM, alibabaFcAdapterBlueprint } from '@stone-js/alibaba-fc-adapter'
+
+const handler = async (event) => {
+  // Failures are yours to report: nothing rejects the invocation
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [alibabaFcAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', ALIBABA_FC_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})

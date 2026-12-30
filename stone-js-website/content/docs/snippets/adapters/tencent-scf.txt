@@ -18,16 +18,85 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, tencentScfHttpAdapterBlueprint]
 )
-=== c04 skip: pseudo code: not a call of a real API ===
-// The SCF function entry
-exports.main_handler = await stoneApp.run()
+=== c04 compile ===
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+
+export const main_handler = await stoneApp({ modules: [Application] }).run()
 === c05 compile ===
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { TencentScf } from '@stone-js/tencent-scf-adapter'
 
 @TencentScf()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // The returned object is the result of the invocation
+    return { trigger: event.get<string>('TriggerName'), status: 'processed' }
+  }
+}
 === c06 ===
 npm run build
 serverless deploy
+=== c07 compile ===
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+
+export const main_handler = await stoneApp({ modules: [App] }).run()
+=== c08 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.body.limit', '1mb')
+  }
+}
+=== c09 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.body.limit', '1mb')
+})
+=== c10 ===
+npm i @stone-js/tencent-scf-adapter
+=== c11 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { tencentScfAdapterBlueprint } from '@stone-js/tencent-scf-adapter'
+
+const handler = async (event) => {
+  // The returned object is the result of the invocation
+  return { trigger: event.get('TriggerName'), status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [tencentScfAdapterBlueprint])
+=== c12 skip: framework: TS2353 TencentScf({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<TencentScfAdapterAdapterConfig>'), @stone-js/tencent-scf-adapter ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { TencentScf } from '@stone-js/tencent-scf-adapter'
+
+@TencentScf({ rethrowOnError: false })   // stone.adapter.rethrowOnError
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+=== c13 compile ===
+import { defineStoneApp, defineConfig } from '@stone-js/core'
+import { TENCENT_SCF_PLATFORM, tencentScfAdapterBlueprint } from '@stone-js/tencent-scf-adapter'
+
+const handler = async (event) => {
+  // Failures are yours to report: nothing rejects the invocation
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [tencentScfAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', TENCENT_SCF_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})
