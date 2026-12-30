@@ -27,12 +27,11 @@ export function NewTaskForm ({ api }: { api: TaskApi }) {
 
   return <button onClick={() => { void onSubmit({ title: 'Write the docs' }) }}>Create</button>
 }
-=== c03 compile ===
+=== c03 skip: framework: TS2345 blueprint.set(key, value) infers the value type from the key (a string), so a function value is rejected unless a type argument is given, which plain JavaScript cannot give, @stone-js/config ===
 import { defineConfig } from '@stone-js/core'
-import { RouterNavigator } from '@stone-js/router'
 
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set<RouterNavigator>('stone.router.navigator', ({ path, replace, options }) => {
+  blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
     // Perform the platform's effect. The path is already resolved.
   })
 })
@@ -49,3 +48,32 @@ import { renderWithTransition } from '@stone-js/use-react'
 export function show (root: Root, app: ReactNode) {
   renderWithTransition(root, app, { isNavigation: true })
 }
+=== c06 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+import { RouterNavigator } from '@stone-js/router'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set<RouterNavigator>('stone.router.navigator', ({ path, replace, options }) => {
+      // Perform the platform's effect. The path is already resolved.
+    })
+  }
+}
+=== c07 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.useReact.scrollRestoration', false)
+    blueprint.set('stone.useReact.viewTransitions', false)
+  }
+}
+=== c08 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.useReact.scrollRestoration', false)
+  blueprint.set('stone.useReact.viewTransitions', false)
+})

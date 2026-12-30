@@ -43,3 +43,14 @@ import { defineBuilderConfig } from '@stone-js/cli'
 export default defineBuilderConfig({
   rendering: 'ssg'   // or 'ssr', or 'csr'
 })
+=== c05 compile ===
+import { definePage } from '@stone-js/use-react'
+
+// A factory: it receives the bindings, destructured, and returns the page.
+const TasksPage = ({ tasks }) => ({
+  handle: () => tasks.all(),        // load data (server or client)
+  render: ({ data = [] }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+})
+
+// One export per page: the build collects each export, not the contents of an array.
+export const tasksPage = definePage(TasksPage, { path: '/tasks' })

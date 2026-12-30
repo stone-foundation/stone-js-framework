@@ -71,45 +71,56 @@
     },
     {
       "type": "p",
-      "text": "Each fetch runtime expects a slightly different entry shape (a Worker export, a Deno <code>serve</code>, a Bun server). <code>@stone-js/edge-adapter</code> provides one <code>serve*</code> helper per platform that wraps your fetch handler in exactly that shape, so the only per-platform code is a one-line entry file."
+      "text": "Each fetch runtime expects a slightly different entry shape (a Worker export, a Deno <code>serve</code>, a Bun server). <code>@stone-js/edge-adapter</code> provides one <code>serve*</code> helper per platform. Each takes the modules of your application, boots them on the first request and returns exactly what that platform expects, so the only per-platform code is a one-line entry file. The helper makes the Fetch adapter the current one, so the entry file is where the platform is chosen."
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
       "file": "app/entrypoints.ts"
+    },
+    {
+      "type": "p",
+      "text": "The first argument is always an options object, <code>{ modules, blueprint }</code>: the application goes in <code>modules</code>, and <code>blueprint</code> is a base blueprint to merge in. Passing the application itself is not understood, and every request then answers <code>500</code>. The other targets differ only in the helper:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/entrypoint.vercel.ts"
     },
     {
       "type": "props",
       "nameHeader": "Entry helper",
       "rows": [
         {
-          "name": "serveCloudflare(App)",
-          "type": "=> Worker export",
-          "desc": "A Cloudflare Workers module export."
+          "name": "serveCloudflare(options)",
+          "type": "=> { fetch }",
+          "desc": "A Cloudflare Workers module: export it as the default."
         },
         {
-          "name": "serveDeno(App)",
-          "type": "=> fetch handler",
-          "desc": "A handler for Deno.serve / Deno Deploy."
+          "name": "serveDeno(options, serveOptions?)",
+          "type": "=> the server",
+          "desc": "Calls <code>Deno.serve</code> itself, so call it and export nothing. Outside Deno it throws."
         },
         {
-          "name": "serveBun(App)",
-          "type": "=> fetch handler",
-          "desc": "A handler for Bun.serve."
+          "name": "serveBun(options, serveOptions?)",
+          "type": "=> { ...serveOptions, fetch }",
+          "desc": "The options object of <code>Bun.serve</code> (a <code>port</code>, for instance): export it as the default, or pass it to <code>Bun.serve</code>."
         },
         {
-          "name": "serveVercel(App)",
-          "type": "=> handler",
-          "desc": "A Vercel edge/serverless function."
+          "name": "serveVercel(options)",
+          "type": "=> (Request) => Promise<Response>",
+          "desc": "A Vercel edge function. Add <code>export const config = { runtime: 'edge' }</code> next to it."
         },
         {
-          "name": "serveNetlify(App)",
-          "type": "=> handler",
-          "desc": "A Netlify edge/serverless function."
+          "name": "serveNetlify(options)",
+          "type": "=> (Request, context) => Promise<Response>",
+          "desc": "A Netlify edge function. Netlify’s context reaches the handler."
         },
         {
-          "name": "serveFetch(App)",
-          "type": "=> (Request) => Response",
+          "name": "serveFetch(options)",
+          "type": "=> (Request) => Promise<Response>",
           "desc": "The raw Web-standard handler, for any other host."
         }
       ]
