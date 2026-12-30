@@ -156,10 +156,17 @@ blueprint.set('stone.rateLimit', {
   default: 'table',
   limiters: [{
     name: 'table',
-    factory: () => ({ hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs) })
+    // Called on first use, with this configuration and the container the limiter is built in:
+    // the table the application already built is where the application registered it.
+    factory: (config, container) => {
+      const table = container.make('table')
+      return { hit: async (key, limit, windowMs) => await countInMyTable(table, key, limit, windowMs) }
+    }
   }]
 })
 ```
+
+A factory that needs nothing from the application can take no argument, or only `config`.
 
 `hit` receives the limit rather than holding it, so an implementation that can refuse atomically through a conditional write has what it needs to express the condition, and pays nothing for a refusal.
 
