@@ -27,11 +27,13 @@ export interface ValidateMetadata {
  * @Validate('createUser')                            // a registered schema class
  * ```
  *
- * This knows nothing about the router, and that is the point: the declaration is recorded on the
- * handler itself, under this module's own key, so validation runs the same in a routed application,
- * a single-handler service, a CLI command or the browser. When a router *is* in play you may instead
- * put it on the route (`@Post('/users', { validation: … })`), which keeps the method uncluttered and
- * puts everything a route does in one place; both forms end up in the same middleware.
+ * The declaration is recorded on the handler itself, under this module's own key, and it takes effect
+ * where the router runs: the middleware that reads it is registered on the router's middleware
+ * (`stone.router.middleware`), so it validates what the router dispatches to the method. An application
+ * with no router has nothing that reads it, and a body that breaks the schema reaches the handler
+ * unvalidated. You may instead put the schema on the route (`@Post('/users', { validation: … })`), which
+ * keeps the method uncluttered and puts everything a route does in one place; both forms end up in the
+ * same middleware.
  *
  * @param validation - What the handler accepts.
  * @returns A method decorator.

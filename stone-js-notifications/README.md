@@ -139,8 +139,14 @@ no reason to know whether that goes by mail or by text.
 ## Tell someone something
 
 ```ts
+import type { Notifier } from '@stone-js/notifications'
+
 export class GuardianshipService {
-  constructor (private readonly notifier) {}
+  private readonly notifier: Notifier
+
+  constructor ({ notifier }: { notifier: Notifier }) {
+    this.notifier = notifier
+  }
 
   async invite (guardianId: string, child: string) {
     await this.notifier.notify(guardianId, 'guardianship.consent_needed', { child })
