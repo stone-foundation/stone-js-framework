@@ -1,9 +1,9 @@
 import { tmpdir } from 'node:os'
 import { globSync } from 'glob'
 import process from 'node:process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, isAbsolute, join } from 'node:path'
 
 /**
@@ -88,15 +88,25 @@ export function getFileHash (filename: string): string {
 }
 
 /**
- * Asynchronously imports a module given its relative path.
+ * Asynchronously imports a module given its path, relative to the project root.
  *
- * @param {string} relativePath - The relative path to the module to be imported.
- * @returns {Promise<any>} A promise that resolves to the imported module, or null if the import fails.
+ * "There is no such module" is an answer, so it resolves to `undefined`: that is what lets a caller
+ * look for an optional file (a configuration, a build override) and carry on without it. A module
+ * that **is** there but cannot be loaded is not an answer, it is a defect in the module: a syntax
+ * error, an exception while it is evaluated, an import inside it that cannot be resolved. Those
+ * reject with the original error, so a broken configuration is reported instead of being mistaken
+ * for an absent one.
+ *
+ * The test is on the module's own path, not on the error: Node reports a missing file and a missing
+ * import inside an existing file with the same `ERR_MODULE_NOT_FOUND` code.
+ *
+ * @param relativePath - The path of the module to import, relative to the current working directory.
+ * @returns A promise that resolves to the imported module, or `undefined` when no file is at that path.
  */
 export async function importModule<R> (relativePath: string): Promise<R | undefined> {
-  try {
-    return await import(new URL(join(process.cwd(), relativePath), 'file://').href)
-  } catch (_) {}
+  const path = basePath(relativePath)
+  if (!existsSync(path)) { return undefined }
+  return await import(pathToFileURL(path).href)
 }
 
 /**
