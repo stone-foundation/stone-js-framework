@@ -82,8 +82,7 @@ export const STARTERS: StarterFact[] = [
     paradigm: 'both',
     command: command('continuum-showcase'),
     source: `${FRAMEWORK}/stone-js-starters/continuum-showcase`,
-    author: 'Stone Foundation',
-    blogSlug: 'one-domain-three-runtimes'
+    author: 'Stone Foundation'
   },
   blogStarter('realtime-chat', 'real-time-features'),
   blogStarter('multi-tenant', 'multi-tenant-subdomains'),
