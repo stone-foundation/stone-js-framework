@@ -8,6 +8,10 @@
   "lead": "Most first-run problems come from one of a few places: the decorator toolchain, ESM, the <code>.stone</code> codegen, or workspace type resolution. Here is how to recognise and fix each, plus answers to the questions that come up most.",
   "blocks": [
     {
+      "type": "prompt",
+      "slot": "docs:start/troubleshooting"
+    },
+    {
       "type": "h2",
       "id": "decorators-do-nothing-or-setuperror-this-decorator-can-only-be-applied-to",
       "text": "Decorators do nothing, or `SetupError: This decorator can only be applied to...`"

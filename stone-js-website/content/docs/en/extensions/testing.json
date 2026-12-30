@@ -44,6 +44,10 @@
       ]
     },
     {
+      "type": "prompt",
+      "slot": "docs:extensions/testing"
+    },
+    {
       "type": "h2",
       "id": "behaviour-over-mocks",
       "text": "Behaviour over mocks"

@@ -1,20 +1,24 @@
 import { Service } from '@stone-js/core'
 import { ContentService } from './ContentService'
+import { PromptService } from './PromptService'
 import { DOCS_TREE } from '../data/docs'
 import type { DocDocument, DocPageEntry, DocTree } from '../contracts/content/docs'
 import type { DocArticle, DocLocation } from '../contracts/services/docs'
 
 /**
  * The documentation: its site map and its articles. The map answers "where is this page" (breadcrumbs, sidebar,
- * previous and next), the articles come from `content/docs` through `ContentService`, one page at a time.
+ * previous and next), the articles come from `content/docs` through `ContentService`, one page at a time. The page of a
+ * module gets the module prompt (`PromptService`), so no module page carries it by hand.
  */
 @Service({ alias: 'docs' })
 export class DocsService {
   private readonly content: ContentService
+  private readonly prompts: PromptService
   private readonly spine: DocPageEntry[]
 
-  constructor ({ content }: { content: ContentService }) {
+  constructor ({ content, prompts }: { content: ContentService, prompts: PromptService }) {
     this.content = content
+    this.prompts = prompts
     this.spine = DOCS_TREE.sections.flatMap((section) => section.items).filter((page) => page.soon !== true)
   }
 
@@ -59,6 +63,7 @@ export class DocsService {
     if (location === undefined || location.page.soon === true) return undefined
     const bundle = await this.content.load('docs', location.page.id)
     if (bundle === undefined) return undefined
-    return { id: location.page.id, path, locale: bundle.locale, document: bundle.resources as unknown as DocDocument, snippets: bundle.snippets }
+    const document = this.prompts.place(path, bundle.resources as unknown as DocDocument)
+    return { id: location.page.id, path, locale: bundle.locale, document, snippets: bundle.snippets }
   }
 }

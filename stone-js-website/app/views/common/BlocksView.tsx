@@ -18,6 +18,7 @@ import { Principle } from '../../components/content/Principle'
 import { PropsTable } from '../../components/content/PropsTable'
 import { SeeAlso } from '../../components/content/SeeAlso'
 import { ModuleCatalogView } from './ModuleCatalogView'
+import { PromptView } from './PromptView'
 import type { DocBlock, DocBody } from '../../contracts/content/docs'
 
 /** What every block needs to be drawn: the words of the interface and the page's code listings. */
@@ -127,6 +128,8 @@ function BlockView ({ block, ctx }: { block: DocBlock, ctx: Context }): JSX.Elem
       return <Diagram layout={block.layout} height={block.height} caption={block.caption} nodes={block.nodes} edges={block.edges} />
     case 'catalog':
       return <ModuleCatalogView />
+    case 'prompt':
+      return <PromptView slot={block.slot} module={block.module} />
     default:
       return null
   }

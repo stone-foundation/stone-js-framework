@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_LOCALE = 'en'
-const KINDS = new Set(['h2', 'h3', 'p', 'list', 'code', 'codetabs', 'codegroup', 'callout', 'principle', 'define', 'aphorism', 'props', 'table', 'seealso', 'glossary', 'button', 'lifecycle', 'diagram', 'catalog'])
+const KINDS = new Set(['h2', 'h3', 'p', 'list', 'code', 'codetabs', 'codegroup', 'callout', 'principle', 'define', 'aphorism', 'props', 'table', 'seealso', 'glossary', 'button', 'lifecycle', 'diagram', 'catalog', 'prompt'])
 const CALLOUTS = new Set(['note', 'important', 'future'])
 const DIAGRAM_KINDS = new Set(['core', 'context', 'client', 'domain', 'store', 'ghost'])
 const problems = []
@@ -96,6 +96,7 @@ function checkBlock (where, b, ctx) {
     case 'glossary': need('terms'); b.terms?.forEach((t, i) => checkRich(`${where}.terms[${i}].def`, t.def)); break
     case 'button': need('href', 'text'); checkRich(where, b.text); break
     case 'lifecycle': need('stages'); break
+    case 'prompt': need('slot'); break // the slot and the module are proven against the prompts' data by check-prompts
     case 'diagram': {
       need('caption', 'nodes')
       if (typeof b.caption === 'string' && /[\u2013\u2014]/.test(b.caption)) fail(where, 'em-dash or en-dash in content')

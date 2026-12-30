@@ -76,6 +76,10 @@
       ]
     },
     {
+      "type": "prompt",
+      "slot": "docs:start/install"
+    },
+    {
       "type": "h2",
       "id": "run-it",
       "text": "Run it"

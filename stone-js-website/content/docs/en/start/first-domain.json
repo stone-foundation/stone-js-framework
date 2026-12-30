@@ -32,6 +32,10 @@
       ]
     },
     {
+      "type": "prompt",
+      "slot": "docs:start/first-domain"
+    },
+    {
       "type": "h2",
       "id": "what-is-deliberately-missing",
       "text": "What is deliberately missing"

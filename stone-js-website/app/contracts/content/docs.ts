@@ -85,6 +85,11 @@ export type DocBlock =
   | { type: 'diagram', layout?: 'flow' | 'hub', height?: number, caption: string, nodes: DocDiagramNode[], edges?: DocDiagramEdge[] }
   /** The module catalogue, drawn by the view from the ecosystem data. */
   | { type: 'catalog' }
+  /**
+   * A prompt to copy into an AI assistant. `slot` is where it sits (`docs:<page id>`, see `PromptFact`): the prompt shown is the
+   * newest one allowed for that slot. `module` is the registry id a module prompt is about, set for the pages that have one.
+   */
+  | { type: 'prompt', slot: string, module?: string }
 
 export interface DocDocument {
   head: { title: string, description: string }
@@ -96,7 +101,7 @@ export interface DocDocument {
 }
 
 /** The block types, for the content check. */
-export const DOC_BLOCK_TYPES = ['h2', 'h3', 'p', 'list', 'code', 'codetabs', 'codegroup', 'callout', 'principle', 'define', 'aphorism', 'props', 'table', 'seealso', 'glossary', 'button', 'lifecycle', 'diagram', 'catalog'] as const
+export const DOC_BLOCK_TYPES = ['h2', 'h3', 'p', 'list', 'code', 'codetabs', 'codegroup', 'callout', 'principle', 'define', 'aphorism', 'props', 'table', 'seealso', 'glossary', 'button', 'lifecycle', 'diagram', 'catalog', 'prompt'] as const
 
 /** What the docs tree says about a page. */
 export interface DocPageEntry {

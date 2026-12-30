@@ -562,6 +562,50 @@ html[data-paradigm="imperative"] .code-para .cp-imp { display: inline; }
 .copy-btn svg { display: block; }
 @media (hover: none) { .copy-btn { opacity: 1; } }
 
+/* ---- 14.65 Prompt: text to copy into an AI assistant ----
+   Its text is always in the page, whole, before anything is copied. The colours are read from --pm-* so the same block sits in
+   the docs (the site theme, light or dark) and on the landing (`.lp .prompt` below the landing's own palette). */
+.prompt {
+  --pm-bg: var(--surface); --pm-bg2: var(--surface-2); --pm-ink: var(--encre); --pm-mute: var(--gres);
+  --pm-line: var(--trait); --pm-accent: var(--braise); --pm-accent-txt: var(--braise-txt);
+  margin: 0 0 24px; border: 1px solid var(--pm-line); border-left: 3px solid var(--pm-accent); border-radius: 12px;
+  background: var(--pm-bg); color: var(--pm-ink); overflow: hidden; text-align: left;
+}
+.prompt-head { padding: 16px 20px 14px; }
+.prompt .prompt-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--pm-accent-txt); }
+.prompt .prompt-kind .code-para { margin: 0; padding: 0; }
+.prompt .prompt-kind .cp { color: var(--pm-accent-txt); opacity: .8; }
+.prompt .prompt-title { margin: 0 0 4px; font-family: var(--display); font-weight: 600; font-size: 18px; line-height: 1.3; color: var(--pm-ink); }
+.prompt .prompt-summary { margin: 0; font-size: 15px; line-height: 1.5; color: var(--pm-mute); }
+.prompt pre.prompt-text {
+  margin: 0; padding: 16px 20px; background: var(--pm-bg2); border-block: 1px solid var(--pm-line);
+  font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--pm-ink);
+  white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible;
+}
+.prompt .prompt-line { display: block; }
+.prompt .prompt-line + .prompt-line { margin-top: .6em; }
+.prompt .nb { white-space: nowrap; }
+.prompt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 20px 16px; }
+.prompt .prompt-copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+  background: var(--braise-grad); color: #1B1010; font-family: var(--body); font-weight: 600; font-size: 15px;
+  transition: transform 200ms var(--ease), background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+.prompt .prompt-copy:hover { transform: translateY(-1px); }
+.prompt .prompt-copy:focus-visible { outline: 2px solid var(--pm-accent); outline-offset: 2px; }
+.prompt .prompt-copy[data-state="copied"] { background: transparent; border-color: var(--pm-accent); color: var(--pm-accent-txt); transform: none; }
+.prompt .prompt-copy svg { display: block; }
+.prompt .prompt-note { flex: 1 1 220px; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--pm-mute); }
+.prompt .prompt-failed { flex: 1 1 100%; font-size: 13.5px; line-height: 1.45; color: var(--pm-accent-txt); }
+@media (prefers-reduced-motion: reduce) { .prompt .prompt-copy { transition: none; } .prompt .prompt-copy:hover { transform: none; } }
+@media (max-width: 480px) {
+  .prompt-head { padding: 14px 16px 12px; }
+  .prompt pre.prompt-text { padding: 14px 16px; font-size: 12.5px; }
+  .prompt-foot { padding: 12px 16px 14px; }
+  .prompt .prompt-copy { width: 100%; }
+}
+
 /* ---- 14.7 Callouts ---- */
 .callout { margin: 0 0 22px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--trait); background: var(--surface); border-left: 3px solid var(--gres); }
 .callout-label { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px; color: var(--gres); }
