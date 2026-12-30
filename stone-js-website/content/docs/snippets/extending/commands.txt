@@ -1,52 +1,110 @@
 === c01 compile ===
-import { ILogger, IncomingEvent } from '@stone-js/core'
-import { Command, ICommandHandler } from '@stone-js/node-cli-adapter'
-
-interface TaskService { add: (title: string) => unknown }
-declare function readCsv (file: string): Promise<Array<{ title: string }>>   // your CSV reader
+import { readFileSync } from 'node:fs'
+import { IncomingEvent, OutgoingResponse } from '@stone-js/core'
+import { Command, CommandOutput } from '@stone-js/node-cli-adapter'
 
 @Command({
   name: 'tasks:import',
   alias: 'import',
   args: ['<file>', '[--dry-run]'],
-  desc: 'Import tasks from a CSV file.'
+  desc: 'Import tasks from a text file, one title per line.'
 })
-export class ImportCommand implements ICommandHandler<IncomingEvent> {
-  private readonly tasks: TaskService
-  private readonly logger: ILogger
+export class ImportCommand {
+  private readonly commandOutput: CommandOutput
 
-  constructor ({ tasks, logger }: { tasks: TaskService, logger: ILogger }) {
-    this.tasks = tasks; this.logger = logger
+  constructor ({ commandOutput }: { commandOutput: CommandOutput }) {
+    this.commandOutput = commandOutput
   }
 
-  async handle (event: IncomingEvent) {
-    const file = event.get<string>('file', '')            // positional <file>
+  handle (event: IncomingEvent): OutgoingResponse {
+    const file = event.get<string>('file', '')           // positional <file>
     const dryRun = event.get<boolean>('dry-run', false)  // flag
-    const rows = await readCsv(file)
-    if (dryRun) return `Would import ${rows.length} tasks`
-    rows.forEach((r) => this.tasks.add(r.title))
-    this.logger.info('imported', { count: rows.length })
-    return `Imported ${rows.length} tasks`
+    const titles = readFileSync(file, 'utf-8').split('\n').filter(Boolean)
+
+    this.commandOutput.info(dryRun ? `Would import ${titles.length} tasks` : `Imported ${titles.length} tasks`)
+
+    // The status code of the response is the exit status of the process.
+    return OutgoingResponse.create({ statusCode: titles.length > 0 ? 0 : 2 })
   }
 }
 === c02 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Property 'tasks' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+import { readFileSync } from 'node:fs'
+import { OutgoingResponse } from '@stone-js/core'
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
-const ImportCommand = ({ tasks }) => ({
-  handle: async (event) => {
-    const rows = await readCsv(event.get('file'))
-    rows.forEach((r) => tasks.add(r.title))
-    return `Imported ${rows.length} tasks`
+const ImportCommand = ({ commandOutput }) => ({
+  handle: (event) => {
+    const dryRun = event.get('dry-run', false)
+    const titles = readFileSync(event.get('file', ''), 'utf-8').split('\n').filter(Boolean)
+
+    commandOutput.info(dryRun ? `Would import ${titles.length} tasks` : `Imported ${titles.length} tasks`)
+
+    // The status code of the response is the exit status of the process.
+    return OutgoingResponse.create({ statusCode: titles.length > 0 ? 0 : 2 })
   }
 })
 
-export const commands = defineCommand(ImportCommand, {
+// One export per command: an array of commands is not collected.
+export const importCommand = defineCommand(ImportCommand, {
   name: 'tasks:import',
   alias: 'import',
   args: ['<file>', '[--dry-run]'],
-  desc: 'Import tasks from a CSV file.',
+  desc: 'Import tasks from a text file, one title per line.',
   isFactory: true
 })
-=== c03 ===
-node app tasks:import ./seed.csv --dry-run
-node app import ./seed.csv          # via the alias
+=== c04 ===
+stone tasks:import seed.txt --dry-run    # Would import 2 tasks      (exit 0)
+stone import seed.txt                    # the alias                 (exit 0)
+stone tasks:import empty.txt             # a status of 2 from the handler
+stone tasks:import                       # the usage, "Not enough non-option arguments" (exit 1)
+=== c05 compile ===
+import { Command, CommandOutput } from '@stone-js/node-cli-adapter'
+
+@Command({ name: 'tasks:watch', desc: 'Keep checking for new files until stopped.' })
+export class WatchCommand {
+  private readonly commandOutput: CommandOutput
+
+  constructor ({ commandOutput }: { commandOutput: CommandOutput }) {
+    this.commandOutput = commandOutput
+  }
+
+  handle (): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setInterval(() => this.commandOutput.info('Checking for new files'), 1000)
+
+      // Ctrl+C sends SIGINT, a supervisor or kill sends SIGTERM: stop on both.
+      const stop = (): void => {
+        clearInterval(timer)
+        this.commandOutput.info('Stopped')
+        resolve()
+      }
+
+      process.once('SIGINT', stop)
+      process.once('SIGTERM', stop)
+    })
+  }
+}
+=== c06 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ commandOutput }) => ..., is not assignable (Property 'commandOutput' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const WatchCommand = ({ commandOutput }) => ({
+  handle: () => new Promise((resolve) => {
+    const timer = setInterval(() => commandOutput.info('Checking for new files'), 1000)
+
+    // Ctrl+C sends SIGINT, a supervisor or kill sends SIGTERM: stop on both.
+    const stop = () => {
+      clearInterval(timer)
+      commandOutput.info('Stopped')
+      resolve()
+    }
+
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  })
+})
+
+export const watchCommand = defineCommand(WatchCommand, {
+  name: 'tasks:watch',
+  desc: 'Keep checking for new files until stopped.',
+  isFactory: true
+})

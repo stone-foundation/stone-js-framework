@@ -12,7 +12,9 @@ export function acmeCliPlugin (options: { greeting?: string } = {}): StoneCliPlu
       // Generate a module the app will bundle...
       ctx.writeFile('plugins/acme.mjs', [
         "import { defineConfig } from '@stone-js/core'",
-        'export const acme = defineConfig({ stone: { acme: ' + JSON.stringify(settings) + ' } })'
+        'export const acme = defineConfig((blueprint) => {',
+        "  blueprint.set('stone.acme', " + JSON.stringify(settings) + ')',
+        '})'
       ].join('\n'))
 
       // ...and hand it to the built app.

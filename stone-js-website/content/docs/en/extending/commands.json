@@ -58,7 +58,7 @@
         {
           "name": "[--limit=<n>]",
           "type": "valued flag",
-          "desc": "A flag that carries a value."
+          "desc": "A flag that carries a value. <code>--limit=5</code> arrives as the number 5."
         }
       ]
     },
@@ -87,26 +87,100 @@
           "desc": "Declared arguments and flags."
         },
         {
-          "name": "description",
+          "name": "desc",
           "type": "string",
-          "desc": "Shown in help output."
+          "desc": "Shown in help output, next to the command. The key is <code>desc</code>, not <code>description</code>: a <code>description</code> is ignored."
         }
       ]
     },
     {
       "type": "h2",
-      "id": "output",
-      "text": "Output"
+      "id": "output-and-exit-status",
+      "text": "Output and exit status"
     },
     {
       "type": "p",
-      "text": "Return a string (or structured data) and the adapter writes it out; throw a domain error and it is reported with a non-zero exit, mapped the same way HTTP errors are. Use the injected logger for progress, the return value for the result."
+      "text": "A command prints through the <code>commandOutput</code> service, which the container hands to its constructor: <code>info</code>, <code>warn</code>, <code>error</code>, <code>succeed</code>, <code>show</code>, <code>table</code> and the rest of <code>CommandOutput</code>. What <code>handle</code> returns is not printed. It decides how the process ends:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Handler",
+      "rows": [
+        {
+          "name": "returns, whatever it returns",
+          "type": "exit 0",
+          "desc": "The command succeeded. A returned string is not printed."
+        },
+        {
+          "name": "returns an OutgoingResponse with a statusCode",
+          "type": "exit n",
+          "desc": "The status code is the exit status. In the example, an empty file gives 2."
+        },
+        {
+          "name": "throws",
+          "type": "exit 1",
+          "desc": "The error is printed, with its message, and the process ends with 1."
+        },
+        {
+          "name": "a required argument is missing",
+          "type": "exit 1",
+          "desc": "The usage of the command is printed, with \"Not enough non-option arguments\"."
+        },
+        {
+          "name": "no command matches",
+          "type": "exit 127",
+          "desc": "The list of commands is printed. 127 is the status a shell reports for a command it does not find."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The same statuses reach you through <code>stone tasks:import</code>, which runs your command and ends with the status it ended with. The exit status of the CLI itself is a separate question, covered in the <link to=\"/docs/reference/cli\">CLI reference</link>."
     },
     {
       "type": "code",
-      "snippet": "c03",
+      "snippet": "c04",
       "file": "terminal",
       "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "when-someone-stops-a-command",
+      "text": "When someone stops a command"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone tasks:import</code> builds your application when its sources changed, then runs your command in a child process that shares the terminal. A signal (Ctrl+C, or <code>kill</code> from a script or a supervisor) is answered by <code>stone</code>, the parent, and what it does is measured, not assumed:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Signal sent to stone",
+      "rows": [
+        {
+          "name": "SIGINT (Ctrl+C)",
+          "type": "exit 130",
+          "desc": "The CLI leaves at once with 130, and asks your command to stop with SIGTERM."
+        },
+        {
+          "name": "SIGTERM",
+          "type": "exit 143",
+          "desc": "The CLI leaves at once with 143, and asks your command to stop with SIGTERM."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The CLI does not wait for your command to finish. A command that cleans up when it is asked to stop does so after the shell already has its prompt back, and its output arrives after that. A command with no handler of its own is simply ended by the signal. In a terminal, Ctrl+C is sent to the whole foreground group, so your command receives <code>SIGINT</code> itself, at the same moment: a command that listens for <code>SIGTERM</code> only is ended by that <code>SIGINT</code> before it can clean up. Listen for both."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/commands/Watch.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone dev</code>, <code>stone preview</code>, <code>stone test --watch</code> and <code>stone typings --watch</code> behave differently, because they are the CLI's own long-running commands: they stop what they started, wait until it is gone and end with <code>0</code>. The table is in the <link to=\"/docs/reference/cli\">CLI reference</link>."
     },
     {
       "type": "callout",
