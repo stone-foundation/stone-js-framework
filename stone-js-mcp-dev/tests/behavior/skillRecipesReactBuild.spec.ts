@@ -141,14 +141,20 @@ describe('stone-js-react: the build', () => {
     expect(existsSync(join(root, 'dist/env/environments.js'))).toBe(false)
   }, 180_000)
 
-  it('stops the SSR build on a backtick in index.html, in the template the server keeps', async () => {
-    const html = block(REFERENCE, 'index.html', 'html').replace('<title>Loading</title>', '<title>Loading</title>\n    <!-- run `npm run build` -->')
-    const result = await build(project({ 'index.html': html }), '--ssr')
+  it('keeps a backtick, a backslash and a placeholder of index.html as written, in the template the server keeps', async () => {
+    const note = '<!-- run `npm run build`, C:\\Users\\site, total: ${1 + 1} -->'
+    const html = block(REFERENCE, 'index.html', 'html').replace('<title>Loading</title>', `<title>Loading</title>\n    ${note}`)
+    const root = project({ 'index.html': html })
+    const result = await build(root, '--ssr')
 
-    expect(result.ok).toBe(false)
-    expect(result.output).toContain('.stone/tmp/template.mjs')
-    expect(result.output).toContain('run `npm run build`')
-  }, 180_000)
+    expect(result.ok).toBe(true)
+
+    const server = await serve(root, 'dist/server.mjs')
+    const served = await (await fetch(`${server.origin}/about`)).text()
+
+    expect(served).toContain(note)
+    expect(served).not.toContain('total: 2')
+  }, 240_000)
 
   it('cannot resolve a relative import of client.ts, which is copied to .stone/tmp', async () => {
     const client = block(REFERENCE, 'client.ts and server.ts', 'ts', 0).replace("'#stale-chunk-guard'", "'./support/staleChunkGuard'")
@@ -182,7 +188,12 @@ describe('stone-js-react: the build', () => {
     const asset = /src="(\/assets\/index-[^"]+\.js)"/.exec(await (await fetch(server.origin)).text())?.[1] ?? ''
     expect(asset).not.toBe('')
 
-    expect((await fetch(`${server.origin}${asset}`)).status).toBe(500)
+    // The file server refuses the path and the answer is cut short: the status is read, the body is dropped.
+    const response = await fetch(`${server.origin}${asset}`)
+    await response.body?.cancel().catch(() => undefined)
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get('content-type')).not.toContain('javascript')
   }, 240_000)
 })
 

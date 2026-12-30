@@ -224,26 +224,18 @@ it('does not import what it is not given', async () => {
     expect(outcome.ok).toBe(true)
   }, 240_000)
 
-  it('loses a screen pushed between the first render of the stack and its subscription', async () => {
+  it('shows a screen pushed between the first render of the stack and its subscription', async () => {
     const root = project({
       'tests/late.dom.spec.tsx': `
 // @vitest-environment jsdom
-import { createElement, useEffect, useState } from 'react'
+import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { stoneApp } from '@stone-js/core'
-import { ScreenStack, StoneNativeApp, useScreenStack } from '@stone-js/use-react-native'
+import { ScreenStack, StoneNativeApp } from '@stone-js/use-react-native'
 import { Application } from '../app/Application'
 import { HomeScreen, TaskScreen } from '../app/screens'
 
 const settle = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 100)) }
-
-/** The same hook with one more read after it subscribes. */
-const Reading = (): any => {
-  const stack = useScreenStack()
-  const [list, setList] = useState(() => stack.all())
-  useEffect(() => { setList(stack.all()); return stack.subscribe(setList) }, [stack])
-  return list[list.length - 1]?.element ?? createElement('i', null, 'splash')
-}
 
 async function mount (show: () => any, screens: any): Promise<string> {
   let pushed = false
@@ -258,16 +250,13 @@ async function mount (show: () => any, screens: any): Promise<string> {
   return document.body.textContent as string
 }
 
-it('shows the fallback while the stack holds a screen', async () => {
+it('shows the screen a sibling pushed during the first render, not the fallback', async () => {
   const screens = ScreenStack.create()
   await stoneApp({ modules: [Application, HomeScreen, TaskScreen, { stone: { useReactNative: { screenStack: screens } } }] }).run()
   screens.clear()
 
-  expect(await mount(() => createElement(StoneNativeApp, { fallback: createElement('i', null, 'splash') }), screens)).toBe('splash')
+  expect(await mount(() => createElement(StoneNativeApp, { fallback: createElement('i', null, 'splash') }), screens)).toBe('late')
   expect(screens.size()).toBe(1)
-
-  screens.clear()
-  expect(await mount(Reading, screens)).toBe('late')
 })
 `
     })

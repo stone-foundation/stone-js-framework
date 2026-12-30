@@ -52,10 +52,11 @@ one with `<html lang="en">` and `<title>Stone.js + React</title>`. Write it with
 - `<html>` takes no `lang` (see "The head" in `SKILL.md`).
 - The server rendering a page writes `<script id="__STONE_SNAPSHOT__" type="application/json">` with the data of
   the page, so the browser hydrates without asking again.
-- A backtick, a backslash or `${` anywhere in `index.html` breaks the SSR build. The server keeps the shell as
-  a JavaScript template literal, in `.stone/tmp/template.mjs`, and Rollup stops with
-  `file: .../.stone/tmp/template.mjs:6:14` and a caret in the middle of your HTML. Write a quote or an entity
-  instead. A CSR build does not care.
+- `index.html` is a document, and the server serves it as written. On 0.8.20 the SSR build pasted it between
+  two backticks in `.stone/tmp/template.mjs`, so a backtick or a backslash in it stopped the server at start with a
+  `SyntaxError`, and a `${...}` was evaluated and served as its result (`total: ${1 + 1}` came out as `total: 2`).
+  The build now writes the document as a string, so those characters are ordinary text. The placeholders of the
+  shell are the HTML comments (`<!--app-html-->`, `<!--app-head-->`), never `${...}`.
 
 ## Public environment: `<!--env-js-->` and `environments.js`
 
@@ -151,7 +152,7 @@ build reports that the server "exited without exposing an HTTP endpoint").
 ## Serving a build
 
 - The server answers a static file only when the path of `dist/` has no dot-prefixed folder in it. Under
-  `/home/user/.apps/site/dist` or a worktree under `.claude/`, every asset answers `500` with `Not Found`
-  in the log, and the page loads without its script. The file server refuses any path segment that starts with
-  a dot. Deploy to a path without one (a container's `/app` is fine).
+  `/home/user/.apps/site/dist` or a worktree under `.claude/`, every asset answers `404` with a body that is cut
+  short and `Not Found` in the log, and the page loads without its script. The file server refuses any path segment
+  that starts with a dot. Deploy to a path without one (a container's `/app` is fine).
 - A missing static file such as `/favicon.svg` falls to the router and answers `404` with the error page.

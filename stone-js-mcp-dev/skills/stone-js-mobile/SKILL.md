@@ -358,14 +358,16 @@ To mount a screen in jsdom (the root component, `useNavigate`, `useGoBack`), rea
 
 Not run on a device or a simulator, and so not to be taken as verified:
 
-- `StoneNativeStack`. A pilot reported that it never navigates to a screen pushed after the first. The package's tests
-  stub React Navigation and only check what it is given. Until it is replayed with React Navigation, use
-  `StoneNativeApp`, which is replayed (it shows the top screen after `navigate`, `goBack` and `reset`).
-- A screen pushed between the first render of `useScreens()` and its subscription is never shown. `useScreens()` reads
-  the stack once and subscribes in an effect, so an emit in that window is lost: `StoneNativeApp` then shows its
-  `fallback` while the stack holds a screen. The mechanism is replayed in jsdom (a screen pushed by a sibling during
-  the first render). A pilot reported it on Android as a splash that never goes away; that race on a device was not
-  reproduced. A navigator of your own can read `stack.all()` again inside its effect, after subscribing.
+- `StoneNativeStack`. On 0.8.20 it never navigated to a screen pushed after the first: it declared the screens, and a
+  native navigator only moves when an action is dispatched. It now asks the navigator for the screen on top of Stone's
+  stack, by name, every time it changes. The package's tests drive a stand-in that keeps the state React Navigation's
+  router keeps, not the library, and it was not run on a device. `StoneNativeApp` is replayed (it shows the top screen
+  after `navigate`, `goBack` and `reset`) and needs nothing installed.
+- On 0.8.20 a screen pushed between the first render of `useScreens()` and its subscription was never shown: the hook
+  read the stack once and subscribed in an effect, so an emit in that window was lost and `StoneNativeApp` kept its
+  `fallback` while the stack held a screen (a splash that never goes away, as a pilot reported on Android). The hook now
+  reads the stack again right after it subscribes, so the launch screen is shown whichever finishes first. The window is
+  replayed in jsdom (a screen pushed by a sibling during the first render); the race on a device was not reproduced.
 - The environment under Metro. `@stone-js/env` reads `process.env[key]` when asked, and a device does not fill
   `process.env` with your variables. A pilot froze the values in `app.config.js` (`expo.extra`), read them with
   `expo-constants` and copied them into the blueprint from a `@Configuration`. This is Expo's side and was not run.

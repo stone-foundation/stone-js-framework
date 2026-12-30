@@ -373,8 +373,8 @@ are in `stone-js-testing`.
   so relative imports break. Fix: a `package.json` `imports` alias (`"#x": "./support/x.ts"`). See the reference.
 - `ReferenceError: window is not defined` when `dist/server.mjs` starts. Cause: a browser-only module under `app/`,
   which the server entry imports as well. Fix: keep it outside `app/` and import it from `client.ts`.
-- The SSR build fails with a syntax error in `.stone/tmp/template.mjs`. Cause: a backtick, a backslash or `${`
-  in `index.html`. Fix: remove it. See the reference.
+- On 0.8.20, a syntax error in `.stone/tmp/template.mjs`, or `${...}` of `index.html` served as its result. Cause: the
+  build pasted `index.html` between backticks. Fix: update; it is now written as a string. See the reference.
 
 ## Known limits
 
