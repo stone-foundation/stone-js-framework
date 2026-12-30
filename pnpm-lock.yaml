@@ -3331,9 +3331,15 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/filesystem':
+        specifier: workspace:*
+        version: link:../stone-js-filesystem
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
+      '@stone-js/node-http-adapter':
+        specifier: workspace:*
+        version: link:../stone-js-node-http-adapter
       '@stone-js/resources':
         specifier: workspace:*
         version: link:../stone-js-resources
@@ -12477,7 +12483,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 4.1.12(@types/node@24.19.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.0))
+      vitest: 4.1.12(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@26.6.12)(jiti@2.6.1)(yaml@2.9.0))
 
   '@vitest/expect@4.1.12':
     dependencies:

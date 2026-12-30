@@ -61,7 +61,7 @@ describe('openapiCliPlugin', () => {
   })
 
   describe('GENERATED_MODULE', () => {
-    it('writes to the plugins directory under .stone/tmp', () => {
+    it('writes to the plugins directory under .stone', () => {
       expect(GENERATED_MODULE).toBe('plugins/openapi-types.ts')
     })
   })
@@ -79,7 +79,7 @@ describe('openapiCliPlugin', () => {
         'plugins/openapi-types.ts',
         expect.stringContaining('export interface')
       )
-      expect(mockAddModule).toHaveBeenCalledWith('./plugins/openapi-types.ts')
+      expect(mockAddModule).not.toHaveBeenCalled()
     })
   })
 
@@ -126,7 +126,7 @@ describe('openapiCliPlugin', () => {
         'plugins/openapi-types.ts',
         expect.stringContaining('export interface')
       )
-      expect(mockAddModule).toHaveBeenCalledWith('./plugins/openapi-types.ts')
+      expect(mockAddModule).not.toHaveBeenCalled()
     })
   })
 })

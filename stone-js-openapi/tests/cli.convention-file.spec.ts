@@ -66,7 +66,8 @@ describe('openapiCliPlugin convention file (no `source` option)', () => {
 
     expect(warnings).toEqual([])
     expect(readFileSync(join(project, '.stone', 'plugins', 'openapi-types.ts'), 'utf-8')).toContain('"/ping"')
-    expect(contributions.modules).toEqual(['./plugins/openapi-types.ts'])
+    // Types are erased before anything runs: they are written for the developer, never added to the bundle.
+    expect(contributions.modules).toEqual([])
   })
 
   it('reports a document that is not valid JSON, and generates nothing', async () => {
@@ -120,7 +121,8 @@ describe('openapiCliPlugin with a declared source', () => {
 
     try {
       await openapiCliPlugin({ source: `${base}/contract.json` }).onPrepare?.(context())
-      expect(contributions.modules).toEqual(['./plugins/openapi-types.ts'])
+      // Types are erased before anything runs: they are written for the developer, never added to the bundle.
+      expect(contributions.modules).toEqual([])
 
       await expect(openapiCliPlugin({ source: `${base}/gone.json` }).onPrepare?.(context())).rejects.toThrow(/returned 404/)
     } finally {
