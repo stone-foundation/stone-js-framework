@@ -276,6 +276,17 @@
 .lp .rec-i h3{margin:18px 0 0;font:600 20px 'Clash Display',Sora,sans-serif;letter-spacing:.03em}
 .lp .rec-i p{margin:8px 0 0;font-size:14.5px;color:var(--gres)}
 .lp .cta{position:relative;margin:36px auto 0;max-width:720px;padding:36px 40px 40px;border:1px solid color-mix(in srgb,var(--braise) 55%,var(--trait));border-radius:32px;background:linear-gradient(180deg,color-mix(in srgb,var(--braise) 13%,var(--fonte)),var(--fonte));box-shadow:0 0 120px rgba(255,107,43,.18)}
+/* The two doors of the finale (Start yourself, Start with your assistant) and the prompt behind the second. */
+.lp .doors{display:flex;width:fit-content;max-width:100%;gap:4px;margin:0 auto 26px;padding:4px;border:1px solid var(--trait);border-radius:999px;background:var(--bg)}
+.lp .door{min-height:44px;padding:8px 22px;border:0;border-radius:999px;background:transparent;color:var(--gres);font:600 15px Archivo,sans-serif;line-height:1.2;cursor:pointer;transition:background-color .2s,color .2s}
+.lp .door:hover{color:var(--ink)}
+.lp .door[aria-selected=true]{background:linear-gradient(135deg,#FFC46B,#FF5A1F);color:#1B1613}
+.lp .door:focus-visible{outline:2px solid var(--braiset);outline-offset:2px}
+.lp .prompt{--pm-bg:var(--fonte);--pm-bg2:var(--bg);--pm-ink:var(--ink);--pm-mute:var(--gres);--pm-line:var(--trait);--pm-accent:var(--braise);--pm-accent-txt:var(--braiset);margin:0;font-family:Archivo,'Avenir Next','Helvetica Neue',sans-serif}
+.lp .prompt .prompt-title{font-family:'Clash Display',Sora,Futura,sans-serif;letter-spacing:.02em}
+.lp .prompt .prompt-copy{background:linear-gradient(135deg,#FFC46B,#FF5A1F);color:#1B1613}
+.lp .prompt .prompt-copy[data-state=copied]{background:transparent;color:var(--braiset)}
+@media (prefers-reduced-motion:reduce){.lp .door{transition:none}}
 
 
 /* responsive. --gx is the side gutter, --k scales every large vertical gap. */
@@ -394,6 +405,8 @@
 .lp .rec-i{flex:1 1 100%;border-left:0;border-top:1px solid var(--trait);padding:20px 20px 22px}
 .lp .rec-i:first-child{border-top:0}
 .lp .cta{padding:26px 16px 28px;border-radius:24px}
+.lp .doors{width:100%;margin-bottom:20px}
+.lp .door{flex:1 1 0;padding:8px 10px;font-size:14px}
 .lp .cta .m{font-size:16px!important;padding:14px 16px!important}
 }
 

@@ -11,5 +11,10 @@
     "kicker": "Your first command",
     "start": "Get started",
     "docs": "Explore the docs →"
+  },
+  "doors": {
+    "label": "How do you want to start?",
+    "yourself": "Start yourself",
+    "assistant": "Start with your assistant"
   }
 }
