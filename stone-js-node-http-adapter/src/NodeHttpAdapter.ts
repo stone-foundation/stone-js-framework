@@ -51,6 +51,9 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http'
 /** Where the server listens when nothing says otherwise. */
 const DEFAULT_URL = 'http://localhost:8080'
 
+/** The values of `STONE_PRINT_URLS` that ask the server to announce where it listens. */
+const PRINT_URLS_REQUESTS = new Set(['true', '1'])
+
 /** Hostnames that mean every interface. */
 const WILDCARD = new Set(['0.0.0.0', '::'])
 
@@ -65,24 +68,26 @@ const WILDCARD = new Set(['0.0.0.0', '::'])
  * development.
  *
  * A declaration wins over the environment, because an application that wrote `stone.adapter.url`
- * said what it meant. The environment is consulted only when the URL is still the default, which is
- * exactly the case where nobody has said anything.
+ * said what it meant, **whatever it wrote**: `url: 'http://localhost:8080'` is a declaration like any
+ * other, and it is the one the environment used to be allowed to overrule because the value looked
+ * like the default. What is told apart is whether the application said anything, not what the words
+ * are. The environment is consulted only when it did not, which is exactly the case where nobody has
+ * said anything.
  *
  * And when the port comes from the environment, the host becomes every interface unless `HOST` names
  * one: a platform that assigns the port is going to reach the process from outside, and loopback
  * answers nobody there. Locally, where no platform assigns anything, the default stays loopback, so
  * `stone dev` does not put a development server on the network without being asked.
  *
- * @param declared - What the blueprint says.
+ * @param declared - What the blueprint says, or nothing when the application did not declare a URL.
  * @param env - The environment to read, defaulting to this process's.
  * @returns The URL to listen on.
  */
-export function resolveListenUrl (declared: string, env: Record<string, string | undefined> = process.env): URL {
-  const url = new URL(declared)
+export function resolveListenUrl (declared: string | undefined, env: Record<string, string | undefined> = process.env): URL {
+  if (declared !== undefined) { return new URL(declared) }
 
-  if (declared !== DEFAULT_URL) { return url }
-
-  const host = env.HOST ?? ''
+  const url = new URL(DEFAULT_URL)
+  const host = inUrlForm(env.HOST ?? '')
   const port = env.PORT ?? ''
 
   if (port !== '') {
@@ -93,6 +98,49 @@ export function resolveListenUrl (declared: string, env: Record<string, string |
   }
 
   return url
+}
+
+/**
+ * Whether the options handed to the server carry what a TLS server needs.
+ *
+ * A certificate and its key, a PFX bundle, or a way to find them per connection. Their presence is
+ * the evidence that whoever wrote the configuration meant to serve TLS from this process.
+ *
+ * @param options - The `stone.adapter.server` options.
+ * @returns True when the server could be started as a TLS server.
+ */
+function hasTlsMaterial (options: Record<string, unknown>): boolean {
+  return options.pfx !== undefined ||
+    (options.key !== undefined && options.cert !== undefined) ||
+    options.SNICallback !== undefined ||
+    options.secureContext !== undefined
+}
+
+/**
+ * A host the way a URL writes it: an IPv6 address goes in brackets.
+ *
+ * `HOST=::` and `HOST=::1` are what a platform sets for IPv6, and setting `url.hostname` to either
+ * is silently ignored, so the variable was read, accepted and changed nothing.
+ *
+ * @param host - A hostname or an IP address, bracketed or not.
+ * @returns The same host, bracketed when it is an unbracketed IPv6 address.
+ */
+function inUrlForm (host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
+}
+
+/**
+ * A host the way a socket wants it: an IPv6 address without the brackets a URL puts around it.
+ *
+ * `new URL('http://[::1]:8080').hostname` is `[::1]`, and `server.listen(port, '[::1]')` asks
+ * `getaddrinfo` to resolve a host called `[::1]`: the application died at start, with ENOTFOUND, for
+ * an address it had written correctly.
+ *
+ * @param hostname - The hostname of a URL.
+ * @returns The host to bind.
+ */
+function inSocketForm (hostname: string): string {
+  return hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname
 }
 
 export class NodeHttpAdapter extends Adapter<
@@ -135,8 +183,9 @@ NodeHttpAdapterContext
   protected constructor (blueprint: IBlueprint) {
     super(blueprint)
 
+    // The URL first: which protocol the server speaks depends on the scheme it was declared with.
+    this.url = resolveListenUrl(blueprint.get<string | undefined>('stone.adapter.url'))
     this.server = this.createServer()
-    this.url = resolveListenUrl(blueprint.get('stone.adapter.url', DEFAULT_URL))
     this.logger = blueprint.get<LoggerResolver>('stone.logger.resolver', defaultLoggerResolver)(blueprint)
   }
 
@@ -156,11 +205,12 @@ NodeHttpAdapterContext
    */
   public async run<ExecutionResultType = NodeHttpServer>(): Promise<ExecutionResultType> {
     await this.onStart()
+    this.warnIfSchemeDisagrees()
 
     return await new Promise((resolve, reject) => {
       this.server
         .once('error', (error) => reject(error))
-        .listen(this.resolvePort(), this.url.hostname, () => {
+        .listen(this.resolvePort(), inSocketForm(this.url.hostname), () => {
           this.printUrls()
           resolve(this.server as ExecutionResultType)
         })
@@ -251,7 +301,7 @@ NodeHttpAdapterContext
 
     app.use(async (message, response) => await this.eventListener(message, response))
 
-    if (this.blueprint.get('stone.adapter.isSsl') === true) {
+    if (this.speaksTls()) {
       const options = this.blueprint.get<NodeHttpsServerOptions>('stone.adapter.server', {})
       return this.hardenServer(createHttpsServer(options, app))
     } else {
@@ -296,7 +346,7 @@ NodeHttpAdapterContext
    */
   protected setupGlobalErrorHandlers (): void {
     // Bind global process listeners only once, even if run() is called again (embedded/multi-adapter
-    // scenarios) — otherwise listeners stack and `process.exit` fires several times.
+    // scenarios), otherwise listeners stack and `process.exit` fires several times.
     if (this.signalHandlersBound) { return }
     this.signalHandlersBound = true
 
@@ -350,6 +400,60 @@ NodeHttpAdapterContext
   }
 
   /**
+   * Whether this server speaks TLS.
+   *
+   * `isSsl` decides when the application set it, in either direction. When it did not, the scheme of
+   * the declared URL speaks for it, but only with the evidence beside it: a URL written `https:` and a
+   * certificate in `server` is a person who wants HTTPS, and no certificate is a person who may well
+   * have written the public address of a server behind a proxy that terminates TLS, which works today
+   * and keeps working. That case is not guessed at, it is warned about (see `warnIfSchemeDisagrees`).
+   *
+   * @returns True when the server is a TLS one.
+   */
+  private speaksTls (): boolean {
+    const isSsl = this.blueprint.get<unknown>('stone.adapter.isSsl')
+    if (isSsl !== undefined) { return isSsl === true }
+
+    return this.url.protocol === 'https:' && hasTlsMaterial(this.blueprint.get<Record<string, unknown>>('stone.adapter.server', {}))
+  }
+
+  /**
+   * Tells, once at start, that the declared URL says `https` and the server does not.
+   *
+   * A URL written `https:` which the server answers in plain HTTP used to say nothing: whoever
+   * followed it got a protocol error from a process that looked perfectly healthy, with no line in
+   * any log to explain it. It is not an error, since TLS is often terminated before the process and
+   * the URL is then the public address, so it is a sentence that says what is going on and how to
+   * get TLS if that is what was meant.
+   */
+  private warnIfSchemeDisagrees (): void {
+    if (this.url.protocol !== 'https:' || this.speaksTls()) { return }
+
+    const reason = this.blueprint.get<unknown>('stone.adapter.isSsl') === false
+      ? '"isSsl" is false'
+      : '"isSsl" is not set and "server" holds no TLS material'
+
+    this.logger.warn(
+      `The URL "${this.url.href}" is an https address, but this server speaks plain HTTP: ${reason}. ` +
+      'To serve HTTPS from this process, set "isSsl: true" and give "server" a "key" and a "cert" (or a "pfx"). ' +
+      'If TLS is terminated before this process (a proxy, a load balancer), this is expected and the warning can be ignored.'
+    )
+  }
+
+  /**
+   * Whether a tool that started this process asked it to announce where it listens.
+   *
+   * `stone build --ssg` learns where to crawl from that line, and an application that chose to be
+   * silent (`printUrls: false`) must not be one it cannot build. The request lives in the environment
+   * of the process the tool started, so it does not change what the application does anywhere else.
+   *
+   * @returns True when `STONE_PRINT_URLS` asks for the announcement.
+   */
+  private announcementRequested (): boolean {
+    return PRINT_URLS_REQUESTS.has(process.env.STONE_PRINT_URLS ?? '')
+  }
+
+  /**
    * Resolve the listen port: the explicit URL port, else the protocol default (443/80) rather
    * than binding a random port when the configured URL omits the port.
    *
@@ -361,26 +465,92 @@ NodeHttpAdapterContext
   }
 
   /**
+   * The port the server is really on.
+   *
+   * It is the declared one, except for port 0, which means "any free port": there the operating system
+   * chose, and only the server knows which. What the adapter announces is what a build or a person
+   * connects to, so announcing `0` would be announcing an address nobody can reach.
+   *
+   * @returns The port the server listens on.
+   */
+  private boundPort (): number {
+    const requested = this.resolvePort()
+    if (requested !== 0) { return requested }
+
+    const address = this.server.address()
+    return typeof address === 'object' && address !== null ? address.port : requested
+  }
+
+  /**
    * Prints the server URLs to the console.
    */
   private printUrls (): void {
-    if (this.blueprint.get('stone.adapter.printUrls') !== true) { return }
+    const requested = this.announcementRequested()
+    if (!requested && this.blueprint.get('stone.adapter.printUrls') !== true) { return }
 
     // Only what actually answers. Bound to loopback, the banner used to advertise the machine's LAN
     // address, which returns nothing: it sent whoever tried it looking for a firewall that was not
     // there. The line appears when the server is bound to every interface, and then it is true.
-    const onEveryInterface = WILDCARD.has(this.url.hostname)
-    const localUrl = onEveryInterface ? `http://localhost:${this.resolvePort()}/` : this.url.href
+    const onEveryInterface = WILDCARD.has(inSocketForm(this.url.hostname))
+    const localUrl = this.announcedUrl(onEveryInterface)
     const networkUrl = onEveryInterface ? this.getNetworkUrl() : undefined
 
-    this.logger.info(`
+    const banner = `
   ${chalk.green('➜')}  ${chalk.white('Local:')}    ${chalk.blue(localUrl)}${
     networkUrl === undefined
       ? ''
       : `\n  ${chalk.green('➜')}  ${chalk.gray('Network:')}  ${chalk.blue(networkUrl)}`
   }
   ${chalk.green('➜')}  ${chalk.gray('Press CTRL+C to stop')}
-      `)
+      `
+
+    // What a person reads goes through the logger, which is theirs to configure. What a tool asked for
+    // does not: the default log level hides everything but errors, and a build that waits for this
+    // line cannot be made to depend on it.
+    if (requested) {
+      process.stdout.write(`${banner}\n`)
+    } else {
+      this.logger.info(banner)
+    }
+  }
+
+  /**
+   * The scheme the server speaks, which is not always the one the URL was written with.
+   *
+   * A URL written `https:` with nothing to serve TLS with is a plain HTTP server, and one written
+   * `http:` with `isSsl` set is a TLS one (see `speaksTls`). The announcement is what a person or a
+   * build follows, so it says what the server answers.
+   *
+   * @returns The announced scheme.
+   */
+  private announcedScheme (): 'http:' | 'https:' {
+    return this.speaksTls() ? 'https:' : 'http:'
+  }
+
+  /**
+   * The URL this server can be reached at from this machine, as announced.
+   *
+   * The declared URL with what is only true at run time put right: the port the operating system
+   * chose for port 0, and the scheme the server speaks. Bound to every interface, the declared host
+   * is a wildcard nobody can connect to, so it becomes the loopback address that answers: `0.0.0.0`
+   * answers IPv4 only, and `localhost` is `::1` first on a good many machines, so `0.0.0.0` is
+   * announced as `127.0.0.1`.
+   *
+   * @param onEveryInterface - Whether the server is bound to a wildcard address.
+   * @returns The URL to announce.
+   */
+  private announcedUrl (onEveryInterface: boolean): string {
+    const url = new URL(this.url.href)
+
+    url.protocol = this.announcedScheme()
+    url.port = String(this.boundPort())
+
+    if (onEveryInterface) {
+      url.hostname = inSocketForm(this.url.hostname) === '0.0.0.0' ? '127.0.0.1' : 'localhost'
+      url.pathname = '/'
+    }
+
+    return url.href
   }
 
   /**
@@ -398,7 +568,7 @@ NodeHttpAdapterContext
     for (const key of Object.keys(interfaces)) {
       for (const net of interfaces[key] ?? []) {
         if (net.family === 'IPv4' && !net.internal) {
-          return `${this.url.protocol}//${net.address}:${this.resolvePort()}/`
+          return `${this.announcedScheme()}//${net.address}:${this.boundPort()}/`
         }
       }
     }
