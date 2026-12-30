@@ -67,9 +67,87 @@ it('opens a task from a deep link', async () => {
 
   expect(response.statusCode).toBe(200)
 })
-=== c08 skip: a file of the reader's own project (PruneCommand and TaskService are not shown) ===
+=== c09 skip: a file of the reader's own project (PruneCommand and pruneCommand are not shown) ===
+import { expect, it } from 'vitest'
+import { StoneApp } from '@stone-js/core'
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+import { PruneCommand } from '../app/commands/Prune'
+
+@NodeConsole()
+@StoneApp({ name: 'tasks-cli' })
+class ConsoleApp {}
+
+it('hands the days of the event to the service', async () => {
+  // A fake for the service the command calls, recording what it is asked
+  const pruned: number[] = []
+  const bindings = { tasks: { prune: (days: number) => { pruned.push(days); return 3 } } }
+
+  // A slice of the application: the console context and the command, with a fake for the service
+  const app = await createTestApp({ modules: [ConsoleApp, PruneCommand], bindings })
+
+  await app.send(makeIncomingEvent({ _task: 'tasks:prune', days: 14 }))
+  expect(pruned).toEqual([14])
+})
+=== c10 skip: a file of the reader's own project (PruneCommand and pruneCommand are not shown) ===
+import { expect, it } from 'vitest'
+import { defineStoneApp } from '@stone-js/core'
+import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+import { pruneCommand } from '../app/commands/Prune'
+
+const ConsoleApp = defineStoneApp({ name: 'tasks-cli' }, [nodeConsoleAdapterBlueprint])
+
+it('hands the days of the event to the service', async () => {
+  // A fake for the service the command calls, recording what it is asked
+  const pruned = []
+  const bindings = { tasks: { prune: (days) => { pruned.push(days); return 3 } } }
+
+  // A slice of the application: the console context and the command, with a fake for the service
+  const app = await createTestApp({ modules: [ConsoleApp, pruneCommand], bindings })
+
+  await app.send(makeIncomingEvent({ _task: 'tasks:prune', days: 14 }))
+  expect(pruned).toEqual([14])
+})
+=== c11 compile ===
+import { expect, it } from 'vitest'
+import { StoneApp } from '@stone-js/core'
+import { BusHandler, BusListener, OnBusEvent } from '@stone-js/event-bus'
 import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
 
-const app = await createTestApp({ modules: [PruneCommand, TaskService] })
-const res = await app.send(makeIncomingEvent({ name: 'tasks:prune', days: 30 }))
-expect(res.text()).toContain('Pruned')
+@BusListener()
+@StoneApp({ name: 'consumer' })
+class Consumer {}
+
+@BusHandler()
+class Orders {
+  @OnBusEvent('order.shipped')
+  onShipped (payload: { id: number }) { return { shipped: payload.id } }
+}
+
+it('routes a message to its handler', async () => {
+  const app = await createTestApp({ modules: [Consumer, Orders] })
+
+  const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
+  expect(res.json()).toEqual({ shipped: 7 })
+})
+=== c12 compile ===
+import { expect, it } from 'vitest'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineKeyRoute, keyRoutingBlueprint } from '@stone-js/router'
+import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
+
+const Consumer = defineStoneApp({ name: 'consumer' }, [keyRoutingBlueprint])
+
+const onShipped = (payload) => ({ shipped: payload.id })
+
+const ConsumerConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [defineKeyRoute('order.shipped', onShipped)])
+})
+
+it('routes a message to its handler', async () => {
+  const app = await createTestApp({ modules: [Consumer, ConsumerConfig] })
+
+  const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
+  expect(res.json()).toEqual({ shipped: 7 })
+})
