@@ -125,7 +125,7 @@ describe('a namespaced translator you can call', () => {
 
   it('is what the request carries: the translator of an event is callable too', () => {
     const request = manager().forLocale('fr')
-    const event = { getMetadataValue: (key: string) => (key === 'i18n' ? request : undefined) }
+    const event = { getMetadataValue: (key: string) => (key === 'i18n' ? request : undefined) } as unknown as Parameters<typeof translatorFor>[0]
 
     expect(translatorFor(event).forNamespace('landing')('hero.title')).toBe('Construisez une fois')
     expect(request('greeting')).toBe('Hello')

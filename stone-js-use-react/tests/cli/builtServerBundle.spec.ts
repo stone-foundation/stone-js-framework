@@ -152,7 +152,7 @@ describe.skipIf(process.platform === 'win32')('the built server of a mixed appli
         `/ASSETS/${name.toUpperCase()}`
       ]) {
         // Whatever it answers (a 404, or the page when a client reads `//` as a host), it is not the file.
-        for (const headers of [{}, { 'accept-encoding': 'br, gzip' }]) {
+        for (const headers of [{}, { 'accept-encoding': 'br, gzip' }] as Array<Record<string, string>>) {
           const response = await rawGet(port, path, headers)
 
           expect(bytes.some((file) => response.body.equals(file)), `${path} ${JSON.stringify(headers)}`).toBe(false)
