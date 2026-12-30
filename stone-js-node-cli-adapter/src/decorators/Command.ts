@@ -49,6 +49,13 @@ export interface CommandOptions {
    * and the value is its description.
    */
   options?: Partial<CommandBuilder<{}>>
+
+  /**
+   * Whether the CLI prints its signature banner before this command runs. It does by default.
+   * A command that owns stdout, because it speaks a protocol or prints data a program reads,
+   * sets it to `false`: a logo in front of its output is not part of that output.
+   */
+  banner?: boolean
 }
 
 /**

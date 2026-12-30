@@ -188,7 +188,15 @@ export class RouteCollection<
       throw new RouterError(
         `Duplicate route detected for ${this.describe(route)}: it is declared by ` +
         `${this.nameHandler(existing)} and ${this.nameHandler(route)}. ` +
-        'Two routes cannot share the same method, path, domain and protocol: change one of them.'
+        'Two routes cannot share the same method, path, domain and protocol: change one of them.',
+        {
+          code: 'STONE_ROUTER_DUPLICATE_ROUTE',
+          metadata: {
+            docs: '/docs/routing/definitions',
+            where: this.describe(route),
+            declaredBy: [this.nameHandler(existing), this.nameHandler(route)]
+          }
+        }
       )
     }
 

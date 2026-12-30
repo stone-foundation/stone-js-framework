@@ -1,10 +1,11 @@
 import { NODE_CONSOLE_PLATFORM } from './constants'
+import { CheckCommand, checkCommandOptions } from './commands/CheckCommand'
 import { McpCommand, mcpCommandOptions } from './commands/McpCommand'
 import { BlueprintContext, ClassType, IBlueprint, NextMiddleware } from '@stone-js/core'
 import type { StoneCliPlugin, StonePluginBlueprintMiddleware, StonePluginContext } from '@stone-js/cli'
 
 /**
- * Register the `mcp` command on the CLI.
+ * Register the `mcp` and `check` commands on the CLI.
  *
  * Contributed by the plugin rather than by the application, which is the whole point: introspection is
  * a development concern, and an application should not have to declare a development tool to get one.
@@ -20,7 +21,10 @@ export const SetMcpCommandsMiddleware = async (
   next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promise<IBlueprint> => {
   if (context.blueprint.get<string>('stone.adapter.platform') === NODE_CONSOLE_PLATFORM) {
-    context.blueprint.add('stone.adapter.commands', [{ options: mcpCommandOptions, isClass: true, module: McpCommand }])
+    context.blueprint.add('stone.adapter.commands', [
+      { options: mcpCommandOptions, isClass: true, module: McpCommand },
+      { options: checkCommandOptions, isClass: true, module: CheckCommand }
+    ])
   }
 
   return await next(context)

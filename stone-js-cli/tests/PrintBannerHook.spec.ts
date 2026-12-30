@@ -105,4 +105,59 @@ describe('PrintBannerHook', () => {
 
     expect(() => PrintBannerHook({ commandOutput: outputOn(stdConsole), blueprint, event: eventFor('build') })).not.toThrow()
   })
+
+  it('prints nothing when the command was asked for JSON, because stdout is then data', () => {
+    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
+    const blueprint: any = { get: vi.fn(() => '') }
+    const event: any = { getMetadataValue: (key: string, fallback: unknown) => key === 'json' ? true : fallback }
+
+    PrintBannerHook({ commandOutput, blueprint, event })
+
+    expect(commandOutput.show).not.toHaveBeenCalled()
+    expect(blueprint.get).not.toHaveBeenCalled()
+  })
+
+  it('still prints it for a command that did not ask for JSON', () => {
+    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
+    const blueprint: any = { get: vi.fn(() => '') }
+    const event: any = { getMetadataValue: (_key: string, fallback: unknown) => fallback, get: () => 'build' }
+
+    PrintBannerHook({ commandOutput, blueprint, event })
+
+    expect(commandOutput.show).toHaveBeenCalled()
+  })
+
+  describe('a command that owns stdout', () => {
+    // A server that speaks a protocol on stdout (`stone mcp`) declares `banner: false`: a logo in front
+    // of its first message is not a message, and the client that reads it rejects it.
+    const commands = [
+      { options: { name: 'serve', alias: ['s'], banner: false } },
+      { options: { name: 'build', alias: 'b' } }
+    ]
+    const blueprintOf = (registered: unknown): any => ({
+      get: (key: string, fallback?: unknown) => key === 'stone.adapter.commands' ? registered ?? fallback : ''
+    })
+    const run = (task: string, registered: unknown = commands): any => {
+      const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
+      const event: any = { getMetadataValue: (_key: string, fallback: unknown) => fallback, get: () => task }
+      PrintBannerHook({ commandOutput, blueprint: blueprintOf(registered), event })
+      return commandOutput
+    }
+
+    it('prints no banner when the command declares banner: false, by name or by alias', () => {
+      expect(run('serve').show).not.toHaveBeenCalled()
+      expect(run('s').show).not.toHaveBeenCalled()
+    })
+
+    it('still prints it for the commands that did not declare it', () => {
+      expect(run('build').show).toHaveBeenCalled()
+      expect(run('b').show).toHaveBeenCalled()
+    })
+
+    it('prints it when the invoked name matches no registered command or none is registered', () => {
+      expect(run('unknown').show).toHaveBeenCalled()
+      expect(run('', commands).show).toHaveBeenCalled()
+      expect(run('serve', []).show).toHaveBeenCalled()
+    })
+  })
 })

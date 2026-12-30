@@ -320,6 +320,74 @@ startup with an error that names the tool, instead of starting a server that can
 The knowledge base and `llms.txt` helpers are also exported directly (`stoneMcpTools`,
 `searchKnowledge`, `generateLlmsTxt`, `generateLlmsFullTxt`) if you want to serve them elsewhere.
 
+## Check the application: `stone check`
+
+> New after 0.8.20: it is not in the published version yet.
+
+`stone check` validates the application's Blueprint and its project, and tells you, or your coding
+assistant, exactly what is wrong and what to do about it. It starts nothing: the application is
+assembled the way `stone dev` assembles it, and the adapter that would listen is replaced by one that
+does nothing, so no port is bound and no event is read, whatever adapters the application has (and
+even when it has none).
+
+```bash
+npx stone check            # for a person
+npx stone check --json     # for a program: one JSON document on stdout, nothing else
+npx stone check --strict   # warnings fail the check too
+```
+
+```
+error  STONE_CHECK_NO_ADAPTER
+  The application registers no adapter, so nothing can start it: an adapter is what turns a platform's events into Stone.js events.
+  where: stone.adapters
+  fix:   Add the adapter of the platform you run on, for example `@NodeHttp()` from `@stone-js/node-http-adapter` on the application class (or `nodeHttpAdapterBlueprint` with `define*`).
+  docs:  /docs/foundations/adapters
+```
+
+Every finding has the same six fields: a stable `code` (`STONE_CHECK_...`, safe to match on), a
+`severity` (`error`, `warning` or `info`), a `message`, a `fix` (one sentence naming the exact thing to
+add or change), a `docs` path on the documentation site, and `where` (a blueprint key, a file, a
+package or a route).
+
+**Exit code.** `0` when the application passes, `1` when it has an error (or a warning, under
+`--strict`), `2` when the check could not run, for example because the build failed. With `--json` the
+document says why, in `error`.
+
+**JSON.** `--json` prints one document on stdout and nothing else: what the build and the application
+print while it runs goes to stderr. Its shape is `check.schema.json`, shipped with the package and
+exported as `@stone-js/mcp-dev/check.schema.json`; `schemaVersion` is `1`, and a field is only ever
+added within a version.
+
+| Code | Severity | What it finds |
+| --- | --- | --- |
+| `STONE_CHECK_NO_ADAPTER` | error | The application registers no adapter. |
+| `STONE_CHECK_NO_DEFAULT_ADAPTER` | error | Several adapters are registered and none is the default. |
+| `STONE_CHECK_NO_EVENT_HANDLER` | error | No main event handler is declared. |
+| `STONE_CHECK_DUPLICATE_ROUTE` | error | Two routes share a method, a path, a domain and a protocol. |
+| `STONE_CHECK_ROUTE_WITHOUT_HANDLER` | error | A route declares neither an action nor a `redirect`. |
+| `STONE_CHECK_ROUTE_WITHOUT_PATH` | error | A route or a group has no `path`: the router drops it, and what is inside it, without an error. |
+| `STONE_CHECK_LEGACY_DECORATORS` | error | A transformer emitted legacy decorators, which the framework refuses. |
+| `STONE_CHECK_BOOT_FAILED` | error | The application could not be assembled for another reason. |
+| `STONE_CHECK_TSCONFIG_DECORATORS` | error | Decorators are used and `tsconfig.json` does not set `experimentalDecorators: true` (it is for the type checker only). |
+| `STONE_CHECK_TEST_RUNNER_DECORATORS` | error | The `test` script runs Vitest directly on decorated code, so it emits legacy decorators. |
+| `STONE_CHECK_UNKNOWN_KEY` | warning | A `stone.*` key is one slip away from a real one (`stone.kernal`). |
+| `STONE_CHECK_ROUTE_OPTION_TYPO` | warning | A route option nothing reads is one slip away from one that something does (`validate` for `validation`). |
+| `STONE_CHECK_MODULE_NOT_ACTIVATED` | warning | A `@stone-js/*` module is in `package.json` and the application never turns it on. |
+| `STONE_CHECK_REFLECT_METADATA` | warning | `reflect-metadata` is installed or imported, and Stone.js never reads it. |
+| `STONE_CHECK_NO_TEST_SCRIPT` | warning | `package.json` has no `test` script. |
+| `STONE_CHECK_INCOMPLETE` | info | The application could not be assembled, so the checks that need the whole blueprint were skipped. |
+
+The rules only speak when they are sure. A key the framework has never heard of is usually yours, so a
+setting is called a typo only when it is one or two letters away from a known one; a `tsconfig.json`
+that extends a base from a package is not guessed at; a decorator in a comment is not a decorator.
+
+**For your assistant.** The MCP server (`stone mcp`) offers the same checker as the tool `stone_check`. It
+answers from the configuration the running application published, so run `stone dev` once; without it,
+it says to run `stone check --json`. Tell the assistant to run `stone check --json` after every change
+and to read `findings[].fix`.
+
+**In CI.** `npx stone check --strict` fails the build on any finding above `info`.
+
 ## Agent Skills
 
 The package ships [Agent Skills](https://agentskills.io) (`stone-js`, `stone-js-routing`,

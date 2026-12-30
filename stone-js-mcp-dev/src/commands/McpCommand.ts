@@ -2,6 +2,7 @@ import { initMcpJson } from '../mcpJson'
 import { McpDevError } from '../errors/McpDevError'
 import { readInitRequest } from '../assistants/options'
 import { initForAssistants } from '../assistants/install'
+import { createCheckTool } from '../check/tool'
 import { createIntrospectionTools } from '../introspection'
 import { resolveTools, startMcpDevServer } from '../McpDevServer'
 import { IBlueprint, IContainer, IncomingEvent } from '@stone-js/core'
@@ -17,6 +18,8 @@ export const mcpCommandOptions: CommandOptions = {
   // The stdio transport speaks JSON-RPC on stdout, so nothing else may be written there, not even the
   // CLI's banner. The command says so, and the CLI keeps out of the way.
   reservesStdout: true,
+  // The server speaks JSON-RPC on stdout: a logo in front of it is not a message, and a client rejects it.
+  banner: false,
   options: (yargs: IArgv) => {
     return yargs
       .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit. With an assistant flag, install for that assistant instead' })
@@ -83,7 +86,7 @@ export class McpCommand {
 
     const name = event.getMetadataValue<string | undefined>('name', options.name)
     const quiet = event.getMetadataValue<boolean>('quiet', options.quiet ?? false)
-    const tools = [...createIntrospectionTools(blueprint), ...(options.tools ?? [])]
+    const tools = [...createIntrospectionTools(blueprint), createCheckTool(), ...(options.tools ?? [])]
 
     await startMcpDevServer({ ...options, name, quiet, tools })
   }
