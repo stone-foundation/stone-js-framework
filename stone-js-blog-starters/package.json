@@ -74,7 +74,7 @@
       {
         "value": "agent-superpowers",
         "title": "Agent superpowers (MCP dev)",
-        "description": "Give your coding agent superpowers with `stone mcp` (@stone-js/mcp-dev): serve the framework's knowledge and this app's own structure as tools.",
+        "description": "A tasks API with both MCP modules: `stone mcp` (@stone-js/mcp-dev) gives your coding agent the framework's knowledge and this app's structure, and @stone-js/mcp exposes its routes to an agent as tools.",
         "tags": [
           "mcp",
           "mcp-dev",
