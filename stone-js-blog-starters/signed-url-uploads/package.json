@@ -14,15 +14,17 @@
     "build": "stone build",
     "preview": "stone preview dist/server.mjs",
     "typings": "stone typings",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage"
+    "test": "stone test",
+    "test:cvg": "stone test --coverage"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.729.0",
+    "@aws-sdk/s3-request-presigner": "^3.729.0",
     "@stone-js/cloud-file": "^0.8.20",
     "@stone-js/core": "^0.8.20",
+    "@stone-js/env": "^0.8.20",
     "@stone-js/filesystem": "^0.8.20",
     "@stone-js/http-core": "^0.8.20",
-    "@stone-js/node-cli-adapter": "^0.8.20",
     "@stone-js/node-http-adapter": "^0.8.20",
     "@stone-js/router": "^0.8.20"
   },
@@ -31,8 +33,10 @@
     "@babel/preset-env": "^7.26.9",
     "@babel/preset-typescript": "^7.27.0",
     "@stone-js/cli": "^0.8.20",
+    "@stone-js/testing": "^0.8.20",
     "@types/node": "^24.0.7",
-    "@vitest/coverage-v8": "^4.1.12",
-    "vitest": "^4.1.12"
+    "@vitest/coverage-v8": "~4.0.18",
+    "vite": "^6.4.6",
+    "vitest": "~4.0.18"
   }
 }
