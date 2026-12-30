@@ -429,6 +429,12 @@ export interface IServiceProvider {
 
   /**
    * Boots the provider after registration. This method is used to initialize services that need to be started.
+   *
+   * It runs once per container, on the first event the container handles, and registration has
+   * already run by then. A server (Node HTTP, FaaS) builds one container per event, so it runs
+   * once per event there; a browser or a mobile app keeps one container for the whole visit, so
+   * it runs once for all the navigations. To run something once per cold start, use the `onStart`
+   * hook; to run something on every event, use the `onHandlingEvent` hook.
    */
   boot?: () => Promiseable<void>
 
