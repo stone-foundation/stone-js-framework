@@ -34,6 +34,16 @@
     }
   },
   "posts": {
+    "spec-driven-development": {
+      "title": "Spec-driven development: make what the agent writes easy to verify",
+      "excerpt": "Vibe coding is fine for a throwaway and fragile for software that must last. Write the intent first as something checkable, a spec with criteria and a schema, and let the real kernel verify what an agent writes. One feature carried through the whole loop, and an honest list of what exists and what is planned.",
+      "tags": [
+        "spec-driven",
+        "agents",
+        "testing",
+        "ai"
+      ]
+    },
     "stateless-auth-at-the-edge": {
       "title": "Stateless auth at the edge",
       "excerpt": "Verify a signed token at the boundary instead of holding a session, and the same route guard runs on Node, AWS Lambda, fetch-based edge runtimes and MCP agent tools, with no session store.",

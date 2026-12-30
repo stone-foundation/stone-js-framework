@@ -3,6 +3,7 @@
     "evens-pierre": { "name": "Evens Pierre" }
   },
   "posts": [
+    { "slug": "spec-driven-development", "date": "2026-12-23", "author": "evens-pierre" },
     { "slug": "agent-superpowers", "date": "2026-07-22", "author": "evens-pierre", "starter": "agent-superpowers" },
     { "slug": "stateless-auth-at-the-edge", "date": "2026-07-22", "author": "evens-pierre", "starter": "stateless-auth" },
     { "slug": "one-domain-three-runtimes", "date": "2026-07-21", "author": "evens-pierre" },
