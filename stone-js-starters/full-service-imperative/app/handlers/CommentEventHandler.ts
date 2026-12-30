@@ -7,6 +7,7 @@ import { CommentModel, CommentResponse } from '../models/Comment'
 import { defineRoutes, DELETE, GET, POST } from '@stone-js/router'
 import { ICommentService } from '../services/contracts/ICommentService'
 import { commentResolveRouteBinding } from '../services/CommentService'
+import { parseLimit } from '../helpers/query'
 
 /**
  * Comment Event Handler Options
@@ -21,7 +22,7 @@ export interface CommentEventHandlerOptions {
  */
 export function factoryCommentListEventHandler ({ commentService }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<CommentResponse[]> {
-    return await commentService.list(event.get<number>('limit', 10))
+    return await commentService.list(parseLimit(event.query.get('limit')))
   }
 }
 
@@ -32,7 +33,7 @@ export function factoryCommentListByPostEventHandler ({ commentService }: Commen
   return async function (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await commentService.listByPost(
       event.getParam<number>('postId', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 }
@@ -44,7 +45,7 @@ export function factoryCommentListByAuthorEventHandler ({ commentService }: Comm
   return async function (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await commentService.listByAuthor(
       event.getParam<number>('authorId', 0),
-      event.get<number>('limit', 10)
+      parseLimit(event.query.get('limit'))
     )
   }
 }
@@ -75,10 +76,12 @@ export function factoryCommentCreateEventHandler ({ commentService }: CommentEve
 
 /**
  * Delete a comment
+ *
+ * The service decides who may: only the author.
  */
 export function factoryCommentDeleteEventHandler ({ commentService, logger }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await commentService.delete(event.getParam<number>('id', 0))
+    await commentService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     logger.info(`Comment deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }

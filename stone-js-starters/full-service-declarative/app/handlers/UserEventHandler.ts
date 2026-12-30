@@ -1,9 +1,11 @@
 import { ILogger } from '@stone-js/core'
 import { File } from '@stone-js/filesystem'
 import { UserService } from '../services/UserService'
-import { User, UserModel, UserResponse } from '../models/User'
-import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+import { UPLOADS_DIRECTORY, uploadedFilePath } from '../security/uploads'
+import { User, UserProfile, UserResponse } from '../models/User'
+import { IncomingHttpEvent, JsonHttpResponse, NoContentHttpResponse } from '@stone-js/http-core'
 import { Delete, EventHandler, Get, Patch, Post } from '@stone-js/router'
+import { parseLimit } from '../helpers/query'
 
 /**
  * User Event Handler Options
@@ -45,7 +47,7 @@ export class UserEventHandler {
   @Get('/', { name: 'list' })
   @JsonHttpResponse(200)
   async list (event: IncomingHttpEvent): Promise<UserResponse[]> {
-    return await this.userService.list(event.get<number>('limit', 10))
+    return await this.userService.list(parseLimit(event.query.get('limit')))
   }
 
   /**
@@ -56,8 +58,7 @@ export class UserEventHandler {
   */
   @Get('/me')
   showCurrent (event: IncomingHttpEvent): UserResponse {
-    const user = { ...event.getUser<UserModel>(), password: undefined }
-    return user as UserResponse
+    return event.getUser<User>() as UserResponse
   }
 
   /**
@@ -79,12 +80,13 @@ export class UserEventHandler {
    * @param event - IncomingHttpEvent
    * @returns File
    * @throws FileError if the file is not valid.
-   * @throws NotFoundError if the user is not found.
+   * @throws NotFoundError if the user is not found, has no avatar, or the stored avatar is not a plain
+   * file name inside the uploads directory.
    */
   @Get('/:user@id(\\d+)/avatar', { bindings: { user: UserService } })
   avatar (event: IncomingHttpEvent): File {
     const user = event.getParam<UserResponse>('user', {} as unknown as UserResponse)
-    return File.create(`public/uploads/${String(user.avatar)}`)
+    return File.create(uploadedFilePath(user.avatar))
   }
 
   /**
@@ -105,24 +107,24 @@ export class UserEventHandler {
    * With explicit rules definition.
   */
   @Patch('/me')
-  @JsonHttpResponse(204)
-  async updateCurrent (event: IncomingHttpEvent): Promise<UserResponse> {
-    return await this.userService.update(
-      event.getUser<UserModel>()?.id ?? 0,
-      this.handleFileUpload(event)
-    )
+  @NoContentHttpResponse({ 'content-type': 'application/json' })
+  async updateCurrent (event: IncomingHttpEvent): Promise<void> {
+    const actor = event.getUser<User>()
+    await this.userService.update(actor, actor?.id ?? 0, this.handleFileUpload(event))
   }
 
   /**
    * Update a user
    *
    * With explicit rules definition.
+   * The service decides who may: only the user themself.
   */
   @Patch('/:id', { rules: { id: /\d+/ } })
-  @JsonHttpResponse(204)
-  async update (event: IncomingHttpEvent): Promise<UserResponse> {
-    return await this.userService.update(
-      event.getParam<number>('id', 0),
+  @NoContentHttpResponse({ 'content-type': 'application/json' })
+  async update (event: IncomingHttpEvent): Promise<void> {
+    await this.userService.update(
+      event.getUser<User>(),
+      Number(event.getParam<number>('id', 0)),
       this.handleFileUpload(event)
     )
   }
@@ -131,10 +133,11 @@ export class UserEventHandler {
    * Delete a user
    *
    * Explcitily returning a status code.
+   * The service decides who may: only the user themself.
   */
-  @Delete('/:id')
+  @Delete('/:id', { rules: { id: /\d+/ } })
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await this.userService.delete(event.getParam<number>('id', 0))
+    await this.userService.delete(event.getUser<User>(), Number(event.getParam<number>('id', 0)))
     this.logger.info(`User deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
@@ -142,18 +145,23 @@ export class UserEventHandler {
   /**
    * Handle file upload
    *
+   * The avatar is a file name that the server chooses for an uploaded file. A caller cannot name one in
+   * the body: `/users/:id/avatar` serves `public/uploads/<avatar>`, so a name taken from the request
+   * could point anywhere.
+   *
    * @param event - IncomingHttpEvent
-   * @param payload - UserModel
+   * @returns The profile fields of the request: the service ignores everything else
   */
-  private handleFileUpload (event: IncomingHttpEvent): UserModel {
-    const payload = event.getBody<UserModel>({} as any)
+  private handleFileUpload (event: IncomingHttpEvent): UserProfile {
+    const { name, email } = event.getBody<UserProfile>({})
+    const profile: UserProfile = { name, email }
 
     if (event.hasFile('avatar')) {
       const file = event.getFile('avatar')?.[0]
-      payload.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
-      file?.move('public/uploads', payload.avatar)
+      profile.avatar = `${crypto.randomUUID()}-${String(file?.getClientOriginalName())}`
+      file?.move(UPLOADS_DIRECTORY, profile.avatar)
     }
 
-    return payload
+    return profile
   }
 }

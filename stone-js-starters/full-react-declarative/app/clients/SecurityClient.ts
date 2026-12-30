@@ -58,9 +58,11 @@ export class SecurityClient {
   /**
    * Change the user password
    *
+   * The API changes a password with `POST /change-password`: there is no PATCH route for it.
+   *
    * @param password - The password to change
    */
   async changePassword (password: UserChangePassword): Promise<void> {
-    await this.client.patch('/change-password', password)
+    await this.client.post('/change-password', password)
   }
 }

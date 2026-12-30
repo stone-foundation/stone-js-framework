@@ -56,6 +56,15 @@ export interface ISessionRepository {
   update: (id: number, session: Partial<Session>) => Promise<Session | undefined>
 
   /**
+   * Close the open sessions of a user, except one
+   *
+   * @param userId - The ID of the user whose sessions are closed
+   * @param keepId - The ID of the session that stays as it is
+   * @param closedAt - When the sessions are closed
+   */
+  closeOthers: (userId: number, keepId: number, closedAt: number) => Promise<void>
+
+  /**
    * Delete a session
    *
    * @param id - The session ID

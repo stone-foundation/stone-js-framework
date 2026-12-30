@@ -20,7 +20,8 @@ export type ResponseData = WelcomeResponse
 export const WelcomeEventHandler: FactoryEventHandler<IncomingHttpEvent> = (
   { welcomeService }: WelcomeEventHandlerOptions
 ): FunctionalEventHandler<IncomingHttpEvent> => (event: IncomingHttpEvent): ResponseData => {
-  return welcomeService.welcome(event.get<string>('name', 'World'))
+  // The path names the caller (`/Ada`, as the route says), and so may the query string (`?name=Ada`). A body does not.
+  return welcomeService.welcome(event.getParam<string>('name') ?? event.query.get('name') ?? 'World')
 }
 
 /**
