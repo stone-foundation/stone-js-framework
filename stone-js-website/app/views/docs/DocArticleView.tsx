@@ -1,5 +1,6 @@
 import { JSX } from 'react'
 import { useT } from '../../hooks/useT'
+import { twinOf } from '../../lib/twin'
 import { ArticleTop } from '../../components/content/ArticleTop'
 import { Lead } from '../../components/content/Lead'
 import { Pager } from '../../components/content/Pager'
@@ -16,7 +17,7 @@ export interface DocArticleViewProps {
   around: Sibling
 }
 
-/** A docs page: the title block, the lead, the blocks of the article, then the way to the previous and next pages. */
+/** A docs page: the title block (with the link to its Markdown twin), the lead, the blocks of the article, then the way to the previous and next pages. */
 export function DocArticleView ({ article, around }: DocArticleViewProps): JSX.Element {
   const t = useT('docs')
   const nav = useT('docs-nav')
@@ -26,7 +27,11 @@ export function DocArticleView ({ article, around }: DocArticleViewProps): JSX.E
 
   return (
     <>
-      <ArticleTop eyebrow={doc.eyebrow} title={doc.title} />
+      <ArticleTop
+        eyebrow={doc.eyebrow}
+        title={doc.title}
+        action={<a className='doc-twin' href={twinOf(article.path)} type='text/markdown' title={t('article.markdown.title')}>{t('article.markdown.label')}</a>}
+      />
       <Lead><Rich text={doc.lead} /></Lead>
       <BlocksView blocks={doc.blocks} snippets={snippets} />
       <Pager

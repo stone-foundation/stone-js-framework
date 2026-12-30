@@ -1,5 +1,6 @@
 import { JSX } from 'react'
 import { RouteNotFoundError } from '@stone-js/router'
+import { twinOf } from '../lib/twin'
 import { SeoService } from '../services/SeoService'
 import { DocsService } from '../services/DocsService'
 import type { DocArticle } from '../contracts/services/docs'
@@ -36,7 +37,7 @@ export class DocsPage implements IPage<ReactIncomingEvent> {
 
   head ({ data }: PageHeadContext<DocsPageData>): HeadContext {
     const { document, path } = (data as DocsPageData).article
-    return this.seo.head({ title: document.head.title, description: document.head.description, path })
+    return this.seo.head({ title: document.head.title, description: document.head.description, path, twin: twinOf(path) })
   }
 
   render ({ data }: PageRenderContext<DocsPageData>): JSX.Element {

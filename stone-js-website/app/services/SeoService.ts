@@ -50,6 +50,7 @@ export class SeoService {
 
     const links = [
       ...(page.path !== undefined ? [{ rel: 'canonical', href: `${site.url}${page.path}` }] : []),
+      ...(page.twin !== undefined ? [{ rel: 'alternate', type: 'text/markdown', href: `${site.url}${page.twin}` }] : []),
       ...(page.links ?? [])
     ]
 
