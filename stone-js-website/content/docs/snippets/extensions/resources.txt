@@ -21,10 +21,13 @@ export class TaskResource extends Resource<Task> {
 import { defineResource } from '@stone-js/resources'
 import { z } from 'zod'
 
-interface Task { id: number, title: string, done: boolean, ownerId: string }
-
-export const taskResource = defineResource<Task>({
-  schema: z.object({ id: z.number(), title: z.string(), done: z.boolean() })
+export const taskResource = defineResource({
+  schema: z.object({
+    id: z.number(),
+    title: z.string(),
+    done: z.boolean()
+    // no ownerId, no internal flags: the schema is the contract, in both directions.
+  })
 })
 === c04 skip: fragment: a member or statement shown outside its class or file ===
 constructor ({ comments }) {
@@ -35,9 +38,6 @@ constructor ({ comments }) {
 async data (task: Task) {
   return { ...task, commentCount: await this.comments.countFor(task.id) }
 }
-=== c05 skip: config excerpt: one key of a larger file ===
-blueprint.set('stone.resources.envelope', { payload: 'items' })
-// or several words, if your API has more than one: { payload: ['items', 'data'] }
 === c06 compile ===
 import { z } from 'zod'
 import { IncomingHttpEvent } from '@stone-js/http-core'
@@ -66,23 +66,155 @@ fragments () {
 // GET /tasks?view=summary
 === c08 compile ===
 import { Resources } from '@stone-js/resources'
+import { StoneApp } from '@stone-js/core'
 
 @Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
+@StoneApp({ name: 'my-app' })
 export class Application {}
 === c09 skip: fragment: a member or statement shown outside its class or file ===
 const one = await taskResource.item(task)
 const many = await taskResource.collection(tasks)
 const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }
-=== c10 skip: framework: TS2345 @Returns(TaskResource): typeof TaskResource is not assignable to ReturnsInput (IResource | string), yet the middleware resolves a class ===
-@Get('/', { resource: TaskResource })
-list (): Task[] {
-  return this.tasks.list()        // the model, whole; the route decides what leaves
+=== c12 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+import { ApiResource, Resource } from '@stone-js/resources'
+
+interface Account { id: number, name: string }
+
+@ApiResource('account')
+export class AccountResource extends Resource<Account> {
+  async schema () {
+    return await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
+  }
+}
+=== c13 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+import { defineResource } from '@stone-js/resources'
+
+export const accountResource = defineResource({
+  schema: async () => await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
+})
+=== c14 compile ===
+import { Resources } from '@stone-js/resources'
+import { StoneApp } from '@stone-js/core'
+
+@Resources({ envelope: { payload: 'items' } })   // or several words: { payload: ['items', 'data'] }
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c15 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { resourcesBlueprint } from '@stone-js/resources'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [resourcesBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.envelope', { payload: 'items' })   // or several words: { payload: ['items', 'data'] }
+})
+=== c16 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { resourcesBlueprint } from '@stone-js/resources'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [resourcesBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.params', { fragment: 'only' })
+  blueprint.set('stone.resources.onViolation', 'throw')
+})
+=== c17 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Put } from '@stone-js/router'
+import { TaskResource } from './resources/TaskResource'
+
+interface Task { id: number, title: string, done: boolean, ownerId: string }
+interface TaskService { update: (id: string, changes: unknown) => Task }
+
+@EventHandler('/tasks')
+export class TasksController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Put('/:id', { resource: TaskResource })
+  update (event: IncomingHttpEvent): Task {
+    return this.tasks.update(event.getParam('id', ''), event.getBody())   // the body may carry a 'fields' or a 'view' column
+  }
 }
 
-@Returns(TaskResource)            // the same thing, with no route to hang it on
-handle (): Task[] { … }
-=== c11 skip: fragment: the page elides code with ... ===
-@ApiResource('task')
-export class TaskResource { … }
+// PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
+// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }
+=== c18 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+import { taskResource } from './resources/TaskResource'
 
-// @Get('/', { resource: 'task' })
+const update = ({ tasks }) => (event) =>
+  tasks.update(event.getParam('id'), event.getBody())   // the body may carry a 'fields' or a 'view' column
+
+export const routes = defineRoutes([
+  [update, { path: '/tasks/:id', method: 'PUT', isFactory: true, resource: taskResource }]
+])
+
+// PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
+// PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }
+=== c19 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { TaskResource } from './resources/TaskResource'
+
+interface Task { id: number, title: string, done: boolean, ownerId: string }
+interface TaskService { list: () => Task[] }
+
+@EventHandler('/tasks')
+export class TasksController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/', { resource: TaskResource })
+  list (): Task[] {
+    return this.tasks.list()        // the model, whole; the route decides what leaves
+  }
+}
+=== c20 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+import { taskResource } from './resources/TaskResource'
+
+const list = ({ tasks }) => () =>
+  tasks.list()                      // the model, whole; the route decides what leaves
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', isFactory: true, resource: taskResource }]
+])
+=== c21 compile ===
+import { z } from 'zod'
+import { EventHandler, Get } from '@stone-js/router'
+import { ApiResource, Resource } from '@stone-js/resources'
+
+interface Task { id: number, title: string, done: boolean, ownerId: string }
+interface TaskService { list: () => Task[] }
+
+const taskSchema = z.object({ id: z.number(), title: z.string(), done: z.boolean() })
+
+@ApiResource('task')                       // registered as 'task'
+export class TaskResource extends Resource<Task> {
+  schema () { return taskSchema }
+}
+
+@EventHandler('/tasks')
+export class TasksController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/', { resource: 'task' })            // by name: the route imports nothing
+  list (): Task[] {
+    return this.tasks.list()
+  }
+}
+=== c22 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { defineConfig } from '@stone-js/core'
+import { defineRoutes } from '@stone-js/router'
+import { taskResource } from './resources/TaskResource'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.resources.registry', { task: taskResource })   // registered as 'task'
+})
+
+const list = ({ tasks }) => () => tasks.list()
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', isFactory: true, resource: 'task' }]   // by name: the route imports nothing
+])

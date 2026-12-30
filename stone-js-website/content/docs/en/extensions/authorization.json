@@ -58,9 +58,20 @@
       "text": "Under the hood it is <a href=\"https://casl.js.org\">CASL</a>, so you get RBAC (action + subject type), ABAC (conditions on a subject instance) and field-level rules from one declaration, and the same ability runs on the server and in the browser."
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c15",
       "file": "app/abilities.ts"
+    },
+    {
+      "type": "p",
+      "text": "That function is how an ability gets built for the caller of each request. Hand it over with <code>resolveAbility</code>: it receives the principal, what <code>event.getUser()</code> answers, which is <code>undefined</code> for an anonymous caller (hence the <code>user?.</code> above), and answers the ability. Without one, nobody may do anything."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c12",
+      "file": "app/Authz.ts"
     },
     {
       "type": "h3",
@@ -105,7 +116,7 @@
     },
     {
       "type": "p",
-      "text": "<code>authorize(action, subject, field?)</code> guards a route and throws a <code>ForbiddenError</code> (403) when the ability says no. For checks inside a handler, inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code> and an <code>authorize</code> that throws."
+      "text": "<code>authorize(action, subject, field?)</code> guards a route and throws an <code>AuthorizationError</code> (403) when the ability says no. For checks inside a handler, inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code> and an <code>authorize</code> that throws the same error. <code>AuthorizationError</code> is exported by <code>@stone-js/authz</code>; it is neither the <code>ForbiddenError</code> that package re-exports from CASL nor the one of <code>@stone-js/http-core</code>."
     },
     {
       "type": "codetabs",
@@ -119,6 +130,10 @@
       "file": "app/Tasks.ts"
     },
     {
+      "type": "p",
+      "text": "A route can also say it declaratively: <code>authz: 'post.update'</code> on the route names a policy, and <code>@Can('delete', 'Task')</code> on the handler names an ability. These declarations are read by a router middleware: without a router, <code>@Can</code> is recorded and nothing else happens, so the handler is reached whatever the caller may do."
+    },
+    {
       "type": "h3",
       "id": "group-policies-composed",
       "text": "Group policies, composed"
@@ -128,13 +143,18 @@
       "text": "A gate on a group holds for every child, on top of the child's own. Declare the parent's policy on the handler and the child's on the route: the request passes both, parent first, because the group encloses its routes, exactly the order group middleware runs in."
     },
     {
-      "type": "code",
-      "snippet": "c08",
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c13",
       "file": "app/AdminController.ts"
     },
     {
       "type": "p",
       "text": "<code>authz</code> also takes an array outright, so a route composes its own chain: <code>authz: ['policy.parent', 'platform.operate']</code>. A chain is a conjunction: the first gate that says no answers, names itself, and the later gates never run, since a child policy has no business running for a caller the group already refused."
+    },
+    {
+      "type": "p",
+      "text": "A chain is also a set. Each policy runs <strong>once</strong> per request, in the order it first appears, however many <code>@Policy</code> classes the application declares, and a policy that the group and a route inside it both name runs once."
     },
     {
       "type": "callout",
@@ -152,9 +172,18 @@
       "text": "A policy answers what <em>this</em> caller may do to <em>this</em> record, so it usually needs both the event and whatever loads the record. It says which event it reads, and the container builds it like any other class:"
     },
     {
-      "type": "code",
-      "snippet": "c09",
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c14",
       "file": "app/policies/PostPolicy.ts"
+    },
+    {
+      "type": "p",
+      "text": "Registered by hand, a policy is one of three things: what <code>definePolicy</code> returns, a class with an <code>authorize</code> method, or an object that already has one. The container builds the first two the way it builds a <code>@Policy</code> class, so <code>definePolicy(({ posts }) => ...)</code> receives what <code>constructor ({ posts })</code> would. Register with <code>blueprint.add</code>, which merges with what the <code>@Policy</code> classes declared: <code>blueprint.set('stone.authz.policies', ...)</code> replaces the whole registry, and a route that names a <code>@Policy</code> class then answers 403. A registered value that is none of the three answers 403 as well, and the error says that it is not a policy."
+    },
+    {
+      "type": "p",
+      "text": "A policy runs as route middleware, before the router hands the event to the handler, and the route parameter it needs is the one the router knows: ask the router for it. <code>router.findParam(event, 'id')</code> finds the route of the event and answers from any layer, whether or not the router has dispatched the route yet. It answers what the URL carried and looks nothing up. With a model binding (<code>/accounts/:account@id</code>) a policy reads the raw <code>'42'</code>, the lookup runs once, after the policies, and the handler receives the model through <code>event.getParam('account')</code>."
     },
     {
       "type": "p",
