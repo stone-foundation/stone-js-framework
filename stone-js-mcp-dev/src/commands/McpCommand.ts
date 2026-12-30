@@ -1,6 +1,7 @@
 import { initMcpJson } from '../mcpJson'
 import { McpDevError } from '../errors/McpDevError'
 import { startMcpDevServer } from '../McpDevServer'
+import { createCheckTool } from '../check/tool'
 import { createIntrospectionTools } from '../introspection'
 import { IBlueprint, IContainer, IncomingEvent } from '@stone-js/core'
 import { CommandOptions, IArgv, McpDevOptions } from '../declarations'
@@ -55,7 +56,7 @@ export class McpCommand {
     const options = blueprint.get<McpDevOptions>('stone.builder.mcpDev', {})
     const name = event.getMetadataValue<string | undefined>('name', options.name)
     const quiet = event.getMetadataValue<boolean>('quiet', options.quiet ?? false)
-    const tools = [...createIntrospectionTools(blueprint), ...(options.tools ?? [])]
+    const tools = [...createIntrospectionTools(blueprint), createCheckTool(), ...(options.tools ?? [])]
 
     await startMcpDevServer({ ...options, name, quiet, tools })
   }

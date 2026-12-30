@@ -56,30 +56,19 @@ export interface ContextReader {
 }
 
 /**
- * Publish an application's resolved configuration.
+ * Describe an application's resolved configuration as a snapshot: the value
+ * {@link publishAppContext} writes, and what `stone check` reads.
  *
- * This is what makes `stone mcp` describe the application a developer is actually running. The MCP
- * server is a console command: booting the app itself gives it the *console* platform, so its
- * adapters, its response type and every platform-conditional contribution belong to a different
- * application than the one under `stone dev`. The running app knows the truth, so the running app
- * says it.
+ * Sanitized the same way wherever it is taken, so a snapshot read from the file and one taken from a
+ * blueprint in this process answer every question identically.
  *
- * A file rather than an endpoint, deliberately. The Blueprint is the Setup dimension: assembled once
- * before the first event and then read, so publishing it once at boot is not a snapshot of something
- * moving — it *is* the value. A file also needs no port to discover, no dev-only route in someone's
- * application, no token to protect, and it works for a CLI or an edge context that has no HTTP
- * surface at all. What genuinely moves at run time (a `live` configuration, metrics) is a different
- * question, and belongs to a different tool.
- *
- * @param blueprint - The running application's blueprint.
- * @param cwd - The project root.
- * @returns The file it wrote.
+ * @param blueprint - The application's blueprint.
+ * @returns The snapshot.
  */
-export function publishAppContext (blueprint: IBlueprint, cwd: string = process.cwd()): string {
-  const path = join(cwd, APP_CONTEXT_FILE)
+export function describeApp (blueprint: IBlueprint): AppContext {
   const cuts: NonNullable<AppContext['truncated']> = []
 
-  const context: AppContext = {
+  return {
     platform: blueprint.get<string>('stone.adapter.platform'),
     env: blueprint.get<string>('stone.env'),
     nodeEnv: process.env.NODE_ENV,
@@ -98,9 +87,33 @@ export function publishAppContext (blueprint: IBlueprint, cwd: string = process.
         }
       : {})
   }
+}
+
+/**
+ * Publish an application's resolved configuration.
+ *
+ * This is what makes `stone mcp` describe the application a developer is actually running. The MCP
+ * server is a console command: booting the app itself gives it the *console* platform, so its
+ * adapters, its response type and every platform-conditional contribution belong to a different
+ * application than the one under `stone dev`. The running app knows the truth, so the running app
+ * says it.
+ *
+ * A file rather than an endpoint, deliberately. The Blueprint is the Setup dimension: assembled once
+ * before the first event and then read, so publishing it once at boot is not a snapshot of something
+ * moving: it *is* the value. A file also needs no port to discover, no dev-only route in someone's
+ * application, no token to protect, and it works for a CLI or an edge context that has no HTTP
+ * surface at all. What genuinely moves at run time (a `live` configuration, metrics) is a different
+ * question, and belongs to a different tool.
+ *
+ * @param blueprint - The running application's blueprint.
+ * @param cwd - The project root.
+ * @returns The file it wrote.
+ */
+export function publishAppContext (blueprint: IBlueprint, cwd: string = process.cwd()): string {
+  const path = join(cwd, APP_CONTEXT_FILE)
 
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, JSON.stringify(context, null, 2), 'utf-8')
+  writeFileSync(path, JSON.stringify(describeApp(blueprint), null, 2), 'utf-8')
 
   return path
 }
