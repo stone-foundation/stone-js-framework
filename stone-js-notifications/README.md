@@ -129,6 +129,13 @@ identity emits  ->  identity.guardian.invited.v1  ->  the notice that named it
 The notice subscribes through the light key router, the same one `@stone-js/event-bus` routes domain
 events through, so `identity` imports nothing. Add a channel later and only the notice changes.
 
+**An event reaches one notice.** Declaring two notices for the same event is a mistake, and the
+application refuses to start with an error naming the event and both notices, rather than letting
+the last one replace the first without a word. To tell several people, or to use several channels,
+keep one notice: `recipients(event)` can answer several people, and `notify(event, { recipient })`
+returns a body per channel. The same notice declared twice (by its decorator and again by
+configuration) is still one notice.
+
 **A body per channel matters.** A text message is not an email: one has a subject and room to
 explain, the other has a hundred and sixty characters. A channel the notice says nothing about falls
 back to the declared template rather than sending an empty body.

@@ -244,6 +244,10 @@ export interface NoticeDeclaration {
    * that event says who learns about it. The module that emitted imports nothing and is never
    * reopened when a channel is added.
    *
+   * **An event reaches one notice.** Two different notices naming the same event is a mistake in the
+   * configuration, and the application refuses to start. Several people and several channels are
+   * still one notice: `recipients(event)` can answer several people, and `notify` a body per channel.
+   *
    * Needs the event bus listener to be enabled, since that is what delivers a domain event.
    */
   on?: string

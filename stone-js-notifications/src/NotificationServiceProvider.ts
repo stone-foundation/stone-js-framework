@@ -1,4 +1,3 @@
-import { Notifier } from './Notifier'
 import { LogChannel } from './channels/LogChannel'
 import { SmtpChannel } from './channels/SmtpChannel'
 import { InAppChannel, BroadcasterLike } from './channels/InAppChannel'
@@ -9,7 +8,8 @@ import { IBlueprint, IContainer, ILogger, IServiceProvider, Promiseable } from '
 import { ChannelConfig, Channel, NotificationChannelFactory, NotificationsConfig } from './declarations'
 
 /**
- * Binds the channels and the notifier.
+ * Binds the channels and the registry of notices. The notifier itself is a service, declared by the
+ * blueprint, so that it is bound before any provider registers.
  *
  * Everything is built for this event, like the rest of the container. A channel holding a connection
  * holds it itself, because a connection is a resource and the channel is the boundary that owns it;
@@ -38,8 +38,6 @@ export class NotificationServiceProvider implements IServiceProvider {
       .alias(NotificationManager, ['notificationManager', 'channels'])
       .singletonIf(NoticeRegistry, () => new NoticeRegistry({ blueprint, container: this.container }))
       .alias(NoticeRegistry, ['notices'])
-      .singletonIf(Notifier, () => new Notifier({ blueprint, container: this.container }))
-      .alias(Notifier, ['notifier'])
   }
 
   /**
@@ -113,11 +111,11 @@ export class NotificationServiceProvider implements IServiceProvider {
     }[driver]
   }
 
-  /** The realtime broadcaster, when one is bound. */
+  /** The realtime broadcaster, when one is bound: `@stone-js/realtime` binds the default one as `realtime`. */
   private broadcaster (): BroadcasterLike | undefined {
     // The container is not optional here, so `has` answers a boolean outright.
-    return this.container.has('broadcaster')
-      ? this.container.make<BroadcasterLike>('broadcaster')
+    return this.container.has('realtime')
+      ? this.container.make<BroadcasterLike>('realtime')
       : undefined
   }
 

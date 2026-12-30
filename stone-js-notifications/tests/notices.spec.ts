@@ -377,9 +377,10 @@ describe('subscribing the notices', () => {
     return added
   }
 
-  it('registers one key-router handler per notice that named an event', async () => {
-    // The same array `@stone-js/event-bus` routes incoming domain events through, so nothing here
-    // depends on the router package.
+  it('registers one key route per notice that named an event, and the service it routes to', async () => {
+    // A key route of `stone.keyRouting.definitions`, the shape the key router already accepts, so
+    // nothing here depends on the router package. Its handler is a class the router resolves from the
+    // container, so that class is a service. What an application does with them is in application.spec.ts.
     const added = await run({
       notices: [
         { name: 'a', on: 'e.a.v1', module: class {}, isClass: true },
@@ -387,27 +388,25 @@ describe('subscribing the notices', () => {
       ]
     })
 
-    expect(added['stone.keyRouting.handlers']).toHaveLength(1)
-    expect(added['stone.keyRouting.handlers'][0]).toMatchObject({ key: 'e.a.v1', isFactory: true, action: 'handle' })
+    expect(added['stone.keyRouting.definitions']).toMatchObject([{ key: 'e.a.v1', isClass: true, action: 'handle' }])
+    expect(added['stone.keyRouting.handlers']).toBeUndefined()
+
+    const [{ module }] = added['stone.keyRouting.definitions'] as Array<{ module: unknown }>
+
+    expect(added['stone.services']).toEqual([{ module, isClass: true, alias: ['noticeSubscription:a'] }])
   })
 
   it('registers nothing when no notice named an event', async () => {
     const added = await run({ notices: [{ name: 'a', module: class {}, isClass: true }] })
 
-    expect(added['stone.keyRouting.handlers']).toBeUndefined()
+    expect(added['stone.keyRouting.definitions']).toBeUndefined()
+    expect(added['stone.services']).toBeUndefined()
   })
 
-  it('hands the event to the notifier, naming the notice', async () => {
-    const delivered: any[] = []
+  it('names each subscription after its notice, so a route listing says which one it is', async () => {
     const added = await run({ notices: [{ name: 'consent', on: 'e.v1', module: class {}, isClass: true }] })
-    const entry: any = added['stone.keyRouting.handlers'][0]
+    const [{ module }] = added['stone.keyRouting.definitions'] as Array<{ module: { name: string } }>
 
-    const handler = entry.module({
-      make: () => ({ deliverNotice: async (name: string, event: unknown) => { delivered.push({ name, event }) } })
-    })
-
-    await handler.handle({ guardianId: 'g1' })
-
-    expect(delivered).toEqual([{ name: 'consent', event: { guardianId: 'g1' } }])
+    expect(module.name).toBe('NoticeSubscription(consent)')
   })
 })

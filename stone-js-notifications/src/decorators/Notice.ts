@@ -25,6 +25,11 @@ export interface NoticeOptions {
  * that event decides who learns about it. The emitting module imports nothing and is never reopened
  * when a channel is added, which is the whole reason this exists rather than a service call.
  *
+ * **An event reaches one notice.** Declaring two notices for the same `on` fails at startup, naming
+ * the event and both notices, instead of letting the last one replace the first. To tell several
+ * people or use several channels, keep one notice: `recipients` can answer several people and
+ * `notify` a body per channel.
+ *
  * @param options - The notice's metadata.
  * @returns A class decorator.
  *
