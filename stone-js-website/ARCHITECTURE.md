@@ -127,7 +127,36 @@ under `content/`, and the collection's single page class loads it by id. For a d
 the `docs-nav` catalog, and `content/docs/en/<id>.json` with its listings in `content/docs/snippets/<id>.txt`. No component,
 view or page class is touched.
 
+## Prompts for an AI assistant
+
+A visitor who wants to start with an assistant copies a short prompt. A prompt is text a tool will act on, so the site answers for
+it like it answers for code, and one script proves it (`pnpm check:prompts`).
+
+- **Facts** are in `app/data/prompts.json`: the `id`, `since` (the first published version that provides every command the prompt
+  relies on), `uses` (the commands and packages it names) and `placements`. **Words** are in the `prompts` catalog
+  (`app/views/common/i18n/<locale>/prompts.json`, `items.<id>`): `lines`, or `declarative` and `imperative` when the commands differ
+  by style, in which case the persisted paradigm switch reveals one and the copy button copies the one shown. One array item is
+  one line, a command is written between backticks, `{{llms}}`, `{{page}}`, `{{package}}` and `{{module}}` are filled from the
+  site settings and the registry.
+- **Placements**: `landing:finale` (the second door of the finale), `docs:<page id>` (the page's content carries a
+  `{ "type": "prompt", "slot": "docs:<page id>" }` block, where the author wants it) and `docs:modules` (one prompt for every
+  module page of the registry tiers named in `moduleTiers`: `DocsService` places it, so a new module gets it with no edit).
+  No prompt on a conceptual page.
+- **Honesty is mechanical**: a prompt renders only when `since` is not later than `app/version.ts` (the latest `@stone-js/core` on
+  npm). Among the prompts of a slot that are allowed, the newest `since` shows, so a prompt that needs a later release makes way
+  for the earlier one and replaces it when that release is out. Nothing is flipped by hand.
+- **`pnpm check:prompts`** fails on: a prompt without words (or words without a prompt), more than 8 lines, a dash, `curl`, `sudo`,
+  `rm -rf`, `eval`, a pipe into a shell, a URL that is not this site, the project's GitHub or npm; a prompt that does not say
+  to read `llms.txt`, to start from a starter or the existing project, to verify with the tests and to report what it ran; a command
+  outside `npm create @stone-js`, `npm install -D @stone-js/<package>`, `npm test` and `stone <command>`; a command, a flag, a starter
+  id or a package that does not exist in the workspace (the `stone` commands are read off the CLI sources); `uses` that differs
+  from what the text uses. A prompt whose `since` the workspace has already reached must have everything it relies on; one that
+  waits for a later release is only listed as pending. It also runs `app/lib/prompts.ts` against fixtures.
+- **`node scripts/replay-prompts.mjs`** is the release gate the static check cannot be: it runs the commands of a prompt from the
+  npm registry in an empty folder, then `npm test`. Run it, and have it pass, before a `since` is set to a version that has just
+  shipped.
+
 ## Verifying
 
-- `pnpm check`: types, layers respected (`check:layers`), no copy in code, catalogs consistent, content well formed.
+- `pnpm check`: types, layers respected (`check:layers`), no copy in code, catalogs consistent, content well formed, prompts proven (`check:prompts`).
 - `pnpm build`: the SSG build. The prerendered pages are the product.
