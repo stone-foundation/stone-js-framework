@@ -15,8 +15,9 @@ const modules: SnippetModules = {
 /**
  * The "Emit" snippet that uses the injected bus, run as written: it is read from the README itself,
  * compiled the way the build compiles it, and resolved by the real container, which hands a class that
- * asks for `eventBus` the manager the real provider bound. The `cloud` target is a `memory` connection,
- * which records what it is given instead of reaching EventBridge: the one thing that cannot run here.
+ * asks for `eventBus` the manager the real provider bound. The cloud target is a `memory` connection named
+ * `eventbridge`, the name `@EventBus({ driver: 'eventbridge' })` gives its connection: it records what it is
+ * given instead of reaching EventBridge, the one thing that cannot run here.
  */
 describe('README: Emit', () => {
   afterEach(() => { EventBusManager.setInstance(undefined) })
@@ -31,12 +32,12 @@ describe('README: Emit', () => {
 
     const container = Container.create()
     container.instance('eventEmitter', emitter)
-    container.instance('blueprint', Config.create({ stone: { eventBus: { connections: [{ name: 'cloud', driver: 'memory' }] } } }))
+    container.instance('blueprint', Config.create({ stone: { eventBus: { connections: [{ name: 'eventbridge', driver: 'memory' }] } } }))
     new EventBusServiceProvider(container as any).register()
 
     await container.resolve<any>(OrderService).ship({ id: 'o1' })
 
     expect(heard).toEqual([{ id: 'o1' }])
-    expect((container.make<EventBusManager>('eventBus').connection('cloud') as MemoryEventBus).events).toEqual([{ name: 'order.shipped', payload: { id: 'o1' } }])
+    expect((container.make<EventBusManager>('eventBus').connection('eventbridge') as MemoryEventBus).events).toEqual([{ name: 'order.shipped', payload: { id: 'o1' } }])
   })
 })
