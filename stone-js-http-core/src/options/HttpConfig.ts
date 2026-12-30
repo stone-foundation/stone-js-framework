@@ -161,7 +161,14 @@ export interface HttpConfig {
      */
     upload: Record<string, any>
     /**
-     * Configuration for file responses.
+     * Configuration for file responses: the options of `send`, and `headers`.
+     *
+     * `dotfiles` says what becomes of a request for a dotfile or for a file in a dot folder
+     * (`/.env`, `/.git/config`) that `StaticFileMiddleware` would serve: `'ignore'`, the default,
+     * answers as for a file that is not there; `'deny'` answers 403; `'allow'` serves it. Only the
+     * path of the request is read, below `rootDir`: a dot in the path of `rootDir` itself
+     * (`/srv/.app/dist`, `.output/public`) is where the application lives, and it never counts. The
+     * path of a file an application hands to a response is trusted as it is.
      */
     download: Record<string, any>
     /**
@@ -173,7 +180,16 @@ export interface HttpConfig {
      */
     extensions?: string[]
     /**
-     * The default encoding for compressed static files.
+     * The precompressed copies of static files that are served instead of the file: the extension of
+     * a copy, mapped to the encoding it is served under.
+     *
+     * When a client's `Accept-Encoding` names an encoding of the key, a request for `/app.js` is
+     * answered with `app.js.gz` if it exists (the extensions are tried in the order of the key). The
+     * answer carries that encoding as `Content-Encoding`, the type and the name of `app.js`, and
+     * `Vary: Accept-Encoding`. A file requested by its own name (`/archive.gz`) is not a copy of
+     * anything: it is served as itself.
+     *
+     * Defaults to `.br` and `.brotli` as `br`, `.gzip` and `.gz` as `gzip`.
      */
     defaultCompressionEncoding: Record<string, string>
   }
