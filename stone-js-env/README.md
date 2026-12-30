@@ -122,6 +122,13 @@ Retrieves the specified environment variable value as an array of strings.
 
 Retrieves the specified environment variable value as an object.
 
+The variable is a list of `key:value` entries joined by the separator (`,` by default). Each entry is cut
+at its **first** colon, so a value may hold colons itself: `url:https://example.com:8080` reads as
+`{ url: 'https://example.com:8080' }`. A value is read as follows: `true` and `false` (any case) are
+booleans, anything `Number()` accepts (`1` and `0` included) is a number, an empty value is `''`, and
+anything else stays a string. An entry without a colon (`flag`, or a trailing separator) throws an
+`EnvError`.
+
 - **Parameters**:
   - `key` (string): The environment variable key.
   - `options` (Options): Options for retrieving the value.
@@ -193,10 +200,15 @@ Clears the environment variable cache. See [Caching](#caching) for when you need
 ## Caching
 
 Values read through `custom()` (and therefore through every typed getter built on it) are
-**memoized for the lifetime of the process**. Reading the same key twice validates it once, which
-keeps hot paths free of repeated parsing and validation.
+**memoized for the lifetime of the process**. Reading the same key twice, with the same accessor and
+the same options, validates it once, which keeps hot paths free of repeated parsing and validation.
 
-Two consequences worth knowing:
+Three consequences worth knowing:
+
+- **The options are part of the read.** A read is identified by the variable, the accessor and the
+  options (`default`, `optional`, `format`, `enums`, ...), in any order. Reading the same variable with
+  other options is a new read: a default served by `getString('X', { default: 'a' })` never satisfies a
+  later `getString('X', { optional: false })`, which throws if `X` is not set.
 
 - **Changing a variable after it has been read has no effect** until the cache is cleared. This is
   what you hit when a test suite mutates `process.env` between cases: call `clearCache()` first.

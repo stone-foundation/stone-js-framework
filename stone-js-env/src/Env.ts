@@ -249,19 +249,10 @@ export function getObject (key: string, options: Options | Record<string, any>):
 export function getObject (key: string, options?: Options | Record<string, any>): Record<string, any> | undefined {
   return custom(
     key,
-    (_key, value, opts) => {
+    (key, value, opts) => {
       const output = value !== undefined
         ? Object.fromEntries(
-          value.split(opts.separator ?? ',').map((v: string) => {
-            const [k, w] = v.split(':').map((w: string) => w.trim())
-            let parsedValue: string | number | boolean = w
-            const schema = pipe(number())
-            const result = safeParse(schema, Number(w))
-
-            if (w !== undefined && result.success) parsedValue = Number(w)
-            if (['true', 'false', '1', '0'].includes(w.toLowerCase())) parsedValue = ['true', '1'].includes(w.toLowerCase())
-            return [k, parsedValue]
-          })
+          value.split(opts.separator ?? ',').map((entry: string) => parsePair(key, entry))
         )
         : undefined
 
@@ -342,17 +333,16 @@ export function getEnum (key: string, enums: string[] | Options, defaultValue: s
  * @returns The value as an enum.
  */
 export function getEnum (key: string, enums: string[] | Options = [], defaultValue?: string, options?: Options): string | undefined {
-  options = options ?? {}
+  // Never mutate the caller's objects: work on a copy.
+  let resolved: Options = { ...options }
 
   if (Array.isArray(enums)) {
-    options.enums = enums
-    options.default = defaultValue
-    options.optional = defaultValue !== undefined
+    resolved = { ...resolved, enums, default: defaultValue, optional: defaultValue !== undefined }
   } else if (typeof enums === 'object') {
-    options = enums
+    resolved = { ...enums }
   }
 
-  options.enums ??= []
+  resolved.enums ??= []
 
   return custom(
     key,
@@ -363,7 +353,7 @@ export function getEnum (key: string, enums: string[] | Options = [], defaultVal
 
       return value ?? opts.default
     },
-    options
+    resolved
   )
 }
 
@@ -501,10 +491,14 @@ export function getHost (key: string, options?: Options | string): string | unde
  * @returns The validated value of the environment variable.
  */
 export function custom<T = any> (key: string, validator: (key: string, value: string | undefined, options: Options) => T, options?: Options | T): T {
-  // Cache per (key, accessor-type): the validator source is stable per accessor, so
-  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry.
-  const cacheKey = `${key} ${validator.toString()}`
-  const cachedValue = envCache[cacheKey]
+  options = normalizeOptions(options)
+
+  // Cache per (key, accessor-type, options): the validator source is stable per accessor, so
+  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry, and the options
+  // (default, optional, format, ...) are part of the read, so a default served for one read never
+  // satisfies a later read that asks for something else.
+  const cacheKey = buildCacheKey(key, validator, options)
+  const cachedValue = cacheKey === undefined ? undefined : envCache[cacheKey]
 
   if (cachedValue !== undefined) {
     return cachedValue
@@ -512,19 +506,88 @@ export function custom<T = any> (key: string, validator: (key: string, value: st
 
   const value = getEnv(key)
 
-  options = normalizeOptions(options)
-
   if (options.optional === false && isEmpty(value)) {
     throw new EnvError(`Value for ${key} is required.`)
   }
 
   const validatedValue = validator(key, value, options)
 
-  if (validatedValue !== undefined) {
+  if (validatedValue !== undefined && cacheKey !== undefined) {
     envCache[cacheKey] = validatedValue
   }
 
   return validatedValue
+}
+
+/**
+ * Build the cache key of a read: the variable name, the accessor (its validator source) and the
+ * normalized options, joined by NUL (which neither a variable name nor JSON text can contain).
+ *
+ * @param key - The environment variable key.
+ * @param validator - The accessor's validator.
+ * @param options - The normalized options.
+ * @returns The cache key, or `undefined` when the options cannot be serialized (a circular default), in which case the read is not cached.
+ */
+function buildCacheKey (key: string, validator: (...args: any[]) => unknown, options: Options): string | undefined {
+  try {
+    return `${key}\u0000${validator.toString()}\u0000${JSON.stringify(options, canonicalize)}`
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `JSON.stringify` replacer that makes the serialization canonical: object keys are sorted, and values
+ * JSON cannot carry (functions, symbols, bigints) are written by their source or description, so two
+ * reads with the same options in another order share an entry and two different defaults never do.
+ *
+ * @param _key - The property being serialized.
+ * @param value - Its value.
+ * @returns The value to serialize.
+ */
+function canonicalize (_key: string, value: unknown): unknown {
+  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') {
+    return `${typeof value}:${String(value)}`
+  }
+
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+  }
+
+  return value
+}
+
+/**
+ * Read one `key:value` entry of an object variable.
+ *
+ * The entry is cut at its first colon only, so a value may hold colons itself (`url:https://host:8080`,
+ * `db:localhost:5432`). An empty value stays an empty string. Only `true` and `false` (any case) become
+ * booleans and any other number becomes a number, so `1` and `0` stay numbers. An entry without a colon
+ * is refused.
+ *
+ * @param key - The environment variable key, for the error message.
+ * @param entry - One entry of the variable, as split by the separator.
+ * @returns The `[key, value]` pair.
+ * @throws EnvError when the entry has no colon.
+ */
+function parsePair (key: string, entry: string): [string, string | number | boolean] {
+  const colon = entry.indexOf(':')
+
+  if (colon === -1) {
+    throw new EnvError(`Value for ${key} must be a list of key:value pairs, received entry: ${maskValue(entry.trim())}`)
+  }
+
+  const name = entry.slice(0, colon).trim()
+  const raw = entry.slice(colon + 1).trim()
+  const lowered = raw.toLowerCase()
+
+  if (raw === '') return [name, raw]
+  if (lowered === 'true') return [name, true]
+  if (lowered === 'false') return [name, false]
+
+  const parsed = Number(raw)
+
+  return [name, safeParse(pipe(number()), parsed).success ? parsed : raw]
 }
 
 /**
