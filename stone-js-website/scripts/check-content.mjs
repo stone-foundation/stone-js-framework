@@ -1,6 +1,7 @@
 // Checks the long-form content (`content/docs`, `content/blog`): every document is well formed, every listing it names
 // exists, every internal link lands on a page of the site, every entry of the docs' site map and of the blog's list has its
 // article, and a translation keeps the structure of the reference language.
+// It also checks the words of the machine-readable files (`llms/<locale>.json`) and that every page can be described in `llms.txt`.
 //   node scripts/check-content.mjs
 import fs from 'node:fs'
 import path from 'node:path'

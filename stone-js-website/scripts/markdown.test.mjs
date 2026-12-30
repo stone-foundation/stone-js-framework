@@ -146,6 +146,7 @@ execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-markdown.mjs'), '
 const read = (file) => fs.readFileSync(path.join(out, file), 'utf8')
 const pages = docsPages()
 const posts = blogPosts()
+const promptKind = (() => { try { return catalog('prompts').kind } catch { return undefined } })()
 const version = /APP_VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'app/version.ts'), 'utf8'))[1]
 
 test('every docs page and every article has a twin at its address followed by .md, with its title and its canonical URL on top', () => {
@@ -166,7 +167,9 @@ test('a twin shows every code listing of its page, in the language the page show
     const md = read(`${page.path}.md`)
     const opened = md.match(/^(?:> )*`{3,}[A-Za-z]/gm) ?? []
     const refs = codeReferences(document.blocks)
-    assert.equal(opened.length, refs.length, `${page.path}: one fence per listing`)
+    // A prompt (when the site has them) is written once per style, as a fence of its own.
+    const prompts = promptKind === undefined ? 0 : (md.match(new RegExp(`^\\*\\*${promptKind}: `, 'gm')) ?? []).length
+    assert.equal(opened.length, refs.length + 2 * prompts, `${page.path}: one fence per listing`)
     for (const ref of refs) {
       const first = snippets.get(ref.snippet).code.split('\n')[0]
       assert.ok(md.includes(first), `${page.path}: listing ${ref.snippet} is in the twin`)

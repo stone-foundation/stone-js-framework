@@ -111,6 +111,30 @@ jobs:
           path: stone-js-*/coverage/lcov.info
           retention-days: 1
 
+  # The website documents the framework, so it is checked against the framework as it is built here: every code
+  # sample of the docs and the blog is type-checked against the packages from the Build job (a sample that does
+  # not compile teaches a wrong API, and an assistant repeats what it reads), next to the site's own contract
+  # (layers, no copy in code, catalogs, content) and the tests of its Markdown twins. No secret, about a minute.
+  # `deploy-website.yml` runs the same `check` after merging, but that is too late to refuse a pull request.
+  website:
+    name: Website (checks and code samples)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download dist
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: dist
+      - run: pnpm --filter @stone-js/website run check
+      - run: pnpm --filter @stone-js/website run test
+
   # Nothing else in this repository builds an application. `build:ci` excludes `@stone-js/lab-*`,
   # `test:lab` only runs their unit tests, and every package suite stops at its own boundary. So the
   # last step — a built application answering a request — was covered by nothing, and that is exactly
