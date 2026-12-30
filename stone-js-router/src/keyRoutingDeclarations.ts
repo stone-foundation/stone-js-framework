@@ -69,7 +69,9 @@ export interface KeyRoutingConfig {
  */
 export function defaultExtractor (source: string): KeyRoutingExtractor {
   return (event: IncomingEvent) => {
-    const metadata = event.get<Record<string, any>>('metadata', {}) ?? {}
+    // `event.get(key)` looks INSIDE the metadata for a field called `key`: `get('metadata')` asked for
+    // `metadata.metadata`, found nothing, and no real event from an adapter ever carried a routing key.
+    const metadata: Record<string, any> = event.metadata
     const key = metadata[source]
     return { key: typeof key === 'string' ? key : undefined, payload: metadata.detail ?? metadata }
   }
