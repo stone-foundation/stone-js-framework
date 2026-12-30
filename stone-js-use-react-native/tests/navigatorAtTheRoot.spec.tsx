@@ -18,7 +18,10 @@ import { ScreenStack } from '../src/ScreenStack'
  */
 const registered: Array<{ name: string, options: any }> = []
 
-vi.mock('@react-navigation/native', () => ({
+// Only the container is replaced: the rest of the module is the package's stub, which is what the
+// navigator finds when it reaches for another export (the container reference it navigates by).
+vi.mock('@react-navigation/native', async (importOriginal) => ({
+  ...await importOriginal<object>(),
   NavigationContainer: ({ children }: any) => children
 }))
 
