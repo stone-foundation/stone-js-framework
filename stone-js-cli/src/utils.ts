@@ -9,6 +9,7 @@ import DotenvExpand from 'dotenv-expand'
 import { ChildProcess } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import Dotenv, { DotenvPopulateInput } from 'dotenv'
+import { isPlainObject } from '@stone-js/config'
 import { findClassDecoratorNames } from './source-scan'
 import { readSourceDeclarations, SourceDeclarations } from './class-scan'
 import { builder, BuilderConfig } from './options/BuilderConfig'
@@ -204,7 +205,21 @@ export function setupProcessSignalHandlers (getServerProcess: () => ChildProcess
 export const defineBuilderConfig = (config: Partial<BuilderConfig>): Partial<BuilderConfig> => config
 
 /**
+ * Whether the merge of `stone.config` into the builder defaults may rebuild a value: plain objects
+ * and arrays, which are data. Anything else (an instance of a class, a Date, a Map) is something
+ * that is what it is by its prototype, and a rebuilt copy is a plain object that has lost it.
+ *
+ * @param value - The value the merge is about to copy.
+ * @returns True for plain objects and arrays.
+ */
+const isMergeable = (value: unknown): boolean => Array.isArray(value) || isPlainObject(value)
+
+/**
  * Get the Stone.js builder configuration.
+ *
+ * `stone.config` is merged into the defaults, plain objects recursively and arrays by concatenation.
+ * What is not plain data is handed over as it is, so a Zod schema, a validator or any other object a
+ * setting carries reaches the code that reads it still being what it was.
  *
  * @returns The Stone.js builder configuration.
  */
@@ -215,7 +230,7 @@ export const getStoneBuilderConfig = async (): Promise<BuilderConfig> => {
     const module = await importModule<Record<string, BuilderConfig>>(path)
     const config = Object.values(module ?? {}).shift()
     if (isNotEmpty<BuilderConfig>(config)) {
-      return deepmerge<BuilderConfig>(builder, config)
+      return deepmerge<BuilderConfig>(builder, config, { isMergeableObject: isMergeable })
     }
   }
 
