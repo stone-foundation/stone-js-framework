@@ -5,7 +5,7 @@
   },
   "eyebrow": "Frontier",
   "title": "Spec-driven development",
-  "lead": "Spec-driven development writes the intent down first, as something a machine can check, and judges the code by it, whoever typed the code. This page is the reference: the loop, the files, the checks, the setup, the commands, the skills and where each tool stands. The argument, with one feature carried through the whole loop, is in the blog article <em>Spec-driven development</em>.",
+  "lead": "Spec-driven development writes the intent down first, as something a machine can check, and judges the code by it, whoever typed the code. This page is the reference: the loop, the files, the checks, the setup, the commands, the skills and where each tool stands. The argument, with one feature carried through the whole loop, is in the blog article <link to=\"/blog/spec-driven-development\">Spec-driven development</link>.",
   "blocks": [
     {
       "type": "h2",

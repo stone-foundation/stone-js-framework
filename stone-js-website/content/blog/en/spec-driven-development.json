@@ -205,7 +205,7 @@
     },
     {
       "type": "p",
-      "text": "Run it with nothing written but the schemas and the shell. Every test fails, and for the right reason: the route does not exist yet. (Setting this up by hand needs one version pin for the test runner. It is on the reference page, Spec-driven development under Frontier in the docs, with the rest of the setup.)"
+      "text": "Run it with nothing written but the schemas and the shell. Every test fails, and for the right reason: the route does not exist yet. (Setting this up by hand needs one version pin for the test runner. It is on the reference page, <link to=\"/docs/frontier/spec-driven\">Spec-driven development</link> under Frontier in the docs, with the rest of the setup.)"
     },
     {
       "type": "code",
@@ -604,7 +604,7 @@
     },
     {
       "type": "p",
-      "text": "The reference for the files, the commands and each check is on the Spec-driven development page under Frontier in the docs, with the pieces it builds on in <link to=\"/docs/extensions/validation\">Validation</link>, <link to=\"/docs/extensions/openapi\">OpenAPI</link>, <link to=\"/docs/extensions/testing\">Testing</link>, <link to=\"/docs/extensions/mcp\">the MCP dev server</link> and <link to=\"/docs/extensions/mcp-server\">the MCP server</link>. The <code>spec-driven</code> starter, in review as #398 and not published yet, holds all of it, the spec, the schemas, the tests, the checks and the rules for your agent. It joins the other <link to=\"/starters\">starters</link> once it is released."
+      "text": "The reference for the files, the commands and each check is on the <link to=\"/docs/frontier/spec-driven\">Spec-driven development</link> page under Frontier in the docs, with the pieces it builds on in <link to=\"/docs/extensions/validation\">Validation</link>, <link to=\"/docs/extensions/openapi\">OpenAPI</link>, <link to=\"/docs/extensions/testing\">Testing</link>, <link to=\"/docs/extensions/mcp\">the MCP dev server</link> and <link to=\"/docs/extensions/mcp-server\">the MCP server</link>. The <code>spec-driven</code> starter, in review as #398 and not published yet, holds all of it, the spec, the schemas, the tests, the checks and the rules for your agent. It joins the other <link to=\"/starters\">starters</link> once it is released."
     }
   ]
 }
