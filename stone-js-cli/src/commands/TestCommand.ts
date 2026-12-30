@@ -8,6 +8,7 @@ import { TestConfig } from '../options/BuilderConfig'
 import { CommandOptions } from '@stone-js/node-cli-adapter'
 import { IncomingEvent, isNotEmpty } from '@stone-js/core'
 import { getEnvVariables, isReactApp, setupProcessSignalHandlers } from '../utils'
+import { ownShutdown, stopChild } from '../shutdown'
 import { basePath, buildPath, DEFAULT_APP_MODULES_PATTERN } from '@stone-js/filesystem'
 
 const { outputFileSync, pathExistsSync } = fsExtra
@@ -91,6 +92,12 @@ export class TestCommand {
    */
   async handle (event: IncomingEvent): Promise<void> {
     const config = this.context.blueprint.get<TestConfig>('stone.builder.test', {})
+    const watch = event.get<boolean>('watch', false)
+
+    // A watch run ends when the developer stops it, so a signal is its normal end: stop the runner,
+    // wait until it is gone, leave with `0`. A one-off run interrupted by a signal did not finish,
+    // and ends with `128 + the signal number` like any build.
+    if (watch) { ownShutdown(async () => await this.stopRunner()) }
 
     this.loadEnvironment(config)
 
@@ -98,9 +105,16 @@ export class TestCommand {
     const code = await this.run(this.resolveRunner(), this.argsFor(event, configPath))
 
     // A watch run ends when the developer stops it, so its exit code is not a verdict on the tests.
-    if (code !== 0 && !event.get<boolean>('watch', false)) {
+    if (code !== 0 && !watch) {
       throw new CliError(`Tests failed (exit code ${String(code)}).`)
     }
+  }
+
+  /**
+   * Stop the runner, if it was started, and wait until it is gone.
+   */
+  private async stopRunner (): Promise<void> {
+    if (this.runner !== undefined) { await stopChild(this.runner) }
   }
 
   /**

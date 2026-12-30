@@ -1,14 +1,12 @@
 import { Argv } from 'yargs'
 import fsExtra from 'fs-extra'
-import spawn from 'cross-spawn'
 import { parse } from 'node:path'
 import { ConsoleContext } from '../declarations'
-import { ChildProcess } from 'node:child_process'
 import { IncomingEvent, isNotEmpty } from '@stone-js/core'
 import { CommandOptions } from '@stone-js/node-cli-adapter'
 import { basePath } from '@stone-js/filesystem'
 import { CliError } from '../errors/CliError'
-import { setupProcessSignalHandlers } from '../utils'
+import { ProcessManager } from '../server/ProcessManager'
 import { resolveBuilderDefinition, runBuilderStep } from '../builders/resolveBuilder'
 
 const { pathExistsSync } = fsExtra
@@ -38,18 +36,18 @@ export const previewCommandOptions: CommandOptions = {
 
 /**
  * The preview command class.
+ *
+ * A preview is a server that runs until a person stops it, so it owns its stop: on `SIGINT` or
+ * `SIGTERM` its {@link ProcessManager} stops the server, waits until it is gone, and the command
+ * ends with `0`. Launched any other way, the server would outlive the CLI.
  */
 export class PreviewCommand {
-  private serverProcess?: ChildProcess
-
   /**
    * Create a new instance of PreviewCommand.
    *
    * @param context - The service container to manage dependencies.
    */
-  constructor (private readonly context: ConsoleContext) {
-    setupProcessSignalHandlers(() => this.serverProcess)
-  }
+  constructor (private readonly context: ConsoleContext) {}
 
   /**
    * Handle the incoming event.
@@ -81,7 +79,11 @@ export class PreviewCommand {
    * Start Process.
    */
   private startProcess (path: string, cwd?: string): void {
-    this.serverProcess = spawn('node', [path], { stdio: 'inherit', cwd })
-    this.serverProcess.on('exit', (code) => process.exit(code ?? 0))
+    ProcessManager.create({
+      cwd,
+      command: 'node',
+      args: [path],
+      onExit: (code) => process.exit(code ?? 0)
+    }).start()
   }
 }

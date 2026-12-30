@@ -8,14 +8,15 @@
  * 
  * @see {@link https://stonejs.dev/docs Stone.js Documentation}
  */
-import { stoneCliBlueprint } from '../dist/index.js'
+import { stoneCliBlueprint, listenForShutdown } from '../dist/index.js'
 import { stoneBlueprint, stoneApp } from '@stone-js/core'
 import { MetaCommandRouterEventHandler, nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
 
 try {
-  // Handle exit signals gracefully
-  process.on('SIGINT', () => process.exit(0))
-  process.on('SIGTERM', () => process.exit(0))
+  // A signal ends the process with 128 + its number (130 for SIGINT, 143 for SIGTERM): a build that was
+  // interrupted did not finish, and a script waiting on it has to see that. A command that keeps a
+  // server running takes this over and stops what it started first (see `ownShutdown`).
+  listenForShutdown()
   
   /**
    * Execute the CLI application.

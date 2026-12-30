@@ -1,6 +1,9 @@
 // Mocks
+const listenForShutdown = vi.fn()
+
 vi.mock('../../dist/index.js', () => ({
-  stoneCliBlueprint: 'cli-blueprint'
+  stoneCliBlueprint: 'cli-blueprint',
+  listenForShutdown
 }))
 
 const run = vi.fn()
@@ -46,22 +49,16 @@ describe('stone.mjs (CLI entrypoint)', () => {
     expect(exitSpy).toHaveBeenCalledWith(1)
   })
 
-  it('should attach signal handlers and exit on SIGINT/SIGTERM', async () => {
-    const listeners = new Map()
-    vi.spyOn(process, 'on').mockImplementation((event, cb) => {
-      listeners.set(event, cb)
-      return process
-    })
+  it('hands the signals to the shutdown handling before anything runs', async () => {
+    // What a signal does is decided and tested in `src/shutdown.ts`, and proven on a real process in
+    // `tests/process/signals.spec.ts`. The entry point only has to install it first, so a build that is
+    // interrupted at any moment ends the way an interrupted build does.
+    const order: string[] = []
+    listenForShutdown.mockImplementationOnce(() => { order.push('listen') })
+    vi.mocked(run).mockImplementationOnce(async () => { order.push('run') })
 
     await import('../../bin/stone.mjs')
 
-    expect(process.on).toHaveBeenCalledWith('SIGINT', expect.any(Function))
-    expect(process.on).toHaveBeenCalledWith('SIGTERM', expect.any(Function))
-
-    listeners.get('SIGINT')?.()
-    expect(exitSpy).toHaveBeenCalledWith(0)
-
-    listeners.get('SIGTERM')?.()
-    expect(exitSpy).toHaveBeenCalledWith(0)
+    expect(order).toEqual(['listen', 'run'])
   })
 })
