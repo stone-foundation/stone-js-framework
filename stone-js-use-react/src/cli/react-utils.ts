@@ -24,7 +24,9 @@ import {
 import { existsSync } from 'node:fs'
 import { viteConfig } from './vite-config'
 import { AssetsConfig, getStoneBuilderConfig } from '@stone-js/cli'
+import { APP_MODULES_GLOB_EAGER } from './stubs'
 import { removeImportsVitePlugin } from './RemoveImportsVitePlugin'
+import { unknownScriptVitePlugin } from './UnknownScriptVitePlugin'
 import { basePath, buildPath, distPath } from '@stone-js/filesystem'
 import { PageRouteDefinition, GET, RouterBlueprint } from '@stone-js/router'
 import { getMetadata, isNotEmpty, ClassType, isObjectLikeModule } from '@stone-js/core'
@@ -83,6 +85,22 @@ export const buildAssetAliases = (assets?: AssetsConfig): Record<string, string>
 }
 
 /**
+ * The folder a glob pattern starts from: its leading segments, up to the first one that holds a
+ * pattern (`app/**\/*.{ts,tsx}` starts from `app`).
+ *
+ * Pure function (no I/O) so it is easy to unit-test.
+ *
+ * @param pattern - A glob pattern, relative to the project root.
+ * @returns The folder, relative to the project root: `.` when the pattern starts with a pattern.
+ */
+export const globDirectory = (pattern: string): string => {
+  const literal = pattern.split('/').slice(0, -1)
+  const end = literal.findIndex((segment) => /[*?[\]{}()!]/.test(segment))
+  const directory = (end === -1 ? literal : literal.slice(0, end)).join('/')
+  return directory === '' ? '.' : directory
+}
+
+/**
  * Runs the development server.
  *
  * @param userConfig The user configuration.
@@ -98,11 +116,19 @@ export const runDevServer = async (
 
   const server = await createServer(mergeConfig(viteConfig, userConfig ?? {
     plugins: [
-      removeImportsVitePlugin(excludedModules)
+      removeImportsVitePlugin(excludedModules),
+      unknownScriptVitePlugin()
     ],
     root: buildPath(),
     publicDir: basePath('public')
   }))
+
+  // The entry point collects the application with `import.meta.glob('../app/...')`, and that folder is
+  // outside the Vite root (`.stone`). Vite watches a file outside its root only once a module has
+  // imported it, so a file ADDED to the folder, a new page, was seen by nothing: the glob kept the
+  // list it had at the start, and the page stayed "not found" until `stone dev` was restarted.
+  // Watching the folder the glob starts from is what lets Vite re-run the glob on a new file.
+  server.watcher.add(basePath(globDirectory(stoneConfig.input?.all ?? APP_MODULES_GLOB_EAGER)))
 
   await server.listen()
 
