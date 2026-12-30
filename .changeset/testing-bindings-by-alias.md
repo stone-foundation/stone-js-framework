@@ -2,12 +2,8 @@
 "@stone-js/testing": patch
 ---
 
-fix(testing): a binding in `createTestApp({ bindings })` now replaces a service registered under an alias
+docs(testing): say exactly when a test binding wins, and what a provider's `register()` still sees
 
-A service declared with `@Service({ alias: 'directory' })` (or `defineService(Directory, { alias: 'directory' })`) is stored in the container under its class, and the alias points to it. The container resolves an alias to its class before it looks anything up. The substitution was bound under the alias itself, a key that is never looked at once the alias exists, so `createTestApp({ bindings: { directory: fake } })` was accepted and the real service answered. The test went on, silently, against the real thing.
+The docs of `createTestApp({ bindings })` and of `testBindingsProvider` said that the fake wins. They now say when: for everything resolved once the providers are registered (handlers, middleware, and a provider's `boot()`), including a service registered with `@Service({ alias })`, which the container replaces whichever of its two names the code under test asks for. A provider that resolves the service inside its own `register()` runs before the substitution and keeps the real one: resolve it in `boot()` instead.
 
-The substitution is now bound under the key the alias points to, so the fake replaces the service whichever of its two names the code under test asks for. A key that is not an alias is bound as before.
-
-The docs of `bindings` and of `testBindingsProvider` said the fake wins; they now say exactly when: for everything resolved once the providers are registered. A provider that resolves the service inside its own `register()` runs before the substitution and keeps the real one, so resolve it in `boot()` instead.
-
-A test suite that bound an alias and kept the real service without noticing will now run against the fake it wrote.
+The new tests pin this on a real application: a fake bound by alias answers in a handler, a provider's `boot()` sees it under both names of the service, and a service no binding names stays the real one.
