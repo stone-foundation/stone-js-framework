@@ -136,6 +136,28 @@ function hasSchema (value: any): boolean {
 }
 
 /**
+ * Whether a value is something to wait for rather than something to read.
+ *
+ * @param value - The value to test.
+ * @returns True when it is a promise, or anything shaped like one.
+ */
+function isPromiseLike (value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as PromiseLike<unknown> | undefined)?.then === 'function'
+}
+
+/**
+ * Let go of something that cannot be read, without leaving a rejection nobody is listening to.
+ *
+ * The derivation is synchronous, so a promise cannot be waited for here. Dropping one on the floor
+ * is not free: if it rejects later, nothing handles it, and an unhandled rejection ends the process.
+ *
+ * @param pending - What was set aside.
+ */
+function setAside (pending: PromiseLike<unknown>): void {
+  void Promise.resolve(pending).catch(() => {})
+}
+
+/**
  * Name a declaration in a way a person can act on.
  *
  * A route names a resource with a string, and a diagnostic that prints `[object Object]` for anything
@@ -207,7 +229,35 @@ export function readResource (
       return undefined
     }
 
+    // A promise is not a schema, and it must not be passed along as one: the converter takes any
+    // object it does not recognise for a JSON Schema already, a promise serialises as `{}`, and the
+    // document then announced a response with no shape at all, without a word. Better a gap that says
+    // so than a shape that claims anything goes.
+    if (isPromiseLike(schema)) {
+      setAside(schema)
+      registries.onSkipped?.({
+        route,
+        concern: 'resource',
+        reason: 'its schema() is asynchronous, and the contract is derived without waiting, so its ' +
+          'response is undocumented. Return the schema itself from schema(), or pass it to ' +
+          'defineResource as a value, to have it documented'
+      })
+      return undefined
+    }
+
     const fragments = typeof instance.fragments === 'function' ? instance.fragments({}) : undefined
+
+    // The same for the fragments, whose names are read from the keys: a promise has none, so the
+    // parameter that selects them silently went missing. The response is still documented.
+    if (isPromiseLike(fragments)) {
+      setAside(fragments)
+      registries.onSkipped?.({
+        route,
+        concern: 'resource',
+        reason: 'its fragments() is asynchronous, so the parameter that selects them is undocumented'
+      })
+      return { schema }
+    }
 
     return fragments === undefined ? { schema } : { schema, fragments }
   } catch (error: any) {

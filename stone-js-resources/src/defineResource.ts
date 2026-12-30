@@ -49,18 +49,28 @@ export function defineResource<Model = unknown, Output extends ResourceOutput = 
       if (dependencies.onViolation !== undefined) { this.onViolation = dependencies.onViolation }
     }
 
-    async schema (context: ResourceContext): Promise<ResourceSchema> {
+    /**
+     * Whatever the definition holds, as it holds it.
+     *
+     * `schema()` is allowed to be asynchronous, which is not the same as always being so. A static
+     * schema wrapped in a promise cannot be read by anything that reads it synchronously, and the
+     * contract derivation is one of those: it published an empty schema for every resource defined
+     * this way. A value is answered as a value, and a function that returns a promise still does, so
+     * whoever waits for it keeps working, as the projection here does.
+     */
+    schema (context: ResourceContext): ResourceSchema | Promise<ResourceSchema> {
       if (typeof definition.schema !== 'function') { return definition.schema }
-      const build = definition.schema as (c: ResourceContext) => Promise<ResourceSchema>
-      return await build(context)
+      return (definition.schema as (c: ResourceContext) => ResourceSchema | Promise<ResourceSchema>)(context)
     }
   }()
 
   if (definition.fragments !== undefined) {
     const declared = definition.fragments
-    resource.fragments = async (context: ResourceContext) => {
+    // The same rule as the schema, and for the same reader: the selector a caller may use is only
+    // documented when the names can be read without waiting.
+    resource.fragments = (context: ResourceContext): Record<string, ResourceSchema> | Promise<Record<string, ResourceSchema>> => {
       if (typeof declared !== 'function') { return declared }
-      return await declared(context)
+      return declared(context)
     }
   }
 
