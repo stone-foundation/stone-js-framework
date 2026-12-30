@@ -13,7 +13,7 @@ tooling guide; this file is the short contributor checklist.
 
 ## Prerequisites
 
-- **Node.js** >= 20.11.0
+- **Node.js** >= 22.24.0 (the tooling floor, pinned in `.nvmrc`; the published packages keep `engines.node >= 18.17`)
 - **pnpm** (the repo pins its version via `packageManager`; run `corepack enable` once).
 
 ## Setup
