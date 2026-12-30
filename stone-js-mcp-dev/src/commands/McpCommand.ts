@@ -6,7 +6,25 @@ import { createCheckTool } from '../check/tool'
 import { createIntrospectionTools } from '../introspection'
 import { resolveTools, startMcpDevServer } from '../McpDevServer'
 import { IBlueprint, IContainer, IncomingEvent } from '@stone-js/core'
-import { CommandOptions, IArgv, McpDevOptions } from '../declarations'
+import { CommandOptions, IArgv, McpDevOptions, McpToolDef } from '../declarations'
+
+/**
+ * The tools the server registers besides its built-in ones: what the application publishes, the check,
+ * and the project's own.
+ *
+ * `--init` lists the tools in the context file it writes and the server registers them when it runs, so
+ * both ask for this list. Two copies of it would drift: a tool added to one and not the other is a
+ * tool the assistant is told about and cannot call, or can call and was never told about.
+ *
+ * @param blueprint - The application's blueprint.
+ * @param options - The project's `stone.builder.mcpDev` options.
+ * @returns The tools to register.
+ */
+const serverTools = (blueprint: IBlueprint, options: McpDevOptions): McpToolDef[] => [
+  ...createIntrospectionTools(blueprint),
+  createCheckTool(),
+  ...(options.tools ?? [])
+]
 
 /**
  * Configuration for the `mcp` command.
@@ -74,7 +92,7 @@ export class McpCommand {
       }
 
       // The tools the context file lists are the ones this server registers, taken from its own registry.
-      const tools = resolveTools({ ...options, tools: [...createIntrospectionTools(blueprint), ...(options.tools ?? [])] })
+      const tools = resolveTools({ ...options, tools: serverTools(blueprint, options) })
         .map(({ name, description }) => ({ name, description: description ?? '' }))
       const result = initForAssistants({ root: process.cwd(), ...request, tools })
       process.stderr.write(result.text)
@@ -84,7 +102,7 @@ export class McpCommand {
 
     const name = event.getMetadataValue<string | undefined>('name', options.name)
     const quiet = event.getMetadataValue<boolean>('quiet', options.quiet ?? false)
-    const tools = [...createIntrospectionTools(blueprint), createCheckTool(), ...(options.tools ?? [])]
+    const tools = serverTools(blueprint, options)
 
     await startMcpDevServer({ ...options, name, quiet, tools })
   }

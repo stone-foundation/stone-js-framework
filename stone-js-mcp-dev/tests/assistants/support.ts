@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
+import { createCheckTool } from '../../src/check/tool'
 import { createIntrospectionTools } from '../../src/introspection'
 import { resolveTools } from '../../src/McpDevServer'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -79,8 +80,8 @@ export function changedFiles (before: Record<string, string>, after: Record<stri
   return Object.keys(after).filter((path) => before[path] !== after[path]).sort()
 }
 
-/** The tool summaries the real registry hands the command: the built-in tools and the introspection tools. */
+/** The tool summaries the real registry hands the command: the built-in, introspection and check tools. */
 export function realTools (extra: Array<{ name: string, description?: string, handler: () => unknown }> = []): Array<{ name: string, description: string }> {
   const blueprint = { get: (_key: string, fallback?: unknown) => fallback }
-  return resolveTools({ tools: [...createIntrospectionTools(blueprint as never), ...extra] }).map(({ name, description }) => ({ name, description: description ?? '' }))
+  return resolveTools({ tools: [...createIntrospectionTools(blueprint as never), createCheckTool(), ...extra] }).map(({ name, description }) => ({ name, description: description ?? '' }))
 }

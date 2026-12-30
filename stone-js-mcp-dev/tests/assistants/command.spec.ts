@@ -92,6 +92,16 @@ describe('stone mcp --init', () => {
     expect(block).toContain('| `db_schema` | Return the schema of one table |')
   })
 
+  it('lists stone_check in the context file, since the server registers it', async () => {
+    const root = makeProject()
+
+    await runIn(root, { init: true, claude: true })
+
+    const block = readFileSync(join(root, 'CLAUDE.md'), 'utf-8')
+    expect(realTools().map((tool) => tool.name)).toContain('stone_check')
+    expect(block).toContain('`stone_check`')
+  })
+
   it('lists a project tool that has no description, without inventing one', async () => {
     const root = makeProject()
 
