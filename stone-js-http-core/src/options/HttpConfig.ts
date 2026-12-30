@@ -6,6 +6,14 @@ import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
 
+/**
+ * The cross-origin policy, `stone.http.cors`.
+ *
+ * Every key is optional when you write it, in `@Cors`, in `blueprint.set('stone.http.cors', { ... })`
+ * or key by key: what you leave out takes its default when the policy is read. The defaults are no
+ * origin (the app stays same-origin), every method, `maxAge` 86400, no credentials, no exposed
+ * header, the request's own headers echoed back, `successStatus` 204 and no `preflightStop`.
+ */
 export interface HttpCorsConfig {
   /**
    * The allowed origins for CORS requests.
@@ -16,7 +24,7 @@ export interface HttpCorsConfig {
    */
   methods: string | string[]
   /**
-   * The maximum age for preflight requests.
+   * The maximum age for preflight requests, in seconds. `null` sends no `Access-Control-Max-Age`.
    */
   maxAge: number | null
   /**
@@ -28,7 +36,8 @@ export interface HttpCorsConfig {
    */
   exposedHeaders: string | string[]
   /**
-   * The headers that are allowed in CORS requests.
+   * The headers that are allowed in CORS requests: a list, or a string of comma-separated names,
+   * which answer the same. Empty by default: the headers the browser asked for are echoed back.
    */
   allowedHeaders: string | string[]
   /**
@@ -286,17 +295,11 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
       },
       etag: {
         function: undefined
-      },
-      cors: {
-        origin: [],
-        methods: [],
-        maxAge: 86400,
-        credentials: false,
-        exposedHeaders: [],
-        allowedHeaders: [],
-        successStatus: 204,
-        preflightStop: false
       }
+      // No `cors` here, on purpose: its defaults are applied where the policy is read, by
+      // `HandleCorsMiddleware`. This blueprint is spread into every adapter's, and merged after a
+      // `@Cors` written below the adapter's decorator, so a default declared here would silently
+      // replace what `@Cors` said (`maxAge`, `credentials`, `successStatus`, `preflightStop`).
     }
   }
 }
