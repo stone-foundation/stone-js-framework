@@ -82,7 +82,10 @@ const app = await createTestApp({ bindings: { clock: { now: () => '2026-01-01T00
 ```
 
 Bound after your own registrations, in the container the kernel builds for each event, so the code
-under test resolves the fake exactly as it resolves the real one.
+under test resolves the fake exactly as it resolves the real one. The key is the alias of a service
+declared with `@Service({ alias })` (or `defineService(Service, { alias })`), and the fake replaces that
+service. A provider that resolves the service inside its own `register()` runs before the substitution
+and keeps the real one: resolve it in `boot()` instead.
 
 ### Options
 
