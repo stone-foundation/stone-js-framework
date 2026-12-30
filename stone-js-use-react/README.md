@@ -81,6 +81,31 @@ You can render elements conditionally:
 
 And much more.
 
+### Keeping server-only code out of the browser bundle
+
+The modules listed in `stone.builder.browser.excludedModules` are removed from the browser build,
+and so is the code that uses what they exported. Every form of import goes: default, named,
+aliased (`import { A as B }` rewrites `B`, the name your file uses), namespace, side-effect
+(`import 'module'`), and the dynamic `import('module')` with whatever is chained to it (`.then(...)`,
+`.catch(...)`). An `import type` is left alone: it is erased with the types before the bundler sees it.
+
+What is left of a removed name is rewritten as the syntax tree reads it, not as a pattern over the text:
+
+- A call, `new`, a member access or a plain use becomes `{}`. A removed call that starts a statement takes
+  the chain hung on it, so `proc\n  .on('exit', f)` becomes `{}` and the file still parses.
+- A type that names a removed import (`Next<A, B>`, `x: Removed`) becomes `{}`, and a removed name is
+  dropped from an `implements` clause.
+- A property, a member, an object key or a label that happens to be named like an import (`path.join()`
+  with `join` imported from `node:path`) is not a use of it and is not touched, and neither is a name that a
+  parameter, a variable or a function declares again in a scope around it.
+- `export { A } from 'module'` and the export of a removed name become `export const A = {}`, so what
+  imports them still builds. `export * from 'module'` is dropped.
+
+Only code is rewritten. A string, a template, a comment or JSX text that merely names a removed
+identifier is left as it is, so a documentation page can still show `Http.get()` in a sample. A JSX
+tag of a removed module (`<Removed />`) is left as it is. A file that does not parse, or whose rewrite
+would not, is left untouched, with a warning.
+
 ## Learn More
 
 This package is part of the Stone.js ecosystem, a modern JavaScript framework built around the Continuum Architecture.
