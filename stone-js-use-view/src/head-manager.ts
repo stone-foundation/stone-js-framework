@@ -29,6 +29,7 @@ import {
   ScriptDescriptor,
   StyleDescriptor
 } from './declarations'
+import { mergeAttributeMaps } from './attributes'
 
 /**
  * Open Graph options. Emitted as `property="og:*"` meta tags.
@@ -328,28 +329,33 @@ export class HeadManager {
   }
 
   /**
-   * Set attributes on the `<html>` element.
+   * Set attributes on the `<html>` element. They are merged into the ones already set, by name
+   * (case-insensitive): a value here replaces the earlier one, except `class`, whose tokens are
+   * combined, earlier first, each token once. An attribute whose value is `undefined` or `null` is
+   * ignored. On the server they are merged by name with the template's own (see `applyHeadToHtml`).
    *
    * @param attributes - Attribute map (e.g. `{ lang: 'en' }`).
    */
-  htmlAttributes (attributes: Record<string, string>): this {
-    this.context.htmlAttributes = { ...this.context.htmlAttributes, ...attributes }
+  htmlAttributes (attributes: NonNullable<HeadContext['htmlAttributes']>): this {
+    this.context.htmlAttributes = mergeAttributeMaps(this.context.htmlAttributes, attributes)
     return this
   }
 
   /**
-   * Set attributes on the `<body>` element.
+   * Set attributes on the `<body>` element. They are merged into the ones already set exactly like
+   * {@link HeadManager.htmlAttributes}: the later value wins by name, `class` tokens are combined.
    *
    * @param attributes - Attribute map.
    */
-  bodyAttributes (attributes: Record<string, string>): this {
-    this.context.bodyAttributes = { ...this.context.bodyAttributes, ...attributes }
+  bodyAttributes (attributes: NonNullable<HeadContext['bodyAttributes']>): this {
+    this.context.bodyAttributes = mergeAttributeMaps(this.context.bodyAttributes, attributes)
     return this
   }
 
   /**
    * Merge another head context (or manager) into this one. Later values win; metas/links
-   * are deduped. Enables hierarchical heads (layout head + page head).
+   * are deduped; the `class` of the `<html>` and `<body>` attributes is combined, this head's
+   * tokens first, then the merged one's. Enables hierarchical heads (layout head + page head).
    *
    * @param other - The head context or manager to merge in.
    */
