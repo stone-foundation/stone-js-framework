@@ -17,8 +17,9 @@
       "text": "Await <code>next(event)</code> to get the response the handler (and inner middleware) produced, then modify or wrap it before returning. This is how envelopes, timing headers and response-wide transforms are done, in one place, for many routes."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c01",
       "file": "app/middleware/SecurityHeaders.ts"
     },
     {
@@ -35,8 +36,9 @@
       "text": "Work that must run whether or not the handler threw belongs in a <code>finally</code> around <code>next</code>: close a span, release a lease, record a metric. It runs on success and on error alike."
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c02",
       "file": "app/middleware/Trace.ts"
     },
     {

@@ -33,3 +33,11 @@ export function TaskRow ({ task }: { task: Task }) {
     </StoneLink>
   )
 }
+=== c04 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = () => { /* ... */ }
+
+export const routes = defineRoutes([
+  [showTask, { path: '/tasks/:id', method: 'GET', name: 'tasks.show' }]
+])

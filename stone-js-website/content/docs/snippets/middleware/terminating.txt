@@ -2,23 +2,66 @@
 import { defineMiddleware } from '@stone-js/core'
 import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
-export const securityHeaders = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
-  const response = await next(event)              // wait for the outcome
-  response.setHeader('X-Content-Type-Options', 'nosniff')
-  response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-  return response                                 // hand the shaped response back out
-})
+export const securityHeaders = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    const response = await next(event)              // wait for the outcome
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return response                                 // hand the shaped response back out
+  }
+)
 === c02 compile ===
 import { defineMiddleware } from '@stone-js/core'
 import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
+// Your own tracer.
+const startSpan = (name) => ({ end: () => {} })
+
+export const trace = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    const span = startSpan(event.pathname)
+    try {
+      return await next(event)
+    } finally {
+      span.end()                                    // always runs, success or failure
+    }
+  }
+)
+=== c03 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ global: true })
+export class SecurityHeaders {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const response = await next(event)              // wait for the outcome
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return response                                 // hand the shaped response back out
+  }
+}
+=== c04 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
 declare function startSpan (name: string): { end: () => void }   // your tracer
 
-export const trace = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
-  const span = startSpan(event.pathname)
-  try {
-    return await next(event)
-  } finally {
-    span.end()                                    // always runs, success or failure
+@Middleware({ global: true })
+export class Trace {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const span = startSpan(event.pathname)
+    try {
+      return await next(event)
+    } finally {
+      span.end()                                    // always runs, success or failure
+    }
   }
-})
+}
