@@ -28,7 +28,7 @@
     },
     {
       "type": "p",
-      "text": "Set the minimum level in the app options; anything below it is dropped. Use levels with intent: <code>debug</code> for development detail, <code>info</code> for notable events, <code>warn</code> and <code>error</code> for trouble."
+      "text": "Set the minimum level in the app options, with the <code>LogLevel</code> enum (<code>LogLevel.INFO</code> is <code>'info'</code>); anything below it is dropped. The default is <code>error</code>: until you lower it, only errors are written. Use levels with intent: <code>debug</code> for development detail, <code>info</code> for notable events, <code>warn</code> and <code>error</code> for trouble."
     },
     {
       "type": "props",
@@ -42,7 +42,7 @@
         {
           "name": "debug",
           "type": "",
-          "desc": "Development detail, off in production by default."
+          "desc": "Development detail, dropped until you lower the level to it."
         },
         {
           "name": "info",
@@ -62,8 +62,9 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c04",
       "file": "app/Application.ts"
     },
     {
@@ -79,6 +80,10 @@
       "type": "code",
       "snippet": "c03",
       "file": "app/logger.ts"
+    },
+    {
+      "type": "p",
+      "text": "The factory receives <code>{ blueprint }</code>, not the container: the logger is resolved before any container exists, so it reads its settings from the Blueprint."
     },
     {
       "type": "callout",

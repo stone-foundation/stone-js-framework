@@ -14,7 +14,16 @@
     },
     {
       "type": "p",
-      "text": "A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>) implements the same contract. Code against the disk, and swap the driver, local, cloud, in-memory, without touching call sites."
+      "text": "A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>) implements the same contract. Code against the disk, and swap the driver, local, cloud, in-memory, without touching call sites. <code>@stone-js/filesystem</code> ships the manager as a class, with a <code>local</code> disk rooted at the working directory; enabling <code>@stone-js/cloud-file</code> is what binds it in the container as <code>storage</code>, to inject as below, and adds the cloud disks."
+    },
+    {
+      "type": "p",
+      "text": "On its own, create the manager where you need it:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/reports.ts"
     },
     {
       "type": "code",
@@ -74,11 +83,12 @@
     },
     {
       "type": "p",
-      "text": "A multipart upload arrives as an <code>UploadedFile</code>, read off the event, which you can inspect and store through a disk. This is the file side of the incoming event."
+      "text": "A multipart upload arrives as an <code>UploadedFile</code>, read off the event, which you can inspect and store through a disk. This is the file side of the incoming event, and it needs the adapter's files middleware: without it the request arrives with no files at all. See <link to=\"/docs/essentials/incoming-event\">Incoming event</link> to register it."
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c04",
       "file": "app/Uploads.ts"
     },
     {
@@ -126,10 +136,19 @@
         },
         {
           "name": "importModule(path)",
-          "type": "(path) => Promise<mod>",
-          "desc": "Dynamically import a module by path."
+          "type": "(path) => Promise<mod | undefined>",
+          "desc": "Import a module by path, from the project root. undefined when no file is there; rejects, with the original error, when the file is there but cannot be loaded."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "<code>importModule</code> tells a module that is absent from one that is broken. A path with no file behind it answers <code>undefined</code>, which is what lets you look for an optional file and carry on without it. A file that is there but cannot be loaded, a syntax error, an exception while it is evaluated, an import inside it that cannot be resolved, rejects with the original error, so a broken file is reported and never mistaken for a missing one."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/overrides.ts"
     },
     {
       "type": "callout",

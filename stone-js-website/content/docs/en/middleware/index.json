@@ -23,6 +23,10 @@
       "file": "app/middleware/Timing.ts"
     },
     {
+      "type": "p",
+      "text": "The <code>global: true</code> on the class is what the function form does by itself: <code>defineMiddleware</code> puts its pipe on the kernel pipeline. And <code>setHeader</code> is there because an application served by an HTTP adapter gets an <code>OutgoingHttpResponse</code> back from <code>next</code>, whatever the handler returned."
+    },
+    {
       "type": "aphorism",
       "text": "Before next(): the way in. After next(): the way out. Skip next(): the request stops here."
     },

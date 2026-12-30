@@ -96,8 +96,9 @@
       "text": "An <code>afterConfigure</code> method runs after <em>every</em> configuration has been applied, not just yours. Use it to settle a value that depends on what modules ended up declaring, instead of guessing a priority high enough to come last."
     },
     {
-      "type": "code",
-      "snippet": "c08",
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c12",
       "file": "app/configurations/AppConfiguration.ts"
     },
     {
@@ -110,8 +111,9 @@
       "text": "A configuration marked <code>live</code> is not applied once at startup: the kernel runs it again for each incoming event. That is the deliberate exception to a resolved-once manifest, and it costs work on every request, so keep it for values that genuinely move (a feature-flag service, a per-tenant overlay) rather than for convenience."
     },
     {
-      "type": "code",
-      "snippet": "c09",
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c13",
       "file": "app/configurations/FlagsConfiguration.ts"
     },
     {

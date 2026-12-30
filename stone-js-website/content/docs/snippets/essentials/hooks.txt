@@ -1,28 +1,53 @@
 === c01 compile ===
-import { Hook, StoneApp, ILogger, IContainer, AdapterHookListenerContext } from '@stone-js/core'
+import { Hook, StoneApp, IBlueprint, IContainer } from '@stone-js/core'
+
+// Your own pool and audit trail.
+declare const pool: { open: (url: string) => Promise<void>, close: () => Promise<void> }
+interface Audit { flush: () => Promise<void> }
 
 @StoneApp({ name: 'tasks' })
 export class Application {
+  // An adapter hook: it receives { context, error, blueprint }, and no container.
   @Hook('onStart')
-  warmUp ({ blueprint }: AdapterHookListenerContext) {
-    console.log(`warming up ${blueprint.get('stone.name', 'app')}`)   // once, at startup
+  async warmUp ({ blueprint }: { blueprint: IBlueprint }) {
+    // once, when the app starts
+    await pool.open(blueprint.get<string>('stone.tasks.databaseUrl', 'postgres://localhost/tasks'))
   }
 
+  @Hook('onStop')
+  async drain () {
+    await pool.close()   // once, when the process stops
+  }
+
+  // A kernel hook: it receives the container of the event, and it fires for every event.
   @Hook('onTerminate')
-  drain (container: IContainer) {
-    container.make<ILogger>('logger').info('event answered')   // after every event, in its container
+  async flush (container: IContainer) {
+    await container.resolve<Audit>('audit').flush()   // after each response
   }
 }
 === c02 compile ===
-import { defineHookListener, ILogger, IContainer, AdapterHookListenerContext } from '@stone-js/core'
+import { defineHookListener } from '@stone-js/core'
 
-export const hooks = [
-  defineHookListener(
-    ({ blueprint }: AdapterHookListenerContext) => console.log(`warming up ${blueprint.get('stone.name', 'app')}`),
-    { name: 'onStart' }
-  ),
-  defineHookListener(
-    (container: IContainer) => container.make<ILogger>('logger').info('event answered'),
-    { name: 'onTerminate' }
-  )
-]
+// Your own pool and audit trail.
+const pool = { open: async (url) => {}, close: async () => {} }
+
+// One export per hook: each export is one module, and an array of them is not a module.
+export const warmUp = defineHookListener(
+  async ({ blueprint }) => {
+    // once, when the app starts
+    await pool.open(blueprint.get('stone.tasks.databaseUrl', 'postgres://localhost/tasks'))
+  },
+  { name: 'onStart' }
+)
+
+export const drain = defineHookListener(
+  async () => { await pool.close() },   // once, when the process stops
+  { name: 'onStop' }
+)
+
+export const flush = defineHookListener(
+  async (container) => {
+    await container.resolve('audit').flush()   // after each response
+  },
+  { name: 'onTerminate' }
+)

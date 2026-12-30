@@ -1,7 +1,6 @@
 === c01 compile ===
-import { RuntimeError } from '@stone-js/core'
 import { EventHandler, Post } from '@stone-js/router'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { BadRequestError, IncomingHttpEvent } from '@stone-js/http-core'
 
 interface TaskService { add: (title: string, options: { notify: boolean }) => unknown }
 
@@ -15,7 +14,7 @@ export class TaskController {
   create (event: IncomingHttpEvent) {
     const title = event.get<string>('title')          // body or query or param
     const notify = event.get<boolean>('notify', false)
-    if (title === undefined) throw new RuntimeError('title is required')
+    if (title === undefined) throw new BadRequestError('title is required')
     return this.tasks.add(title, { notify })
   }
 }
@@ -43,22 +42,49 @@ export function greeting (event: IncomingHttpEvent) {
   return { lang }
 }
 === c04 compile ===
-import { EventHandler, Post } from '@stone-js/router'
-import { UploadedFile } from '@stone-js/filesystem'
 import { IncomingHttpEvent } from '@stone-js/http-core'
-
-interface Importer { run: (file: UploadedFile) => Promise<number> }
+import { EventHandler, Post } from '@stone-js/router'
 
 @EventHandler('/uploads')
-export class UploadController {
-  private readonly importer: Importer
-
-  constructor ({ importer }: { importer: Importer }) { this.importer = importer }
-
+export class Uploads {
   @Post('/import')
   import (event: IncomingHttpEvent) {
-    const [file] = event.getFile('csv') ?? []         // the first UploadedFile of the field
-    const images = event.filterFiles(['photos'])      // several, by field
-    return this.importer.run(file)
+    const [file] = event.getFile('csv') ?? []              // the files of one field: UploadedFile[]
+    const { photos = [] } = event.filterFiles(['photos'])  // several fields at once: { photos: UploadedFile[] }
+    return { csv: file?.getClientOriginalName(), photos: photos.length }
   }
 }
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp, MetaFilesEventMiddleware } from '@stone-js/node-http-adapter'
+
+@NodeHttp({ default: true, middleware: [MetaFilesEventMiddleware] })   // parse multipart bodies
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c06 compile ===
+import { defineAdapterMiddleware, defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint, FilesEventMiddleware, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp({ name: 'tasks' }, [routerBlueprint, nodeHttpAdapterBlueprint])
+
+// Parse multipart bodies. One export per module, next to the manifest.
+export const parseUploads = defineAdapterMiddleware(FilesEventMiddleware, { isClass: true, platform: NODE_HTTP_PLATFORM })
+=== c07 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// The same Uploads, as a plain class: `action` names the method to call.
+class Uploads {
+  import (event) {
+    const [file] = event.getFile('csv') ?? []              // the files of one field: UploadedFile[]
+    const { photos = [] } = event.filterFiles(['photos'])  // several fields at once: { photos: UploadedFile[] }
+    return { csv: file?.getClientOriginalName(), photos: photos.length }
+  }
+}
+
+export const routes = defineRoutes([
+  { path: '/uploads/import', method: 'POST',
+    handler: defineEventHandler(Uploads, { isClass: true, action: 'import' }) }
+])

@@ -8,3 +8,60 @@ const pageSize = getNumber('PAGE_SIZE', 20)            // parsed, with a default
 const debug   = getBoolean('DEBUG', false)
 const region  = getString('REGION', 'eu-west-3')
 const tier    = getEnum('TIER', ['free', 'pro'], 'free')
+=== c03 skip: pseudo code: environment values shown with the result of each read ===
+import { getArray, getObject } from '@stone-js/env'
+
+// ALLOWED_ORIGINS=https://a.example,https://b.example
+getArray('ALLOWED_ORIGINS')
+// ['https://a.example', 'https://b.example']
+
+// UPSTREAM=url:https://api.example.org:8080,retries:3,port:0,debug:true,prefix:
+getObject('UPSTREAM')
+// { url: 'https://api.example.org:8080', retries: 3, port: 0, debug: true, prefix: '' }
+
+// UPSTREAM=url:https://api.example.org,retries
+getObject('UPSTREAM')
+// throws EnvError: Value for UPSTREAM must be a list of key:value pairs, received entry: r***(7 chars)
+=== c04 skip: pseudo code: environment values shown with the result of each read ===
+import { getEnum } from '@stone-js/env'
+
+// TIER=pro
+getEnum('TIER', ['free', 'pro'], 'free')
+// 'pro'
+
+// TIER is not set
+getEnum('TIER', ['free', 'pro'], 'free')
+// 'free'
+
+// TIER=gold
+getEnum('TIER', ['free', 'pro'], 'free')
+// throws EnvError: Value for TIER must be one of: free,pro. Received: g***(4 chars)
+
+// TIER=
+getEnum('TIER', ['free', 'pro'], 'free')
+// throws EnvError: Value for TIER must be one of: free,pro. Received: <empty>
+=== c05 skip: pseudo code: environment values shown with the result of each read ===
+import { getString } from '@stone-js/env'
+
+// FEATURE is not set
+getString('FEATURE', { default: 'off' })    // 'off'
+getString('FEATURE', { optional: false })   // throws EnvError: Value for FEATURE is required.
+
+// Set later: the next read sees it
+process.env.FEATURE = 'on'
+getString('FEATURE', { default: 'off' })    // 'on'
+=== c06 compile ===
+import { Configuration, Environment, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class EnvironmentConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.env', Environment.Production)   // wins over the command, stone dev included
+  }
+}
+=== c07 compile ===
+import { defineConfig, Environment } from '@stone-js/core'
+
+export const EnvironmentConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.env', Environment.Production)   // wins over the command, stone dev included
+})

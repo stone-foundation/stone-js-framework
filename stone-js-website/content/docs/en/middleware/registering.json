@@ -18,8 +18,8 @@
       "rows": [
         {
           "name": "Global",
-          "type": "app / kernel",
-          "desc": "Runs for every event. Set on the app (stone.middleware) or mark the middleware global."
+          "type": "kernel",
+          "desc": "Runs for every event. Mark the middleware global, or add it with defineMiddleware: both land on stone.kernel.middleware."
         },
         {
           "name": "Group",
@@ -37,7 +37,7 @@
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
-      "file": "app/Application.ts"
+      "file": "app/middleware/RequestId.ts"
     },
     {
       "type": "h3",
@@ -45,8 +45,9 @@
       "text": "Per route and per group"
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c07",
       "file": "app/Tasks.ts"
     },
     {
@@ -60,13 +61,20 @@
         "<strong>Order</strong>: global first, then group, then route; within a list, top to bottom.",
         "<strong>Priority</strong>: give a middleware a <code>priority</code> to move it earlier or later among its peers.",
         "<strong>Alias</strong>: register a middleware under an <code>alias</code> and refer to it by name where that reads better.",
-        "<strong>Opt out</strong>: a route can drop an inherited middleware with <code>excludeMiddleware</code>."
+        "<strong>Opt out</strong>: a route can drop an inherited middleware with <code>excludeMiddleware</code>, <strong>by reference</strong>: it names the very function (or class) that was attached."
       ]
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c08",
       "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A factory call builds a new function each time",
+      "body": "<code>requireAuth()</code> returns a new guard on every call, so <code>excludeMiddleware: [requireAuth]</code> names the factory, not the guard the group holds, and drops nothing: the route stays guarded, silently. Keep the instance in a constant and name it in both places, as above."
     },
     {
       "type": "props",
@@ -75,13 +83,13 @@
           "name": "layer",
           "type": "'app' | 'kernel' | 'router'",
           "default": "'app'",
-          "desc": "Which pipeline it belongs to. Only the router layer runs with a route matched."
+          "desc": "Which pipeline it belongs to. Kernel and router run for events, and only the router layer runs with a route matched. The default, 'app', does not run on events: set global or layer: 'kernel'."
         },
         {
           "name": "global",
           "type": "boolean",
           "default": "false",
-          "desc": "Register as kernel-wide middleware. The same thing as layer: kernel."
+          "desc": "Register as kernel-wide middleware, the pipeline every event goes through. The same thing as layer: kernel."
         },
         {
           "name": "priority",
@@ -116,8 +124,9 @@
       "text": "Kernel middleware runs before a route has been matched, so it cannot read one. A middleware whose whole job is to read what a route declares, a permission, a resource, a contract, needs the layer that runs after matching:"
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c09",
       "file": "app/middleware/readsTheRoute.ts"
     },
     {
@@ -136,8 +145,9 @@
       "text": "Almost all middleware is <strong>kernel middleware</strong>: it runs on the normalised <code>IncomingEvent</code>, inside the per-event container, everything on this page so far. There is also a rarer <strong>adapter middleware</strong> that runs at the integration edge, on the platform's raw cause and response, before the kernel builds the event."
     },
     {
-      "type": "code",
-      "snippet": "c06",
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c06",
       "file": "app/middleware/rawTiming.ts"
     },
     {

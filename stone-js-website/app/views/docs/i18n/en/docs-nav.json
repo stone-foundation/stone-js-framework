@@ -183,6 +183,7 @@
     "primitives/config": "Config",
     "frontier/universal": "Universal apps",
     "frontier/agent-native": "Agent-native patterns",
+    "frontier/spec-driven": "Spec-driven development",
     "frontier/performance": "Performance & cold starts",
     "frontier/security": "Security posture",
     "frontier/internals": "Internals",

@@ -48,3 +48,22 @@ export const routes = defineRoutes([
   [listTasks,  { isFactory: true, path: '/tasks', method: 'GET' }],
   [createTask, { isFactory: true, path: '/tasks', method: 'POST', name: 'tasks.create' }]
 ])
+=== c06 ===
+app/
+  Application.ts     the application, no JSX
+  pages/
+    HomePage.tsx     views, loaded on demand
+=== c07 ===
+$ stone build
+✖ App-level configuration must live in a .ts file, not a .tsx file.
+Lazy views are on (detected from router usage). The following .tsx file(s) contain app-level decorators (e.g. @StoneApp, @Browser, @UseReact):
+  app/Application.tsx
+Move the app-level configuration to a .ts file so it is eagerly loaded.
+You can also set lazy: false in your configuration to disable lazy views entirely.
+=== c08 ===
+$ stone build
+✔ React application built successfully
+
+# The build check looks for decorators, so it does not see this file.
+# The failure is in the browser console, where the application never starts:
+[Stone.js] Failed to start the application. [IntegrationError], Message: "No adapter resolver provided. Ensure that a valid adapter resolver is configured under "stone.adapter.resolver" in the blueprint configuration."

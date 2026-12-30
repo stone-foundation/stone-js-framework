@@ -28,8 +28,9 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c04",
       "file": "app/Tasks.ts"
     },
     {

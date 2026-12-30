@@ -1,0 +1,525 @@
+{
+  "head": {
+    "title": "Spec-driven development",
+    "description": "Write the intent first, as something a machine can check, and judge the code by it: the loop, the file layout, the checks, the commands, the skills and where each tool stands."
+  },
+  "eyebrow": "Frontier",
+  "title": "Spec-driven development",
+  "lead": "Spec-driven development writes the intent down first, as something a machine can check, and judges the code by it, whoever typed the code. This page is the reference: the loop, the files, the checks, the setup, the commands, the skills and where each tool stands. The argument, with one feature carried through the whole loop, is in the blog article <em>Spec-driven development</em>.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-loop",
+      "text": "The loop"
+    },
+    {
+      "type": "p",
+      "text": "Five steps. Each one leaves a file a person can open, and the spec changes in the same pull request as the behaviour it describes."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Step",
+      "rows": [
+        {
+          "name": "1. Spec",
+          "type": "specs/NNN-feature.md",
+          "desc": "The intent, the rules, acceptance criteria with ids (AC-1, AC-2…) in Given / When / Then form, non-goals, open questions and a status. A criterion is observable as an event in and a response out, and names no platform unless the feature is about one."
+        },
+        {
+          "name": "2. Schema",
+          "type": "app/schemas/Feature.ts",
+          "desc": "The executable part of the spec: the shapes, as a Standard Schema (Zod in the examples). One value that the route, the form and the contract all read."
+        },
+        {
+          "name": "3. Acceptance tests",
+          "type": "tests/acceptance/feature.spec.ts",
+          "desc": "One test per criterion, its title starting with the id. They boot the real application with <code>createTestApp</code>, send real events, and are red before the code exists."
+        },
+        {
+          "name": "4. Code",
+          "type": "app/…",
+          "desc": "Handler, service, domain, until the tests are green. Nobody edits a test or a schema to make something pass. When behaviour must change, the spec changes first."
+        },
+        {
+          "name": "5. Verify",
+          "type": "the checks below",
+          "desc": "Types, acceptance tests, spec traceability, the contract. Then a person reads the spec, the schema, the tests, and only then the code."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "the-file-layout",
+      "text": "The file layout"
+    },
+    {
+      "type": "p",
+      "text": "The <code>spec-driven</code> starter of the blog pack (<code>@stone-js/blog-starters</code>) is this layout, filled in with one worked feature. It is new and in review (pull request #398): until it is released, this is the layout to write by hand."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "project",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "One rule ties the folders together: the spec <code>specs/001-create-task.md</code> is tested by <code>tests/acceptance/create-task.spec.ts</code>. The name after the number is the feature name, and it is how the traceability check pairs a spec with its tests."
+    },
+    {
+      "type": "h2",
+      "id": "the-spec",
+      "text": "The spec"
+    },
+    {
+      "type": "p",
+      "text": "A spec is a page, written before the code, in the words of the person who wants the feature. The sections are fixed so that a reader, a script and an agent all know where to look."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Section",
+      "rows": [
+        {
+          "name": "Intent",
+          "type": "prose",
+          "desc": "One or two sentences: who needs what, and why."
+        },
+        {
+          "name": "Rules",
+          "type": "facts",
+          "desc": "What the feature always obeys: shapes, limits, defaults, what the caller cannot decide."
+        },
+        {
+          "name": "Acceptance criteria",
+          "type": "### AC-n: …",
+          "desc": "One behaviour each, an id that is never reused, Given / When / Then. The id is a heading, so a script can read it."
+        },
+        {
+          "name": "Non-goals",
+          "type": "list",
+          "desc": "What the feature does not do, so nobody adds it by accident."
+        },
+        {
+          "name": "Open questions",
+          "type": "list",
+          "desc": "What is not decided. An open question is not a criterion: nothing is built or tested for it until it is answered."
+        },
+        {
+          "name": "How the outcomes are answered here",
+          "type": "table",
+          "desc": "The only section that names the context: it maps “created” and “refused” to status codes and body shapes."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A criterion describes behaviour, not implementation: “a blank title is refused”, not “the schema has <code>min(1)</code>”. If you cannot write the example, the intent is not clear enough yet, which is the spec doing its job."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "specs/001-create-task.md (one criterion)",
+      "lang": "md"
+    },
+    {
+      "type": "h2",
+      "id": "the-schema-the-route-and-the-tests",
+      "text": "The schema, the route and the tests"
+    },
+    {
+      "type": "p",
+      "text": "The schema is the single source of shapes. The route reads it through the <code>validation</code> option, with <code>@Validation()</code> on the application, the form reads it through the <code>validator</code> service, and <code>@stone-js/openapi</code> reads it for the contract (see <link to=\"/docs/extensions/validation\">Validation</link> and <link to=\"/docs/extensions/openapi\">OpenAPI</link>). Read what the route validated with <code>event.getMetadataValue('validatedBody')</code>: <code>event.get</code> looks at route parameters, the body and the query before the metadata, so a client can fill a key you believed was yours."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c07",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "A failed schema throws a <code>ValidationError</code>. On 0.8.20 it carries no HTTP status, so without an error handler the request is answered by the framework's generic error, a <code>500</code>; pull request #355, in review, makes the framework answer <code>422</code> itself. Register one error handler for it either way, so that the spec's “refused” becomes the status and the body the spec states, and stays that way (see <link to=\"/docs/essentials/errors\">Error handling</link>)."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c11",
+      "file": "app/ValidationErrorHandler.ts"
+    },
+    {
+      "type": "h3",
+      "id": "acceptance-tests",
+      "text": "Acceptance tests"
+    },
+    {
+      "type": "list",
+      "items": [
+        "One test per criterion, in <code>tests/acceptance/&lt;feature&gt;.spec.ts</code>, with one literal <code>it('AC-n: …')</code> each. The title starts with the id.",
+        "Boot the real application with <code>createTestApp()</code> and send real events with <code>makeIncomingHttpEvent</code>. Assert on the status, the body and the headers (see <link to=\"/docs/extensions/testing\">Testing</link>).",
+        "Never mock <code>@stone-js/*</code>, and never build the event by hand. A test that does can pass while the application answers 500.",
+        "Run them before the code exists. They must fail, and for the reason you expect: a 404 for a route that is not written yet."
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "set-it-up",
+      "text": "Set it up"
+    },
+    {
+      "type": "p",
+      "text": "The starter is the fastest way. To add the loop to an existing service, install what it needs and keep the usual Stone.js service layout (see <link to=\"/docs/start/install\">Install &amp; create</link>)."
+    },
+    {
+      "type": "code",
+      "snippet": "c13",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Keep Vite below 8 for the test runner",
+      "body": "A fresh install of Vitest resolves Vite 8 (Vitest 5.1.2 with Vite 8.4.6), which compiles with oxc and ignores the <code>esbuild</code> option that <code>stone test</code> and <code>decoratorSemantics</code> set. The first decorated class a test imports then fails to boot with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>. Pin Vite in <code>devDependencies</code>: the starter uses <code>vite@^6.4.6</code>, and 7.3.8 works too. Checked on Stone.js 0.8.20."
+    },
+    {
+      "type": "p",
+      "text": "The scripts of the starter are the commands of the loop. <code>experimentalDecorators</code> stays <code>true</code> in <code>tsconfig.json</code>: it is what the type checker reads for the decorator typings, and <code>stone test</code> sets the runtime semantics for you."
+    },
+    {
+      "type": "code",
+      "snippet": "c15",
+      "file": "package.json",
+      "lang": "json"
+    },
+    {
+      "type": "p",
+      "text": "If you run Vitest with a config of your own instead of <code>stone test</code>, it needs two things: the decorator semantics, and the framework packages inlined, because <code>createTestApp</code> imports your source at run time and Node cannot load a <code>.ts</code> file that Vitest left external (the reasons are on the <link to=\"/docs/extensions/testing\">Testing</link> page)."
+    },
+    {
+      "type": "code",
+      "snippet": "c17",
+      "file": "vitest.config.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-checks",
+      "text": "The checks"
+    },
+    {
+      "type": "p",
+      "text": "Ordered by cost. Each one covers what the others cannot, and none is enough alone."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Check",
+        "Command",
+        "It proves",
+        "It does not prove"
+      ],
+      "rows": [
+        [
+          "Types",
+          "<code>npm run typecheck</code>",
+          "The code is consistent with the schemas and the types it uses.",
+          "Anything about behaviour."
+        ],
+        [
+          "Acceptance tests",
+          "<code>npm test</code>",
+          "Each criterion's example behaves as written, through the real kernel: route matching, validation, the handler, the error handler, the status code.",
+          "That the criteria are the right ones, or that inputs nobody wrote down behave."
+        ],
+        [
+          "Spec traceability",
+          "<code>npm run spec:check</code>",
+          "Every <code>AC-n</code> in <code>specs/</code> has a test citing it, every acceptance test cites an <code>AC-n</code> that exists, and none is skipped or narrowed.",
+          "That a test is any good. It reads titles and runs nothing."
+        ],
+        [
+          "Contract",
+          "<code>npm test</code> (<code>tests/contract.spec.ts</code>)",
+          "The contract the application derives from its routes and schemas equals the committed <code>specs/openapi.json</code>.",
+          "That the code obeys the spec. The contract holds shapes and statuses, not rules, and it is read from declarations: it does not know whether anything enforces them."
+        ],
+        [
+          "Review",
+          "a person",
+          "That the spec says what was meant, and that the diff matches it. Read the spec, the schema, the tests, then the code.",
+          "Nothing automatic replaces it."
+        ]
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "the-contract-and-its-direction",
+      "text": "The contract, and its direction"
+    },
+    {
+      "type": "p",
+      "text": "<code>npm run contract:update</code> writes the contract the application derives to <code>specs/openapi.json</code>. You commit it, and <code>tests/contract.spec.ts</code> fails whenever the derived contract and the committed file differ, until you update the file on purpose and read the diff. The test drops the <code>servers</code> key, which is the host that answered and differs between a test and a deployment."
+    },
+    {
+      "type": "p",
+      "text": "The direction today is <strong>code to contract</strong>. The contract is derived from the code and compared with the file, so it catches drift. A contract you provide, which the code must satisfy, is <code>stone openapi check</code>, and it is planned."
+    },
+    {
+      "type": "h2",
+      "id": "work-with-a-coding-agent",
+      "text": "Work with a coding agent"
+    },
+    {
+      "type": "p",
+      "text": "<code>AGENTS.md</code> in the starter carries the rules: read the spec first, follow the loop, and the forbidden shortcuts (editing a test or a schema to make it pass, mocking the framework, keeping state in a service, running <code>contract:update</code> to turn red into green). Then give the agent the framework, through <link to=\"/docs/extensions/mcp\">the MCP dev server</link>, and the skills."
+    },
+    {
+      "type": "code",
+      "snippet": "c19",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone mcp --init</code> writes <code>.mcp.json</code> so your agent starts the server itself; restart the agent session after it. The copy script takes every <code>stone-js*</code> skill of the installed <code>@stone-js/mcp-dev</code>, so what you get depends on its version. The three skills that ship in 0.8.20 are <code>stone-js</code>, <code>stone-js-routing</code> and <code>stone-js-adapters</code>. Three more are written for this workflow, and they are new and in review (pull request #406)."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Skill",
+      "rows": [
+        {
+          "name": "stone-js-spec-writing",
+          "type": "new, in review",
+          "desc": "For whoever writes the spec, a person or an agent interviewing one: how to state intent, write observable criteria that name no platform, find the open questions, and a checklist before a spec is accepted."
+        },
+        {
+          "name": "stone-js-spec-driven",
+          "type": "new, in review",
+          "desc": "For whoever implements it: the loop with the Stone.js specifics, the tools to call, and the shortcuts that are forbidden."
+        },
+        {
+          "name": "stone-js-review",
+          "type": "new, in review",
+          "desc": "For whoever verifies: the reading order, what each green check proves and does not prove, a verdict format, and a checklist of the defects seen in practice."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A skill is a folder with a <code>SKILL.md</code>, in the <a href=\"https://agentskills.io\">Agent Skills</a> format. Where it lives depends on the agent: <code>.claude/skills/</code> for Claude Code. A skills-compatible agent loads it when its description matches the task."
+    },
+    {
+      "type": "p",
+      "text": "The agent that <em>uses</em> the application is a different one, served by <code>@stone-js/mcp</code>: a route becomes a tool through the same guards as the HTTP route (see <link to=\"/docs/extensions/mcp-server\">the MCP server</link>)."
+    },
+    {
+      "type": "h2",
+      "id": "the-commands",
+      "text": "The commands"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Command",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "<code>npm run typecheck</code>",
+          "Types."
+        ],
+        [
+          "<code>npm test</code>",
+          "Runs <code>stone test</code>: the acceptance tests and the contract test, on the real application, in memory."
+        ],
+        [
+          "<code>stone test acceptance</code>",
+          "Only the tests whose file name matches the filter. Use it for the red run."
+        ],
+        [
+          "<code>npm run spec:check</code>",
+          "The traceability check. <code>-- --verbose</code> lists every criterion and the test that covers it. Exit 0 when everything matches, 1 on a problem, 2 when the project cannot be read."
+        ],
+        [
+          "<code>npm run contract:update</code>",
+          "Rewrites <code>specs/openapi.json</code> from the application. Run it on purpose and read the diff."
+        ],
+        [
+          "<code>stone openapi</code>",
+          "Prints the derived contract. It runs through the console adapter, which the starter installs (<code>@stone-js/node-cli-adapter</code>)."
+        ],
+        [
+          "<code>npm run agent:setup</code>",
+          "<code>stone mcp --init</code>, then copies the skills into <code>.claude/skills</code>."
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "where-each-tool-stands",
+      "text": "Where each tool stands"
+    },
+    {
+      "type": "p",
+      "text": "Status as of 30 December 2026. Shipped means published on npm, merged means on <code>main</code> and not in a published version yet, in review means a pull request is open and not merged, and planned means nothing of it exists."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Tool or skill",
+        "What it does for the loop",
+        "Status"
+      ],
+      "rows": [
+        [
+          "@stone-js/validation",
+          "The schema as the shared source: the <code>validation</code> route option, and the <code>validator</code> service for forms and screens.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "@stone-js/resources",
+          "What leaves the API, as a schema, when a route names a resource. The contract documents it as the response.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "@stone-js/openapi",
+          "The contract, derived from routes, schemas and resources. Served at <code>/openapi.json</code> and <code>/docs</code>, written to a file by <code>stone openapi export</code>.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "@stone-js/testing",
+          "<code>createTestApp</code> boots the real app in memory, <code>app.send</code> pushes real events through the kernel, event factories build them.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "stone test",
+          "Runs the suite with Vitest, configured from <code>stone.config.mjs</code>, with the decorator semantics the framework runs on.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "auth and authz",
+          "Who may do what is declared on the route, next to what it accepts.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "@stone-js/mcp-dev",
+          "<code>stone mcp</code> serves the agent that builds: framework knowledge, a snapshot map of your app, your own tools.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "Core skills",
+          "<code>stone-js</code>, <code>stone-js-routing</code> and <code>stone-js-adapters</code>: Agent Skills with the framework's conventions, shipped as files inside <code>@stone-js/mcp-dev</code>.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "@stone-js/mcp",
+          "A route becomes a tool for the agent that uses your app, through the same guards as the HTTP route.",
+          "<strong>Shipped</strong>"
+        ],
+        [
+          "Extended skills",
+          "The core, error, auth, testing and build skills, with examples replayed against the framework.",
+          "<strong>In review (#365)</strong>"
+        ],
+        [
+          "Platform skills",
+          "Skills for where the app runs and how it is reached.",
+          "<strong>In review (#389)</strong>"
+        ],
+        [
+          "422 on refusal",
+          "A <code>ValidationError</code> carries the 422 status itself, so the status no longer depends on an error handler. An application handler still wins.",
+          "<strong>In review (#355)</strong>"
+        ],
+        [
+          "Validated input",
+          "A client can no longer put a value in the place of what a route validated.",
+          "<strong>Merged, not yet released (#371)</strong>"
+        ],
+        [
+          "Starter",
+          "The loop as a project, <code>spec-driven</code> in <code>@stone-js/blog-starters</code>: <code>specs/</code>, a template, acceptance tests, the checks, rules for the agent.",
+          "<strong>New, in review (#398)</strong>"
+        ],
+        [
+          "Spec skills",
+          "<code>stone-js-spec-writing</code>, <code>stone-js-spec-driven</code> and <code>stone-js-review</code>: for whoever writes the spec, whoever implements it and whoever verifies the result.",
+          "<strong>New, in review (#406)</strong>"
+        ],
+        [
+          "spec:check",
+          "A script in the starter: every criterion has a test that cites it, and every test cites a criterion.",
+          "<strong>New, in review (#398)</strong>"
+        ],
+        [
+          "openapi check",
+          "A command that fails when the routes no longer match a contract you provide.",
+          "<strong>Planned</strong>"
+        ],
+        [
+          "Conformance tests",
+          "Requests derived from the contract, responses checked against its schemas.",
+          "<strong>Planned</strong>"
+        ],
+        [
+          "spec:check command",
+          "The traceability check as a CLI command instead of a script you copy.",
+          "<strong>Planned</strong>"
+        ],
+        [
+          "Versioned skills",
+          "Installed by <code>stone mcp --init</code> and served over MCP, so they never go stale against the framework. The <code>agent:setup</code> script of the starter already copies them from the installed package; this moves that into the tool.",
+          "<strong>Planned</strong>"
+        ],
+        [
+          "Scaffold",
+          "Schemas, handler stubs and failing tests generated from an OpenAPI file.",
+          "<strong>Planned</strong>"
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "limits",
+      "text": "Limits"
+    },
+    {
+      "type": "list",
+      "items": [
+        "A spec can be wrong, and tests derived from it then prove the wrong thing faithfully. The loop makes the error visible and cheap to change.",
+        "Tests prove only what is written. A green run says every criterion held, not that the criteria are complete.",
+        "The traceability check reads test titles. An empty test with the right title passes it, so keep running the tests.",
+        "The contract check runs from the code to the contract today. It catches drift, and it does not let the contract lead.",
+        "The check is a script in the starter, not a framework command. Planned items are not built."
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        },
+        {
+          "title": "OpenAPI",
+          "path": "/docs/extensions/openapi"
+        },
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        },
+        {
+          "title": "MCP dev server",
+          "path": "/docs/extensions/mcp"
+        },
+        {
+          "title": "MCP server",
+          "path": "/docs/extensions/mcp-server"
+        },
+        {
+          "title": "Agent-native patterns",
+          "path": "/docs/frontier/agent-native"
+        }
+      ]
+    }
+  ]
+}

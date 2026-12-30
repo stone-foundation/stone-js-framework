@@ -12,3 +12,17 @@ import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
 @Routing()
 @StoneApp({ name: 'tasks' })
 export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+// Each blueprint adds one adapter (one context) to the manifest.
+export const Application = defineStoneApp({ name: 'tasks' }, [
+  routerBlueprint,
+  nodeHttpAdapterBlueprint,        // captures Node's IncomingMessage
+  awsLambdaHttpAdapterBlueprint,   // captures API Gateway events
+  fetchAdapterBlueprint            // captures the Web-standard Request
+])

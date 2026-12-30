@@ -48,3 +48,7 @@ class JsonLogger implements ILogger {
 export const logger = defineLogger(({ blueprint }) => new JsonLogger({
   level: blueprint.get('stone.logger.level', 'info')
 }), { isFactory: true })
+=== c04 compile ===
+import { LogLevel, defineStoneApp } from '@stone-js/core'
+
+export const App = defineStoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })

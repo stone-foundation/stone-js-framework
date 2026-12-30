@@ -51,7 +51,12 @@
         {
           "name": ".through(...pipes)",
           "type": "(...pipes) => this",
-          "desc": "The ordered pipes."
+          "desc": "The ordered pipes, as arguments. An array is not accepted, and a second call replaces the first."
+        },
+        {
+          "name": ".pipe(...pipes)",
+          "type": "(...pipes) => this",
+          "desc": "Add pipes to the ones already set."
         },
         {
           "name": ".via(method)",
@@ -64,9 +69,9 @@
           "desc": "Finalise and read the result."
         },
         {
-          "name": ".sync(...)",
-          "type": "sync variant",
-          "desc": "Run synchronously when no pipe is async."
+          "name": ".sync(value?)",
+          "type": "(boolean = true) => this",
+          "desc": "Run synchronously: then returns the result itself, not a promise. Asynchronous by default."
         }
       ]
     },

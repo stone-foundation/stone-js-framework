@@ -48,7 +48,7 @@
     },
     {
       "type": "p",
-      "text": "<code>npm run build</code> emits a single self-contained artifact in <code>dist/</code>, with no <code>node_modules</code> to carry. That one artifact drops onto any JavaScript runtime; the adapter you chose decides which shape it takes."
+      "text": "<code>npm run build</code> emits a single self-contained artifact in <code>dist/</code>, with no <code>node_modules</code> to carry, because your dependencies are bundled into it (<link to=\"/docs/adapters/node-http#deploy\">Deploy</link> names the one case where they are not). That one artifact drops onto any JavaScript runtime; the adapter you chose decides which shape it takes."
     },
     {
       "type": "list",

@@ -24,7 +24,7 @@
       "type": "callout",
       "kind": "important",
       "title": "Every transformer in the project must emit 2023-11",
-      "body": "<code>experimentalDecorators: true</code> is a <strong>compiler</strong> setting you cannot avoid today (see below), but it also tells <strong>esbuild</strong> to emit the <em>legacy</em> form. So any decorated class imported under an esbuild-based tool (Vitest, Vite) throws <code>SetupError: This decorator can only be applied to class methods</code>. Babel with <code>version: 2023-11</code> is what keeps the runtime correct."
+      "body": "<code>experimentalDecorators: true</code> is a <strong>compiler</strong> setting that a TypeScript project using method decorators cannot avoid today (see below), but it also tells <strong>esbuild</strong> to emit the <em>legacy</em> form. So any decorated class imported under an esbuild-based tool (Vitest, Vite) throws <code>SetupError: This decorator can only be applied to class methods</code>, or <code>Class decorators must be used with the 2023-11 decorators proposal</code> when the decorator is on a class. Babel with <code>version: 2023-11</code> is what keeps the runtime correct, and a JavaScript project has no type checker to appease."
     },
     {
       "type": "p",
@@ -98,7 +98,7 @@
       "type": "callout",
       "kind": "important",
       "title": "Node version",
-      "body": "Stone.js targets <code>Node &gt;= 20.11</code> and is <strong>ESM-only</strong>. On an older Node, or with <code>\"type\": \"commonjs\"</code>, decorators and <code>Symbol.metadata</code> will not behave. Check with <code>node -v</code> and keep <code>\"type\": \"module\"</code>."
+      "body": "The Stone.js CLI requires <code>Node &gt;= 20.11</code> (the <code>engines</code> of <code>@stone-js/cli</code>) and Stone.js is <strong>ESM-only</strong>. On an older Node, or with <code>\"type\": \"commonjs\"</code>, decorators and <code>Symbol.metadata</code> will not behave. Check with <code>node -v</code> and keep <code>\"type\": \"module\"</code>."
     },
     {
       "type": "h2",
@@ -114,6 +114,10 @@
       "snippet": "c06",
       "file": "terminal",
       "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The command is <code>cache-clear</code>, with a hyphen. <code>stone cache clear</code> is not one: the CLI takes it for one of your own commands. In a project that enables the command adapter (<code>@NodeConsole()</code>) it finds none and prints its help, ending with <code>127</code>. In a project that does not, it answers <code>Cannot run \"cache clear\". This application has no console adapter</code> and ends with <code>1</code>."
     },
     {
       "type": "p",
@@ -142,6 +146,41 @@
     {
       "type": "p",
       "text": "A handler must return a value; the kernel resolves that value into a response per event. An <code>InitializationError: No response was returned</code> means a handler path returned <code>undefined</code>. Return the payload (or an explicit response), and remember that the status code belongs to the platform layer, not your domain: a bare returned value becomes a <code>200</code> over HTTP, an exit code on the CLI."
+    },
+    {
+      "type": "h2",
+      "id": "no-adapter-resolver-provided",
+      "text": "\"No adapter resolver provided\""
+    },
+    {
+      "type": "p",
+      "text": "<code>IntegrationError: No adapter resolver provided</code> means the application started and found nothing to run it on: no adapter reached the Blueprint. The build does not catch it. <code>stone build</code> ends with <code>0</code>, and the error appears when the artifact runs. Under <code>stone dev</code> it shows as <code>Server exited (code 1). Waiting for changes to restart…</code>, and the next edit starts the server again."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Cause",
+      "rows": [
+        {
+          "name": "The application declares no adapter",
+          "type": "most common",
+          "desc": "A @StoneApp class, or a defineStoneApp, with no adapter decorator and no adapter blueprint. Add the one for the context you run in, as below."
+        },
+        {
+          "name": "The file that declares it is not loaded",
+          "type": "",
+          "desc": "The build loads what is under app/. An application kept in src/, or anywhere else, is never read, and what it declares never happens. Move it under app/."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "In a React application, <link to=\"/docs/routing#growing-a-single-file-app\">Growing a single-file app</link> covers where the application's declarations have to live when views are lazy."
     },
     {
       "type": "h2",
@@ -178,7 +217,7 @@
         {
           "name": "The build plugin did not run",
           "type": "",
-          "desc": "@stone-js/i18n must be a direct dependency of the app being built, and stone.builder.autoDiscover must not be false."
+          "desc": "@stone-js/i18n must be a direct dependency of the app being built, and stone.builder.autoDiscoverPlugins must not be false."
         },
         {
           "name": "Locales are unknown",
@@ -221,8 +260,8 @@
     },
     {
       "type": "h3",
-      "id": "typescript-or-javascript",
-      "text": "TypeScript or JavaScript?"
+      "id": "javascript-or-typescript",
+      "text": "JavaScript or TypeScript?"
     },
     {
       "type": "p",

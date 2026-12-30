@@ -23,6 +23,10 @@
       "file": "app/middleware/EnsureJson.ts"
     },
     {
+      "type": "p",
+      "text": "The two do the same thing, and the decorator needs <code>global: true</code> to say it: <code>defineMiddleware</code> always registers on the kernel pipeline, which every event goes through, while a bare <code>@Middleware()</code> does not put the class on any pipeline that runs. The check only concerns requests that carry a body, so <code>isMethodSafe()</code> lets GET, HEAD and OPTIONS through. The 415 comes from <code>HttpError</code>, which carries its own status; any other error answers 500."
+    },
+    {
       "type": "h3",
       "id": "configurable-middleware",
       "text": "Configurable middleware"
@@ -32,9 +36,20 @@
       "text": "Middleware that takes options is a function returning a pipe. This is exactly how the built-in guards work: <code>requireAuth()</code> and <code>validate(schema)</code> are factories that return the actual middleware."
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c08",
       "file": "app/middleware/rateLimit.ts"
+    },
+    {
+      "type": "p",
+      "text": "It returns the pipe, not the result of <code>defineMiddleware</code>: a route's <code>middleware</code> array takes pipes, while <code>defineMiddleware</code> builds a blueprint that registers one on the kernel. Pass the call where the array expects a pipe:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Tasks.ts"
     },
     {
       "type": "h2",
@@ -46,9 +61,14 @@
       "text": "Because a middleware wraps <code>next</code>, it can also transform the response after the handler runs: set a header, wrap a body, measure timing. Await <code>next(event)</code>, then work with what it returns."
     },
     {
-      "type": "code",
-      "snippet": "c04",
-      "file": "app/middleware/wrap.ts"
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "app/middleware/Envelope.ts"
+    },
+    {
+      "type": "p",
+      "text": "On a kernel middleware, in an application served by an HTTP adapter, what comes back is an <code>OutgoingHttpResponse</code>, whatever the handler returned. Its body is already prepared: <code>content</code> is the serialised text, and <code>Content-Length</code> and <code>ETag</code> were computed from it. That is why the example reads <code>originalContent</code>, the value the handler returned, and drops the two headers that no longer match the new body."
     },
     {
       "type": "callout",

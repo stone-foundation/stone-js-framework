@@ -48,11 +48,12 @@
     },
     {
       "type": "p",
-      "text": "When one unit handles several related events, a subscriber groups them: mark it with <code>@Subscriber</code> (or <code>defineEventSubscriber</code>) and map each event to a method, with its dependencies injected once for the whole group."
+      "text": "When one unit handles several related events, a subscriber groups them: mark it with <code>@Subscriber</code> (or <code>defineEventSubscriber</code>) and subscribe to each event on the emitter, with its dependencies injected once for the whole group."
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c07",
       "file": "app/TaskSubscriber.ts"
     },
     {
@@ -62,12 +63,17 @@
     },
     {
       "type": "p",
-      "text": "A wildcard name catches a whole family of events with one listener, useful for audit logs or metrics that should not enumerate every event by hand."
+      "text": "A wildcard catches a whole family of events with one handler, useful for audit logs or metrics that should not enumerate every event by hand. The only wildcard is <code>'*'</code>, written exactly so: it hears every event, and its handler receives the event name first, then the payload, so it tells the family from the name. A name such as <code>task.*</code> is not a pattern, it is the name of an event nobody emits."
     },
     {
-      "type": "code",
-      "snippet": "c06",
-      "file": "app/Audit.ts"
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c08",
+      "file": "app/AuditTaskEvents.ts"
+    },
+    {
+      "type": "p",
+      "text": "A <code>@Listener</code> on <code>'*'</code> is handed the event name alone. To read the payload as well, subscribe on the emitter, as above. Mind that <code>'*'</code> also hears the framework's own events (the router emits <code>stonejs@router:routing</code>, for one), hence the filter on the name."
     },
     {
       "type": "callout",

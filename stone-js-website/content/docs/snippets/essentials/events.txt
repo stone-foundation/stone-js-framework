@@ -53,9 +53,9 @@ import { defineEventListener } from '@stone-js/core'
 const NotifyOnCreate = ({ mailer }) => (event) =>
   mailer.send('a task was created', event.task)
 
-export const listeners = [
-  defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
-]
+// A factory listener says so: without isFactory it is called as the listener itself, and nothing happens.
+// One export is one module: export each listener on its own, never inside an array.
+export const notifyOnCreate = defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
 === c05 compile ===
 import { EventEmitter, Subscriber } from '@stone-js/core'
 
@@ -72,16 +72,44 @@ export class TaskSubscriber {
     emitter.on('task.deleted', () => this.metrics.inc('tasks.deleted'))
   }
 }
-=== c06 skip: framework: EventEmitter does not match the pattern 'task.*' (a literal name), only the '*' catch-all, called as (name, event) ===
-import { Listener } from '@stone-js/core'
+=== c06 compile ===
+import { EventEmitter, Subscriber } from '@stone-js/core'
 
 interface Audit { record: (name: string, payload: unknown) => void }
 
-@Listener({ event: 'task.*' })       // task.created, task.updated, task.deleted, ...
+@Subscriber()
 export class AuditTaskEvents {
   private readonly audit: Audit
 
   constructor ({ audit }: { audit: Audit }) { this.audit = audit }
 
-  handle (event: unknown, name: string) { this.audit.record(name, event) }
+  subscribe (emitter: EventEmitter) {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) this.audit.record(String(name), payload)   // task.created, task.deleted, ...
+    })
+  }
 }
+=== c07 compile ===
+import { defineEventSubscriber } from '@stone-js/core'
+
+// A factory subscriber: it receives the container and returns the function that subscribes.
+export const taskSubscriber = defineEventSubscriber(
+  ({ metrics }) => (emitter) => {
+    emitter.on('task.created', () => metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => metrics.inc('tasks.deleted'))
+  },
+  { isFactory: true }
+)
+=== c08 compile ===
+import { defineEventSubscriber } from '@stone-js/core'
+
+export const auditTaskEvents = defineEventSubscriber(
+  ({ audit }) => (emitter) => {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) audit.record(String(name), payload)   // task.created, task.deleted, ...
+    })
+  },
+  { isFactory: true }
+)

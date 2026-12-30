@@ -41,8 +41,9 @@
       "text": "The adapter is where superposition becomes a single running application. Stack several adapters and each waits, long-lived, for its platform's cause. When one arrives, that adapter builds the per-event context, runs the kernel, and maps the result back. The decoherence, the messy translation from raw reality to clean intention, is confined here and never leaks inward."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
       "file": "app/Application.ts"
     },
     {

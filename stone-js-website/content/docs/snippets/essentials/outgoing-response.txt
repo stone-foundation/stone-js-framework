@@ -78,3 +78,44 @@ export const sendReport = (report: Report) => jsonHttpResponse(report)
   .setHeader('Cache-Control', 'public, max-age=60')
   .setEtag(report.hash)            // enables 304 on re-request
   .setLastModified(report.updatedAt)
+=== c05 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const show = ({ tasks }) => (event) =>
+  tasks.find(event.getParam('id', ''))   // -> 200 + JSON, on an HTTP context
+
+export const routes = defineRoutes([
+  [show, { path: '/tasks/:id', method: 'GET', isFactory: true }]
+])
+=== c06 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { jsonHttpResponse } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event) => {
+  const { title } = event.getBody({ title: '' })
+  const task = tasks.add(title)
+  const response = jsonHttpResponse(task, 201)   // explicit status
+  response.setHeader('Location', `/tasks/${task.id}`)
+  return response
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true }]
+])
+=== c07 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event) =>
+  tasks.add(event.getBody({ title: '' }).title)
+
+const health = ({ checks }) => async () => {
+  const report = await checks.run()
+  return { content: report, statusCode: report.ok ? 200 : 503 }
+}
+
+export const routes = defineRoutes([
+  // on the route, when the status is a constant of the endpoint
+  [create, { path: '/tasks', method: 'POST', isFactory: true, response: { type: 'json', status: 201 } }],
+  // from the handler, when the status is decided at run time
+  [health, { path: '/health', method: 'GET', isFactory: true }]
+])

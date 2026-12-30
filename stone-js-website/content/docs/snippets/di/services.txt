@@ -24,9 +24,8 @@ const TaskService = ({ db, logger }) => ({
   list: () => db.query('tasks')
 })
 
-export const services = [
-  defineService(TaskService, { alias: 'tasks', singleton: true, isFactory: true })
-]
+// One export is one module: export each service on its own, never inside an array.
+export const taskService = defineService(TaskService, { alias: 'tasks', singleton: true, isFactory: true })
 === c03 compile ===
 import { EventHandler } from '@stone-js/router'
 import { TaskService } from './TaskService'

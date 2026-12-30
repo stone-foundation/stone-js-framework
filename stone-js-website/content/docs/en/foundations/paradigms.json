@@ -17,7 +17,7 @@
       "principle": [
         {
           "type": "p",
-          "text": "A framework that favours one authoring style forces a whole team into it. If two styles compile to the exact same internal representation, the choice becomes ergonomic rather than architectural, and no capability is lost either way."
+          "text": "Favouring one authoring style forces a whole team into it. If two styles compile to the exact same internal representation, the choice becomes ergonomic rather than architectural, and no capability is lost either way."
         }
       ],
       "incarnation": [

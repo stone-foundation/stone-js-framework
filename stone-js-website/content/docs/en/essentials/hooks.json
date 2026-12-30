@@ -14,12 +14,17 @@
     },
     {
       "type": "p",
-      "text": "Mark a method with <code>@Hook(name)</code>. The kernel calls it at the matching moment. Startup and shutdown hooks (<code>onStart</code>, <code>onStop</code>) fire once per process and receive <code>{ blueprint, context }</code>; the other hooks fire per event, inside each ephemeral container, and receive that container."
+      "text": "Mark a method with <code>@Hook(name)</code>. The adapter or the kernel calls it at the matching moment, and what it receives depends on who fires it. The hooks of the adapter (<code>onStart</code>, <code>onStop</code>, <code>onBuildingIncomingEvent</code>, <code>onBuildingRawResponse</code>) receive <code>{ context, error, blueprint }</code>: there is no container yet, so read what you need from the blueprint. The hooks of the kernel, every other one, receive the container of the event."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>onStart</code> and <code>onStop</code> fire once per process. Every other hook fires for each event, inside its own ephemeral container, <code>onInit</code> and <code>onTerminate</code> included: <code>onInit</code> when the container of the event is ready, <code>onTerminate</code> when its response has been built."
     },
     {
       "type": "h2",
@@ -31,51 +36,45 @@
       "nameHeader": "Hook",
       "rows": [
         {
-          "name": "onInit",
-          "type": "per event",
-          "desc": "The event's container is ready: services and providers are registered."
+          "name": "onStart",
+          "type": "once",
+          "desc": "The adapter has started, before it accepts the first cause. Receives { context, error, blueprint }."
         },
         {
-          "name": "onStart",
-          "type": "process",
-          "desc": "The app has started; warm long-lived resources here."
+          "name": "onInit",
+          "type": "per event",
+          "desc": "The container of the event is up and its providers are registered. Receives the container."
         },
         {
           "name": "onHandlingEvent",
           "type": "per event",
-          "desc": "An event is about to be handled."
+          "desc": "An event is about to be handled. Receives the container."
         },
         {
           "name": "onExecutingEventHandler",
           "type": "per event",
-          "desc": "The handler is about to run."
+          "desc": "The handler is about to run. Receives the container."
         },
         {
           "name": "onExecutingErrorHandler",
           "type": "per event",
-          "desc": "An error handler is about to run."
-        },
-        {
-          "name": "onStop",
-          "type": "process",
-          "desc": "The app is stopping."
+          "desc": "An error handler is about to run, after a throw. Receives the container."
         },
         {
           "name": "onTerminate",
           "type": "per event",
-          "desc": "The event has been answered; release what it opened."
+          "desc": "The response is built and the event is over. Receives the container."
+        },
+        {
+          "name": "onStop",
+          "type": "once",
+          "desc": "The process is stopping. The Node HTTP adapter fires it on SIGINT and SIGTERM, before it closes the server. Receives { context, error, blueprint }."
         }
       ]
     },
     {
-      "type": "h2",
-      "id": "imperative-hooks",
-      "text": "Imperative hooks"
-    },
-    {
-      "type": "code",
-      "snippet": "c02",
-      "file": "app/hooks.ts"
+      "type": "p",
+      "text": "Within one event they fire in this order: <code>onInit</code>, <code>onBuildingIncomingEvent</code>, <code>onHandlingEvent</code>, <code>onEvent</code>, <code>onExecutingEventHandler</code> (and <code>onExecutingErrorHandler</code> when it threw), <code>onPreparingResponse</code>, <code>onResponsePrepared</code>, <code>onEventHandled</code>, <code>onBuildingRawResponse</code>, <code>onTerminate</code>."
     },
     {
       "type": "callout",

@@ -47,21 +47,25 @@ export const routes = defineRoutes([
 import { EventHandler, Get } from '@stone-js/router'
 import { requireAuth } from '@stone-js/auth'
 
-const auth = requireAuth()   // keep the instance: a route excludes a middleware by identity
+const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
 
-@EventHandler('/tasks', { middleware: [auth] })
+@EventHandler('/tasks', { middleware: [signedIn] })
 export class TaskController {
+  @Get('/')
+  list () { /* guarded, from the group */ }
+
   // A public endpoint inside an otherwise-guarded controller.
-  @Get('/public', { excludeMiddleware: [auth] })
-  public () { /* no auth here */ }
+  @Get('/public', { excludeMiddleware: [signedIn] })
+  publicList () { /* no auth here */ }
 }
-=== c04 skip: framework: TS2345 router.findParam(event, name, fallback) is typed Promise<T | undefined> even with a fallback, so the string | undefined result is not assignable to string (@stone-js/router) ===
-import { NextMiddleware } from '@stone-js/core'
+=== c04 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
 import { Router } from '@stone-js/router'
 import { IncomingHttpEvent, NotFoundError } from '@stone-js/http-core'
 
 interface OrganizationService { exists: (code: string) => Promise<boolean> }
 
+@Middleware({ global: true })   // kernel-wide: it runs before the router
 export class OrganizationGuard {
   private readonly router: Router
   private readonly organizations: OrganizationService
@@ -72,10 +76,98 @@ export class OrganizationGuard {
   }
 
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent>) {
-    const orgCode = await this.router.findParam(event, 'orgCode', '')
-    if (orgCode !== '' && !await this.organizations.exists(orgCode)) {
+    const orgCode = await this.router.findParam<string>(event, 'orgCode')
+    if (orgCode !== undefined && !await this.organizations.exists(orgCode)) {
       throw new NotFoundError('No organization ' + orgCode)
     }
-    return next(event)
+    return await next(event)
   }
 }
+=== c05 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
+
+// The same TaskController, as a plain class: `action` names the method to call.
+class TaskController {
+  list () { /* guarded, from the group */ }
+  publicList () { /* no auth here */ }
+}
+
+export const routes = defineRoutes([{
+  path: '/tasks',
+  middleware: [signedIn],
+  children: [
+    { path: '/', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    // A public endpoint inside an otherwise-guarded group.
+    { path: '/public', method: 'GET', excludeMiddleware: [signedIn],
+      handler: defineEventHandler(TaskController, { isClass: true, action: 'publicList' }) }
+  ]
+}])
+=== c06 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { NextMiddleware } from '@stone-js/core'
+import { ForbiddenError, IncomingHttpEvent } from '@stone-js/http-core'
+
+// The route is resolved before its middleware run: the parameter is already on the event.
+const sameOrganization = async (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent>) => {
+  if (event.getParam('orgCode') !== event.getHeader('x-organization')) {
+    throw new ForbiddenError('This is not your organization')
+  }
+  return await next(event)
+}
+
+@EventHandler('/orgs')
+export class OrganizationController {
+  @Get('/:orgCode/tasks', { middleware: [sameOrganization] })
+  tasks (event: IncomingHttpEvent) { return { organization: event.getParam('orgCode') } }
+}
+=== c07 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { ForbiddenError } from '@stone-js/http-core'
+
+// The route is resolved before its middleware run: the parameter is already on the event.
+const sameOrganization = async (event, next) => {
+  if (event.getParam('orgCode') !== event.getHeader('x-organization')) {
+    throw new ForbiddenError('This is not your organization')
+  }
+  return await next(event)
+}
+
+class OrganizationController {
+  tasks (event) { return { organization: event.getParam('orgCode') } }
+}
+
+export const routes = defineRoutes([
+  { path: '/orgs/:orgCode/tasks', method: 'GET', middleware: [sameOrganization],
+    handler: defineEventHandler(OrganizationController, { isClass: true, action: 'tasks' }) }
+])
+=== c08 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { NotFoundError } from '@stone-js/http-core'
+
+export class OrganizationGuard {
+  constructor ({ router, organizations }) {
+    this.router = router
+    this.organizations = organizations
+  }
+
+  async handle (event, next) {
+    const orgCode = await this.router.findParam(event, 'orgCode')
+    if (orgCode !== undefined && !await this.organizations.exists(orgCode)) {
+      throw new NotFoundError('No organization ' + orgCode)
+    }
+    return await next(event)
+  }
+}
+
+export const organizationGuard = defineMiddleware(OrganizationGuard, { isClass: true })
+=== c09 skip: fragment: a member or statement shown outside its class or file ===
+// The route is '/tasks/:id', with bindings: { id: findTask } (see Model binding).
+
+// In a layer that runs before the router, or in a route middleware:
+const id = await router.findParam(event, 'id')   // '42', the string the URL carried
+
+// Nothing was looked up. The router resolves the Task once, after the route middleware,
+// and the handler receives it: event.getParam('id') is the Task there, not '42'.

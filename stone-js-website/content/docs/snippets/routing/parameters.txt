@@ -53,12 +53,28 @@ export const routes = defineRoutes([
 ])
 === c03 compile ===
 import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
 @EventHandler('/tasks')
 export class TaskController {
   @Get('/:id', { rules: { id: /\d+/ } })          // digits only
-  show () { /* ... */ }
+  show (event: IncomingHttpEvent) { return { id: event.getParam('id') } }
 
   @Get('/:slug', { rules: { slug: '[a-z-]+' } })  // a string pattern works too
-  showBySlug () { /* ... */ }
+  bySlug (event: IncomingHttpEvent) { return { slug: event.getParam('slug') } }
 }
+=== c04 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// The same TaskController, as a plain class: `action` names the method to call.
+class TaskController {
+  show (event) { return { id: event.getParam('id') } }
+  bySlug (event) { return { slug: event.getParam('slug') } }
+}
+
+export const routes = defineRoutes([
+  { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ },          // digits only
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) },
+  { path: '/tasks/:slug', method: 'GET', rules: { slug: '[a-z-]+' },   // a string pattern works too
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'bySlug' }) }
+])

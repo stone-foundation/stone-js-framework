@@ -17,9 +17,14 @@
       "text": "Give unmatched requests a home instead of a bare 404: a fallback route runs when nothing else matches. On the frontend it renders your not-found page; on an API it can return a shaped error payload."
     },
     {
-      "type": "code",
-      "snippet": "c01",
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c03",
       "file": "app/routes.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>@Fallback()</code> is the shorthand for the same thing on <code>GET</code> only: a <code>POST</code> to an unknown path then answers 405, not your payload. Declare the fallback with <code>@Any</code>, as above, to answer every method."
     },
     {
       "type": "h2",
@@ -57,7 +62,7 @@
         {
           "name": "router.findRoute(event)",
           "type": "(event) => Promise<Route>",
-          "desc": "Resolve the route for an event (advanced)."
+          "desc": "Find the route an event resolves to (advanced). It throws a RouteNotFoundError when none matches, and the route found becomes the current one."
         },
         {
           "name": "useRoute()",
