@@ -97,8 +97,9 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c05",
       "file": "app/AppConfig.ts"
     },
     {
@@ -106,8 +107,9 @@
       "text": "Your own store plugs into the same seam, and it holds whatever it needs to hold, in the place your deployment can actually share:"
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c06",
       "file": "app/AppConfig.ts"
     },
     {
