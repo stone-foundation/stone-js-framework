@@ -1,4 +1,5 @@
 import { knowledgeBase } from './knowledge'
+import { renderPitfalls } from './pitfalls'
 import { KnowledgeBase } from './declarations'
 
 /**
@@ -27,17 +28,24 @@ ${modules}
 }
 
 /**
- * Generates the fuller `llms-full.txt` (adds best-practices and known gaps) — the complete brief
- * for an agent building with Stone.js.
+ * Generates the fuller `llms-full.txt` (adds the pitfalls, best-practices and known gaps): the complete
+ * brief for an agent building with Stone.js.
  *
  * @param base - The knowledge base (defaults to the built-in one).
  * @returns The `llms-full.txt` content.
  */
 export function generateLlmsFullTxt (base: KnowledgeBase = knowledgeBase): string {
+  const pitfalls = renderPitfalls(base.pitfalls).join('\n')
   const bestPractices = base.bestPractices.map((b) => `- ${b.rule}\n  - Why: ${b.why}`).join('\n')
   const gaps = base.gaps.map((g) => `- **${g.name}** (${g.status}): ${g.note}`).join('\n')
 
   return `${generateLlmsTxt(base)}
+## Pitfalls (never X, always Y)
+
+What goes wrong when a model writes Stone.js from memory, and the rule that fixes it.
+
+${pitfalls}
+
 ## Best practices
 
 ${bestPractices}

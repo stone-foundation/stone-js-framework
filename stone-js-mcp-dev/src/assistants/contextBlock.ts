@@ -1,4 +1,5 @@
 import { knowledgeBase } from '../knowledge'
+import { renderPitfalls } from '../pitfalls'
 import { ProjectFacts, ToolSummary } from './declarations'
 
 /** One skill as the context file lists it. */
@@ -52,8 +53,9 @@ function whenToOpen (description: string | undefined): string {
  *
  * It says what is true of this project and of the installed version, and says it by reading the
  * places that already state it: the project's own files, the knowledge base the `stone_*` tools
- * serve, the MCP server's tool registry and the skills the package ships. Nothing here is a second
- * copy that could drift from them.
+ * serve (the pitfalls included, which are written once and read here, by the `stone_best_practices`
+ * tool and by the brief), the MCP server's tool registry and the skills the package ships. Nothing
+ * here is a second copy that could drift from them.
  *
  * @param input - The project facts, the skills, the tools and the version.
  * @returns The lines of the block, without the markers.
@@ -94,6 +96,15 @@ export function renderContextBlock (input: ContextInput): string[] {
 
   add(
     '',
+    '### Pitfalls: never X, always Y',
+    '',
+    'What goes wrong when a model writes Stone.js from memory, each with the rule that fixes it. Read it before you write code. The `stone_best_practices` tool returns the same list, with the file that proves each rule.',
+    '',
+    ...renderPitfalls(knowledgeBase.pitfalls)
+  )
+
+  add(
+    '',
     '### Commands',
     '',
     '- `npx stone dev` serves the app and `npx stone build` builds it.',
@@ -131,7 +142,7 @@ export function renderContextBlock (input: ContextInput): string[] {
     '- After you add a route, a provider or an adapter, call `stone_routes`, `stone_providers` or `stone_adapters` to confirm the app registered it.'
   )
 
-  add('', '### Rules that prevent the known traps', '')
+  add('', '### Conventions', '')
   for (const practice of knowledgeBase.bestPractices.filter((entry) => isApplicationRule(entry.rule))) {
     add(`- ${plain(practice.rule)}`, `  Why: ${plain(practice.why)}`)
   }

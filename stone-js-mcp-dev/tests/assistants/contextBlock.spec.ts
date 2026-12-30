@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { knowledgeBase } from '../../src/knowledge'
+import { pitfalls, renderPitfalls } from '../../src/pitfalls'
 import { readProjectFacts } from '../../src/assistants/projectFacts'
 import { TARGETS } from '../../src/assistants/targets'
 import { initForAssistants } from '../../src/assistants/install'
@@ -129,45 +130,69 @@ describe('the context file draws on the sources that cannot drift', () => {
     expect(named.sort()).toEqual([...registry].sort())
   })
 
-  it('states the rules of the knowledge base that concern an application, and none about building the framework', () => {
+  it('states the conventions of the knowledge base that concern an application, and none about building the framework', () => {
     const block = blockFor(makeProject())
     const forApplications = knowledgeBase.bestPractices.filter((practice) => isApplicationRule(practice.rule))
 
-    expect(forApplications.length).toBeGreaterThanOrEqual(8)
+    expect(forApplications.length).toBeGreaterThanOrEqual(2)
     for (const practice of forApplications) { expect(block).toContain(plain(practice.rule)) }
     for (const practice of knowledgeBase.bestPractices.filter((entry) => !isApplicationRule(entry.rule))) { expect(block).not.toContain(plain(practice.rule)) }
     expect(knowledgeBase.bestPractices.length - forApplications.length).toBeGreaterThan(0)
     expect(block).not.toMatch(/monorepo|framework module|workspace:\*/)
   })
 
-  it('carries the rules that prevent the known traps', () => {
+  it('carries the pitfalls the package knows, every entry word for word, in one block', () => {
     const block = blockFor(makeProject())
 
-    // The request accessors, never the forgeable general getter.
-    expect(block).toContain('`getBody()`')
-    expect(block).toContain('`getUser()`')
-    expect(block).toContain('`getParam()`')
-    expect(block).toContain('Do not use `event.get(key)`')
-    // Real-kernel tests.
-    expect(block).toContain('`createTestApp`')
-    expect(block).toContain('Do not mock the framework')
-    // No state between events.
-    expect(block).toContain('Keep no state between events')
-    // An adapter is mandatory.
-    expect(block).toContain('An adapter is mandatory')
-    // The two paradigms.
-    expect(block).toContain('`define*` twin')
-    // Decorators: no reflect-metadata, and the tsconfig flag the starters set.
-    expect(block).toContain('never use reflect-metadata')
-    expect(block).toContain('keep `experimentalDecorators: true`')
-    expect(block).not.toMatch(/never (enable|use) `?experimentalDecorators/i)
+    expect(block.split('\n').filter((line) => line.startsWith('### Pitfalls'))).toEqual(['### Pitfalls: never X, always Y'])
+    expect(block).toContain(renderPitfalls(knowledgeBase.pitfalls).join('\n'))
+    for (const entry of pitfalls) {
+      expect(block, entry.id).toContain(`- **Never:** ${entry.never}`)
+      expect(block, entry.id).toContain(`  **Always:** ${entry.always}`)
+      expect(block, entry.id).toContain(`  Why: ${entry.why}`)
+    }
+    // The paths that prove a rule are for the tool, and name files of the framework's own repository, which this project does not have.
+    expect(block).not.toContain('stone-js-core/src')
+    expect(block).toContain('The `stone_best_practices` tool returns the same list')
   })
 
-  it('keeps every rule a developer can act on: the rule line and then its reason', () => {
-    const lines = blockFor(makeProject()).split('\n')
-    const rules = lines.filter((line) => line.startsWith('  Why: '))
+  it('puts the pitfalls where the first read finds them: after the project, before the commands', () => {
+    const headings = blockFor(makeProject()).split('\n').filter((line) => line.startsWith('### '))
 
-    expect(rules.length).toBe(knowledgeBase.bestPractices.filter((practice) => isApplicationRule(practice.rule)).length)
+    expect(headings.slice(0, 3)).toEqual(['### This project', '### Pitfalls: never X, always Y', '### Commands'])
+  })
+
+  it('carries the traps that shipped as defects, in the words that tell what to write instead', () => {
+    const block = blockFor(makeProject())
+
+    // The request accessors, never the field lookup mistaken for the request.
+    expect(block).toContain('`getBody()`')
+    expect(block).toContain('`getUser()`')
+    expect(block).toContain('`getParam(\'id\')`')
+    expect(block).toContain('`event.get(\'body\')`')
+    // Routes live on a controller.
+    expect(block).toContain('`@Controller()` or `@EventHandler()`')
+    // Services are registered with an alias and destructured.
+    expect(block).toContain('`@Service({ alias: \'tasks\' })`')
+    // Real-kernel tests.
+    expect(block).toContain('`createTestApp()`')
+    // No state between events.
+    expect(block).toContain('Keep application state in a module variable')
+    // An adapter is mandatory.
+    expect(block).toContain('Leave the application without an adapter')
+    // Decorators: no reflect-metadata, and the tsconfig flag the starters set.
+    expect(block).toContain('Import `reflect-metadata`')
+    expect(block).toContain('delete `experimentalDecorators: true`')
+    expect(block).not.toMatch(/never (enable|use) `?experimentalDecorators/i)
+    // The two paradigms stay a convention.
+    expect(block).toContain('`define*` twin')
+  })
+
+  it('keeps every rule a developer can act on, each followed by its reason', () => {
+    const lines = blockFor(makeProject()).split('\n')
+    const reasons = lines.filter((line) => line.startsWith('  Why: '))
+
+    expect(reasons.length).toBe(pitfalls.length + knowledgeBase.bestPractices.filter((practice) => isApplicationRule(practice.rule)).length)
   })
 })
 
@@ -187,7 +212,7 @@ describe('what the context file never says', () => {
     expect(text()).not.toMatch(/roadmap|planned|coming soon|will soon|in a future release/i)
   })
 
-  it('is concise: between 80 and 150 lines for the skills the package ships today', () => {
+  it('is concise: between 80 and 150 lines for the skills the package ships today, the pitfalls included', () => {
     const lines = text().split('\n').length
 
     expect(lines).toBeGreaterThanOrEqual(80)

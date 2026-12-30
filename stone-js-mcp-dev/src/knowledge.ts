@@ -1,3 +1,4 @@
+import { pitfalls } from './pitfalls'
 import { BestPractice, Concept, Gap, KnowledgeBase, ModuleInfo } from './declarations'
 
 /*
@@ -76,17 +77,14 @@ const modules: ModuleInfo[] = [
   { package: '@stone-js/create', summary: 'Scaffolder: npm create @stone-js.', tier: 'tooling' }
 ]
 
+/*
+ * What goes wrong when a model writes Stone.js from memory is in `pitfalls.ts`, as never/always entries
+ * with their evidence. What stays here are the conventions that are not a trap: how to write a Stone.js
+ * application well, and how to write the framework itself.
+ */
 const bestPractices: BestPractice[] = [
-  { rule: 'Decorators run with TC39 2023-11 semantics (Symbol.metadata); never use reflect-metadata. In a project with a tsconfig.json, keep `experimentalDecorators: true` there, as the starters do. Under plain Vitest, tell esbuild to emit 2023-11 (`esbuild: decoratorSemantics` from `@stone-js/testing/vitest`); `stone test` does it for you.', why: 'The decorator factories are typed with the legacy signatures, so the type checker needs that flag, while the build (Babel, `@babel/plugin-proposal-decorators` at version 2023-11) emits the runtime form. A runner that reads the same flag makes esbuild emit the legacy form, and the first decorated class fails with `Class decorators must be used with the 2023-11 decorators proposal`.' },
-  { rule: 'Declare at least one adapter on the application (`@NodeHttp()`, `@NodeConsole()`, ...) and add its package. An adapter is mandatory: it is the context the domain runs in.', why: 'An application with no adapter stops at start with an `IntegrationError` ("No adapter resolver provided", or "No adapters provided" when none is registered). Stone.js is the context, and an adapter is how a platform reaches it.' },
   { rule: 'Declare with the paradigm the project already uses. Each declaration decorator has an imperative `define*` twin (`defineStoneApp`, `defineService`, `defineRoutes`, ...), and the class, factory and function forms work in both.', why: 'The two paradigms are meant to be equivalent, so a feature is reachable in either, and mixing them for the same concern makes a project harder to read.' },
-  { rule: 'Configure everything via dotted stone.* keys on the blueprint.', why: 'One uniform, introspectable configuration surface.' },
-  { rule: 'Expose class, factory and function forms; the function form never receives the container.', why: 'Two paradigms at parity, DI only where it makes sense.' },
-  { rule: 'Keep no state between events: not in a service, a controller, a module variable or the container. What must outlive an event goes to a store or driver you choose (a database, Redis, a cache or queue driver).', why: 'The container is rebuilt for every event and the framework keeps nothing. A module variable lives only as long as one process, which on serverless is one warm container, so it is neither shared nor reliable. A memory driver is per process for the same reason.' },
-  { rule: 'Take dependencies by destructuring the first constructor argument: `constructor ({ tasks })`, never `constructor (private readonly tasks)`.', why: 'The container passes a Proxy as the first argument; destructuring is what resolves each name from it.' },
-  { rule: 'Read request data with the specific accessors: `getBody()`, `getParam()`, `getHeader()`, `getCookie()`, `getUser()`, `getMetadataValue()` and the `query` property. Do not use `event.get(key)` for anything security-relevant.', why: '`get(key)` looks in route params, then the body, then the query, then metadata, so a caller can supply the key you meant to read from a trusted place.' },
   { rule: 'Attach request-scoped state via setMetadataValue/getMetadataValue; the principal via setUserResolver.', why: 'The idiomatic per-event carriers.' },
-  { rule: 'Test with `createTestApp` from `@stone-js/testing`: boot the real application and send real events (`app.send(makeIncomingHttpEvent({ ... }))`), then assert status, body and headers. Do not mock the framework\'s decorators.', why: 'A test that mocks them passes while the application answers 500.' },
   { rule: 'In a framework module, keep the core platform-agnostic (no window/process/fs); add platform drivers/adapters around it.', why: 'A single domain must run backend, frontend and mobile.' },
   { rule: 'In a framework module, use a private/protected constructor + static create(). Application classes resolved by the container are the exception: they take the container as their first constructor argument.', why: 'Controlled construction across the framework, while the container builds a class with `new Class(container)`.' },
   { rule: 'In the Stone.js monorepo, declare internal @stone-js/* deps as workspace:*.', why: 'Avoids resolving stale published versions (a real source of breakage).' },
@@ -113,6 +111,7 @@ export const knowledgeBase: KnowledgeBase = {
   version: '0.8',
   concepts,
   modules,
+  pitfalls,
   bestPractices,
   gaps
 }
@@ -128,7 +127,7 @@ export function getConcept (id: string): Concept | undefined {
 }
 
 /**
- * Full-text search across concepts, modules, best-practices and gaps.
+ * Full-text search across concepts, modules, pitfalls, best-practices and gaps.
  *
  * @param query - The search terms.
  * @returns Matching entries with their kind.
@@ -145,6 +144,9 @@ export function searchKnowledge (query: string): Array<{ kind: string, title: st
   }
   for (const m of knowledgeBase.modules) {
     if (match(m.package) || match(m.summary)) { results.push({ kind: 'module', title: m.package, text: m.summary }) }
+  }
+  for (const p of knowledgeBase.pitfalls) {
+    if (match(p.id) || match(p.never) || match(p.always) || match(p.why)) { results.push({ kind: 'pitfall', title: `Never: ${p.never}`, text: `Always: ${p.always} Why: ${p.why}` }) }
   }
   for (const b of knowledgeBase.bestPractices) {
     if (match(b.rule) || match(b.why)) { results.push({ kind: 'best-practice', title: b.rule, text: b.why }) }

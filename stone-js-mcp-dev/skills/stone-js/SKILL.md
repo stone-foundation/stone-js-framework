@@ -1,6 +1,6 @@
 ---
 name: stone-js
-description: Use when writing, structuring, or reviewing a Stone.js (@stone-js/*) application. Covers the Continuum model, StoneApp bootstrapping, the declarative/imperative paradigms, the three module forms, and blueprint configuration. Pair with the `stone_*` MCP tools from @stone-js/mcp-dev to introspect the live app.
+description: Use when writing, structuring, or reviewing a Stone.js (@stone-js/*) application. Covers the Continuum model, StoneApp bootstrapping, the declarative/imperative paradigms, the three module forms, and blueprint configuration. Read the Pitfalls list before writing code. Pair with the `stone_*` MCP tools from @stone-js/mcp-dev to introspect the live app.
 ---
 
 # Building with Stone.js
@@ -12,38 +12,48 @@ Stone.js is the reference implementation of the Continuum Architecture: an appli
 ## Golden rules
 
 - **The domain never imports the platform.** No HTTP/CLI/browser vocabulary leaks into domain code.
-  A handler receives an `IncomingEvent` and returns a value; the adapter and kernel do the rest.
+  A handler receives the incoming event (an `IncomingHttpEvent` over HTTP) and returns a value; the
+  adapter and kernel do the rest.
 - **Two paradigms, at parity.**
   - *Declarative*: TC39 decorators, version **2023-11** (`@StoneApp`, `@Routing`, `@Get`, …), with
-    `Symbol.metadata`. **Never** use `reflect-metadata`. A project with a `tsconfig.json` still sets
-    `experimentalDecorators: true` there, for the type checker only (see "Decorators and
-    `tsconfig.json`" below).
+    `Symbol.metadata`. The toolchain rules around them (which flag, which runner) are in the Pitfalls
+    list below, and "Decorators and `tsconfig.json`" explains the flag.
   - *Imperative*: `define*` helpers producing meta-modules `{ module, isClass?, isFactory? }`.
 - **Three forms everywhere**: class, factory, and function. The **function form never receives the
   container**; **providers forbid the function form**.
 - **All configuration lives on the Blueprint under dotted `stone.*` keys.** It is built once, before
   any event, by introspecting decorators or by imperative meta-modules.
-- Constructors are **private/protected**; expose a `static create()`.
-- ESM only (`"type": "module"`), TypeScript strict, `ts-standard` lint, Vitest (aim for 100%),
-  conventional commits.
+- A class of your application takes the container as its first constructor argument
+  (`constructor ({ users })`). Private/protected constructors with a `static create()` are the rule for
+  framework modules, not for application classes.
+- ESM only (`"type": "module"`). Write JavaScript or TypeScript, and run the tests with `npx stone test`.
 
 ## A minimal app
 
 ```ts
-import { StoneApp, IncomingEvent } from '@stone-js/core'
-import { Routing, Get } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Controller, Get, Routing } from '@stone-js/router'
 
 @Routing()
+@NodeHttp()
 @StoneApp({ name: 'my-app' })
-class Application {
-  @Get('/hello')
-  hello (event: IncomingEvent) {
-    return { message: `Hello ${event.get<string>('name', 'world')}` }
+export class Application {}
+
+@Controller('/hello')
+export class HelloController {
+  @Get('/:name?')
+  hello (event: IncomingHttpEvent) {
+    return { message: `Hello ${event.getParam<string>('name', 'world')}` }
   }
 }
 ```
 
-The same class can be served over HTTP, in a Lambda, in the browser, or on the edge: you change the
+The application class is the manifest: it names the adapter and turns features on. Routes live on a
+controller, exported from a file under `app/`.
+
+The same domain can be served over HTTP, in a Lambda, in the browser, or on the edge: you change the
 **adapter**, not the domain. See the `stone-js-adapters` skill.
 
 ## Decorators and `tsconfig.json`
@@ -89,13 +99,23 @@ until the packages handle it: use Vite 6 or 7 for now.
 2. **Inspect the app** with `stone_app`, `stone_routes`, `stone_commands`, `stone_adapters`,
    `stone_providers`, `stone_kernel`, and `stone_config` to see what it actually declares.
 3. Reach for an official module rather than re-implementing: validation, auth, authz, resources,
-   openapi, testing, realtime, event-bus, queue, cache. Declare internal deps as `workspace:*`.
+   openapi, testing, realtime, event-bus, queue, cache.
 4. **Every bug fix earns a behavioral test** (exercise real behavior, not mocks).
 
-## Anti-patterns to reject
+## Pitfalls
 
-- Importing `reflect-metadata`, or removing `experimentalDecorators: true` from a project's
-  `tsconfig.json` (the typings need it; the run time is 2023-11 either way).
+Models do not know Stone.js well enough yet, so they invent APIs. The mistakes they make, each as
+*never X, always Y* with the file that proves it, are written once, in one list:
+
+- the **Pitfalls** section of this project's context file (`CLAUDE.md`, `AGENTS.md` and the like, written
+  by `npx stone mcp --init`), and
+- the `stone_best_practices` MCP tool, which returns the same entries.
+
+Read that list before you write code, and again when something fails in a way you did not expect. It is
+the place to look first for a 404 that should not be one, a `ContainerError`, an empty body, a decorator
+error under the test runner, or a validated value that is not the one you sent.
+
+## Also reject
+
 - Putting HTTP/CLI specifics in the core/domain.
-- Passing the container to a function-form module, or using a function-form provider.
-- Storing durable content in a module's `docs/` folder (it is TypeDoc output, wiped each build).
+- A second router, or hand-rolled URL parsing: the framework's matchers handle host, method, protocol, and URI.

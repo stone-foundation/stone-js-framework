@@ -9,38 +9,39 @@ description: Use when adding or changing routes, controllers, or HTTP endpoints 
 then declare routes with decorators or imperative definitions. Routing is platform-agnostic: the
 same routes answer over any HTTP adapter.
 
-## Route handlers on the app
-
-```ts
-import { Routing, Get, Post } from '@stone-js/router'
-import { StoneApp, IncomingEvent } from '@stone-js/core'
-
-@Routing()
-@StoneApp({ name: 'my-app' })
-class Application {
-  @Get('/users')
-  list () { return this.service.all() }
-
-  @Post('/users')
-  create (event: IncomingEvent) { return this.service.create(event.get('body')) }
-}
-```
-
 ## Controllers and groups
 
-Group related routes on a controller with `@Controller('/prefix')`, then `@Get`, `@Post`, `@Put`,
-`@Patch`, `@Delete`, `@Options`, `@Any`, or `@Match`. `@Page` declares a view/component route.
+Enable the router on the app with `@Routing()`. Routes are declared on a class decorated with
+`@Controller('/prefix')` (or `@EventHandler()`, its twin): put `@Get`, `@Post`, `@Put`, `@Patch`,
+`@Delete`, `@Options`, `@Any`, or `@Match` on its methods. `@Page` declares a view/component route.
+A method decorator on any other class, the `@StoneApp` class included, registers nothing.
 
 ```ts
-import { Controller, Get } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Controller, Get, Post, Routing } from '@stone-js/router'
+import { UserService } from './UserService' // registered with `@Service({ alias: 'users' })`
+
+@Routing()
+@NodeHttp()
+@StoneApp({ name: 'my-app' })
+export class Application {}
 
 @Controller('/api/users')
-class UserController {
+export class UserController {
+  private readonly users: UserService
+
+  constructor ({ users }: { users: UserService }) { this.users = users }
+
   @Get('/')            // GET /api/users
-  index () { /* ... */ }
+  index () { return this.users.all() }
+
+  @Post('/')           // POST /api/users
+  create (event: IncomingHttpEvent) { return this.users.create(event.getBody()) }
 
   @Get('/:id')         // GET /api/users/:id
-  show (event: IncomingEvent) { return this.repo.find(event.get('params').id) }
+  show (event: IncomingHttpEvent) { return this.users.find(event.getParam('id')) }
 }
 ```
 
@@ -61,6 +62,7 @@ When unsure of an option, `stone_search` the knowledge base or read `stone_brief
 
 ## Do not
 
-- Do not read the request/response as platform objects in a handler; use the `IncomingEvent` API.
+- Do not read the request/response as platform objects in a handler; use the incoming event's accessors
+  (`getBody()`, `getParam()`, `getHeader()`). `event.get(key)` is a lookup of one field named `key`, not the request.
 - Do not hand-roll URL parsing or a second router; the framework's matchers handle host, method,
   protocol, and URI.

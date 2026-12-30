@@ -99,7 +99,7 @@ For each assistant it does three things:
 3. **Writes a context file**, in the file the assistant reads at the start of a session (`CLAUDE.md`,
    `AGENTS.md`, ...), with what the assistant needs to work on *this* project: the app, its `@stone-js/*`
    modules and adapters, the scripts and `stone test`, where the skills are and when to open each one,
-   the tools of this MCP server, and the rules that prevent the known traps. It is built from your
+   the tools of this MCP server, and a Pitfalls list (see below). It is built from your
    `package.json`, your `tsconfig.json` and the framework's own knowledge base, with no network.
 
 | Flag | MCP server entry | Skills | Context file |
@@ -182,12 +182,33 @@ an assistant, and a flag with no `--init` is an error rather than something sile
 
 | Tool | What it returns |
 |---|---|
-| `stone_search` | Search the knowledge base (concepts, modules, best-practices, gaps). |
+| `stone_search` | Search the knowledge base (concepts, modules, pitfalls, best-practices, gaps). |
 | `stone_concept` | Explain a core concept by id (omit id to list them all). |
 | `stone_modules` | The ecosystem modules and what each does. |
-| `stone_best_practices` | Conventions and anti-patterns, each with its rationale. |
+| `stone_best_practices` | The pitfalls (what a model gets wrong with Stone.js, each as never X, always Y, why, and the files that prove it), as entries and as text, then the framework conventions. |
 | `stone_gaps` | What the framework does not (yet) provide, and what to reach for. |
 | `stone_brief` | The full agent brief (`llms-full.txt`). |
+
+### Pitfalls: never X, always Y
+
+A model that has not seen Stone.js writes the API it expects, not the one that exists. The mistakes that
+follow are specific and repeatable: `event.get('body')` taken for the request body, a route declared on
+the application class (it answers 404), a service injected by type (it fails at its first use), a test
+run with bare `vitest`. They are written once, in `src/pitfalls.ts`, at most fifteen entries, the
+likeliest first:
+
+```ts
+{ id, never, always, why, evidence }
+```
+
+`never` and `always` are one line each, and `evidence` names the source or the test that proves the rule.
+Three readers draw on that one list, so they cannot drift apart: the **Pitfalls** section of the context
+file `stone mcp --init` writes (inside the managed block, never outside it), the `stone_best_practices`
+tool, and the Pitfalls section of `stone_brief`. The `stone-js` skill points to it and does not repeat it.
+
+The list is tested like the code it describes. Every `evidence` path must exist, so a rule cannot outlive
+the file that proves it, and each rule that a running application can show is run on one, on the real
+kernel, router and container. An entry added without a proof, or with a dash in it, fails the suite.
 
 ### App-introspection tools
 
