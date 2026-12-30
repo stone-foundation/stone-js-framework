@@ -5,7 +5,7 @@ import { StoneApp } from '@stone-js/core'
 import { AwsLambda } from '@stone-js/aws-lambda-adapter'
 import { KeyRouting } from '@stone-js/router'
 
-@KeyRouting({ source: 'detail-type' })   // which incoming property carries the key
+@KeyRouting({ source: 'detail-type' })   // which property of the raw event carries the key
 @AwsLambda()
 @StoneApp({ name: 'consumer' })
 export class Application {}
@@ -19,42 +19,71 @@ export const App = defineStoneApp(
   [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
 )
 
-// which incoming property carries the key
+// which property of the raw event carries the key
 export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.keyRouting.source', 'detail-type')
 })
 === c04 compile ===
 import { KeyHandler, OnKey } from '@stone-js/router'
+import { IncomingEvent } from '@stone-js/core'
+
+interface OrderPayload { orderId: string }
 
 @KeyHandler()
 export class Handlers {
-  @OnKey('order.shipped')   async onShipped (payload: unknown) { /* … */ }
-  @OnKey('order.cancelled') async onCancelled (payload: unknown) { /* … */ }
+  @OnKey('order.shipped')   async onShipped (payload: OrderPayload, event: IncomingEvent) { return { shipped: payload.orderId } }
+  @OnKey('order.cancelled') async onCancelled (payload: OrderPayload) { return { cancelled: payload.orderId } }
 }
 === c05 compile ===
-import { defineConfig } from '@stone-js/core'
+import { defineConfig, defineService } from '@stone-js/core'
 import { defineKeyRoute } from '@stone-js/router'
 
-class OnShipped {
-  handle (payload: unknown) { /* … */ }
+// A function handler needs nothing else.
+const onCancelled = async (payload) => ({ cancelled: payload.orderId })
+
+// A class handler is a service, built by the container. Its method is handle() by default.
+export class OnShipped {
+  async handle (payload, event) { return { shipped: payload.orderId } }
 }
+export const OnShippedService = defineService(OnShipped, { isClass: true, alias: 'onShipped' })
 
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.keyRouting', {
-    source: 'detail-type',
-    definitions: [ defineKeyRoute('order.shipped', OnShipped, { isClass: true }) ]
-  })
+  blueprint.set('stone.keyRouting.definitions', [
+    defineKeyRoute('order.shipped', OnShipped, { isClass: true }),
+    defineKeyRoute('order.cancelled', onCancelled)
+  ])
 })
 === c06 compile ===
 import { StoneApp } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
 import { KeyRouting } from '@stone-js/router'
 
 @KeyRouting({
+  // The raw event of the platform is event.metadata. Here it looks like { type, data }.
   extractor: (event) => {
     const raw = event.metadata as { type?: string, data?: unknown }
     return { key: raw.type, payload: raw.data }
   },
   strict: true
 })
+@AwsLambda()
 @StoneApp({ name: 'consumer' })
 export class Application {}
+=== c07 skip: framework: TS2345 blueprint.set(key, value): argument not assignable to parameter of type 'string' when value holds an arrow function with an untyped parameter (event) ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { keyRoutingBlueprint } from '@stone-js/router'
+import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+export const App = defineStoneApp(
+  { name: 'consumer' },
+  [keyRoutingBlueprint, awsLambdaAdapterBlueprint]
+)
+
+export const AppConfig = defineConfig((blueprint) => {
+  // The raw event of the platform is event.metadata. Here it looks like { type, data }.
+  blueprint.set('stone.keyRouting.extractor', (event) => {
+    const raw = event.metadata
+    return { key: raw.type, payload: raw.data }
+  })
+  blueprint.set('stone.keyRouting.strict', true)
+})

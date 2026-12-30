@@ -23,7 +23,7 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "The <code>bindings</code> option maps a parameter to a resolver: a function that receives the parameter name, its raw value and the container, and returns the model. The resolved value replaces the raw parameter on the event."
+          "text": "The <code>bindings</code> option maps a parameter to a resolver: a function that receives the parameter name, its raw value and the container, and returns the model. The resolved value replaces the raw parameter on the route, just before the handler runs, so <code>event.getParam('id')</code> answers the model there."
         }
       ]
     },
@@ -40,7 +40,7 @@
     },
     {
       "type": "p",
-      "text": "A resolver is just a function, so factor common ones out and share them across routes. A binding can also be a bound-model descriptor when a type always resolves the same way."
+      "text": "A resolver is just a function, so factor common ones out and share them across routes. A binding can also be a model class that carries its own <code>resolveRouteBinding</code> static method, when a type always resolves the same way."
     },
     {
       "type": "code",
@@ -48,10 +48,29 @@
       "file": "app/bindings.ts"
     },
     {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/Task.ts"
+    },
+    {
+      "type": "h2",
+      "id": "what-a-resolver-can-answer",
+      "text": "What a resolver can answer"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The model</strong>: the handler receives it. A resolver can be asynchronous.",
+        "<strong><code>undefined</code> or <code>null</code></strong>: there is no such model. For a required parameter, the router answers 404 and the handler is not called: return nothing for a missing entity rather than throwing. An optional parameter (<code>:id?</code>) is not an error: the handler is called with <code>undefined</code> (or the parameter's default), even when the URL carried a value that matched no model, so it decides what a missing model means.",
+        "<strong>A thrown error</strong>: it ends the request with its own status. An HTTP error such as <code>NotFoundError</code> or <code>ForbiddenError</code> from <code>@stone-js/http-core</code> keeps its 404 or 403. A plain <code>RuntimeError</code> is a 500, not a 404.",
+        "<strong>An optional parameter the URL did not carry</strong>: the resolver is still called, with <code>undefined</code> as the value."
+      ]
+    },
+    {
       "type": "callout",
-      "kind": "note",
-      "title": "Binding runs before middleware sees the handler",
-      "body": "Resolution happens as part of matching the route, so downstream middleware and the handler all see the resolved value. Throw from a resolver to reject early with a clean error."
+      "kind": "important",
+      "title": "Binding runs after the route middleware",
+      "body": "The route is resolved first, its middleware run with the raw parameter (a route middleware reads <code>'42'</code>, not the task), and the model is resolved last, once, just before the handler. A guard can therefore refuse a caller before any lookup is made, and the resolver never runs for a request a middleware refuses. A layer that runs before the router reads the raw value with <code>router.findParam(event, 'id')</code>, which looks nothing up: see <link to=\"/docs/routing/middleware\">Route middleware</link>."
     },
     {
       "type": "seealso",
@@ -59,6 +78,10 @@
         {
           "title": "Parameters & constraints",
           "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Route middleware",
+          "path": "/docs/routing/middleware"
         },
         {
           "title": "Service container & DI",

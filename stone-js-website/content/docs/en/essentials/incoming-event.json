@@ -1,7 +1,7 @@
 {
   "head": {
     "title": "Incoming event",
-    "description": "The normalised intention your handler reads. One accessor for every input, plus typed getters for the details of an HTTP request."
+    "description": "The normalised intention your handler reads. One lookup for a field, an accessor for each source, plus typed getters for the details of an HTTP request."
   },
   "eyebrow": "Essentials",
   "title": "Incoming event",
@@ -9,8 +9,8 @@
   "blocks": [
     {
       "type": "h2",
-      "id": "one-accessor-for-input",
-      "text": "One accessor for input"
+      "id": "one-lookup-for-a-field",
+      "text": "One lookup for a field"
     },
     {
       "type": "principle",
@@ -23,7 +23,7 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "<code>event.get(key, default?)</code> reads a value from any source. The typed overload <code>event.get&lt;T&gt;(key, default)</code> states the shape you expect. <code>event.has(key)</code> tests presence."
+          "text": "<code>event.get(key, default?)</code> looks for a <strong>field named</strong> <code>key</code>. On an HTTP event it searches the route parameters, then the body, then the query, then the metadata, and answers the first it finds. A browser event searches its parameters, query, cookies and metadata, and a message or a command event reads a path inside its metadata. The typed overload <code>event.get&lt;T&gt;(key, default)</code> states the shape you expect."
         }
       ]
     },
@@ -31,6 +31,10 @@
       "type": "code",
       "snippet": "c01",
       "file": "app/Tasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "To test that a field is there, compare the answer with <code>undefined</code>. There is no <code>has()</code> on the event: a header or a cookie has its own (<code>hasHeader</code>, <code>hasCookie</code>), and the query is a <code>URLSearchParams</code>, so <code>event.query.has('status')</code> asks it directly."
     },
     {
       "type": "h3",
@@ -47,13 +51,62 @@
       "file": "app/Tasks.ts"
     },
     {
+      "type": "h3",
+      "id": "what-to-read-and-where",
+      "text": "What to read, and where"
+    },
+    {
+      "type": "p",
+      "text": "<code>get</code> is a lookup by name, so it is the wrong tool whenever you know where the value lives. Each thing the event carries has an accessor of its own:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "You want",
+      "rows": [
+        {
+          "name": "The payload",
+          "type": "event.getBody()",
+          "desc": "The whole parsed body. Not event.get('body'), which looks for a field named body."
+        },
+        {
+          "name": "A route parameter",
+          "type": "event.getParam('id')",
+          "desc": "Only the route parameters, so a value from the body or the query cannot stand in for it, as it can with get(). undefined until a route is resolved."
+        },
+        {
+          "name": "A query value",
+          "type": "event.query.get('status')",
+          "desc": "The parsed query string, a URLSearchParams."
+        },
+        {
+          "name": "The principal",
+          "type": "event.getUser()",
+          "desc": "The authenticated user, once the auth module has authenticated the request. undefined when nobody is."
+        },
+        {
+          "name": "The raw event of the platform",
+          "type": "event.metadata",
+          "desc": "What the adapter kept of the raw cause. On a message adapter such as the generic Lambda adapter, it is the raw event itself. On an HTTP adapter it holds the raw body, and what middleware attach with setMetadataValue (auth, i18n)."
+        },
+        {
+          "name": "A field, wherever it came from",
+          "type": "event.get('title')",
+          "desc": "The lookup above: parameters, body, query, metadata. An HTTP event never reads headers or cookies here: use getHeader and getCookie."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>event.get('metadata')</code> is not <code>event.metadata</code>. It reads a path <em>inside</em> the metadata, so it looks for a field named <code>metadata</code> there, and finds none on an adapter that keeps the raw event as is."
+    },
+    {
       "type": "h2",
       "id": "http-details",
       "text": "HTTP details"
     },
     {
       "type": "p",
-      "text": "When you are on an HTTP context, the event exposes typed getters for the request's details. Reach for these when you genuinely need transport specifics; prefer <code>get()</code> for domain values."
+      "text": "When you are on an HTTP context, the event exposes typed getters for the request's details. Reach for these when you genuinely need transport specifics; read domain values with the accessors above."
     },
     {
       "type": "props",
@@ -66,8 +119,8 @@
         },
         {
           "name": "event.params",
-          "type": "Record<string, string>",
-          "desc": "Captured path parameters."
+          "type": "Record<string, unknown> | undefined",
+          "desc": "Captured path parameters. undefined until a route is resolved."
         },
         {
           "name": "event.query",
@@ -112,7 +165,7 @@
         {
           "name": "event.getFile(name)",
           "type": "(name) => UploadedFile[] | undefined",
-          "desc": "The files uploaded under a field name, when the body is multipart."
+          "desc": "The files uploaded under one field name, when the body is multipart."
         },
         {
           "name": "event.clone()",
@@ -141,8 +194,23 @@
       "text": "Files and uploads"
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "p",
+      "text": "Files come from a multipart body, and an adapter does not parse one unless you register its files middleware: <code>MetaFilesEventMiddleware</code>, or the <code>FilesEventMiddleware</code> class behind it. Without it a multipart request reaches your handler with an empty body and no files: <code>getFile</code> answers <code>undefined</code>, <code>filterFiles</code> an empty object, the text fields of the form are gone too, and nothing reports it. With it, the fields are the body and the files are the ones <code>getFile</code> reads."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "The HTTP adapters of AWS Lambda, Google Cloud Functions and Tencent SCF export a middleware of the same name from their own package, registered the same way."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
       "file": "app/Uploads.ts"
     },
     {

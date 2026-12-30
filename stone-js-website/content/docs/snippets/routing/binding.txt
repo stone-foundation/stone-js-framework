@@ -39,16 +39,26 @@ export const routes = defineRoutes([
   }
 ])
 === c03 compile ===
-import { NotFoundError } from '@stone-js/http-core'
 import { BindingResolver } from '@stone-js/router'
 
 interface Task { id: string, title: string }
 interface TaskService { find: (id: string) => Task | undefined }
 
-export const bindTask: BindingResolver = (_key, value, container) => {
-  const task = container?.resolve<TaskService>('tasks').find(String(value))
-  if (task === undefined) throw new NotFoundError('Task not found')  // 404 at the edge
-  return task
+// A resolver receives the parameter's name, its raw value, and the container.
+export const bindTask: BindingResolver = (_key, value, container) => container?.resolve<TaskService>('tasks').find(String(value))
+
+// A task that does not exist: find() answers undefined, and a required parameter answers 404.
+// Then, in the route options:  bindings: { id: bindTask }
+=== c04 compile ===
+import { DependencyResolver } from '@stone-js/router'
+
+interface TaskService { find: (id: string) => unknown }
+
+// A class that always resolves the same way carries its own resolver.
+export class Task {
+  static resolveRouteBinding (_key: string, value: unknown, container?: DependencyResolver) {
+    return container?.resolve<TaskService>('tasks').find(String(value))   // no 'this' in here: it is called without the class
+  }
 }
 
-// then: @Get('/:id', { bindings: { id: bindTask } })
+// Then, in the route options:  bindings: { id: Task }

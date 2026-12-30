@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Read a path parameter with <code>event.getParam(name)</code>, a query value with <code>event.query.get(name)</code> and the parsed body with <code>event.getBody()</code>. The typed overload <code>event.getBody&lt;T&gt;(default)</code> documents the shape you expect. <code>event.get(key)</code> is a different tool: it looks a key up across parameters, body and query, in that order, so a value from one source can answer for another. Prefer the explicit accessor."
+      "text": "Read a path parameter with <code>event.getParam(name)</code>, a query value with <code>event.query.get(name)</code> and the parsed body with <code>event.getBody()</code>. The typed overload <code>event.getBody&lt;T&gt;(default)</code> documents the shape you expect. <code>event.get(key)</code> is a different tool: it looks for a field named <code>key</code> across the route parameters, the body, the query string and the metadata, in that order, and answers the first one it finds, so a value from one source can answer for another. It never reads the headers or the cookies: a caller controls those too, and a query string such as <code>?authorization=...</code> must not be able to stand in for a header. Read them with <code>event.getHeader(name)</code> and <code>event.getCookie(name)</code>. Prefer the explicit accessor."
     },
     {
       "type": "code",
@@ -33,7 +33,7 @@
         {
           "name": "event.getParam(name, d?)",
           "type": "(name, default?)",
-          "desc": "One captured path parameter, with an optional default."
+          "desc": "One captured path parameter, with an optional default. undefined until a route is resolved, so in a kernel middleware read it with router.findParam."
         },
         {
           "name": "event.query",
@@ -43,19 +43,41 @@
         {
           "name": "event.getBody(d?)",
           "type": "(default?)",
-          "desc": "The parsed request body (JSON, form, ...), with an optional default."
+          "desc": "The parsed request body (JSON, form, ...), the whole payload, with an optional default. event.body is the same value. An event built without a body has an empty one, {}."
         },
         {
           "name": "event.params",
-          "type": "Record<string, unknown>",
-          "desc": "All the captured path parameters."
+          "type": "Record<string, unknown> | undefined",
+          "desc": "All the captured path parameters. undefined until a route is resolved."
         },
         {
           "name": "event.get(k, d?)",
           "type": "(key, default?)",
-          "desc": "Look a key up across parameters, body and query, in that order. Convenient, but it hides where a value came from."
+          "desc": "A field named k: route parameters, then body, then query, then metadata. The first one found wins. Convenient, but it hides where a value came from."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "To test that a field is present, compare the answer with <code>undefined</code> (<code>event.get('title') !== undefined</code>), or ask the source: <code>event.query.has('status')</code>. Read a whole payload with <code>event.getBody()</code>, not with <code>event.get('body')</code>, which looks for a field named <code>body</code>."
+    },
+    {
+      "type": "h2",
+      "id": "where-the-query-comes-from",
+      "text": "Where the query comes from"
+    },
+    {
+      "type": "p",
+      "text": "The query of an event is the one of its URL. A served request carries the query string its platform delivered, and the event reads it. An event built from a URL alone, which is what a test builds, reads it from the URL, so <code>event.query</code>, <code>event.get('status')</code> and the <code>path</code> of the event agree."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/query.ts"
+    },
+    {
+      "type": "p",
+      "text": "When an adapter hands over a <code>queryString</code> of its own, it wins, even an empty one, and a leading <code>?</code> is accepted. The <code>queryString</code> property keeps what it was given, <code>undefined</code> included. In a test, <code>makeIncomingHttpEvent({ url: '/tasks?status=done' })</code> from <code>@stone-js/testing/http</code> builds the event for you."
     },
     {
       "type": "callout",
@@ -75,6 +97,10 @@
         {
           "title": "Parameters & constraints",
           "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
         },
         {
           "title": "Validation",
