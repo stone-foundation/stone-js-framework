@@ -28,6 +28,25 @@ export interface BestPractice {
   why: string
 }
 
+/**
+ * A mistake an assistant makes when it writes Stone.js from memory, and the right thing to do.
+ *
+ * The list is one data module (`pitfalls`), read by the context file `stone mcp --init` writes, by the
+ * `stone_best_practices` tool and by the brief, so the three cannot drift apart.
+ */
+export interface Pitfall {
+  /** Slug id (e.g. `request-data`). */
+  id: string
+  /** What an assistant writes that is wrong, in one line. */
+  never: string
+  /** What to write instead, in one line. */
+  always: string
+  /** Why the first fails and the second works. */
+  why: string
+  /** Repo-relative paths of the source or the test that prove the rule. */
+  evidence: string[]
+}
+
 /** Something the framework does not (yet) provide. */
 export interface Gap {
   /** The capability. */
@@ -45,6 +64,9 @@ export interface KnowledgeBase {
   version: string
   concepts: Concept[]
   modules: ModuleInfo[]
+  /** The mistakes assistants make with Stone.js, each with the rule that fixes it. */
+  pitfalls: Pitfall[]
+  /** The conventions that are not a trap: how to write a Stone.js application well. */
   bestPractices: BestPractice[]
   gaps: Gap[]
 }

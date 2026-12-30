@@ -9,6 +9,7 @@ import { JsonHttpResponse } from '@stone-js/http-core'
 import { Controller, Get, Routing } from '@stone-js/router'
 import { getConcept, searchKnowledge, knowledgeBase } from '../src/knowledge'
 import { generateLlmsTxt, generateLlmsFullTxt } from '../src/llms'
+import { renderPitfalls } from '../src/pitfalls'
 
 /** The packages the workspace publishes: a directory with a manifest that is not private nor a starter kit. */
 function publishedPackages (): Set<string> {
@@ -32,9 +33,10 @@ function squash (text: string): string {
 }
 
 describe('knowledge base', () => {
-  it('has concepts, modules, best-practices and gaps', () => {
+  it('has concepts, modules, pitfalls, best-practices and gaps', () => {
     expect(knowledgeBase.concepts.length).toBeGreaterThan(5)
     expect(knowledgeBase.modules.some((m) => m.package === '@stone-js/core')).toBe(true)
+    expect(knowledgeBase.pitfalls.length).toBeGreaterThan(5)
     expect(knowledgeBase.bestPractices.length).toBeGreaterThan(0)
     expect(knowledgeBase.gaps.some((g) => g.name === 'ORM')).toBe(true)
   })
@@ -58,22 +60,28 @@ describe('knowledge base', () => {
 
   it('says what is true of state between events', () => {
     const state = getConcept('ephemeral-context')?.summary ?? ''
-    const rules = knowledgeBase.bestPractices.map((practice) => practice.rule).join('\n')
+    const rules = [...knowledgeBase.bestPractices.map((practice) => practice.rule), ...knowledgeBase.pitfalls.map((pitfall) => `${pitfall.never} ${pitfall.always}`)].join('\n')
+    const pitfall = knowledgeBase.pitfalls.find((entry) => entry.id === 'state')
 
     expect(state).toContain('keeps no state between events')
     expect(state).toContain('store or driver')
     // The wrong advice, which an agent followed straight into a bug: state held by the application itself.
     expect(rules).not.toMatch(/shared scope|module-level singleton/i)
-    expect(rules).toMatch(/Keep no state between events/)
+    expect(pitfall?.never).toMatch(/Keep application state in a module variable/)
+    expect(pitfall?.always).toMatch(/store or driver/)
   })
 
   it('says what is true of decorators', () => {
-    const rule = knowledgeBase.bestPractices.find((practice) => practice.rule.includes('experimentalDecorators'))?.rule ?? ''
+    const runner = knowledgeBase.pitfalls.find((entry) => entry.id === 'test-runner')
+    const metadata = knowledgeBase.pitfalls.find((entry) => entry.id === 'reflect-metadata')
+    const text = [runner, metadata].map((entry) => `${entry?.never ?? ''} ${entry?.always ?? ''} ${entry?.why ?? ''}`).join('\n')
 
-    expect(rule).toContain('2023-11')
-    expect(rule).toContain('experimentalDecorators: true')
-    expect(rule).toContain('reflect-metadata')
-    expect(rule).not.toMatch(/never enable experimentalDecorators/i)
+    expect(metadata?.always).toContain('2023-11')
+    expect(metadata?.never).toContain('reflect-metadata')
+    // The flag stays in tsconfig.json for the checker; what must change is the runner, never the flag.
+    expect(runner?.never).toContain('delete `experimentalDecorators: true`')
+    expect(runner?.always).toContain('experimentalDecorators: false')
+    expect(text).not.toMatch(/never enable experimentalDecorators/i)
   })
 
   it('gives every module a summary and a tier, and no entry a dash', () => {
@@ -99,9 +107,11 @@ describe('knowledge base', () => {
     expect(kinds.size).toBeGreaterThan(1)
   })
 
-  it('matches concepts, best-practices and gaps too', () => {
+  it('matches concepts, pitfalls, best-practices and gaps too', () => {
     expect(searchKnowledge('continuum').some((r) => r.kind === 'concept')).toBe(true)
-    expect(searchKnowledge('experimentalDecorators').some((r) => r.kind === 'best-practice')).toBe(true)
+    expect(searchKnowledge('experimentalDecorators').some((r) => r.kind === 'pitfall')).toBe(true)
+    expect(searchKnowledge('metadata').some((r) => r.kind === 'pitfall')).toBe(true)
+    expect(searchKnowledge('setUserResolver').some((r) => r.kind === 'best-practice')).toBe(true)
     expect(searchKnowledge('ORM').some((r) => r.kind === 'gap')).toBe(true)
   })
 })
@@ -114,8 +124,10 @@ describe('llms.txt generators', () => {
     expect(txt).toContain('@stone-js/core')
   })
 
-  it('generateLlmsFullTxt adds best-practices and gaps', () => {
+  it('generateLlmsFullTxt adds the pitfalls, best-practices and gaps', () => {
     const txt = generateLlmsFullTxt()
+    expect(txt).toContain('## Pitfalls (never X, always Y)')
+    expect(txt).toContain(renderPitfalls().join('\n'))
     expect(txt).toContain('## Best practices')
     expect(txt).toContain('## Known gaps')
     expect(txt).toContain('experimentalDecorators')
