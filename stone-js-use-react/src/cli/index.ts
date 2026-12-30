@@ -11,6 +11,7 @@ export * from './ReactPreviewMiddleware'
 export * from './RemoveImportsVitePlugin'
 export * from './react-utils'
 export * from './ssg'
+export * from './ssr-dev'
 export * from './stubs'
 export * from './vite-config'
 

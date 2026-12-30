@@ -2,11 +2,13 @@ import {
   viteDevServerTemplate,
   reactHtmlEntryPointTemplate,
   reactConsoleEntryPointTemplate,
+  reactServerEntryPointTemplate,
   APP_MODULES_GLOB_EAGER,
   reactClientEntryPointTemplate
 } from './stubs'
-import { applyPluginInjections, ConsoleContext, generatePublicEnvironmentsFile, isTypescriptApp, setCache } from '@stone-js/cli'
-import { injectEnvScript } from './ReactBuildMiddleware'
+import { applyPluginInjections, ConsoleContext, generatePublicEnvironmentsFile, isSSR, isTypescriptApp, setCache } from '@stone-js/cli'
+import { injectEnvScript, stylesheetLink } from './ReactBuildMiddleware'
+import { SSR_DEV_PRINT_URLS_ENV } from './ssr-dev'
 import fsExtra from 'fs-extra'
 import { relative } from 'node:path'
 import { build, mergeConfig } from 'vite'
@@ -15,7 +17,7 @@ import { getViteConfig } from './react-utils'
 import { MetaPipe, NextPipe } from '@stone-js/pipeline'
 import { basePath, buildPath } from '@stone-js/filesystem'
 
-const { outputFileSync, existsSync, readFileSync } = fsExtra
+const { outputFileSync, existsSync, readFileSync, removeSync } = fsExtra
 
 /**
  * Generates an index file for all modules in the application.
@@ -63,10 +65,11 @@ export const GenerateDevHtmlTemplateFileMiddleware = async (
   next: NextPipe<ConsoleContext, IBlueprint>
 ): Promise<IBlueprint> => {
   const jsEntryPoint = isTypescriptApp(context.blueprint, context.event) ? 'index.ts' : 'index.mjs'
-  const cssEntryPoint = context.blueprint.get('stone.builder.input.mainCSS', '/assets/css/index.css')
 
-  const mainjs = `<script type="module" src="${jsEntryPoint}"></script>`
-  const mainCSS = `<link rel="stylesheet" href="${basePath(cssEntryPoint)}" />`
+  // From the root, not relative: the same document is served at any path of a server-rendered
+  // application (`/tasks/12`), and a relative script would be looked for under `/tasks/`.
+  const mainjs = `<script type="module" src="/${jsEntryPoint}"></script>`
+  const mainCSS = stylesheetLink(context.blueprint)
 
   let content = existsSync(basePath('index.html'))
     ? readFileSync(basePath('index.html'), 'utf-8')
@@ -94,9 +97,62 @@ export const GenerateDevServerMiddleware = async (
 ): Promise<IBlueprint> => {
   outputFileSync(
     buildPath('server.mjs'),
-    viteDevServerTemplate(),
+    viteDevServerTemplate(isSSR(context.blueprint, context.event) ? 'runSsrDevServer' : 'runDevServer'),
     'utf-8'
   )
+  return await next(context)
+}
+
+/**
+ * Generates the server entry the development server loads, when the application has a server side.
+ *
+ * It is the entry `stone build` generates for a server-rendered application, read from the same
+ * places (the project's own `server.ts` or `server.mjs` when there is one, the plugins' modules and
+ * statements), with two differences that belong to a session and not to a deployment. The HTML
+ * template comes from the development server (it carries Vite's client and its refresh runtime),
+ * and the static files are the project's `public/` folder, not the working directory: the
+ * development server answers for the rest.
+ *
+ * An application that is client-only (`--rendering csr`, or a configuration that says so) has no
+ * server side to start, and keeps the client-only development server.
+ *
+ * @param context The console context.
+ * @param next The next pipe function.
+ * @returns The updated blueprint object.
+ */
+export const GenerateSsrDevEntryFileMiddleware = async (
+  context: ConsoleContext,
+  next: NextPipe<ConsoleContext, IBlueprint>
+): Promise<IBlueprint> => {
+  if (!isSSR(context.blueprint, context.event)) { return await next(context) }
+
+  const pattern = relative(
+    buildPath(),
+    basePath(context.blueprint.get('stone.builder.input.all', APP_MODULES_GLOB_EAGER))
+  )
+  const isTypescript = isTypescriptApp(context.blueprint, context.event)
+  const userFilename = isTypescript ? 'server.ts' : 'server.mjs'
+  const printUrls = `process.env.${SSR_DEV_PRINT_URLS_ENV} !== 'false'`
+
+  let content = existsSync(basePath(userFilename))
+    ? readFileSync(basePath(userFilename), 'utf-8')
+    : reactServerEntryPointTemplate(pattern, printUrls)
+
+  content = applyPluginInjections(content, context.blueprint, buildPath())
+    .replace('%pattern%', pattern)
+    .replace("'%printUrls%'", printUrls)
+
+  content = `import { indexHtmlTemplate } from './template.dev.mjs';\n ${content}`.replace(
+    '// %blueprint%',
+    "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);\n    " +
+    `blueprint.setIf('stone.http.files.rootDir', ${JSON.stringify(basePath(context.blueprint.get('stone.builder.public', 'public')))});`
+  )
+
+  // One entry at a time: the runner takes whichever exists, so a stale one from the other language
+  // must not be the one it finds.
+  removeSync(buildPath(isTypescript ? 'server.dev.mjs' : 'server.dev.ts'))
+  outputFileSync(buildPath(isTypescript ? 'server.dev.ts' : 'server.dev.mjs'), content, 'utf-8')
+
   return await next(context)
 }
 
@@ -121,7 +177,9 @@ export const GeneratePublicEnvFileDevMiddleware = async (
     buildPath('index.html'),
     // The same injection the build does, through the same function: three places wrote this by hand
     // and one of them was wrong for the life of a release.
-    injectEnvScript(content, hasEnvFile ? 'environments.js' : undefined),
+    // From the root, not relative: the same document is now served at any path (a server-rendered
+    // `/tasks/12`), and a relative script would be looked for under `/tasks/`.
+    injectEnvScript(content, hasEnvFile ? '/environments.js' : undefined),
     'utf-8'
   )
 
@@ -209,7 +267,8 @@ export const ReactDevMiddleware: Array<MetaPipe<ConsoleContext, IBlueprint>> = [
   { module: GenerateEntryPointFileMiddleware, priority: 0 },
   { module: GenerateDevHtmlTemplateFileMiddleware, priority: 1 },
   { module: GeneratePublicEnvFileDevMiddleware, priority: 2 },
-  { module: GenerateDevServerMiddleware, priority: 3 }
+  { module: GenerateSsrDevEntryFileMiddleware, priority: 3 },
+  { module: GenerateDevServerMiddleware, priority: 4 }
 ]
 
 /**
