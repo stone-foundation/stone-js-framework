@@ -28,3 +28,41 @@ export function TaskCount () {
   const router = useRouter()
   return <a href={router.generate({ name: 'tasks.list' })}>{tasks.length} tasks</a>
 }
+=== c04 compile ===
+import { expect, it } from 'vitest'
+import { createTestApp } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
+
+it('links a task to its page, by route name', async () => {
+  const app = await createTestApp()   // the real container, the real router, the real route
+
+  const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/tasks/42' }))
+
+  expect(response.html()).toContain('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
+})
+=== c05 compile ===
+import { expect, it } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { Container } from '@stone-js/service-container'
+import { StoneContext } from '@stone-js/use-react'
+import { makeIncomingBrowserEvent } from '@stone-js/testing/browser'
+import { TaskRow } from '../app/pages/TaskRow'
+
+const router = {
+  generate: ({ params }: { params: { id: number } }) => `/tasks/${params.id}`,
+  getCurrentRoute: () => ({ params: { id: '42' }, getOption: (key: string) => (key === 'name' ? 'tasks.show' : undefined) }),
+  on: () => {},
+  off: () => {}
+}
+
+it('renders the link of a task', () => {
+  const container = Container.create().instance('router', router)
+
+  const html = renderToString(
+    <StoneContext.Provider value={{ container, data: undefined, event: makeIncomingBrowserEvent({ url: '/tasks/42' }) }}>
+      <TaskRow task={{ id: '42', title: 'Write docs' }} />
+    </StoneContext.Provider>
+  )
+
+  expect(html).toBe('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
+})

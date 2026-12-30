@@ -20,9 +20,11 @@ export const App = defineStoneApp(
   [apiGatewayWsAdapterBlueprint, realtimeBlueprint]
 )
 === c04 compile ===
+import { Provider } from '@stone-js/core'
 import { RealtimeManager } from '@stone-js/realtime'
 import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
 
+@Provider()
 export class ApiGatewayWsRealtimeProvider {
   register () {
     RealtimeManager.getInstance()
@@ -32,21 +34,79 @@ export class ApiGatewayWsRealtimeProvider {
       .setDefaultConnection('apigw-ws')
   }
 }
-=== c05 skip: pseudo code: not a call of a real API ===
-export const handler = await stoneApp.run()
 === c06 compile ===
 import { IncomingEvent } from '@stone-js/core'
-import { RealtimeGateway, OnConnect, OnEvent, Broadcaster, connectionOf } from '@stone-js/realtime'
+import { RealtimeManager, RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  private readonly realtime: Broadcaster
-  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+  private readonly manager: RealtimeManager
+
+  // The manager, not the broadcaster: the broadcaster is asked for when a message arrives.
+  constructor ({ realtimeManager }: { realtimeManager: RealtimeManager }) { this.manager = realtimeManager }
 
   @OnConnect() onConnect (_: unknown, event: IncomingEvent) { const connection = connectionOf(event) /* … */ }
 
   @OnEvent('room:1', 'message')
-  async onMessage (payload: unknown, event: IncomingEvent) {
-    await this.realtime.to('room:1').emit('message', payload)   // fans out via postToConnection
+  async onMessage (payload: unknown) {
+    await this.manager.connection().to('room:1').emit('message', payload)   // posted to each member
   }
 }
+=== c08 compile ===
+import { defineServiceProvider } from '@stone-js/core'
+import { RealtimeManager } from '@stone-js/realtime'
+import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
+
+class ApiGatewayWsRealtimeProvider {
+  register () {
+    RealtimeManager.getInstance()
+      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+        store: DynamoDbConnectionStore.create({ table: 'ws_connections' })
+      }))
+      .setDefaultConnection('apigw-ws')
+  }
+}
+
+export const apiGatewayWsRealtimeProvider = defineServiceProvider(ApiGatewayWsRealtimeProvider, { isClass: true })
+=== c09 compile ===
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+import { Chat } from './app/Chat'
+import { ApiGatewayWsRealtimeProvider } from './app/ApiGatewayWsRealtimeProvider'
+
+export const handler = await stoneApp({ modules: [Application, Chat, ApiGatewayWsRealtimeProvider] }).run()
+=== c10 compile ===
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+import { keyRoutingBlueprint, ChatService, ChatRoutes } from './app/Chat'
+import { apiGatewayWsRealtimeProvider } from './app/ApiGatewayWsRealtimeProvider'
+
+export const handler = await stoneApp({
+  modules: [App, keyRoutingBlueprint, ChatService, ChatRoutes, apiGatewayWsRealtimeProvider]
+}).run()
+=== c11 compile ===
+import { defineConfig, defineService } from '@stone-js/core'
+import { keyRoutingBlueprint, defineKeyRoute } from '@stone-js/router'
+import { CONNECT, eventKey, connectionOf } from '@stone-js/realtime'
+
+export class Chat {
+  // The manager, not the broadcaster: the broadcaster is asked for when a message arrives.
+  constructor ({ realtimeManager }) { this.manager = realtimeManager }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* … */ }
+
+  async onMessage (payload) {
+    await this.manager.connection().to('room:1').emit('message', payload)   // posted to each member
+  }
+}
+
+// What @RealtimeGateway() does for you: turn the key router on, register the class
+// as a service, and route each key to one of its methods.
+export { keyRoutingBlueprint }
+export const ChatService = defineService(Chat, { isClass: true, alias: 'chat', singleton: true })
+export const ChatRoutes = defineConfig((blueprint) => {
+  blueprint.add('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})

@@ -57,7 +57,7 @@ export class TaskScreen implements IPage<ReactIncomingEvent> {
 
   // Identical on both platforms. Answering a route is not a platform question.
   async handle (event: ReactIncomingEvent) {
-    return await this.tasks.find(event.get<string>('id', ''))
+    return await this.tasks.find(event.getParam<string>('id', ''))
   }
 
   head ({ data }: PageHeadContext<Task>) {
@@ -83,3 +83,24 @@ const { getDefaultConfig } = require('expo/metro-config')
 const { withStone } = require('@stone-js/use-react-native/metro')
 
 module.exports = withStone(getDefaultConfig(__dirname), __dirname)
+=== c10 skip: needs react-native, which the workspace does not install ===
+import { View, Text } from 'react-native'
+import { definePage } from '@stone-js/use-react-native'
+
+export const TaskScreen = ({ tasks }) => ({
+  // Identical on both platforms. Answering a route is not a platform question.
+  async handle (event) {
+    return await tasks.find(event.getParam('id'))
+  },
+
+  head ({ data }) {
+    return { title: data?.title }
+  },
+
+  // The only difference, and only in what it draws with.
+  render ({ data }) {
+    return <View><Text>{data?.title}</Text></View>
+  }
+})
+
+export const TaskScreenBlueprint = definePage(TaskScreen, { path: '/tasks/:id' })

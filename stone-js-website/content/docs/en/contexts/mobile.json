@@ -36,8 +36,9 @@
       "text": "Two decorators differ, or two blueprints. The router is the same, the domain is the same line, and nothing else moved. Then open the pages: <code>handle</code> and <code>head</code> are identical, character for character, because answering a route is not a platform question. Only <code>render</code> differs, and only in what it draws with."
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c10",
       "file": "app/TaskScreen.tsx",
       "lang": "tsx"
     },
