@@ -72,9 +72,14 @@
       "text": "Large files should not travel through your function. Issue a short-lived signed URL and let the client <code>PUT</code> the bytes straight to the bucket; your handler only ever sees metadata."
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
       "file": "app/UploadController.ts"
+    },
+    {
+      "type": "p",
+      "text": "The URL carries no <code>x-amz-checksum-*</code> parameter: nothing in it ties the upload to a checksum computed before the file exists. That holds for the client the driver builds; a client you supply signs as you configured it, see <link to=\"/docs/extensions/cloud-file#use-a-client-you-already-built\">Use a client you already built</link>."
     },
     {
       "type": "p",
@@ -109,6 +114,58 @@
           "type": "built-in",
           "desc": "From @stone-js/filesystem; the default disk. No signed URLs."
         }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "use-a-client-you-already-built",
+      "text": "Use a client you already built"
+    },
+    {
+      "type": "p",
+      "text": "By default a driver imports its SDK on first use and builds its own client from the options of the disk. An application that already holds a client (built once at start, tuned with its own retries or tracing, or running where the SDK is already loaded, as on AWS Lambda) hands it over as <code>client</code>, and the driver builds none."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "A signed upload URL is signed as the client is configured. In current versions of <code>@aws-sdk/client-s3</code> a client checksums every request body by default (<code>requestChecksumCalculation: 'WHEN_SUPPORTED'</code>), and the signed <code>PUT</code> URL it makes then carries the checksum of an empty body, <code>x-amz-checksum-crc32=AAAAAA==</code>, which no real upload matches. The client the driver builds asks for <code>'WHEN_REQUIRED'</code> and its URLs carry none; a client you supply keeps your choice, so give it <code>requestChecksumCalculation: 'WHEN_REQUIRED'</code> if you sign upload URLs with it, as above."
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "s3",
+          "type": "S3Client",
+          "desc": "From <code>@aws-sdk/client-s3</code>. Without a client: built from <code>region</code>, <code>endpoint</code>, <code>forcePathStyle</code> and <code>credentials</code>."
+        },
+        {
+          "name": "gcs",
+          "type": "Storage",
+          "desc": "From <code>@google-cloud/storage</code>. Without a client: built from <code>projectId</code>, <code>keyFilename</code> and <code>credentials</code>."
+        },
+        {
+          "name": "azure",
+          "type": "BlobServiceClient",
+          "desc": "From <code>@azure/storage-blob</code>. Without a client: built from <code>connectionString</code>, or from <code>accountName</code> and <code>accountKey</code>."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<strong>A client you supply is left entirely alone.</strong> The driver never reconfigures it and never closes it: whoever opened it closes it. The options that only existed to build a client (<code>credentials</code>, <code>connectionString</code>...) are not used. What it spares you depends on the SDK:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>GCS</strong>: the driver never imports <code>@google-cloud/storage</code>.",
+        "<strong>S3</strong>: the driver still loads <code>@aws-sdk/client-s3</code> for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client.",
+        "<strong>Azure</strong>: reading and writing never import <code>@azure/storage-blob</code>. Signed URLs still need <code>accountName</code> and <code>accountKey</code> on the disk, since the SDK does not hand a client's key back."
       ]
     },
     {

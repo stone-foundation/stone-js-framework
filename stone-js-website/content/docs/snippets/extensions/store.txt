@@ -1,10 +1,12 @@
 === c01 ===
 npm i @stone-js/store
 === c02 compile ===
+import { StoneApp } from '@stone-js/core'
 import { Store, defineStore } from '@stone-js/store'
 
 @Store({ stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })] })
-export class TasksStore {}
+@StoneApp({ name: 'app' })
+export class Application {}
 === c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { defineStore, storeBlueprint } from '@stone-js/store'
@@ -46,8 +48,8 @@ export class CompetitionStore extends StateStore<CompetitionState> {
   }
 }
 === c05 compile ===
-import { defineConfig } from '@stone-js/core'
-import { defineStore, StateStore } from '@stone-js/store'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, StateStore, storeBlueprint } from '@stone-js/store'
 
 // The same class, without the decorator
 class CompetitionStore extends StateStore {
@@ -65,17 +67,14 @@ class CompetitionStore extends StateStore {
   }
 }
 
+// The module is enabled once per application, as above
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
 // Registered imperatively: neither paradigm can do what the other cannot.
-export const competitionStore = defineStore(CompetitionStore, { name: 'competition' })
-
-// Or a factory, for full control with the container in hand.
-export const liveStore = defineStore(
-  (container) => StateStore.create({ scores: container.make('feed').initial() }),
-  { name: 'live', isFactory: true }
-)
-
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.add('stone.store.stores', [competitionStore, liveStore])
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' })
+  ])
 })
 === c06 compile ===
 import type { IStore } from '@stone-js/store'
@@ -107,14 +106,49 @@ export class TaskService {
     this.tasks.setState((state) => ({ items: [...state.items, task] }))
   }
 }
-=== c08 compile ===
+=== c09 compile ===
+import { defineConfig } from '@stone-js/core'
+import { defineStore, StateStore } from '@stone-js/store'
+import { CompetitionStore } from './competition/CompetitionStore'
+
+export const AppConfig = defineConfig((blueprint) => {
+  // One list: the class store above and the factory store side by side.
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' }),
+    defineStore(
+      (container) => StateStore.create({ scores: container.make('feed').initial() }),
+      { name: 'live', isFactory: true }
+    )
+  ])
+})
+=== c10 compile ===
+import { StoneApp } from '@stone-js/core'
 import { Store, defineStore } from '@stone-js/store'
 
 @Store({
-  stores: [defineStore({
-    name: 'tasks',
-    state: { items: [] },
-    perRequest: true      // the default: fresh per request on the server, shared in the browser
-  })]
+  stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })]
 })
-export class TasksStore {}
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c11 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
+
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })
+  ])
+})
+=== c12 skip: fragment: a member or statement shown outside its class or file ===
+const tasks = container.make('store.tasks')
+tasks.setState({ filter: 'done' })
+
+// Default: every resolution is a new store, built from the declared state.
+container.make('store.tasks') === tasks                     // false
+container.make('store.tasks').getState().filter             // 'all'
+
+// With perRequest: false: the same store, for the rest of the event.
+container.make('store.tasks') === tasks                     // true
+container.make('store.tasks').getState().filter             // 'done'

@@ -206,7 +206,7 @@
         {
           "name": "makeIncomingHttpEvent(opts)",
           "type": "(opts) => event",
-          "desc": "From /http. Build an HTTP event: { method, url, body, headers, ip }."
+          "desc": "From /http. Build a real HTTP event: { method, url, body, headers, ip }. The query string of the url is the query of the event."
         },
         {
           "name": "makeIncomingBrowserEvent(opts)",
@@ -226,7 +226,12 @@
         {
           "name": "response.html() / text()",
           "type": "() => string",
-          "desc": "The body as text, for a rendered page."
+          "desc": "The body as text: a rendered page, or what the handler of a command returned. What a command prints through <code>commandOutput</code> is not part of the response."
+        },
+        {
+          "name": "makeIncomingEvent(metadata)",
+          "type": "(metadata) => event",
+          "desc": "Build a generic event whose metadata is what you pass: the raw cause an adapter keeps, such as a command (<code>_task</code> and its arguments) or a message from a bus (<code>detail-type</code>, <code>detail</code>)."
         }
       ]
     },
@@ -241,7 +246,15 @@
     },
     {
       "type": "p",
-      "text": "HTTP is not the only cause. <code>makeIncomingHttpEvent</code> builds an HTTP intention; <code>makeIncomingEvent</code> builds a generic one, so the same <code>app.send()</code> exercises a CLI command or an agent tool call, no server and no argv parsing required."
+      "text": "HTTP is not the only cause. <code>makeIncomingHttpEvent</code> builds an HTTP intention; <code>makeIncomingEvent</code> builds a generic one, whose argument becomes the metadata of the event: what an adapter keeps of the raw cause. The same <code>app.send()</code> then exercises a CLI command or a message from a bus, no server and no argv parsing required. An agent tool call is an HTTP request to the MCP endpoint, so it is sent as one: <code>makeIncomingHttpEvent</code> with a <code>POST</code> to <code>/mcp</code>."
+    },
+    {
+      "type": "p",
+      "text": "Build the event the adapter would. The CLI adapter keeps the name of the command under <code>_task</code>, and the other keys are its arguments. A command is matched on <code>_task</code>, by its name or its alias, so that is the key to set: a <code>name</code> is only one more argument."
+    },
+    {
+      "type": "p",
+      "text": "The response of a command is what its <code>handle</code> returned: <code>text()</code> is <code>undefined</code> for a command that only prints, because what goes through <code>commandOutput</code> is written to the console, not returned. Assert on what the command does instead: the example below swaps the service it calls for a fake that records its arguments, and checks that the <code>days</code> of the event reached it."
     },
     {
       "type": "p",
@@ -253,9 +266,20 @@
       "file": "tests/TaskScreen.spec.ts"
     },
     {
-      "type": "code",
-      "snippet": "c08",
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
       "file": "tests/prune.test.ts"
+    },
+    {
+      "type": "p",
+      "text": "A message from a bus is routed by a key that its adapter reads from the raw event. The listener of the <link to=\"/docs/extensions/event-bus\">Event Bus</link> page keys on <code>detail-type</code>, the property EventBridge puts the event name in, and hands its handler the <code>detail</code> as the payload:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c12",
+      "file": "tests/orders.test.ts"
     },
     {
       "type": "callout",
@@ -266,6 +290,10 @@
     {
       "type": "seealso",
       "links": [
+        {
+          "title": "Event Bus",
+          "path": "/docs/extensions/event-bus"
+        },
         {
           "title": "Event handlers",
           "path": "/docs/essentials/event-handlers"

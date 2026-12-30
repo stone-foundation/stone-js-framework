@@ -63,13 +63,32 @@
       "file": "src/CacheServiceProvider.ts"
     },
     {
+      "type": "h3",
+      "id": "the-decorator-you-ship",
+      "text": "The decorator you ship"
+    },
+    {
+      "type": "p",
+      "text": "The declarative entry point is a class decorator that hands your blueprint, plus the options the consumer passed, to <code>addBlueprint</code>. Wrap it with <code>classDecoratorLegacyWrapper</code>, as the framework does for its own, so it type-checks under the scaffold's <code>tsconfig</code> and runs with the stage-3 semantics the build uses. The rest of the mechanics are on <link to=\"/docs/extending/decorator\">Create a decorator</link>."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "src/Cache.ts"
+    },
+    {
       "type": "h2",
       "id": "how-consumers-add-it",
       "text": "How consumers add it"
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "p",
+      "text": "One line in the application, in the paradigm the consumer chose. The two forms produce the same configuration, <code>stone.cache.driver</code> is <code>redis</code> in both."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
       "file": "app/Application.ts"
     },
     {
@@ -79,7 +98,7 @@
     },
     {
       "type": "p",
-      "text": "Test a package the way apps are tested: boot a real app with just your blueprint and assert the behaviour it adds. <code>createTestApp</code> takes your blueprint directly, so the only host a test needs is a few lines: a main handler that uses what your package registered."
+      "text": "Test a package the way apps are tested: boot a real app with your blueprint and assert the behaviour it adds. A blueprint carries only your keys; the framework defaults come from an application module, so the smallest host is a class with <code>@StoneApp</code> and a handler. Booting alone does not initialise the kernel: the first event does, and it fails with <code>The error handler for InitializationError is not provided</code> when no application module is there. The test client has one method, <code>send</code>, so assert through a route whose handler asks for your service, as a real consumer would."
     },
     {
       "type": "code",
@@ -94,10 +113,10 @@
     {
       "type": "list",
       "items": [
-        "ESM only (<code>\"type\": \"module\"</code>), TypeScript, ship types.",
+        "ESM only (<code>\"type\": \"module\"</code>), written in JavaScript or TypeScript, and shipping its type declarations either way.",
         "Declare <code>@stone-js/*</code> peers you build on; inside a workspace, use <code>workspace:*</code>.",
         "Own a config namespace under <code>stone.*</code> and document your keys.",
-        "Publish under your scope (or propose it for <code>@stone-js/*</code>); it appears in the marketplace beside first-party packages, with no privileged access."
+        "Publish under your scope (or propose it for <code>@stone-js/*</code>). It plugs in through its blueprint, beside first-party packages, with no privileged access."
       ]
     },
     {

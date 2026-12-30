@@ -24,9 +24,10 @@ export const AppConfig = defineConfig((blueprint) => {
   })
 })
 === c04 compile ===
-import { Post } from '@stone-js/router'
+import { EventHandler, Post } from '@stone-js/router'
 import { IncomingHttpEvent } from '@stone-js/http-core'
 
+@EventHandler()
 export class AuthController {
   @Post('/auth/code', { rateLimit: { max: 3, window: 900, by: 'email' } })
   sendCode (event: IncomingHttpEvent) { /* ... */ }
@@ -56,21 +57,122 @@ class AuthController {
   @Throttle({ max: 3, window: 900, by: 'email' })
   sendCode (event: IncomingEvent) { /* ... */ }
 }
-=== c08 skip: fragment: a member or statement shown outside its class or file ===
-@Post('/auth/code', {
-  rateLimit: { max: 3, window: 900, by: (event) => event.getHeader('x-account') }
+=== c12 skip: a file of the reader's own project (ApiHandler is not shown) ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// ApiHandler: a plain class with a notes method.
+export const routes = defineRoutes([{
+  path: '/api',
+  rateLimit: { max: 100, window: 60, by: 'address', scope: 'api' },
+  children: [
+    {
+      path: '/notes',
+      method: 'GET',
+      rateLimit: { max: 20, window: 60, by: 'address' },
+      handler: defineEventHandler(ApiHandler, { isClass: true, action: 'notes' })
+    }
+  ]
+}])
+=== c13 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { hashSubject, RateLimitError, RateLimitManager, retryAfterSeconds } from '@stone-js/rate-limit'
+
+export class SendCode {
+  private readonly rateLimit: RateLimitManager
+
+  constructor ({ rateLimit }: { rateLimit: RateLimitManager }) { this.rateLimit = rateLimit }
+
+  async handle (event: IncomingEvent) {
+    // Three per mailbox per fifteen minutes. The window is in milliseconds here.
+    const hit = await this.rateLimit.hit(`send-code:${hashSubject(event.get('email'))}`, 3, 900_000)
+
+    if (!hit.allowed) {
+      throw new RateLimitError('Too many requests.', {
+        limit: 3,
+        resetAt: hit.resetAt,
+        retryAfter: retryAfterSeconds(hit.resetAt)
+      })
+    }
+
+    /* ... */
+  }
+}
+=== c14 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler()
+export class AuthController {
+  @Post('/auth/code', {
+    rateLimit: { max: 3, window: 900, by: (event: IncomingHttpEvent) => event.getHeader('x-account') }
+  })
+  sendCode (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c15 skip: a file of the reader's own project (AuthController is not shown) ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// AuthController: a plain class with a sendCode method.
+export const routes = defineRoutes([{
+  path: '/auth/code',
+  method: 'POST',
+  rateLimit: { max: 3, window: 900, by: (event) => event.getHeader('x-account') },
+  handler: defineEventHandler(AuthController, { isClass: true, action: 'sendCode' })
+}])
+=== c16 compile ===
+import { StoneApp } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({ principal: (event: IncomingHttpEvent) => event.getUser<{ userId: string }>()?.userId })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c17 skip: framework: Config.set infers its value type from the key, so a function value is flagged under checkJs (it runs) ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit.principal', (event) => event.getUser()?.userId)
 })
-=== c09 skip: config excerpt: one key of a larger file ===
-blueprint.set('stone.rateLimit.principal', (event) => event.getUser()?.userId)
-=== c10 skip: config excerpt: one key of a larger file ===
-blueprint.set('stone.rateLimit', {
+=== c18 compile ===
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+declare function countInMyTable (key: string, limit: number, windowMs: number): Promise<{ allowed: boolean, remaining: number, resetAt: number }>
+
+@RateLimit({
   default: 'table',
   limiters: [{
     name: 'table',
     factory: () => ({
-      hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+      hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
     })
   }]
 })
-=== c11 skip: config excerpt: one key of a larger file ===
-blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c19 skip: fragment: `countInMyTable` stands for the store the deployment already runs on ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit', {
+    default: 'table',
+    limiters: [{
+      name: 'table',
+      factory: () => ({
+        hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+      })
+    }]
+  })
+})
+=== c20 compile ===
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({ trustedAddressHeaders: ['cloudfront-viewer-address'] })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c21 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])
+})

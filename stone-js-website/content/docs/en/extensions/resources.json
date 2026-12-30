@@ -39,18 +39,54 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c02",
+      "type": "p",
+      "text": "Both paradigms declare exactly the same things, because neither may do something the other cannot:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
       "file": "app/resources/TaskResource.ts"
     },
     {
-      "type": "p",
-      "text": "The imperative form declares exactly the same things, because neither paradigm may do something the other cannot:"
+      "type": "h3",
+      "id": "a-schema-a-function-or-an-asynchronous-one",
+      "text": "A schema, a function, or an asynchronous one"
     },
     {
-      "type": "code",
-      "snippet": "c03",
-      "file": "app/resources/task.ts"
+      "type": "p",
+      "text": "<code>schema</code> is the schema itself, or a function that answers it, and that function may be asynchronous. The projection waits for it either way. The OpenAPI contract does not: it is derived without waiting, so what it can read depends on the form."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Form",
+      "rows": [
+        {
+          "name": "schema: taskSchema",
+          "type": "documented",
+          "desc": "A schema given to defineResource as a value. Projected, and published as the response."
+        },
+        {
+          "name": "schema () { return taskSchema }",
+          "type": "documented",
+          "desc": "A method, or a function given to defineResource, that returns the schema itself: the same."
+        },
+        {
+          "name": "async schema () { … }",
+          "type": "projected, not documented",
+          "desc": "The response is still shaped and held against its contract, but the document carries no payload for the endpoint, and a warning names the route."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The same goes for <code>fragments()</code>: written asynchronously, the response is still documented but the parameter that selects a fragment is not. When the contract matters, return the schema from the function, or hand it over as a value."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c12",
+      "imp": "c13",
+      "file": "app/resources/AccountResource.ts"
     },
     {
       "type": "h3",
@@ -82,9 +118,10 @@
       "text": "An endpoint answering a page returns something like <code>{ items, meta }</code>, and <code>items</code> and <code>meta</code> are not fields of a model: shaping that object would publish the wrapper as if it were the thing. Name your envelope once and the payload inside it is what gets shaped, with counts and cursors left exactly as they were."
     },
     {
-      "type": "code",
-      "snippet": "c05",
-      "file": "stone.config.mjs"
+      "type": "codetabs",
+      "decl": "c14",
+      "imp": "c15",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",
@@ -142,9 +179,29 @@
       "text": "The parameter names are configuration, not convention: an API that already answers <code>?only=</code> keeps its vocabulary:"
     },
     {
-      "type": "code",
-      "snippet": "c08",
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c16",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-query-asks-the-body-is-data",
+      "text": "The query asks, the body is data"
+    },
+    {
+      "type": "p",
+      "text": "A caller asks for a shape in the <strong>query string</strong>: <code>?fields=</code> for a sparse fieldset, <code>?include=</code> for a relation, <code>?view=</code> for a fragment, or the names you configured under <code>stone.resources.params</code>. Those parameters are read from the query and from nothing else. The body of a request is data, never a request for a shape: a field of the body that happens to be called <code>fields</code>, <code>include</code> or <code>view</code> is only a field, so a resource may be written for a model that has such a column."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c17",
+      "imp": "c18",
+      "file": "app/UpdateTaskController.ts"
+    },
+    {
+      "type": "p",
+      "text": "What a resource receives as its context follows the same rule: <code>context.fields</code>, <code>context.include</code> and <code>context.fragment</code> are what the caller put in the query string, so a <code>schema(context)</code> or a <code>data(model, context)</code> can take them as the caller's own request."
     },
     {
       "type": "h2",
@@ -161,6 +218,10 @@
       "file": "app/Tasks.ts"
     },
     {
+      "type": "p",
+      "text": "This is also the way to project where no router is in play (a single handler, a command, a message): the declarations of the next section are read by the router, so without one nothing projects on your behalf, and an unprojected answer is the whole model."
+    },
+    {
       "type": "h2",
       "id": "declaring-it-instead-of-calling-it",
       "text": "Declaring it instead of calling it"
@@ -170,24 +231,30 @@
       "text": "A handler that returns its domain model and lets the route say how it is shaped keeps the projection out of the business logic. The middleware applies it to whatever the handler returned, so the handler goes back to answering the question it was asked."
     },
     {
-      "type": "code",
-      "snippet": "c10",
+      "type": "codetabs",
+      "decl": "c19",
+      "imp": "c20",
       "file": "app/TasksController.ts"
     },
     {
       "type": "p",
-      "text": "Sparse fieldsets still work from the request (<code>?fields=id,title</code>), and a resource registered by name is referred to as a string, so a route imports nothing:"
+      "text": "A declarative application may say it on the handler instead of on the route, with <code>@Returns('task')</code>, the name the resource was registered under: the same declaration, read by the same middleware."
     },
     {
-      "type": "code",
-      "snippet": "c11",
-      "file": "app/resources/TaskResource.ts"
+      "type": "p",
+      "text": "Sparse fieldsets still work from the query string (<code>?fields=id,title</code>), and a resource registered by name is referred to as a string, so a route imports nothing:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c21",
+      "imp": "c22",
+      "file": "app/Tasks.ts"
     },
     {
       "type": "callout",
       "kind": "note",
       "title": "Input is checked before output is shaped",
-      "body": "Validation runs at priority 5 and this at 4, so a request is rejected before a response is ever projected. The two modules do not know about each other: each owns its own key on the route, which is also why either works without the router at all."
+      "body": "Validation runs at priority 5 and this at 4, so a request is rejected before a response is ever projected. The two modules do not know about each other: each owns its own key on the route."
     },
     {
       "type": "h3",
@@ -229,7 +296,7 @@
       "type": "callout",
       "kind": "note",
       "title": "What the context carries",
-      "body": "<code>fields</code> and <code>include</code> from the request, the <code>fragment</code> the caller selected, and the authenticated <code>principal</code>, because deciding what a caller may see is the most common reason two callers get different shapes, and a resource that cannot see who is asking has to be told by the handler."
+      "body": "<code>fields</code> and <code>include</code> from the query string, the <code>fragment</code> the caller selected, and the authenticated <code>principal</code>, because deciding what a caller may see is the most common reason two callers get different shapes, and a resource that cannot see who is asking has to be told by the handler."
     },
     {
       "type": "callout",

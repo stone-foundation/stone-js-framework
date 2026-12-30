@@ -45,6 +45,10 @@
       "file": "app/Application.ts"
     },
     {
+      "type": "p",
+      "text": "Only <code>log</code> is registered for you. Every other channel, <code>smtp</code> and <code>in-app</code> included, is declared under <code>channels</code> before a <code>default</code> list or a notice can name it: a name nobody declared fails that delivery with <code>No notification channel is registered as 'in-app'</code>. The <code>smtp</code> channel reads its connection from <code>transport</code>, the <code>nodemailer</code> options or a transport you built yourself. <code>recipients</code> turns an id into a person, and <code>accounts</code> stands for your own directory."
+    },
+    {
       "type": "callout",
       "kind": "important",
       "title": "With nothing configured, nothing is delivered",
@@ -90,6 +94,16 @@
       "text": "The notice subscribes through the light key router, the same one <code>@stone-js/event-bus</code> routes domain events through, so the emitting module imports nothing and is never reopened when a channel is added. That is the whole reason this is a declaration rather than a service call: a coupling that does not exist cannot become a cycle."
     },
     {
+      "type": "p",
+      "text": "That router has to be on. Enable it with <code>@KeyRouting()</code>, with <code>@BusListener()</code> from <code>@stone-js/event-bus</code> (the same decorator), or with <code>keyRoutingBlueprint</code>, whichever blueprint is listed first. Without it the notice is declared and hears nothing: the event reaches the application's own handler, and nobody is told. <link to=\"/docs/routing/key-routing\">Key routing</link> says how an incoming event gets its key."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "An event reaches one notice",
+      "body": "The key router keeps one handler for each key, so two notices that name the same event are refused when the application starts, with the event and both notices named. Telling several people, or through several channels, is one notice: <code>recipients(event)</code> can answer several people, and <code>notify</code> a body per channel. A <code>@OnKey</code> handler on the same key replaces the notice, for the same reason."
+    },
+    {
       "type": "callout",
       "kind": "important",
       "title": "A body per channel",
@@ -112,7 +126,7 @@
     },
     {
       "type": "p",
-      "text": "A <strong>template key</strong>, never a rendered body. What is not copied does not have to be erased, and a message queued before a translation was fixed goes out fixed."
+      "text": "A <strong>template key</strong>, never a rendered body. What is not copied does not have to be erased, and a message queued before a translation was fixed goes out fixed. The third argument is what the notice reads: the same object it receives when an event triggers it, so a notice is written once for both ways in."
     },
     {
       "type": "code",
@@ -149,7 +163,7 @@
         {
           "name": "in-app",
           "type": "realtime",
-          "desc": "Broadcasts on the recipient's own realtime channel, so an open tab receives it. Needs @stone-js/realtime."
+          "desc": "Broadcasts a notification event on the recipient's own realtime channel, <code>user.&lt;id&gt;.notifications</code>, so an open tab receives it. Needs @stone-js/realtime enabled: without it the delivery fails, is not retried, and says that the channel needs a realtime broadcaster."
         },
         {
           "name": "smtp",
@@ -167,6 +181,10 @@
       "decl": "c09",
       "imp": "c10",
       "file": "app/TwilioChannel.ts"
+    },
+    {
+      "type": "p",
+      "text": "A channel that needs nothing from the container can be registered built by hand: <code>{ name: 'sms', factory: () => new TwilioChannel({ twilio }) }</code>."
     },
     {
       "type": "h3",
@@ -197,9 +215,10 @@
       "text": "Keys are looked up in <code>@stone-js/i18n</code> under <code>&lt;key&gt;.subject</code> and <code>&lt;key&gt;.body</code>, in that person's locale. Without a catalogue, declare templates in configuration."
     },
     {
-      "type": "code",
-      "snippet": "c11",
-      "file": "app/AppConfig.ts"
+      "type": "codetabs",
+      "decl": "c17",
+      "imp": "c18",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",
@@ -221,6 +240,10 @@
     {
       "type": "p",
       "text": "Deciding who learns what is fast. Reaching a mail provider is not, and a request that waits for one is a request that times out on the endpoint the user is watching. The worker runs the same code the inline path runs, so a retry means exactly what the first attempt meant."
+    },
+    {
+      "type": "p",
+      "text": "With <code>@stone-js/queue</code> enabled, whichever blueprint is listed first, <code>notify()</code> answers <code>queued: true</code> and nothing has been delivered yet. The worker delivers it, and the open tab receives it then, not before. Running a worker is the queue's business: see <link to=\"/docs/extensions/queue\">Queue</link>."
     },
     {
       "type": "p",
@@ -254,9 +277,14 @@
       "text": "This module keeps no delivery ledger, because the answer to \"why did they never receive it\" belongs in whatever the application already queries. It announces instead, and you write the row you need."
     },
     {
-      "type": "code",
-      "snippet": "c14",
+      "type": "codetabs",
+      "decl": "c19",
+      "imp": "c20",
       "file": "app/NotificationLedger.ts"
+    },
+    {
+      "type": "p",
+      "text": "The announcement goes to the targets the bus is configured with, the application's own event emitter by default, which is what <code>@Listener</code> hears."
     },
     {
       "type": "callout",
@@ -303,7 +331,7 @@
         {
           "name": "channels",
           "type": "ChannelConfig[]",
-          "desc": "The channels this application configures."
+          "desc": "The channels this application configures. Only log exists without it."
         },
         {
           "name": "default",
@@ -324,7 +352,7 @@
         {
           "name": "dispatch",
           "type": "'queue' | 'inline'",
-          "desc": "Defaults to queue when a queue is enabled, and to inline otherwise, saying so once."
+          "desc": "Defaults to queue when a queue is enabled, and to inline otherwise. Asking for 'queue' with none enabled delivers in the request and says so."
         },
         {
           "name": "queue",
@@ -344,7 +372,7 @@
         {
           "name": "dedupe",
           "type": "{ ttl, store }",
-          "desc": "Where a repeated occurrence is recognised. Keys live in @stone-js/cache."
+          "desc": "Where a repeated occurrence is recognised. Keys live in @stone-js/cache, for ttl seconds (86400 by default) in the named store (the default store when none is named)."
         },
         {
           "name": "announce",

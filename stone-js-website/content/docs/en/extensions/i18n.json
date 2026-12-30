@@ -23,17 +23,9 @@
       "text": "Then add one decorator. That is the whole setup: it registers the service provider (so <code>constructor ({ i18n })</code> injects it anywhere), installs the middleware that resolves the request locale, and lets the build discover your catalogs on its own. Everything below is optional."
     },
     {
-      "type": "code",
-      "snippet": "c02",
-      "file": "app/Application.ts"
-    },
-    {
-      "type": "p",
-      "text": "The imperative equivalent hands the blueprint to <code>defineStoneApp</code>, exactly where the decorator form lists it."
-    },
-    {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c15",
       "file": "app/Application.ts"
     },
     {
@@ -207,10 +199,10 @@
       "text": "Prefer to wire it yourself? Set <code>stone.i18n.resources</code>. On Vite targets (SPA, SSR),<code>import.meta.glob</code> autoloads them, isomorphic and tree-shaking. For a plain backend service, prefer the plugin: it emits static imports rather than <code>import.meta.glob</code>, which only Vite understands. Write the glob relative to the file that contains it (<code>./i18n/...</code>): a pattern starting with <code>/</code> is resolved against the Vite root, which is the generated <code>.stone</code> folder under <code>stone dev</code>, where it matches nothing and every key comes back as itself."
     },
     {
-      "type": "code",
-      "snippet": "c10",
-      "file": "app/AppConfig.ts",
-      "lang": "ts"
+      "type": "codetabs",
+      "decl": "c16",
+      "imp": "c10",
+      "file": "app/Application.ts"
     },
     {
       "type": "h2",
@@ -272,10 +264,10 @@
       "text": "On the server, read the request-bound translator from the event with <code>translatorFor</code>(never mutates shared state, so it is safe under concurrency). Or inject the service (<code>constructor ({ i18n })</code>) and bind a locale with <code>i18n.forLocale(locale)</code>."
     },
     {
-      "type": "code",
-      "snippet": "c11",
-      "file": "app/GreetController.ts",
-      "lang": "ts"
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c17",
+      "file": "app/GreetController.ts"
     },
     {
       "type": "p",
@@ -343,7 +335,7 @@
     },
     {
       "type": "p",
-      "text": "The same API runs in the browser. Switch the active locale in one call, and set the document direction from <code>dir()</code>. For React components, <code>i18n.raw</code> exposes the underlying i18next instance, so you can wire <code>react-i18next</code> directly if you want."
+      "text": "The same API runs in the browser. Switch the active locale with <code>setLocale</code>, after <code>loadLocale</code> has fetched its catalog (lazy loading is the default, and <code>setLocale</code> alone does not fetch it), and set the document direction from <code>dir()</code>. For React components, <code>i18n.raw</code> exposes the underlying i18next instance, so you can wire <code>react-i18next</code> directly if you want."
     },
     {
       "type": "code",
@@ -361,10 +353,10 @@
       "text": "Everything is optional, under <code>stone.i18n.*</code>:"
     },
     {
-      "type": "code",
-      "snippet": "c13",
-      "file": "app/AppConfig.ts",
-      "lang": "ts"
+      "type": "codetabs",
+      "decl": "c18",
+      "imp": "c19",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",

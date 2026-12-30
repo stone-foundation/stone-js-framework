@@ -64,8 +64,9 @@
       "text": "The long form states what the short form would otherwise derive:"
     },
     {
-      "type": "code",
-      "snippet": "c06",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c10",
       "file": "app/NotesController.ts"
     },
     {
@@ -78,8 +79,9 @@
       "text": "The same shape as <code>@Validate</code> and <code>@Returns</code>, for an application that writes its declarations on the method."
     },
     {
-      "type": "code",
-      "snippet": "c07",
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c11",
       "file": "app/NotesController.ts"
     },
     {
@@ -155,18 +157,79 @@
     },
     {
       "type": "p",
-      "text": "The caller's headers travel with it, so the bearer an agent was given is the bearer the route authenticates. Nothing here carries a permission model of its own: a second set of rules would be a second thing to keep in step with the first."
+      "text": "The call is made by the caller who made the request to <code>/mcp</code>. It carries that caller's headers and cookies, so the bearer an agent was given is the bearer the route authenticates, and it carries what the kernel had already established about the caller before any tool was named: who they are, what they may do, their locale. A route that requires a signed-in caller serves a valid one and refuses an anonymous one, and a policy that refuses by identity (a suspended account whose token is still valid) refuses through <code>/mcp</code> exactly as it does over HTTP. Nothing here carries a permission model of its own: a second set of rules would be a second thing to keep in step with the first."
     },
     {
       "type": "callout",
       "kind": "important",
       "title": "A failed tool is a result, not a broken exchange",
-      "body": [
-        {
-          "type": "p",
-          "text": "A refused authorization answers a tool result marked <code>isError</code>, with the reason in words. The agent reads it, explains it, and tries something else. A protocol error would end the conversation over something entirely recoverable."
-        }
+      "body": "A refused call answers a tool result marked <code>isError</code>, with the reason in words. The agent reads it, explains it, and tries something else. A protocol error would end the conversation over something entirely recoverable."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "refused calls",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "The one protocol error is a tool that does not exist, or that was left out of the list: the agent asked for something it was never offered, and the answer is <code>Unknown tool</code>."
+    },
+    {
+      "type": "h2",
+      "id": "what-a-caller-can-list-and-what-it-can-call",
+      "text": "What a caller can list, and what it can call"
+    },
+    {
+      "type": "p",
+      "text": "Two questions, answered by the same guards. What a caller can <strong>call</strong> is decided by the route behind each tool, as above. What a caller can <strong>list</strong> is decided by the guards that route already declares: <code>tools/list</code> leaves out a tool whose route would turn the caller away before a handler runs, so a caller does not learn the name, the description or the arguments of a tool it may not use."
+    },
+    {
+      "type": "table",
+      "head": [
+        "The route declares",
+        "Listed for"
+      ],
+      "rows": [
+        [
+          "nothing",
+          "everybody"
+        ],
+        [
+          "<code>auth: true</code> or <code>@Protect()</code>",
+          "a signed-in caller"
+        ],
+        [
+          "<code>auth: 'tasks:write'</code>",
+          "a caller who holds the scope"
+        ],
+        [
+          "<code>authz</code> as an ability, or <code>@Can(action, subject)</code>",
+          "a caller whose ability allows it"
+        ],
+        [
+          "<code>authz</code> as a policy, a tool that takes no argument",
+          "a caller the policy accepts"
+        ],
+        [
+          "<code>authz</code> as a policy, a tool that takes arguments",
+          "everybody, because a policy may read the arguments: the call decides"
+        ],
+        [
+          "a middleware you wrote, <code>rateLimit</code>, validation",
+          "everybody: none of them can be asked without the call"
+        ]
       ]
+    },
+    {
+      "type": "p",
+      "text": "The guards are asked, never copied: the route's own <code>auth</code> and <code>authz</code> middleware run on an event shaped like the tool's call, with the handler left out. They are read from <code>@stone-js/auth</code> and <code>@stone-js/authz</code>, which are optional peers of <code>@stone-js/mcp</code>: when they are not installed, no route can declare what they enforce, and nothing is hidden."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The list narrows what is advertised, it decides nothing about what is allowed",
+      "body": "The call still goes through the route, whatever was listed. A tool left out of the list can still be called by name, and the route answers with its own refusal instead of <code>Unknown tool</code>. A guard that fails instead of answering (a policy that throws) leaves its tool listed, because hiding a tool on an outage would look like a revoked permission. Protecting the endpoint itself, below, hides the whole catalogue from an anonymous caller, and is the first line of defence."
     },
     {
       "type": "h2",
@@ -175,12 +238,13 @@
     },
     {
       "type": "p",
-      "text": "The endpoint is a route, so it is guarded like one."
+      "text": "The endpoint is a route, so it is guarded like one. With <code>auth: true</code> an anonymous caller is answered <code>401</code> and never reaches the list or a tool."
     },
     {
-      "type": "code",
-      "snippet": "c09",
-      "file": "app/AppConfig.ts"
+      "type": "codetabs",
+      "decl": "c13",
+      "imp": "c09",
+      "file": "app/Application.ts"
     },
     {
       "type": "h2",
@@ -225,8 +289,8 @@
         },
         {
           "name": "filter",
-          "type": "function",
-          "desc": "The last word on which tools are exposed, for what a declaration cannot know: an environment, a flag, a caller."
+          "type": "(tool, route, event) => boolean | Promise<boolean>",
+          "desc": "The last word on which tools are exposed, for what a declaration cannot know: an environment, a flag, a caller. It receives the tool, its route and the request being answered, may be asynchronous, and can only remove tools, never bring back one the caller cannot reach. A tool it refuses is left out of the list and cannot be called either: the agent is answered <code>Unknown tool</code>."
         }
       ]
     },

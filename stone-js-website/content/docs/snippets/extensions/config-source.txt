@@ -27,3 +27,22 @@ export class LiveConfig implements IConfiguration {
     await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
   }
 }
+=== c04 compile ===
+import { defineConfig } from '@stone-js/core'
+import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
+
+export const AppConfig = defineConfig(async (blueprint) => {
+  await loadConfigSources(blueprint, [
+    envSource({ prefix: 'APP_' }),
+    fileSource({ path: './config.yaml', optional: true }),
+    ssmSource({ path: '/my-app/' }),
+    secretsSource({ secretId: 'my-app/prod' })
+  ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
+})
+=== c05 compile ===
+import { defineConfig } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
+export const LiveConfig = defineConfig(async (blueprint) => {
+  await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
+}, { live: true })

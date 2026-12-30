@@ -62,3 +62,57 @@ export class UploadController {
     })
   }
 }
+=== c06 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export class UploadController {
+  constructor ({ fileSystem }) { this.fileSystem = fileSystem }
+
+  async sign (event) {
+    const { id } = event.getBody({ id: 'new' })
+    // hand the client a short-lived PUT target
+    return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
+      contentType: 'image/png',
+      expiresIn: 600
+    })
+  }
+}
+
+export const routes = defineRoutes([{
+  path: '/uploads/sign',
+  method: 'POST',
+  handler: defineEventHandler(UploadController, { isClass: true, action: 'sign' })
+}])
+=== c07 compile ===
+import { S3Client } from '@aws-sdk/client-s3'
+import { StoneApp } from '@stone-js/core'
+import { CloudFile } from '@stone-js/cloud-file'
+
+const s3 = new S3Client({
+  region: 'eu-west-3',
+  maxAttempts: 5,                            // yours: built once, tuned, shared
+  requestChecksumCalculation: 'WHEN_REQUIRED'   // so a signed upload URL carries no checksum
+})
+
+@CloudFile({ driver: 's3', bucket: 'uploads', client: s3 })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c08 compile ===
+import { S3Client } from '@aws-sdk/client-s3'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { cloudFileBlueprint } from '@stone-js/cloud-file'
+
+const s3 = new S3Client({
+  region: 'eu-west-3',
+  maxAttempts: 5,                            // yours: built once, tuned, shared
+  requestChecksumCalculation: 'WHEN_REQUIRED'   // so a signed upload URL carries no checksum
+})
+
+export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.filesystem', {
+    default: 's3',
+    disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
+  })
+})

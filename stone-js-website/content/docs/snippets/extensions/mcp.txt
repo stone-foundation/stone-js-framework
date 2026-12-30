@@ -19,13 +19,25 @@ npm i -D @stone-js/mcp-dev
 === c05 skip: framework: TS2353 BuilderConfig has no mcpDev key (Object literal may only specify known properties, and 'mcpDev' does not exist in type 'Partial<BuilderConfig>'), @stone-js/cli ===
 import { defineBuilderConfig } from '@stone-js/cli'
 
-const readSchema = () => 'users(id, email)'   // your own code
+const readSchema = (table = 'tasks') => 'CREATE TABLE ' + table + ' (id integer, title text)'   // your own code
 
 export default defineBuilderConfig({
   mcpDev: {
     name: 'my-app-dev',
+    version: '1.2.3',
+    instructions: 'Dev tools for my-app.',
     tools: [
-      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
+      { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() },
+      {
+        name: 'db_table',
+        description: 'Return the schema of one table',
+        inputSchema: {
+          type: 'object',
+          properties: { table: { type: 'string', description: 'The table name' } },
+          required: ['table']
+        },
+        handler: ({ table }) => readSchema(table)
+      }
     ]
   }
 })

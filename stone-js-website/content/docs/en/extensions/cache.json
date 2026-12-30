@@ -73,6 +73,10 @@
       "file": "app/UserService.ts"
     },
     {
+      "type": "p",
+      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the hash being a short fingerprint of the arguments as JSON, so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value."
+    },
+    {
       "type": "props",
       "nameHeader": "decorator",
       "rows": [
@@ -84,7 +88,7 @@
         {
           "name": "@CachePut",
           "type": "method",
-          "desc": "Always run, then refresh the cached value. Keeps the cache warm after writes."
+          "desc": "Always run, then write the result under its key, which has to be the key a reader looks up. Keeps the cache warm after writes."
         },
         {
           "name": "@CacheEvict",

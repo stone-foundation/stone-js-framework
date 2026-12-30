@@ -50,6 +50,28 @@
       "file": "app/OrderService.ts"
     },
     {
+      "type": "p",
+      "text": "The name of the connection is the name of the target: the decorator above calls it <code>cloud</code>, so <code>targets: ['local', 'cloud']</code> names two connections that exist. A target no connection answers to is a failure like any other, see below."
+    },
+    {
+      "type": "h3",
+      "id": "when-a-target-refuses",
+      "text": "When a target refuses"
+    },
+    {
+      "type": "p",
+      "text": "<code>emit</code> waits for every target, in order, and <strong>every target is attempted</strong>: a target that fails never keeps the next ones from receiving the event. Once all have been tried, <code>emit</code> rejects, with the target's own error when one failed, or with an <code>AggregateError</code> (one error per failed target, in target order) when several did."
+    },
+    {
+      "type": "p",
+      "text": "The cloud target can refuse without the call failing. EventBridge answers <code>PutEvents</code> with HTTP 200 even when it refuses an entry (throttling, a malformed entry): the verdict is in the body, in <code>FailedEntryCount</code>. The driver reads it, and <code>emit</code> rejects with an <code>EventBusError</code> whose <code>code</code> is the entry's <code>ErrorCode</code> and whose <code>metadata</code> carries <code>ErrorCode</code>, <code>ErrorMessage</code> and the response <code>Entries</code>. An empty or missing reply is still read as a success. An event that was never published is therefore never mistaken for one that was, and a caller that cares handles the rejection:"
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/OrderService.ts"
+    },
+    {
       "type": "h2",
       "id": "listen-on-any-cloud-adapter",
       "text": "Listen, on any cloud adapter"
@@ -59,13 +81,15 @@
       "text": "The listener side needs no adapter of its own: it is the light key-router from <code>@stone-js/router</code>. <code>@BusListener</code>, <code>@BusHandler</code> and <code>@OnBusEvent</code> are bus-flavoured aliases of <code>@KeyRouting</code>, <code>@KeyHandler</code> and <code>@OnKey</code>, so the router installs itself as the kernel event handler. Stack <code>@BusListener()</code> on a simple cloud adapter (here AWS Lambda); the adapter receives the event, the light router dispatches it."
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c09",
       "file": "app/Application.ts"
     },
     {
-      "type": "code",
-      "snippet": "c06",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c10",
       "file": "app/Orders.ts"
     },
     {
@@ -78,8 +102,9 @@
       "text": "The <code>source</code> names the incoming-event property holding the key. It defaults to <code>detail-type</code> (where the EventBridge driver puts the event name, so the pair round-trips), and is never hard-coded: set another property, or pass a full <code>extractor</code> for any bus shape."
     },
     {
-      "type": "code",
-      "snippet": "c07",
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c11",
       "file": "app/Application.ts"
     },
     {
@@ -115,8 +140,49 @@
       ]
     },
     {
+      "type": "h3",
+      "id": "eventbridge-connection-options",
+      "text": "EventBridge connection options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "option",
+      "rows": [
+        {
+          "name": "source",
+          "type": "string",
+          "default": "'stone.app'",
+          "desc": "The <code>Source</code> of each entry. An <code>emit</code> overrides it for one call with <code>{ source }</code>."
+        },
+        {
+          "name": "busName",
+          "type": "string",
+          "default": "'default'",
+          "desc": "The event bus the entries are put on (<code>EventBusName</code>)."
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "desc": "Passed to the client the driver builds. Unused when you hand it a client."
+        },
+        {
+          "name": "client",
+          "type": "EventBridgeClient",
+          "desc": "A client you already built. Without one, the driver builds its own the first time it emits and keeps it: once per connection, however many events it publishes."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The <code>DetailType</code> of an entry is the event name, unless one call says otherwise with <code>{ detailType }</code>. The event payload travels as the <code>Detail</code>, as JSON."
+    },
+    {
       "type": "seealso",
       "links": [
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        },
         {
           "title": "Queue",
           "path": "/docs/extensions/queue"

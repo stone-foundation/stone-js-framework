@@ -1,7 +1,7 @@
 {
   "head": {
     "title": "Store: universal state",
-    "description": "State that survives the server-to-browser boundary: per-request on the server, a singleton in the browser, hydrated from the render snapshot before the first paint."
+    "description": "State that crosses the server-to-browser boundary: declared once, resolved from the container, isolated from other requests by default, and hydrated from the render snapshot before the first render."
   },
   "eyebrow": "Extensions",
   "title": "Store: universal state",
@@ -26,7 +26,11 @@
       "type": "codetabs",
       "decl": "c02",
       "imp": "c03",
-      "file": "app/stores/TasksStore.ts"
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>defineStore</code> only describes a store. It is the module that registers what it is handed, through <code>@Store({ stores })</code> or <code>stone.store.stores</code>. A description given to neither is never created, and <code>store.tasks</code> then fails to resolve."
     },
     {
       "type": "h2",
@@ -45,7 +49,16 @@
     },
     {
       "type": "p",
-      "text": "Everything a data store gets, a class store gets too: resolved under <code>store.competition</code>, hydrated from the snapshot before the first render, and per-request on the server by default. Declaring it is the whole setup, because the decorator carries the module's blueprint with it."
+      "text": "Everything a data store gets, a class store gets too: resolved under <code>store.competition</code>, hydrated from the snapshot before the first render, and given the same lifetime, described below. The decorator carries the module's blueprint with it, so declaring the class is the whole setup. Imperatively, <code>storeBlueprint</code> enables the module and <code>stone.store.stores</code> lists what it registers. Name the action methods anything but <code>select</code>, which a class extending <code>StateStore</code> already has."
+    },
+    {
+      "type": "p",
+      "text": "A third form is a factory, which receives the container before the store exists. It has no decorator, since a decorator needs a class, and it goes in the same <code>stone.store.stores</code> list as the others."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/AppConfig.ts"
     },
     {
       "type": "callout",
@@ -72,6 +85,10 @@
       "type": "code",
       "snippet": "c07",
       "file": "app/TaskService.ts"
+    },
+    {
+      "type": "p",
+      "text": "With the default lifetime, described below, each of these resolves a store of its own: the one the service received and the one the component asks the container for are two stores, and what <code>addTask</code> writes is not what <code>TaskList</code> reads. A store that several parts of one event must share is declared with <code>perRequest: false</code>."
     },
     {
       "type": "h2",
@@ -104,8 +121,8 @@
     },
     {
       "type": "h3",
-      "id": "one-declaration-isolated-per-request-on-the-server",
-      "text": "One declaration, isolated per request on the server"
+      "id": "one-declaration-isolated-by-default",
+      "text": "One declaration, isolated by default"
     },
     {
       "type": "p",
@@ -113,12 +130,25 @@
     },
     {
       "type": "p",
-      "text": "The kernel already creates an ephemeral container per event, so the store resolves <strong>per request on the server</strong> and as a <strong>singleton in the browser</strong>, from the same declaration. You do not choose, and you cannot get it wrong by forgetting which side you are on."
+      "text": "Here the store lives in the container, which the kernel builds for each event on the server. <code>perRequest</code> decides how long one instance lives inside it, and its name promises less than the first value delivers:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong><code>perRequest: true</code>, the default.</strong> A new store at <strong>every resolution</strong>, built from the declared state, or from the snapshot's when there is one. Nothing one request holds can reach another, and nothing one resolution holds reaches the next: two <code>make('store.tasks')</code> in the same request are two stores, and a write to one is not seen by the other.",
+        "<strong><code>perRequest: false</code>.</strong> One store in the container, shared by every resolution of the same event. On the server the container is rebuilt for each request, so the next request starts from the declared state again: shared within a request, never across requests. In the browser the container lives as long as the page, so one store serves every navigation."
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c11",
+      "file": "app/SharedApplication.ts"
     },
     {
       "type": "code",
-      "snippet": "c08",
-      "file": "app/stores/TasksStore.ts"
+      "snippet": "c12",
+      "file": "app/anywhere.ts"
     },
     {
       "type": "h3",
