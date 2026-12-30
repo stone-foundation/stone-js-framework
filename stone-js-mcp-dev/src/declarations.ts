@@ -108,6 +108,7 @@ export interface CommandOptions {
   args?: string | string[]
   desc?: string
   options?: (yargs: IArgv) => IArgv
+  banner?: boolean
 }
 
 /**

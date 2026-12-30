@@ -13,6 +13,8 @@ export const mcpCommandOptions: CommandOptions = {
   name: 'mcp',
   alias: 'm',
   desc: 'Start an MCP server (stdio) exposing Stone.js knowledge + your app + your tools to a coding agent',
+  // The server speaks JSON-RPC on stdout: a logo in front of it is not a message, and a client rejects it.
+  banner: false,
   options: (yargs: IArgv) => {
     return yargs
       .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit' })

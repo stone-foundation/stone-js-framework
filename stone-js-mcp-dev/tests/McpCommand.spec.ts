@@ -27,6 +27,10 @@ describe('McpCommand', () => {
     expect(option).toHaveBeenCalledWith('quiet', expect.any(Object))
   })
 
+  it('declares that it prints no banner, because stdout carries the protocol', () => {
+    expect(mcpCommandOptions.banner).toBe(false)
+  })
+
   it('with --init writes .mcp.json and does NOT start the server', async () => {
     const spy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
     const container = makeContainer()
