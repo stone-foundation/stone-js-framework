@@ -95,8 +95,12 @@ export function readSource (event: SourceEvent, source: string): unknown {
  * The metadata key a validated source is published under.
  *
  * `body` becomes `validatedBody`, `query` becomes `validatedQuery`. The name is predictable on
- * purpose: a handler reads `event.get<CreateUser>('validatedBody')` and needs no helper, no import
+ * purpose: a handler reads `event.getMetadataValue<CreateUser>('validatedBody')` and needs no helper
  * and nothing to remember beyond the source it declared.
+ *
+ * It is read from the metadata and from nowhere else. `event.get('validatedBody')` looks the name up
+ * in the body and the query string first, where a client can write it, which is why the middleware
+ * refuses a request that carries a field with this name.
  *
  * @param source - The source name.
  * @returns The metadata key.

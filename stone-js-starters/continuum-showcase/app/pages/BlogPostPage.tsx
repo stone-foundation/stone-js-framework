@@ -23,7 +23,7 @@ interface Post {
 @Page('/blog/:slug')
 export class BlogPostPage implements IPage<ReactIncomingEvent> {
   handle (event: ReactIncomingEvent): Post {
-    const slug = event.get<string>('slug', 'hello-world')
+    const slug = event.getParam<string>('slug', 'hello-world')
     return {
       slug,
       title: 'Hello, Continuum',

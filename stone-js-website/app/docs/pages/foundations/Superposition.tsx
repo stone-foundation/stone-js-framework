@@ -43,7 +43,7 @@ export class Superposition implements IPage<ReactIncomingEvent> {
   head (): HeadContext {
     return {
       title: 'Superposition & collapse',
-      description: 'Stack many contexts on one domain. None is selected until, at runtime, a real cause collapses the domain into exactly one.'
+      description: 'Stack many contexts on one domain. None is selected until the app starts on a host, which collapses the domain into exactly one.'
     }
   }
 
@@ -79,9 +79,11 @@ export class Superposition implements IPage<ReactIncomingEvent> {
         <H2>Runtime is the collapse</H2>
         <p>
           The selection does not happen when you write the code, nor when you build. It happens when
-          a concrete cause reaches a concrete adapter: an HTTP request hits the Node adapter, an
-          invocation reaches the Lambda adapter, a fetch arrives at the edge. That adapter, and only
-          it, collapses the domain into a running application for that one event.
+          the app starts on a host, and it follows where that host is: the Lambda adapter marks
+          itself the default where the platform sets <code>AWS_LAMBDA_FUNCTION_NAME</code>, the Node
+          HTTP adapter does where no adapter is marked, and an edge entry helper makes the Fetch
+          adapter the current one. That adapter, and only it, then collapses the domain into a
+          running application for each event it receives.
         </p>
         <Aphorism>The adapters are the possibilities. The cause that arrives is the measurement. The response is the collapse.</Aphorism>
 

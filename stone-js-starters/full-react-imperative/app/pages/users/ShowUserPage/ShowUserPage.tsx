@@ -49,7 +49,7 @@ export const ShowUserPage = ({ router, logger, postService }: ShowUserPageOption
    * @returns The rendered component.
    */
   render ({ data, event, container }: PageRenderContext): JSX.Element {
-    const user = event.get<User>('user') ?? {} as unknown as User
+    const user = event.getParam<User>('user') ?? {} as unknown as User
 
     return (
       <div className='user-profile-page'>

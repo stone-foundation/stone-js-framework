@@ -136,12 +136,15 @@ export class Container extends Proxiable implements IContainer {
   /**
    * Bind a single instance or value into the container under the provided key.
    *
+   * When the key is an alias, the value replaces the binding the alias names: reading resolves an
+   * alias first, so a binding stored under the alias itself could never be read.
+   *
    * @param key - The key to associate with the value.
    * @param value - The value to be bound.
    * @returns The container instance.
    */
   instance (key: BindingKey, value: BindingValue): this {
-    this.bindings.set(key, new Instance(value))
+    this.bindings.set(this.getAliasKey(key) ?? key, new Instance(value))
     return this
   }
 
@@ -163,13 +166,14 @@ export class Container extends Proxiable implements IContainer {
    * Bind a resolver function into the container under the provided key as a singleton.
    *
    * The resolver function will be called once, and the resulting value will be cached for future use.
+   * When the key is an alias, the singleton replaces the binding the alias names.
    *
    * @param key - The key to associate with the singleton value.
    * @param resolver - The resolver function to provide the value.
    * @returns The container instance.
    */
   singleton<V extends BindingValue>(key: BindingKey, resolver: Resolver<V>): this {
-    this.bindings.set(key, new Singleton(resolver))
+    this.bindings.set(this.getAliasKey(key) ?? key, new Singleton(resolver))
     return this
   }
 
@@ -189,13 +193,14 @@ export class Container extends Proxiable implements IContainer {
 
   /**
    * Bind a resolver function into the container under the provided key, returning a new instance each time.
+   * When the key is an alias, the resolver replaces the binding the alias names.
    *
    * @param key - The key to associate with the value.
    * @param resolver - The resolver function to provide the value.
    * @returns The container instance.
    */
   binding<V extends BindingValue>(key: BindingKey, resolver: Resolver<V>): this {
-    this.bindings.set(key, new Factory(resolver))
+    this.bindings.set(this.getAliasKey(key) ?? key, new Factory(resolver))
     return this
   }
 

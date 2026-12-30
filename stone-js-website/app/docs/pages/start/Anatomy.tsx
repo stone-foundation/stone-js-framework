@@ -38,7 +38,7 @@ assets/
 public/              copied verbatim to the build root (llms.txt, robots, ...)
 tests/               your test suites (Vitest by default)
 stone.config.mjs     build & rendering config (target, SSG routes)
-tsconfig.json        TypeScript config (stage-3 decorators set up for you)
+tsconfig.json        type-checker config (experimentalDecorators is for the typings; the build applies the TC39 decorators)
 .env                 local environment variables (never commit secrets)
 .stone/              generated on build (safe to delete, never edit)
 dist/                the build output (a single, self-contained artifact)`}</Code>

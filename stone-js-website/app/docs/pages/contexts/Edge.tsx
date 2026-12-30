@@ -71,6 +71,14 @@ export class Edge implements IPage<ReactIncomingEvent> {
           The Tasks domain does not appear here, because it does not change. Only the manifest does.
         </p>
         <CodeTabs file='app/Application.ts' decl={DECL} imp={IMP} />
+        <p>
+          Nothing in this manifest says which adapter runs. The host does, when the app starts. On
+          AWS Lambda the Lambda adapter marks itself the default, because the platform sets{' '}
+          <code>AWS_LAMBDA_FUNCTION_NAME</code>. On the edge, the entry file wraps the app in a{' '}
+          <code>serve*</code> helper of <code>@stone-js/edge-adapter</code>, which makes the Fetch
+          adapter the current one. Started directly, on neither, this stack has no adapter to run and
+          stops with <code>IntegrationError: No adapter resolver provided</code>.
+        </p>
         <Code file='terminal' lang='bash'>{`npm run build            # build for your target
 # deploy the output to Cloudflare, Deno Deploy, Vercel, Netlify, or Lambda
 # the handlers are byte-for-byte the same across all of them`}</Code>
@@ -89,8 +97,9 @@ export class Edge implements IPage<ReactIncomingEvent> {
 
         <Callout kind='future' title='Deferred collapse, made literal'>
           Stack the fetch and Lambda adapters and neither is chosen when you write the code, nor
-          when you build. The cause that arrives at runtime selects which adapter collapses the
-          domain. Superposition is not a diagram here, it is your deploy pipeline.
+          when you build. The host selects one when the app starts: the edge entry helper for Fetch,
+          the platform&apos;s own environment for Lambda. Superposition is not a diagram here, it is
+          your deploy pipeline.
         </Callout>
 
         <SeeAlso links={[

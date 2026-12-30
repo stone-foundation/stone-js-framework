@@ -20,6 +20,7 @@
     "declarationMap": false,
     "esModuleInterop": true,
     "moduleResolution": "bundler",
+    "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "forceConsistentCasingInFileNames": true,

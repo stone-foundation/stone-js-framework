@@ -60,7 +60,7 @@ export class SecurityEventHandler {
   @NoContentHttpResponse({ 'content-type': 'application/json' })
   async logout (event: IncomingHttpEvent): Promise<void> {
     await this.securityService.logout(
-      event.get<string>('Authorization', '').replace('Bearer ', '')
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
   }
 
@@ -73,7 +73,7 @@ export class SecurityEventHandler {
   @Post('/refresh', { name: 'refresh' })
   async refresh (event: IncomingHttpEvent): Promise<UserToken> {
     return await this.securityService.refresh(
-      event.get<string>('Authorization', '').replace('Bearer ', '')
+      event.getHeader('Authorization', '').replace('Bearer ', '')
     )
   }
 

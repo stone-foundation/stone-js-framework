@@ -46,6 +46,64 @@ describe('Container', () => {
     expect(container.make('aliasKey')).toBe('originalValue')
   })
 
+  describe('binding through an alias', () => {
+    /* eslint-disable-next-line @typescript-eslint/no-extraneous-class */
+    class Greeter { greet = (): string => 'real' }
+
+    beforeEach(() => {
+      container.autoBinding(Greeter, Greeter, true, ['greeter', 'service:greeter'])
+    })
+
+    it('replaces what the alias names with an instance, for the key and for every alias', () => {
+      container.instance('greeter', { greet: () => 'fake' })
+
+      expect(container.make<Greeter>('greeter').greet()).toBe('fake')
+      expect(container.make<Greeter>('service:greeter').greet()).toBe('fake')
+      expect(container.make<Greeter>(Greeter).greet()).toBe('fake')
+    })
+
+    it('replaces what the alias names with a singleton, built once', () => {
+      const resolver = vi.fn(() => ({ greet: () => 'fake' }))
+      container.singleton('service:greeter', resolver)
+
+      expect(container.make<Greeter>(Greeter)).toBe(container.make('greeter'))
+      expect(container.make<Greeter>('greeter').greet()).toBe('fake')
+      expect(resolver).toHaveBeenCalledTimes(1)
+    })
+
+    it('replaces what the alias names with a factory, built each time', () => {
+      const resolver = vi.fn(() => ({ greet: () => 'fake' }))
+      container.binding('greeter', resolver)
+
+      expect(container.make('greeter')).not.toBe(container.make(Greeter))
+      expect(container.make<Greeter>('service:greeter').greet()).toBe('fake')
+      expect(resolver).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not store a second binding under the alias, which no read could ever reach', () => {
+      container.instance('greeter', { greet: () => 'fake' })
+
+      expect([...container.getBindings().keys()]).toEqual([Greeter])
+      expect(container.getAliasKey('greeter')).toBe(Greeter)
+    })
+
+    it('keeps the aliases working after the replacement', () => {
+      container.instance('greeter', { greet: () => 'fake' })
+
+      expect(container.isAlias('greeter')).toBe(true)
+      expect(container.isAlias('service:greeter')).toBe(true)
+      expect(container.bound('greeter')).toBe(true)
+    })
+
+    it('binds a key that is not an alias under its own name', () => {
+      container.instance('other', 'value')
+
+      expect(container.make('other')).toBe('value')
+      expect(container.getBindings().has('other')).toBe(true)
+      expect(container.make<Greeter>('greeter').greet()).toBe('real')
+    })
+  })
+
   it('should throw an error if key equal to alias', () => {
     expect(() => container.alias('aliasKey', 'aliasKey')).toThrow(ContainerError)
   })

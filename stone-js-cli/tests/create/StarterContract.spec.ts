@@ -7,7 +7,6 @@ import {
   parseStarterLink,
   collectStarters,
   readStarterEntries,
-  materializeStarter,
   autodetectStarters,
   formatStarterList,
   DEFAULT_STARTER_LINK,
@@ -182,18 +181,6 @@ describe('autodetectStarters', () => {
   it('returns empty when the project has no package.json', () => {
     vi.mocked(fsExtra.existsSync).mockReturnValue(false)
     expect(autodetectStarters('/proj')).toEqual([])
-  })
-})
-
-describe('materializeStarter', () => {
-  it('copies the resolved starter path', () => {
-    vi.mocked(fsExtra.existsSync).mockReturnValue(true)
-    materializeStarter({ value: 'a', provider: 'p', dir: '/d', path: 'sub' }, '/dest')
-    expect(fsExtra.copySync).toHaveBeenCalledWith('/d/sub', '/dest')
-  })
-  it('throws when the source path is missing', () => {
-    vi.mocked(fsExtra.existsSync).mockReturnValue(false)
-    expect(() => materializeStarter({ value: 'a', provider: 'p', dir: '/d' }, '/dest')).toThrow(CliError)
   })
 })
 

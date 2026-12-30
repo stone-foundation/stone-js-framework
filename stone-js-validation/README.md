@@ -56,18 +56,21 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.valida
 
 ```ts
 import { z } from 'zod'
-import { validate } from '@stone-js/validation'
 import { EventHandler, Post } from '@stone-js/router'
 
 export const NewTask = z.object({ title: z.string().min(1).max(120) })
 
 @EventHandler('/tasks')
 export class TaskController {
-  // Rejects a malformed body with 422 before the handler runs. Same schema validates the form.
-  @Post('/', { middleware: [validate({ body: NewTask })] })
-  create (event) { return event.get('body') }
+  // A malformed body is refused with a `ValidationError` before the handler runs. Same schema validates the form.
+  @Post('/', { validation: NewTask })
+  create (event) { return event.getMetadataValue('validatedBody') }
 }
 ```
+
+The handler reads what the schema produced (it coerces and strips) with `getMetadataValue`. Do not read it with
+`event.get('validatedBody')`: `get` looks a field up in the request first, and a client can send one called that.
+A request that carries a field named like a validated value is refused with a `ValidationError` that names it.
 
 ## Documentation
 

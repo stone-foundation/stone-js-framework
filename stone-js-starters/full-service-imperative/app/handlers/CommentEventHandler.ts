@@ -31,7 +31,7 @@ export function factoryCommentListEventHandler ({ commentService }: CommentEvent
 export function factoryCommentListByPostEventHandler ({ commentService }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await commentService.listByPost(
-      event.get<number>('postId', 0),
+      event.getParam<number>('postId', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -43,7 +43,7 @@ export function factoryCommentListByPostEventHandler ({ commentService }: Commen
 export function factoryCommentListByAuthorEventHandler ({ commentService }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await commentService.listByAuthor(
-      event.get<number>('authorId', 0),
+      event.getParam<number>('authorId', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -54,7 +54,7 @@ export function factoryCommentListByAuthorEventHandler ({ commentService }: Comm
  */
 export function factoryCommentShowEventHandler ({ commentService }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): CommentResponse {
-    return event.get<CommentResponse>('comment', {} as unknown as CommentResponse)
+    return event.getParam<CommentResponse>('comment', {} as unknown as CommentResponse)
   }
 }
 
@@ -66,7 +66,7 @@ export function factoryCommentCreateEventHandler ({ commentService }: CommentEve
     const id = await commentService.create({
       ...event.getBody<CommentModel>({} as any),
       authorId: event.getUser<User>()?.id ?? 0,
-      postId: event.get<BlogPost>('post', { id: 0 } as any).id
+      postId: event.getParam<BlogPost>('post', { id: 0 } as any).id
     })
 
     return { id: Number(id) }
@@ -78,8 +78,8 @@ export function factoryCommentCreateEventHandler ({ commentService }: CommentEve
  */
 export function factoryCommentDeleteEventHandler ({ commentService, logger }: CommentEventHandlerOptions): FunctionalEventHandler<IncomingHttpEvent> {
   return async function (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await commentService.delete(event.get<number>('id', 0))
-    logger.info(`Comment deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    await commentService.delete(event.getParam<number>('id', 0))
+    logger.info(`Comment deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 }
@@ -93,7 +93,7 @@ export const CommentEventHandler = defineRoutes(
     [factoryCommentDeleteEventHandler, { isFactory: true, path: '/comments/:id', method: DELETE, name: 'comments.delete', rules: { id: /\d+/ } }],
     [factoryCommentListByPostEventHandler, { isFactory: true, path: '/comments/posts/:postId(\\d+)', method: GET, name: 'comments.list-by-post' }],
     [factoryCommentListByAuthorEventHandler, { isFactory: true, path: '/comments/authors/:authorId(\\d+)', method: GET, name: 'comments.list-by-author' }],
-    [factoryCommentShowEventHandler, { isFactory: true, path: '/comments/:comment@id(\\d+)', method: GET, name: 'comments.show', bindings: { user: commentResolveRouteBinding } }],
+    [factoryCommentShowEventHandler, { isFactory: true, path: '/comments/:comment@id(\\d+)', method: GET, name: 'comments.show', bindings: { comment: commentResolveRouteBinding } }],
     [factoryCommentCreateEventHandler, { isFactory: true, path: '/comments/posts/:post@id(\\d+)', method: POST, name: 'comments.create', bindings: { post: postResolveRouteBinding } }]
   ]
 )

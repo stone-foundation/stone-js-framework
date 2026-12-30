@@ -4,9 +4,17 @@ import { hasMetadata, getMetadata, isMatchedAdapter } from '@stone-js/core'
 import {
   SetSSRStaticFileMiddleware,
   SetSSRCompressionMiddleware,
+  SetUseReactServerHooksMiddleware,
+  metaServerUseReactBlueprintMiddleware,
   SetReactAdapterErrorPageMiddleware as ServerSetReactAdapterErrorPageMiddleware
 } from '../../src/server/middleware/BlueprintMiddleware'
-import { SetBrowserResponseMiddlewareMiddleware, SetReactAdapterErrorPageMiddleware } from '../../src/browser/middleware/BlueprintMiddleware'
+import {
+  SetBrowserResponseMiddlewareMiddleware,
+  SetReactAdapterErrorPageMiddleware,
+  metaBrowserUseReactBlueprintMiddleware
+} from '../../src/browser/middleware/BlueprintMiddleware'
+import { onPreparingResponse } from '../../src/UseReactPageHooks'
+import { onPreparingServerResponse } from '../../src/server/UseReactServerHooks'
 import { SetUseReactHooksMiddleware } from '../../src/middleware/BlueprintMiddleware'
 import { SetReactKernelErrorPageMiddleware, SetReactRouteDefinitionsMiddleware, SetReactPageLayoutMiddleware, SetReactViewProvidersMiddleware, SetUseReactEventHandlerMiddleware } from '@stone-js/use-react-core'
 
@@ -146,5 +154,40 @@ describe('BlueprintMiddleware', () => {
       blueprint: { ...mockBlueprint(), get, add: vi.fn() }
     })
     expect(blueprint.add).not.toHaveBeenCalled()
+  })
+
+  it('SetUseReactHooksMiddleware registers the shared hook, the one a browser runs', async () => {
+    const get = vi.fn().mockReturnValueOnce('browser').mockReturnValueOnce([])
+    const { blueprint } = await runMiddleware(SetUseReactHooksMiddleware, {
+      blueprint: { ...mockBlueprint(), get, add: vi.fn() }
+    })
+    expect(blueprint.add).toHaveBeenCalledWith('stone.lifecycleHooks.onPreparingResponse', [onPreparingResponse])
+  })
+
+  it('SetUseReactServerHooksMiddleware registers the server hook, which knows what a client asked for', async () => {
+    const get = vi.fn().mockReturnValueOnce('node_http').mockReturnValueOnce([NODE_CONSOLE_PLATFORM])
+    const { blueprint, next } = await runMiddleware(SetUseReactServerHooksMiddleware, {
+      blueprint: { ...mockBlueprint(), get, add: vi.fn() }
+    })
+    expect(blueprint.add).toHaveBeenCalledWith('stone.lifecycleHooks.onPreparingResponse', [onPreparingServerResponse])
+    expect(next).toHaveBeenCalled()
+  })
+
+  it('SetUseReactServerHooksMiddleware skips the platforms the shared one skips', async () => {
+    const get = vi.fn().mockReturnValueOnce(NODE_CONSOLE_PLATFORM).mockReturnValueOnce([NODE_CONSOLE_PLATFORM])
+    const { blueprint, next } = await runMiddleware(SetUseReactServerHooksMiddleware, {
+      blueprint: { ...mockBlueprint(), get, add: vi.fn() }
+    })
+    expect(blueprint.add).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalled()
+  })
+
+  it('a server registers the server hook and a browser the shared one, never both, never the other', () => {
+    const modules = (list: Array<{ module: unknown }>): unknown[] => list.map(({ module }) => module)
+
+    expect(modules(metaServerUseReactBlueprintMiddleware)).toContain(SetUseReactServerHooksMiddleware)
+    expect(modules(metaServerUseReactBlueprintMiddleware)).not.toContain(SetUseReactHooksMiddleware)
+    expect(modules(metaBrowserUseReactBlueprintMiddleware)).toContain(SetUseReactHooksMiddleware)
+    expect(modules(metaBrowserUseReactBlueprintMiddleware)).not.toContain(SetUseReactServerHooksMiddleware)
   })
 })

@@ -84,35 +84,43 @@ describe('openapiCliPlugin', () => {
   })
 
   describe('onPrepare with no source', () => {
-    it('warns when the build file is missing', async () => {
+    it('says nothing when the convention file does not exist: there is nothing to generate', async () => {
       mockReadFileSync.mockImplementation(() => {
         const err: NodeJS.ErrnoException = Object.assign(new Error('ENOENT: no such file'), { code: 'ENOENT' })
         throw err
       })
 
-      mockBuildPath.mockReturnValue('/proj/.stone/tmp/openapi.json')
-
       const context = ctx()
       const plugin = openapiCliPlugin()
 
       await plugin.onPrepare?.(context)
 
-      expect(mockReporter.warn).toHaveBeenCalledWith(
-        expect.stringContaining('no OpenAPI document found')
-      )
+      expect(mockReporter.warn).not.toHaveBeenCalled()
       expect(mockWriteFile).not.toHaveBeenCalled()
       expect(mockAddModule).not.toHaveBeenCalled()
     })
 
+    it('reports a convention file it cannot read, naming the file and the cause', async () => {
+      mockReadFileSync.mockImplementation(() => {
+        throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+      })
+
+      await openapiCliPlugin().onPrepare?.(ctx())
+
+      expect(mockReporter.warn).toHaveBeenCalledWith(expect.stringContaining('cannot read .stone/openapi.json (EACCES: permission denied)'))
+      expect(mockWriteFile).not.toHaveBeenCalled()
+    })
+
     it('reads the convention file when it exists', async () => {
       mockReadFileSync.mockReturnValue(SIMPLE_OPENAPI_JSON)
-      mockBuildPath.mockReturnValue('/proj/.stone/tmp/openapi.json')
+      mockBuildPath.mockReturnValue('/proj/.stone/openapi.json')
 
       const context = ctx()
       const plugin = openapiCliPlugin()
 
       await plugin.onPrepare?.(context)
 
+      expect(mockBuildPath).toHaveBeenCalledWith('openapi.json')
       expect(mockReporter.warn).not.toHaveBeenCalled()
       expect(mockWriteFile).toHaveBeenCalledWith(
         'plugins/openapi-types.ts',

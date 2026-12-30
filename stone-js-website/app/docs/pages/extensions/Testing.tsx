@@ -119,30 +119,53 @@ expect(response.html()).toContain('<h1>Tasks</h1>')`}</Code>
         <H3>Keeping your own runner config</H3>
         <p>
           A monorepo with one shared Vitest config, or a project that runs unit tests straight from
-          Vitest, does not go through <code>stone test</code> and needs one thing from it. Stone.js
-          decorators are TC39 2023-11 while your <code>tsconfig.json</code> says{' '}
-          <code>experimentalDecorators: true</code> for TypeScript&apos;s checker; esbuild reads the
-          same file, honours the flag, and emits the <em>legacy</em> form, so the first decorated
-          class a test imports fails to boot.
+          Vitest, does not go through <code>stone test</code> and needs two things from it.
+        </p>
+        <p>
+          The first is the decorators. Stone.js decorators are TC39 2023-11 while your
+          {' '}<code>tsconfig.json</code> says <code>experimentalDecorators: true</code> for the type
+          checker; esbuild reads the same file, honours the flag, and emits the <em>legacy</em> form,
+          so the first decorated class a test imports fails to boot. The second is the discovery.
+          {' '}<code>createTestApp()</code> imports the files of <code>app/</code> while the test runs,
+          and Vitest leaves the packages of <code>node_modules</code> to Node, whose own{' '}
+          <code>import()</code> cannot read a decorated <code>.ts</code> file. Without{' '}
+          <code>server.deps.inline</code> the first <code>createTestApp()</code> fails with{' '}
+          <code>SyntaxError: Invalid or unexpected token</code>, or with{' '}
+          <code>Unknown file extension &quot;.ts&quot;</code> on Node 20.
         </p>
         <Code file='vitest.config.ts'>{`import { defineConfig } from 'vitest/config'
 import { decoratorSemantics } from '@stone-js/testing/vitest'
 
 export default defineConfig({
   esbuild: decoratorSemantics,
-  test: { globals: true, include: ['tests/**/*.spec.ts'] }
+  test: {
+    globals: true,
+    include: ['tests/**/*.spec.ts'],
+    server: { deps: { inline: ['@stone-js/'] } }   // lets createTestApp() load your app/ files
+  }
 })`}</Code>
-        <Callout kind='note' title='The same value stone test writes'>
+        <Callout kind='note' title='The same values stone test writes'>
           <code>decoratorSemantics</code> is exactly what the generated config carries, published so a
           project imports it instead of copying two flags that must stay right. Its entry point pulls
           nothing else in, which matters for a file loaded before everything else. Everything besides
           those two options keeps coming from your own <code>tsconfig.json</code>, so JSX, target and
-          paths behave as they do everywhere.
+          paths behave as they do everywhere. The <code>server.deps.inline</code> line is the other
+          value the generated config carries. A <code>server</code> key of your own under{' '}
+          <code>vitest</code> in <code>stone.config.mjs</code> replaces it whole, so keep{' '}
+          <code>deps: {'{ inline: [\'@stone-js/\'] }'}</code> in it.
+        </Callout>
+        <Callout kind='important' title='Vite 6 or 7, not 8'>
+          The <code>esbuild</code> option is read by Vite 6 and 7. Vite 8 compiles with oxc instead and
+          ignores it, so the run fails with{' '}
+          <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>{' '}
+          whatever <code>decoratorSemantics</code> says, and <code>stone test</code> writes the same
+          option, so it fails the same way. A plain install of Vitest can resolve Vite 8: pin{' '}
+          <code>vite</code> to 6 or 7 in your <code>devDependencies</code>.
         </Callout>
         <p>
-          It buys the decorators, and nothing more: <code>.env.test</code> loaded before the runner
-          starts and the build&apos;s own file set are what <code>stone test</code> adds on top, so an
-          integration suite is still better off going through it.
+          It buys the decorators and the discovery, and nothing more: <code>.env.test</code> loaded
+          before the runner starts and the build&apos;s own file set are what <code>stone test</code>
+          {' '}adds on top, so an integration suite is still better off going through it.
         </p>
 
         <Aphorism>Boot the real app. Send a real intention. Assert on the real response.</Aphorism>

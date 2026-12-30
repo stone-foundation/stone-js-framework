@@ -52,7 +52,7 @@ export class CommentEventHandler {
   @JsonHttpResponse(200)
   async listByPost (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await this.commentService.listByPost(
-      event.get<number>('postId', 0),
+      event.getParam<number>('postId', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -64,7 +64,7 @@ export class CommentEventHandler {
   @JsonHttpResponse(200)
   async listByAuthor (event: IncomingHttpEvent): Promise<CommentResponse[]> {
     return await this.commentService.listByAuthor(
-      event.get<number>('authorId', 0),
+      event.getParam<number>('authorId', 0),
       event.get<number>('limit', 10)
     )
   }
@@ -74,7 +74,7 @@ export class CommentEventHandler {
    */
   @Get('/:comment@id(\\d+)', { bindings: { comment: CommentService } })
   show (event: IncomingHttpEvent): CommentResponse {
-    return event.get<CommentResponse>('comment', {} as unknown as CommentResponse)
+    return event.getParam<CommentResponse>('comment', {} as unknown as CommentResponse)
   }
 
   /**
@@ -85,7 +85,7 @@ export class CommentEventHandler {
     const id = await this.commentService.create({
       ...event.getBody<CommentModel>({} as any),
       authorId: event.getUser<User>()?.id ?? 0,
-      postId: event.get<BlogPost>('post', { id: 0 } as any).id
+      postId: event.getParam<BlogPost>('post', { id: 0 } as any).id
     })
 
     return { id: Number(id) }
@@ -96,8 +96,8 @@ export class CommentEventHandler {
    */
   @Delete('/:id', { rules: { id: /\d+/ } })
   async delete (event: IncomingHttpEvent): Promise<{ statusCode: number }> {
-    await this.commentService.delete(event.get<number>('id', 0))
-    this.logger.info(`Comment deleted: ${String(event.get<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
+    await this.commentService.delete(event.getParam<number>('id', 0))
+    this.logger.info(`Comment deleted: ${String(event.getParam<number>('id'))}, by user: ${String(event.getUser<User>()?.id)}`)
     return { statusCode: 204 }
   }
 }

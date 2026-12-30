@@ -50,7 +50,7 @@ pnpm run dev:mobile     # Expo: press i for iOS, a for Android
 ## Test them
 
 ```sh
-pnpm run test           # every package
+pnpm run test           # builds the domain first, then tests every package
 pnpm --filter @acme/domain test    # the domain alone, in milliseconds
 ```
 

@@ -1,6 +1,7 @@
 import { Route } from './Route'
 import { HTTP_METHODS } from './constants'
 import { IIncomingEvent } from './declarations'
+import { isObjectLikeModule } from '@stone-js/core'
 import { RouterError } from './errors/RouterError'
 import { RouteNotFoundError } from './errors/RouteNotFoundError'
 import { MethodNotAllowedError } from './errors/MethodNotAllowedError'
@@ -173,18 +174,22 @@ export class RouteCollection<
   }
 
   private addToCollections (route: Route<IncomingEventType, OutgoingResponseType>): void {
-    const key = `${String(route.getOption('method'))}.${String(route.getOption('path'))}`
+    const key = this.identify(route)
     const existing = this.routes.get(key)
 
-    // Fail fast on a genuine duplicate (same method + path) instead of silently
-    // overwriting it, which was near-impossible to debug. The auto-derived HEAD
-    // route (`isInternalHeader`) may always be superseded by an explicit one.
+    // Fail fast on a genuine duplicate instead of silently overwriting it, which was
+    // near-impossible to debug. The auto-derived HEAD route (`isInternalHeader`) may
+    // always be superseded by an explicit one.
     if (
       existing !== undefined &&
       existing.getOption<boolean>('isInternalHeader') !== true &&
       route.getOption<boolean>('isInternalHeader') !== true
     ) {
-      throw new RouterError(`Duplicate route detected for "${key}". Two routes cannot share the same method and path.`)
+      throw new RouterError(
+        `Duplicate route detected for ${this.describe(route)}: it is declared by ` +
+        `${this.nameHandler(existing)} and ${this.nameHandler(route)}. ` +
+        'Two routes cannot share the same method, path, domain and protocol: change one of them.'
+      )
     }
 
     this.routes.set(key, route)
@@ -196,7 +201,7 @@ export class RouteCollection<
 
     if (method !== undefined && path !== undefined) {
       !this.methodList.has(method) && this.methodList.set(method, new Map())
-      this.methodList.get(method)?.set(path, route)
+      this.methodList.get(method)?.set(this.identify(route), route)
     }
   }
 
@@ -271,5 +276,45 @@ export class RouteCollection<
       `Method ${String(event.method)} is not supported for ${String(event.decodedPathname)}. Supported methods: ${allow}.`,
       { metadata: { allowedMethods: methods } }
     )
+  }
+
+  /**
+   * What makes a route the same route: its method, its path, and the domain and protocol it is
+   * constrained to. The host and the protocol are matchers like the method is, so two routes that
+   * share a path and a method and answer for different hosts are two routes, not one declared twice.
+   */
+  private identify (route: Route<IncomingEventType, OutgoingResponseType>): string {
+    return [
+      String(route.getOption('method')),
+      String(route.getOption('path')),
+      String(route.getOption('domain') ?? ''),
+      String(route.getOption('protocol') ?? '')
+    ].join('\u0000')
+  }
+
+  private describe (route: Route<IncomingEventType, OutgoingResponseType>): string {
+    const domain = route.getOption<string>('domain')
+    const protocol = route.getOption<string>('protocol')
+
+    return [
+      `${String(route.getOption('method'))} ${String(route.getOption('path'))}`,
+      domain !== undefined ? `on ${domain}` : undefined,
+      protocol !== undefined ? `over ${protocol}` : undefined
+    ].filter(Boolean).join(' ')
+  }
+
+  /**
+   * Names a route's handler the way a developer wrote it (`Class@action`, or the function's name),
+   * so a duplicate can be traced to the two places that declare it.
+   */
+  private nameHandler (route: Route<IncomingEventType, OutgoingResponseType>): string {
+    const handler = route.getOption<unknown>('handler')
+
+    if (handler === undefined) { return 'a redirect' }
+
+    const meta = isObjectLikeModule<{ module?: unknown, action?: string, isClass?: boolean }>(handler) ? handler : { module: handler }
+    const name = typeof meta.module === 'function' && meta.module.name !== '' ? meta.module.name : 'an anonymous handler'
+
+    return meta.isClass === true ? `${name}@${meta.action ?? 'handle'}` : name
   }
 }

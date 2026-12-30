@@ -22,7 +22,7 @@ export const UpdateUserPage = (): IPage<ReactIncomingEvent> => ({
    * @returns The rendered component.
    */
   render ({ event }: PageRenderContext): JSX.Element {
-    const user = event.get<User>('user') ?? {} as unknown as User
+    const user = event.getParam<User>('user') ?? {} as unknown as User
 
     return <ProfileForm user={user} onSave={() => {}} />
   }
@@ -40,4 +40,7 @@ export async function saveUser (userService: IUserService, id: number, user: Use
 /**
  * Update User Page Blueprint.
  */
-export const UpdateUserPageBlueprint = definePage(UpdateUserPage, { path: '/users/:user@id(\\d+)/edit' })
+export const UpdateUserPageBlueprint = definePage(UpdateUserPage, {
+  path: '/users/:user@id(\\d+)/edit',
+  bindings: { user: 'userService@findBy' }
+})

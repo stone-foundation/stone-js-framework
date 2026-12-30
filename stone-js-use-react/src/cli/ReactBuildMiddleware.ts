@@ -128,12 +128,21 @@ export const GenerateLazyPageMiddleware = async (
     basePath(context.blueprint.get('stone.builder.input.views', 'app/**/*.{tsx,jsx,mjsx}'))
   )
 
+  // One verdict for the whole project: it depends on the application and not on the view or the export,
+  // and the CLI reads and parses the files of the application to give it. It is asked the first time
+  // there is a view to read, so a project without any is never parsed.
+  let declarative: boolean | undefined
+  const isDeclarativeProject = (): boolean => {
+    declarative ??= isDeclarative(context.blueprint, context.event)
+    return declarative
+  }
+
   for (const [path, view] of Object.entries<Record<string, ClassType>>(views)) {
     for (const [key, module] of Object.entries(view)) {
       let result = {}
       type resultType = ReturnType<typeof generateDeclarativeLazyPages | typeof generateImperativeLazyPages>
 
-      if (isDeclarative(context.blueprint, context.event)) {
+      if (isDeclarativeProject()) {
         result = generateDeclarativeLazyPages(module, path, key)
       } else if (isStoneBlueprint<UseReactBlueprint>(module)) {
         result = generateImperativeLazyPages(module, path, key)
@@ -496,13 +505,50 @@ export const ReactSSRBuildMiddleware: Array<MetaPipe<ConsoleContext, IBlueprint>
 ]
 
 /**
+ * The environment variable that asks a server to announce where it listens, whatever its
+ * application declared for `printUrls`. The Node HTTP adapter reads it.
+ */
+const PRINT_URLS_ENV = 'STONE_PRINT_URLS'
+
+/**
+ * Read the address a server announced, out of what it printed.
+ *
+ * The adapter announces where it really listens, once it is bound: `Local:    http://127.0.0.1:8123/`.
+ * That line is the only place the declared address exists on this side of the build, because the CLI
+ * never evaluates the application. It reads the announcement whole (scheme, host and port), because a
+ * crawl that keeps the port and guesses the rest fails on exactly the applications that declared an
+ * address: a server bound to `127.0.0.1` does not answer `localhost` where that is `::1` first.
+ *
+ * The `Local:` line is preferred; any `scheme://host:port` is accepted from a server that announces
+ * itself some other way.
+ *
+ * @param output - What the server printed.
+ * @returns The origin the server announced, or nothing when it has not announced one.
+ */
+function announcedOrigin (output: string): string | undefined {
+  // `FORCE_COLOR` wraps the URL in escape sequences even on a pipe.
+  const text = output.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
+  const candidate = /Local:\s+(https?:\/\/\S+)/.exec(text)?.[1] ?? /https?:\/\/(?:\[[0-9a-f:.]+\]|[^\s:/]+):\d+\S*/i.exec(text)?.[0]
+
+  if (candidate === undefined) { return undefined }
+
+  try {
+    return new URL(candidate).origin
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Wait for the spawned SSR server to be ready and return its base URL.
  *
- * Parses the server's stdout for a `localhost:<port>` (or any `host:port`) banner line.
- * Falls back to the configured adapter port after a short delay.
+ * Reads the address the server announces on stdout or stderr, and crawls exactly that: the address
+ * it is bound to, as the adapter reports it.
+ * Falls back to `fallbackUrl` after a short delay, when the server announces nothing (a server whose
+ * adapter does not print where it listens, whatever it is asked).
  *
  * @param child - The spawned server process.
- * @param fallbackUrl - The URL to assume if no banner is detected.
+ * @param fallbackUrl - The URL to assume if no announcement is detected.
  * @returns The base URL to crawl.
  */
 async function waitForServer (child: ChildProcess, fallbackUrl: string, timeoutMs = 8000): Promise<string> {
@@ -520,15 +566,12 @@ async function waitForServer (child: ChildProcess, fallbackUrl: string, timeoutM
     const fail = (error: Error): void => { if (!settled) { settled = true; cleanup(); reject(error) } }
 
     const onData = (chunk: Buffer): void => {
-      const match = /https?:\/\/[^\s]*?:(\d+)/.exec(chunk.toString())
-      if (match !== null) {
-        // Crawl the SAME host the app is configured to bind (from fallbackUrl), with the port the
-        // server actually announced. Forcing 127.0.0.1 while the server bound `localhost` (which is
-        // ::1 on IPv6-first Linux CI) is what made SSG "fetch failed" there.
-        const url = new URL(fallbackUrl)
-        url.port = match[1]
-        done(url.origin)
-      }
+      // Crawl what the server announced, host included. The host used to come from `fallbackUrl`,
+      // which is the CLI's own default and never the application's declaration, so a server bound to
+      // `127.0.0.1` was crawled at `localhost`: `::1` first on an IPv6-first machine, where nothing
+      // listens, and the build failed with "fetch failed" against a healthy server.
+      const origin = announcedOrigin(chunk.toString())
+      if (origin !== undefined) { done(origin) }
     }
     const onStderr = (chunk: Buffer): void => { stderr += chunk.toString(); onData(chunk) }
     // If the server exits before ever announcing a URL, it has no HTTP endpoint to crawl:
@@ -592,7 +635,15 @@ export const GenerateStaticSiteMiddleware = async (
 
   // `process.execPath`, not `'node'`: the SSR server has to run on the same Node that is building,
   // and a bare command name is resolved through `PATH`, which decides neither of those things.
-  const child = spawn(process.execPath, [distPath(output)], { stdio: ['ignore', 'pipe', 'pipe'] })
+  //
+  // The announcement is what tells the crawl where the server is, and an application is free to keep
+  // it off (`printUrls: false`). It is asked for here, in the environment of this one process, so a
+  // silent application can be pre-rendered and still prints nothing anywhere else. The variable is the
+  // adapter's own (`STONE_PRINT_URLS`), and is read by the adapter that prints the line.
+  const child = spawn(process.execPath, [distPath(output)], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, [PRINT_URLS_ENV]: 'true' }
+  })
 
   try {
     const baseUrl = await waitForServer(child, adapterUrl)

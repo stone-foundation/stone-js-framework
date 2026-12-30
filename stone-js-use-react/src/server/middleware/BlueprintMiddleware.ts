@@ -6,7 +6,7 @@ import {
   MetaMiddleware,
   BlueprintContext
 } from '@stone-js/core'
-import { SetUseReactHooksMiddleware } from '../../middleware/BlueprintMiddleware'
+import { onPreparingServerResponse } from '../UseReactServerHooks'
 import { setUseReactAdapterErrorHandler } from '../../middleware/utils'
 import { UseReactServerErrorHandler } from '../UseReactServerErrorHandler'
 import { MetaCompressionMiddleware, MetaStaticFileMiddleware } from '@stone-js/http-core'
@@ -29,6 +29,38 @@ export const SetReactAdapterErrorPageMiddleware = (
   next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promiseable<IBlueprint> => {
   return next(setUseReactAdapterErrorHandler(UseReactServerErrorHandler, context))
+}
+
+/**
+ * Blueprint middleware to register the server's response hook.
+ *
+ * The shared one (`SetUseReactHooksMiddleware`) serves the browser. A server answers a client that
+ * may ask for JSON rather than a page, so it registers a hook that knows how, in the same places
+ * and for the same platforms.
+ *
+ * @param context - The configuration context containing modules and blueprint.
+ * @param next - The next pipeline function to continue processing.
+ * @returns The updated blueprint or a promise resolving to it.
+ *
+ * @example
+ * ```typescript
+ * SetUseReactServerHooksMiddleware(context, next)
+ * ```
+ */
+export const SetUseReactServerHooksMiddleware = (
+  context: BlueprintContext<IBlueprint, ClassType>,
+  next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
+): Promiseable<IBlueprint> => {
+  const currentPlatform = context.blueprint.get<string>('stone.adapter.platform', '')
+  const ignorePlatforms = context.blueprint.get<string[]>('stone.useReact.ignorePlatforms', [])
+
+  if (!ignorePlatforms.includes(currentPlatform)) {
+    context
+      .blueprint
+      .add('stone.lifecycleHooks.onPreparingResponse', [onPreparingServerResponse])
+  }
+
+  return next(context)
 }
 
 /**
@@ -81,7 +113,7 @@ export const SetSSRCompressionMiddleware = async (
  */
 export const metaServerUseReactBlueprintMiddleware: Array<MetaMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>> = [
   { module: SetSSRStaticFileMiddleware, priority: 10 },
-  { module: SetUseReactHooksMiddleware, priority: 10 },
+  { module: SetUseReactServerHooksMiddleware, priority: 10 },
   { module: SetSSRCompressionMiddleware, priority: 10 },
   { module: SetReactPageLayoutMiddleware, priority: 10 },
   { module: SetReactViewProvidersMiddleware, priority: 10 },
