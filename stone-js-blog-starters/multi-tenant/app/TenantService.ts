@@ -1,41 +1,32 @@
-import { Service, ILogger } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 
-/** A tenant's public-facing dashboard payload. */
-export interface TenantDashboard {
-  tenant: string
+/** What the app knows about a tenant. */
+export interface Tenant {
+  id: string
   plan: string
   seats: number
-}
-
-export interface TenantServiceOptions {
-  logger: ILogger
 }
 
 /**
  * TenantService
  *
- * Stands in for your per-tenant data source. In a real app this reads a row scoped to the
- * tenant; here it is an in-memory map so the starter runs with nothing to provision.
+ * Stands in for your tenant table: in a real app this is a database or a cache you choose.
+ * Stone.js keeps nothing between events, so a shared store is always yours. The table below is
+ * constant data that is rebuilt with the service on every event, it is not state.
  *
- * @Service({ alias }) registers it in the container under `tenantService`, so any handler can
- * receive it by destructuring that name.
+ * @Service({ alias }) registers it in the container under `tenantService`, so a class built by the
+ * container receives it by destructuring that name.
  */
 @Service({ alias: 'tenantService' })
 export class TenantService {
-  private readonly logger: ILogger
+  private readonly tenants = new Map<string, Tenant>([
+    ['acme', { id: 'acme', plan: 'enterprise', seats: 250 }],
+    ['globex', { id: 'globex', plan: 'team', seats: 12 }]
+  ])
 
-  private readonly tenants: Record<string, TenantDashboard> = {
-    acme: { tenant: 'acme', plan: 'enterprise', seats: 250 },
-    globex: { tenant: 'globex', plan: 'team', seats: 12 }
-  }
-
-  constructor ({ logger }: TenantServiceOptions) {
-    this.logger = logger
-  }
-
-  /** Resolve the dashboard for a tenant, falling back to a free-plan default. */
-  dashboard (tenant: string): TenantDashboard {
-    this.logger.info(`Resolving dashboard for tenant "${tenant}"`)
-    return this.tenants[tenant] ?? { tenant, plan: 'free', seats: 1 }
+  /** acme.example.com is the tenant acme. Any other host is nobody. */
+  fromHost (hostname: string): Tenant | undefined {
+    const [label, ...rest] = hostname.split('.')
+    return rest.join('.') === 'example.com' ? this.tenants.get(label) : undefined
   }
 }
