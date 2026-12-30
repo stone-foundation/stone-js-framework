@@ -65,13 +65,18 @@ export function toValidationRules (declared: RouteValidationInput): ValidationRu
  * `query` is normalised from `URLSearchParams` to a plain object, since that is what a schema can
  * parse.
  *
+ * `params` are the route's. An event that has them (an HTTP or browser event) but has no route yet,
+ * because validation runs before routing, has none: that is `{}`, never `event.get('params')`, which
+ * would read a field *named* params from the body the caller sent. Only an event that declares no
+ * `params` at all (a CLI argument set, a message) is asked for an input of that name.
+ *
  * @param event - The incoming event.
  * @param source - The source name.
  * @returns The value to validate.
  */
 export function readSource (event: ReadableEvent, source: string): unknown {
   if (source === 'body') { return event.getBody?.() ?? event.body }
-  if (source === 'params') { return event.params ?? event.get(source) }
+  if (source === 'params') { return event.params ?? ('params' in event ? {} : event.get(source)) }
   if (source === 'query') {
     const query = event.query ?? event.get(source)
     return query instanceof URLSearchParams ? Object.fromEntries(query) : query

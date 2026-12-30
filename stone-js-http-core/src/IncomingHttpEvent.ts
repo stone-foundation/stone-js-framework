@@ -22,6 +22,13 @@ export interface IncomingHttpEventOptions extends IncomingEventOptions {
   ips?: string[]
   protocol?: string
   method?: HttpMethods
+  /**
+   * The raw query string, with or without its leading `?`, as the platform delivered it.
+   *
+   * Optional: the `url` carries the query of the request, and `query` is read from it when this is
+   * not given. When it is given, even empty, it wins: an adapter that was handed the query apart
+   * from the URL says what it was.
+   */
   queryString?: string
   cookies?: CookieCollection
   body?: Record<string, unknown>
@@ -50,7 +57,7 @@ export class IncomingHttpEvent extends IncomingEvent {
   public readonly body: Record<string, unknown>
   /** The files included in the request. */
   public readonly files: Record<string, UploadedFile[]>
-  /** The query parameters of the request. */
+  /** The query parameters of the request: the `queryString` when one was given, else the query of the `url`. */
   public readonly query: URLSearchParams
   /** The HTTP method of the request. */
   public readonly method: HttpMethods
@@ -114,7 +121,11 @@ export class IncomingHttpEvent extends IncomingEvent {
     this.protocol = protocol
     this.queryString = queryString
     this.cookies = cookies ?? CookieCollection.create()
-    this.query = new URLSearchParams(this.queryString ?? '')
+    // The URL is the request, and its query is part of it: an event built from a URL that carries
+    // `?name=Ada` answered an empty `query` while its `path` and `uri` carried the query, because only
+    // `queryString` was read. An explicit `queryString` still wins (an adapter passes what the
+    // platform delivered), as it does for the browser event.
+    this.query = new URLSearchParams(this.queryString ?? url.search)
     this._headers = headers instanceof Headers ? headers : new Headers(headers)
 
     // Must be called after the headers are set
