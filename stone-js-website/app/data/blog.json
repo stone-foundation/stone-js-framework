@@ -3,9 +3,10 @@
     "evens-pierre": { "name": "Evens Pierre" }
   },
   "posts": [
+    { "slug": "spec-driven-development", "date": "2026-12-23", "author": "evens-pierre" },
     { "slug": "agent-superpowers", "date": "2026-07-22", "author": "evens-pierre", "starter": "agent-superpowers" },
     { "slug": "stateless-auth-at-the-edge", "date": "2026-07-22", "author": "evens-pierre", "starter": "stateless-auth" },
-    { "slug": "one-domain-three-runtimes", "date": "2026-07-21", "author": "evens-pierre", "starter": "continuum-showcase" },
+    { "slug": "one-domain-three-runtimes", "date": "2026-07-21", "author": "evens-pierre" },
     { "slug": "introducing-stone-js", "date": "2026-07-20", "author": "evens-pierre" },
     { "slug": "isomorphic-validation", "date": "2026-07-19", "author": "evens-pierre", "starter": "isomorphic-validation" },
     { "slug": "openapi-from-your-schemas", "date": "2026-07-18", "author": "evens-pierre", "starter": "openapi-contract" },

@@ -1,31 +1,54 @@
 {
-  "lead": "Here is the claim: take one codebase, unchanged, and run it on a Node server, on AWS Lambda, and on the edge (Cloudflare, Deno, Bun, Vercel, Netlify). Not three builds of three apps. One domain, three runtimes.",
+  "lead": "Moving a service to another platform is a deploy only when its code never learned which platform it was written for. Here is one task API running as a Node server, as an AWS Lambda function and as a Web-standard fetch handler on the edge. The controller and the manifest are the same in all three; the edge adds one short entry file.",
   "blocks": [
     {
       "type": "h2",
-      "text": "The problem with \"just deploy it elsewhere\""
+      "text": "Where the platform leaks into the code"
     },
     {
       "type": "p",
-      "text": "Moving a conventional app to a new runtime is rarely a deploy; it is a rework. The framework assumed a Node server, or a specific handler signature, or a bundler target, and that assumption is threaded through the code. Serverless cold starts, edge runtimes with Web APIs instead of Node APIs, a different request object, each one leaks into your logic."
+      "text": "Each platform hands your code its own shapes. Node gives a request listener an <code>IncomingMessage</code> and a <code>ServerResponse</code>. API Gateway gives a Lambda handler an event object and expects a <code>{ statusCode, body }</code> object back. An edge runtime gives a Web <code>Request</code> and wants a <code>Response</code>. A handler that reads or builds any of those has the platform in its logic, and moving it for cost, latency or reach means editing that logic."
     },
     {
       "type": "p",
-      "text": "The cost is lock-in: the runtime you picked on day one is the runtime you are married to, and re-platforming for cost, latency or reach means touching the domain."
+      "text": "Stone.js moves that translation into an adapter, one per platform, and keeps the handler on the inside."
     },
     {
       "type": "h2",
-      "text": "Stone.js keeps the runtime out of the domain"
+      "text": "The domain names no runtime"
     },
     {
       "type": "p",
-      "text": "Your domain never names a runtime. You declare the runtimes you want to support as <strong>adapters</strong> in the manifest, stacked together, and they coexist. Nothing is selected until the app runs, when Stone.js resolves exactly one, the contextual collapse."
+      "text": "The example is a task controller. It imports the router and the HTTP event type, and nothing that belongs to Node, Lambda or fetch. The packages the snippets import, for the three runtimes and their tests:"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/TaskController.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>event</code> is the same <code>IncomingHttpEvent</code> whichever adapter produced it, and the handler returns plain values. The adapter turns them into the platform's response, the <code>201</code> included."
+    },
+    {
+      "type": "h2",
+      "text": "The manifest lists the runtimes"
+    },
+    {
+      "type": "p",
+      "text": "Runtimes are adapters, declared on the application class. They stack: declaring three does not start three servers. Stone.js selects exactly one, once, when the app boots. That is the contextual collapse."
     },
     {
       "type": "diagram",
       "layout": "hub",
-      "height": 420,
-      "caption": "One codebase at the centre. At run time the collapse picks the target’s adapter, so the same domain is served on Node, Lambda, the edge or the browser, unchanged.",
+      "height": 360,
+      "caption": "The domain at the centre never names a platform. At boot one adapter is selected, and it translates between its platform and the domain.",
       "nodes": [
         {
           "label": "Your domain",
@@ -39,65 +62,127 @@
         },
         {
           "label": "AWS Lambda",
-          "sub": "aws-lambda-adapter",
+          "sub": "aws-lambda-http-adapter",
           "kind": "context"
         },
         {
           "label": "Edge",
           "sub": "fetch-adapter",
           "kind": "context"
-        },
-        {
-          "label": "Browser",
-          "sub": "browser-adapter",
-          "kind": "context"
         }
       ]
     },
     {
-      "type": "h2",
-      "text": "The manifest, and only the manifest, changes"
-    },
-    {
-      "type": "p",
-      "text": "Stack the adapters. That is the whole of it: the handlers below are untouched, and there is no runtime-specific branch anywhere in your code."
-    },
-    {
       "type": "code",
-      "snippet": "c01",
+      "snippet": "c03",
       "file": "app/Application.ts"
     },
     {
       "type": "p",
-      "text": "The same <code>TaskController</code> you would write for a plain Node app answers on all three. When the process starts, Stone.js picks the adapter whose platform it is running on (or the one marked <code>default</code>): started on Node it collapses to <code>NodeHttp</code>; on Lambda, to <code>AwsLambdaHttp</code>; on an edge runtime, the Web-standard <code>Fetch</code> handler serves it."
+      "text": "The choice is made in this order:"
     },
     {
-      "type": "h2",
-      "text": "Deploy the same artifact, everywhere"
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "If only one adapter is declared, it runs.",
+        "Otherwise the adapter marked <code>current: true</code>.",
+        "Otherwise the adapter whose alias or platform <code>stone.adapter</code> names. A build entry sets it, and so does <code>createTestApp({ platform })</code>, below.",
+        "Otherwise the adapter marked <code>default: true</code>."
+      ]
     },
     {
       "type": "p",
-      "text": "You build once. The output runs as a Node server, is handed to Lambda as its handler, or is served through a Web <code>fetch</code> entry on the edge, the edge adapter ships the <code>serveCloudflare</code>, <code>serveDeno</code>, <code>serveBun</code>, <code>serveVercel</code> and <code>serveNetlify</code> helpers for exactly that. No fork, no per-target branch, no second codebase to keep in sync."
+      "text": "An adapter is mandatory. When none of the four applies, the app does not boot: it fails with an <code>IntegrationError</code> saying that no adapter resolver was provided."
+    },
+    {
+      "type": "p",
+      "text": "You rarely set any of that, because the adapters carry their own defaults. The Node adapter becomes the default when no other adapter claims it, and the Lambda adapter claims it when <code>AWS_LAMBDA_FUNCTION_NAME</code> is set, which Lambda does for every function. So the manifest above runs as a Node server on your machine and as a Lambda function on Lambda. The Fetch adapter claims nothing: the edge entry selects it, as shown below."
+    },
+    {
+      "type": "p",
+      "text": "Leave <code>default</code> off. When two adapters are both marked default, the first in the adapter list wins, and that list follows decorator order. With <code>@NodeHttp({ default: true })</code> written below the Lambda decorator, Node also wins on Lambda, and the function tries to open a port instead of answering the event."
     },
     {
       "type": "h2",
-      "text": "Why enterprises care"
+      "text": "One build for Node and Lambda, one entry for the edge"
+    },
+    {
+      "type": "p",
+      "text": "<code>npm run build</code> (that is <code>stone build</code>) bundles the app, dependencies included, into one file: <code>dist/server.mjs</code>. The file boots the app and exports the result as <code>stone</code>. On a machine, the Node adapter is selected and the file starts a server. On Lambda, the Lambda adapter is selected and <code>stone</code> is the handler. Same file, nothing rebuilt."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The edge is the exception, and only for the entry. Fetch hosts call into your module with a Web <code>Request</code>, so the entry exports a fetch handler built from the same modules, in the shape the host expects."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "edge.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>serveCloudflare</code> forces the Fetch adapter whatever else the manifest stacks, so the entry needs no flag. <code>@stone-js/edge-adapter</code> has one helper per host, each returning the shape that host expects: <code>serveVercel</code>, <code>serveNetlify</code>, <code>serveBun</code>, <code>serveDeno</code> (which calls <code>Deno.serve</code> itself) and <code>serveFetch</code> for any other fetch host. The modules are listed by hand, because the helper does not scan <code>app/</code>. Bundle the entry with your host's own tooling, with one condition on it."
+    },
+    {
+      "type": "p",
+      "text": "Whatever bundles the entry has to compile Stone.js's decorators as the 2023-11 proposal. The CLI's build does, for <code>dist/server.mjs</code>. A host's bundler does only if you let it. If it reads a <code>tsconfig.json</code> with <code>experimentalDecorators: true</code> (the starters set it, for the typings), it emits the legacy form, and the entry fails at boot with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>. Give the edge build a tsconfig without that flag. esbuild, for one, then lowers the 2023-11 form for any target below <code>esnext</code>."
+    },
+    {
+      "type": "h2",
+      "text": "The same test, on every runtime"
+    },
+    {
+      "type": "p",
+      "text": "<code>@stone-js/testing</code> boots the real app in memory, with no port. Naming a platform boots it as that context, with that platform's response contract, so one suite can walk all three."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "tests/runtimes.spec.ts"
+    },
+    {
+      "type": "p",
+      "text": "Run it with <code>stone test</code>. It shows that your controller behaves the same under each platform's configuration. It does not replay the raw event a platform sends: the test hands the kernel a ready event, and the translation of the raw one is the adapter's, which a real deploy exercises."
+    },
+    {
+      "type": "p",
+      "text": "Name only platforms the manifest declares. Asked for one it does not declare, <code>createTestApp</code> boots the app's own default instead and the test passes on the wrong runtime, which is why the manifest above keeps <code>@Fetch()</code> even though the edge entry brings that adapter itself."
+    },
+    {
+      "type": "h2",
+      "text": "Why it matters"
     },
     {
       "type": "list",
       "items": [
-        "<strong>No lock-in.</strong> Re-platform for cost or latency without touching the domain.",
-        "<strong>One team, one codebase.</strong> The same app serves every environment; there is nothing to keep in sync.",
-        "<strong>Future runtimes are a package, not a rewrite.</strong> The next platform arrives as an adapter someone writes."
+        "<strong>A platform change is an entry, not a rewrite.</strong> Moving the task API between Node, Lambda and the edge touches no line of the controller.",
+        "<strong>One suite covers every runtime.</strong> The assertions are written once and run per platform.",
+        "<strong>Platforms arrive as packages.</strong> HTTP adapters also ship for GCP Cloud Functions, Azure Functions, Alibaba Cloud Function Compute and Tencent Cloud SCF, and a platform with none needs a package, not a change to the domain."
       ]
     },
     {
       "type": "h2",
-      "text": "Run it"
+      "text": "What this does not do"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The platforms stay different.</strong> The domain is portable. The limits, timeouts and services around a Lambda function or an edge worker are not, and they remain yours to handle.",
+        "<strong>The edge bundle still imports Node built-ins.</strong> The HTTP layer and some of its dependencies use <code>node:crypto</code>, <code>node:fs</code> and <code>node:path</code>, among others, so the host has to provide Node compatibility. Check that against the host you target. The fetch handler follows the Web <code>Request</code> and <code>Response</code> contract those hosts call, so test on the host you ship to.",
+        "<strong>Nothing is kept between events.</strong> Each event gets a fresh container, so anything that must outlive a request (a session, a counter, a cache) belongs in a store you choose, one the runtime can reach.",
+        "<strong>The browser is another context, with its own build.</strong> <code>@stone-js/browser-adapter</code> is built for the client, separately from the server bundle, so it is outside this tour."
+      ]
     },
     {
       "type": "p",
-      "text": "The <link to=\"/starters\">Continuum Showcase</link> starter is exactly this: one domain, served over HTTP, on the edge, as a CLI and as agent tools, with both paradigms side by side. Scaffold it, then read <link to=\"/docs/foundations/adapters\">Adapters</link> and <link to=\"/docs/foundations/superposition\">Superposition and collapse</link> for the mechanics."
+      "text": "The takeaway: keep the controller free of platform types, list the adapters in the manifest, let Stone.js boot one, and give the edge its own short entry. The mechanics are in <link to=\"/docs/foundations/adapters\">Adapters</link> and <link to=\"/docs/foundations/superposition\">Superposition and collapse</link>; each deploy is in the <link to=\"/docs/adapters/fetch\">Fetch</link> and <link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link> pages, and the per-platform suite in <link to=\"/docs/extensions/testing\">Testing</link>. Start from the controller and the manifest above, add the packages for the platforms you target, and run the suite on each before you deploy to any."
     }
   ]
 }

@@ -1,54 +1,106 @@
 === c01 compile ===
-import { EventHandler, Get, Post } from '@stone-js/router'
-import { IncomingHttpEvent } from '@stone-js/http-core'
-import { requireAuth, requireScopes } from '@stone-js/auth'
+import { Auth } from '@stone-js/auth'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { StoneApp, LogLevel } from '@stone-js/core'
 
-interface User { id: string }
-interface Task { id: string, title: string }
-interface TaskService {
-  list: () => Task[]
-  add: (title: string) => Task
-  ownedBy: (userId: string) => Task[]
+@Auth()                        // verifies the Bearer token of every request that carries one
+@Routing()
+@NodeHttp({ default: true })   // swap this line to change where the app runs
+@StoneApp({ name: 'StatelessAuth', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c02 compile ===
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+@Configuration()
+export class AuthConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint
+      .set('stone.auth.secret', getString('JWT_SECRET'))   // throws when unset: no secret, no boot
+      .set('stone.auth.issuer', 'https://issuer.example')  // reject tokens from any other issuer
+      .set('stone.auth.audience', 'tasks-api')             // reject tokens meant for another API
+      .set('stone.auth.algorithms', ['HS256'])             // accept only this algorithm
+  }
 }
+=== c03 compile ===
+import { Authenticator } from '@stone-js/auth'
+
+const secret = process.env.JWT_SECRET
+
+if (secret === undefined || secret === '') {
+  console.error('JWT_SECRET is not set. Export the secret the app verifies with.')
+  process.exit(1)
+}
+
+const [subject = 'ana', scope = 'tasks:read tasks:write'] = process.argv.slice(2)
+
+const issuer = Authenticator.create({ secret, issuer: 'https://issuer.example', audience: 'tasks-api' })
+
+console.log(await issuer.sign({ sub: subject, scope }))   // valid for one hour
+=== c04 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+import { JwtClaims, requireAuth, requireScopes } from '@stone-js/auth'
 
 @EventHandler('/tasks')
 export class TaskController {
-  private readonly tasks: TaskService
+  @Get('/', { middleware: [requireAuth()] })                  // 401 when anonymous
+  list (event: IncomingHttpEvent): { owner: string | undefined, tasks: unknown[] } {
+    const user = event.getUser<JwtClaims>()                   // the verified principal
+    return { owner: user.sub, tasks: [] }                     // read your own store here
+  }
 
-  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
-
-  @Get('/', { middleware: [requireAuth()] })              // must be authenticated
-  list () { return this.tasks.list() }
-
-  @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
-  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title', 'Untitled')) }
-
-  @Get('/mine', { middleware: [requireAuth()] })
-  mine (event: IncomingHttpEvent) {
-    const user = event.getUser<User>()      // the verified principal
-    return this.tasks.ownedBy(user.id)
+  @Post('/', { middleware: [requireScopes('tasks:write')] })  // 401 anonymous, 403 without the scope
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent): { created: string, by: string | undefined } {
+    const user = event.getUser<JwtClaims>()
+    const { title = 'untitled' } = event.getBody<{ title?: string }>({})
+    return { created: title, by: user.sub }                   // write to your own store here
   }
 }
-=== c02 compile ===
-import { Middleware, NextMiddleware } from '@stone-js/core'
-import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+=== c05 ===
+TOKEN=$(npm run --silent token)                        # ana, scopes tasks:read tasks:write, valid for one hour
+READ_ONLY=$(npm run --silent token -- bob tasks:read)  # npm run token -- <subject> "<scopes>"
 
-interface ApiKeyUser { id: string, scopes: string[] }
-interface ApiKeyStore { resolve: (key: string) => Promise<ApiKeyUser | undefined> }
+curl -i localhost:8080/tasks                                   # 401  no token
+curl -i localhost:8080/tasks -H "authorization: Bearer $TOKEN" # 200  valid token
+curl -i localhost:8080/tasks -H "authorization: Bearer nope"   # 401  invalid token
+curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $READ_ONLY" \
+     -H 'content-type: application/json' -d '{"title":"Ship it"}'   # 403  no tasks:write
+curl -i -X POST localhost:8080/tasks -H "authorization: Bearer $TOKEN" \
+     -H 'content-type: application/json' -d '{"title":"Ship it"}'   # 201  {"created":"Ship it","by":"ana"}
+=== c06 compile ===
+import { JwtClaims } from '@stone-js/auth'
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
-@Middleware({ global: true })
-export class ApiKeyMiddleware {
-  private readonly keys: ApiKeyStore
-
-  constructor ({ keys }: { keys: ApiKeyStore }) { this.keys = keys }
-
-  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
-    const key = event.getHeader<string>('x-api-key', '')
-    const user = key.length > 0 ? await this.keys.resolve(key) : undefined
-    if (user !== undefined) {
-      event.setMetadataValue('auth', { sub: user.id, scope: user.scopes })  // what the guards read
-      event.setUserResolver(() => user)                                     // what event.getUser() returns
-    }
-    return await next(event)
+@EventHandler('/me')
+export class ProfileController {
+  @Get('/', { auth: true })
+  me (event: IncomingHttpEvent): JwtClaims {
+    return event.getUser<JwtClaims>()   // the claims of the token, never event.get('user')
   }
 }
+=== c07 skip: fragment: the decorator is shown alone, the rest of the Application is unchanged (findBySubject is the reader's own store) ===
+import { Auth, AuthenticationError, JwtClaims } from '@stone-js/auth'
+
+@Auth({
+  resolveUser: async (claims: JwtClaims) => {
+    const user = await findBySubject(claims.sub)   // your own store
+    if (user === undefined) throw new AuthenticationError('Unknown account')
+    return user
+  }
+})
+// ...the rest of the Application is unchanged
+=== c08 compile ===
+import { serveCloudflare } from '@stone-js/edge-adapter'
+import { Application } from './app/Application'
+import { TaskController } from './app/TaskController'
+import { AuthConfiguration } from './app/configurations/AuthConfiguration'
+
+// serveVercel, serveNetlify, serveBun, serveDeno and serveFetch take the same options.
+export default serveCloudflare({ modules: [Application, AuthConfiguration, TaskController] })
+=== c09 skip: fragment: a member or statement shown outside its class or file ===
+@Get('/', { auth: true, mcp: 'list-tasks' })
+list (event: IncomingHttpEvent) { /* ... */ }

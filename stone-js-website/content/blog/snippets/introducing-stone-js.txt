@@ -1,22 +1,97 @@
 === c01 compile ===
-import { IncomingHttpEvent } from '@stone-js/http-core'
-import { EventHandler, Get, Post } from '@stone-js/router'
+import { Service } from '@stone-js/core'
 
-interface Task { id: string, title: string }
-interface TaskService {
-  all: () => Task[]
-  add: (title: string) => Task
+export interface QuoteLine { sku: string, unitCents: number, quantity: number }
+export interface Quote { subtotalCents: number, discountCents: number, totalCents: number }
+
+// The domain: how an order is priced. Ten units or more of a line get 10% off.
+@Service({ alias: 'quotes' })
+export class QuoteService {
+  price (lines: QuoteLine[]): Quote {
+    const subtotalCents = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0)
+    const discountCents = lines
+      .filter((line) => line.quantity >= 10)
+      .reduce((sum, line) => sum + Math.round(line.unitCents * line.quantity * 0.1), 0)
+
+    return { subtotalCents, discountCents, totalCents: subtotalCents - discountCents }
+  }
 }
+=== c02 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+import { Quote, QuoteLine, QuoteService } from './QuoteService'
 
-@EventHandler('/tasks')
-export class TaskController {
-  private readonly tasks: TaskService
+@EventHandler('/quotes')
+export class QuoteHandler {
+  private readonly quotes: QuoteService
 
-  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
-
-  @Get('/')
-  list () { return this.tasks.all() }
+  constructor ({ quotes }: { quotes: QuoteService }) {
+    this.quotes = quotes
+  }
 
   @Post('/')
-  create (event: IncomingHttpEvent) { return this.tasks.add(event.get<string>('title', 'Untitled')) }
+  create (event: IncomingHttpEvent): Quote {
+    return this.quotes.price(event.get<QuoteLine[]>('lines', []))
+  }
 }
+=== c03 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Routing()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'quotes' })
+export class Application {}
+=== c04 ===
+npm create @stone-js@latest quotes -- --starter standard-service-declarative
+cd quotes
+npm run dev
+
+# in another terminal
+curl -X POST localhost:8080/quotes -H 'content-type: application/json' \
+  -d '{"lines":[{"sku":"pen","unitCents":150,"quantity":12},{"sku":"pad","unitCents":400,"quantity":1}]}'
+# {"subtotalCents":2200,"discountCents":180,"totalCents":2020}
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@Routing()
+@NodeHttp({ default: true })
+@AwsLambdaHttp()
+@StoneApp({ name: 'quotes' })
+export class Application {}
+=== c06 skip: fragment: a member or statement shown outside its class or file ===
+@Post('/', { mcp: 'price-quote' })
+create (event: IncomingHttpEvent): Quote {
+  return this.quotes.price(event.get<QuoteLine[]>('lines', []))
+}
+=== c07 compile ===
+import { Mcp } from '@stone-js/mcp'
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@Mcp()
+@Routing()
+@NodeHttp({ default: true })
+@AwsLambdaHttp()
+@StoneApp({ name: 'quotes' })
+export class Application {}
+=== c08 skip: framework: TS2339 defineRoutes types the first parameter of a handler as the event, so a factory that destructures its bindings, ({ quotes }) => ..., has no quotes (Property 'quotes' does not exist on type 'IIncomingEvent'), @stone-js/router ===
+import { QuoteService } from './QuoteService'
+import { defineStoneApp, defineService } from '@stone-js/core'
+import { routerBlueprint, defineRoutes, POST } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const Application = defineStoneApp({ name: 'quotes' }, [routerBlueprint, nodeHttpAdapterBlueprint])
+
+export const Services = defineService(QuoteService, { alias: 'quotes', isClass: true })
+
+export const Routes = defineRoutes([
+  [({ quotes }) => (event) => quotes.price(event.get('lines', [])),
+    { isFactory: true, path: '/quotes', method: POST }]
+])

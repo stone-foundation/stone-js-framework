@@ -24,7 +24,7 @@ export function StarterCard ({ badges, title, description, collapsedLength = 62,
   return (
     <article className='st-card'>
       {badges}
-      <h3 className='st-title'>{title}</h3>
+      <h2 className='st-title'>{title}</h2>
       <button className='st-desc-toggle' aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? description : clamp(description, collapsedLength)}
         <span className='st-chev'>{open ? '−' : '+'}</span>
