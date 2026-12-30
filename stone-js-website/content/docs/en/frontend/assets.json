@@ -44,7 +44,7 @@
     },
     {
       "type": "p",
-      "text": "Files that must ship verbatim at the site root, <code>robots.txt</code>, <code>llms.txt</code>, a <code>CNAME</code>, favicons, go in <code>public/</code>. It is copied as-is to the build output; nothing processes it."
+      "text": "Files that must ship verbatim at the site root, <code>robots.txt</code>, <code>llms.txt</code>, a <code>CNAME</code>, favicons, go in <code>public/</code>. It is copied as-is to the build output; nothing processes it. In an SSR build the Node server answers for those files from that output, wherever it is started from, so <code>/robots.txt</code> is served from <code>dist/robots.txt</code>. See <link to=\"/docs/adapters/node-http#static-files\">Static files</link> on the Node HTTP adapter."
     },
     {
       "type": "props",
