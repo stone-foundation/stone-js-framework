@@ -70,20 +70,25 @@ export function applyFields<T extends ResourceOutput> (output: T, fields?: strin
  * reason two callers get different shapes — and a resource that cannot see who is asking has to be
  * told by the handler, which is exactly the plumbing this module exists to remove.
  *
- * Agnostic: the event only needs `get(key)`.
+ * Where each parameter is read from matters. A caller asks for a shape in the **query string**, and
+ * only there: `event.get(key)` looks in the route parameters, then the body, then the query, so a
+ * body field that happens to be named `fields` (a `PUT` that updates a `fields` column) would win
+ * over `?fields=` and narrow the response to nothing. An event that has a query is therefore read
+ * through it. Any other event (a command, a message) has no query to confuse with a payload, and is
+ * read through `get(key)`, which is the only accessor it is guaranteed to have.
  *
- * @param event - Anything with `get(key)` (an `IncomingHttpEvent`, a URL search wrapper, …).
+ * @param event - An `IncomingHttpEvent`, an `IncomingBrowserEvent`, or anything with `get(key)`.
  * @param blueprint - The blueprint carrying the parameter names, when there is one.
  * @param extra - Extra context to merge in.
  * @returns The resource context.
  */
 export function contextFromEvent (
-  event: { get: <T>(key: string, fallback?: T) => T, getUser?: <T>() => T },
+  event: { get: <T>(key: string, fallback?: T) => T, getUser?: <T>() => T, query?: unknown },
   blueprint?: { get: <T>(key: string, fallback?: T) => T },
   extra: ResourceContext = {}
 ): ResourceContext {
   const names = blueprint?.get<Record<string, string>>('stone.resources.params', {}) ?? {}
-  const fragment = event.get<string>(names.fragment ?? 'view', '')
+  const fragment = shapeParam(event, names.fragment ?? 'view')
 
   return {
     ...extra,
@@ -92,10 +97,23 @@ export function contextFromEvent (
     // the generic accessor never reaches it. Duck-typed, because the kernel is agnostic and an event
     // without a user simply has no such method.
     principal: event.getUser?.(),
-    fields: splitCsv(event.get<string>(names.fields ?? 'fields', '')),
-    include: splitCsv(event.get<string>(names.include ?? 'include', '')),
+    fields: splitCsv(shapeParam(event, names.fields ?? 'fields')),
+    include: splitCsv(shapeParam(event, names.include ?? 'include')),
     fragment: fragment.length > 0 ? fragment : undefined
   }
+}
+
+/**
+ * Read one of the parameters a caller shapes a response with.
+ *
+ * @param event - The incoming event.
+ * @param name - The parameter name.
+ * @returns Its value, or an empty string when the caller did not send it.
+ */
+function shapeParam (event: { get: <T>(key: string, fallback?: T) => T, query?: unknown }, name: string): string {
+  return event.query instanceof URLSearchParams
+    ? event.query.get(name) ?? ''
+    : event.get<string>(name, '')
 }
 
 /**
