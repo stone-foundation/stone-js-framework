@@ -12,7 +12,7 @@ import accepts from 'accepts'
 import statuses from 'statuses'
 import { NodeHttpServer } from './declarations'
 import { IncomingMessage, ServerResponse } from 'node:http'
-import { HTTP_INTERNAL_SERVER_ERROR } from '@stone-js/http-core'
+import { errorStatusCode } from '@stone-js/http-core'
 
 /**
  * NodeHttpErrorHandler options.
@@ -58,7 +58,7 @@ export class NodeHttpErrorHandler implements IAdapterErrorHandler<IncomingMessag
   ): AdapterEventBuilderType<ServerResponse> {
     this.logger.error(error.message, { error })
 
-    const statusCode = this.getStatusCode(error)
+    const statusCode = errorStatusCode(error)
     const type = accepts(context.rawEvent).type(['json', 'html']) as string | false
     const contentType = mime.getType(type !== false ? type : 'txt') ?? context.rawEvent.headers['content-type'] ?? 'text/plain'
     const headers = new Headers({ 'Content-Type': contentType })
@@ -76,18 +76,5 @@ export class NodeHttpErrorHandler implements IAdapterErrorHandler<IncomingMessag
     headers.set('Content-Type', asJson ? 'application/json' : 'text/plain')
 
     return builder.add('body', asJson ? JSON.stringify({ error: error.message }) : error.message)
-  }
-
-  /**
-   * The status an error answers.
-   *
-   * @param error - The error to answer.
-   * @returns The status it declares, else its cause's, else `500`.
-   */
-  private getStatusCode (error: Error): number {
-    const candidates = [(error as { statusCode?: unknown }).statusCode, (error.cause as { status?: unknown } | undefined)?.status]
-    const declared = candidates.find((status): status is number => typeof status === 'number' && status >= 400 && status <= 599)
-
-    return declared ?? HTTP_INTERNAL_SERVER_ERROR
   }
 }

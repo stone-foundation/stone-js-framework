@@ -1,5 +1,5 @@
 import statuses from 'statuses'
-import { HTTP_INTERNAL_SERVER_ERROR } from '@stone-js/http-core'
+import { errorStatusCode } from '@stone-js/http-core'
 import { AlibabaFcHttpRequest, AlibabaFcHttpResponse, AlibabaFcHttpExecutionContext, AlibabaFcHttpAdapterResponseBuilder } from './declarations'
 import {
   ILogger,
@@ -37,10 +37,7 @@ export class AlibabaFcHttpErrorHandler implements IAdapterErrorHandler<AlibabaFc
   handle (error: Error, context: AdapterErrorContext<AlibabaFcHttpRequest, AlibabaFcHttpResponse, AlibabaFcHttpExecutionContext>): AdapterEventBuilderType<AlibabaFcHttpResponse> {
     this.logger.error(error.message, { error })
 
-    const statusCode = (error as any).statusCode ??
-      (error.cause as any)?.statusCode ??
-      (error.cause as any)?.status ??
-      HTTP_INTERNAL_SERVER_ERROR
+    const statusCode = errorStatusCode(error)
 
     const message = statuses.message[statusCode] ?? 'Error'
     const wantsJson = this.acceptsJson(context.rawEvent)

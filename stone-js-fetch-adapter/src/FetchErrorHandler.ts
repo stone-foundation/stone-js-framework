@@ -1,5 +1,5 @@
 import statuses from 'statuses'
-import { HTTP_INTERNAL_SERVER_ERROR } from '@stone-js/http-core'
+import { errorStatusCode } from '@stone-js/http-core'
 import { FetchExecutionContext, FetchAdapterResponseBuilder } from './declarations'
 import {
   ILogger,
@@ -38,10 +38,7 @@ export class FetchErrorHandler implements IAdapterErrorHandler<Request, Response
   handle (error: Error, context: AdapterErrorContext<Request, Response, FetchExecutionContext>): AdapterEventBuilderType<Response> {
     this.logger.error(error.message, { error })
 
-    const statusCode = (error as any).statusCode ??
-      (error.cause as any)?.statusCode ??
-      (error.cause as any)?.status ??
-      HTTP_INTERNAL_SERVER_ERROR
+    const statusCode = errorStatusCode(error)
 
     const message = statuses.message[statusCode] ?? 'Error'
     const wantsJson = (context.rawEvent.headers.get('accept') ?? '').includes('application/json')
