@@ -51,7 +51,7 @@ import { KeyRouting } from '@stone-js/router'
 
 @KeyRouting({
   extractor: (event) => {
-    const raw = event.get<{ type?: string, data?: unknown }>('metadata', {})
+    const raw = event.metadata as { type?: string, data?: unknown }
     return { key: raw.type, payload: raw.data }
   },
   strict: true
