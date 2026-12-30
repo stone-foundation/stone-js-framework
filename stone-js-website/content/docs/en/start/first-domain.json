@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Two pieces. A <strong>service</strong> holds the logic and the state; a <strong>handler</strong> exposes intentions and delegates to the service. The handler reads values off an event and returns plain data, nothing platform-shaped."
+      "text": "Two pieces. A <strong>service</strong> holds the logic; a <strong>handler</strong> exposes intentions and delegates to the service. The handler reads values off an event and returns plain data, nothing platform-shaped."
     },
     {
       "type": "codegroup",
@@ -30,6 +30,12 @@
           "imp": "c04"
         }
       ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "The list lives for one event",
+      "body": "The container is built again for every event, so the service above is too: the <code>Map</code> it holds is empty at the start of each request. It stands for the store you will choose. What must outlive an event belongs to a driver, reached through a service like this one (see <link to=\"/docs/foundations/ephemeral-context\">The ephemeral context</link>)."
     },
     {
       "type": "prompt",

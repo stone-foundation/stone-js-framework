@@ -118,13 +118,28 @@
         },
         {
           "name": "bindings",
-          "type": "Record<string, Resolver>",
-          "desc": "Resolve a parameter into a model."
+          "type": "Record<string, BindingResolver | IBoundModel | string>",
+          "desc": "Resolve a path parameter into a model. A function (key, value, container) => model; a class with a static resolveRouteBinding; or a string naming a service, 'alias' (its resolveRouteBinding method) or 'alias@method'."
         },
         {
           "name": "defaults",
           "type": "Record<string, unknown>",
           "desc": "Default values for optional parameters."
+        },
+        {
+          "name": "isClass / isFactory",
+          "type": "boolean",
+          "desc": "The kind of the handler module (imperative form). A class needs isClass, a factory needs isFactory, a function needs neither."
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "desc": "The method to call on a class handler (imperative form). 'handle' when omitted."
+        },
+        {
+          "name": "handler",
+          "type": "MetaEventHandler",
+          "desc": "The handler of a definition object (imperative form): defineEventHandler(module, options). A pair has no handler option, its first element is the module."
         },
         {
           "name": "redirect",
@@ -153,8 +168,9 @@
       "text": "A route already says what it is: its path, its verb, what it accepts, whether it is protected. <code>response</code> is the other half of that sentence, so the handler can stay about the domain and there is one place to read when you want to know what an endpoint returns."
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
       "file": "app/TasksController.ts"
     },
     {
@@ -187,10 +203,46 @@
       "body": "<code>@JsonHttpResponse(201)</code> produces the response itself, so when a handler has already answered, the route option steps aside: the more specific statement is the one that holds. The two forms are a choice, not a conflict. The published contract reads the same declaration, so a route answering <code>201</code> is documented as answering <code>201</code> without saying it twice."
     },
     {
+      "type": "h2",
+      "id": "two-shapes-of-a-route-three-forms-of-a-handler",
+      "text": "Two shapes of a route, three forms of a handler"
+    },
+    {
+      "type": "p",
+      "text": "Declaratively, a route is a method under a verb decorator, so the handler is a class. Imperatively, a handler can be a class, a factory or a plain function, and each entry of <code>defineRoutes</code> comes in one of two shapes. A <strong>pair</strong>, <code>[module, options]</code>, is the short one: its first element is the handler module itself, and the options are the route definition plus the kind of the module. A <strong>definition object</strong> carries a <code>handler</code>, which is <code>defineEventHandler(module, options)</code>, as in the imperative tab of the first listing. It is the shape a <link to=\"/docs/routing/groups\">group</link> needs, because its children are definitions too, and the one to use for a class, since the types of <code>defineRoutes</code> accept a class only there."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Handler module",
+      "rows": [
+        {
+          "name": "function",
+          "type": "(event) => response",
+          "desc": "A plain function: it receives the event and nothing else, and needs no flag. [listTasks, { path: '/tasks', method: 'GET' }]"
+        },
+        {
+          "name": "factory",
+          "type": "(container) => (event) => response",
+          "desc": "Receives the container, returns the handler. Needs isFactory: true. [makeListTasks, { path: '/tasks', method: 'GET', isFactory: true }]"
+        },
+        {
+          "name": "class",
+          "type": "new (container) => object",
+          "desc": "Built by the container, so its constructor receives it. Needs isClass: true, and action names the method to call ('handle' when omitted). As a definition object: { path: '/tasks', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) }."
+        }
+      ]
+    },
+    {
       "type": "callout",
-      "kind": "note",
-      "title": "The three forms apply here too",
-      "body": "A handler can be a class method (shown here), a factory, or a plain function. The imperative <code>defineEventHandler(handler, options?)</code> accepts all three: <code>isClass</code> or <code>isFactory</code> says which one it is, and <code>action</code> names the method to call on a class. Pick the form that fits; the route table is identical."
+      "kind": "important",
+      "title": "The kind of the module is never inferred",
+      "body": "<code>defineRoutes</code> does not look at what the module is, and nothing fails at boot when the flag is missing. A class without <code>isClass: true</code> answers <code>500</code> at the first request. A factory without <code>isFactory: true</code> is called as if it were the handler, and answers an empty <code>200</code>. The result of <code>defineEventHandler</code> is not a module: as the first element of a pair it answers <code>500</code> as well, it belongs in the <code>handler</code> of a definition object. Pick the form that fits; the route table is identical."
     },
     {
       "type": "seealso",

@@ -59,3 +59,38 @@ export class TasksController {
   @Delete('/tasks/:id', { response: { type: 'no-content' } })
   remove (event: IncomingHttpEvent): void { this.tasks.remove(event.getParam<string>('id', '')) }
 }
+=== c04 skip: framework: TS2769 a factory handler destructuring the container, ({ tasks }) =>, is not assignable to FactoryEventHandler (resolver?: DependencyResolver | IContainer, so undefined is not assignable to { tasks }) in @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+// A factory: it receives the container and returns the handler.
+const createTask = ({ tasks }) => (event) => tasks.add(event.getBody())   // the payload, nothing else
+const removeTask = ({ tasks }) => (event) => { tasks.remove(event.getParam('id')) }
+
+export const routes = defineRoutes([
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST', response: { type: 'json', status: 201 } }],
+  [removeTask, { isFactory: true, path: '/tasks/:id', method: 'DELETE', response: { type: 'no-content' } }]
+])
+=== c05 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/')
+  list () { /* GET /tasks */ }
+}
+=== c06 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+// A plain function: it receives the event and nothing else.
+const listTasks = () => []
+
+// A class: built by the container, the method to call is named by action.
+class TaskController {
+  show (event) { return event.getParam('id') }
+}
+
+// A route is a pair, [module, options], or a definition object with a handler.
+export const routes = defineRoutes([
+  [listTasks, { path: '/tasks', method: 'GET' }],
+  { path: '/tasks/:id', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) }
+])
