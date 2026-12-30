@@ -138,6 +138,16 @@
           "Pins the rendering strategy; deduced from the adapters when omitted. The --ssg flag selects ssg for one run."
         ],
         [
+          "stone.builder.lazy",
+          "boolean",
+          "Whether views are code-split and loaded on demand. On by default, with or without the router. Set it to false to keep one eager bundle, as the basic starters do."
+        ],
+        [
+          "stone.builder.input.views",
+          "string (glob)",
+          "The files the build treats as views, relative to the project root. Defaults to app/**/*.{tsx,jsx,mjsx}. Bound it to where your views live; see below."
+        ],
+        [
           "stone.builder.input.mainCSS",
           "string",
           "Entry stylesheet, auto-linked. Defaults to /assets/css/index.css."
@@ -173,6 +183,39 @@
           "Escape hatches: raw Vite (frontend) or Rollup (backend) config."
         ]
       ]
+    },
+    {
+      "type": "h3",
+      "id": "bounding-where-views-are-searched",
+      "text": "Bounding where views are searched"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone.builder.input.views</code> is a glob, relative to the project root, of the files the build treats as views. Its default, <code>app/**/*.{tsx,jsx,mjsx}</code>, is every JSX file under <code>app/</code>. Three things read it:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Target detection: a project with no file matching it is not recognised as a React application, and is built as a service, unless <code>stone.builder.target</code> (or <code>--target</code>) names the target.",
+        "With lazy views on, the scan that finds your pages, layouts and error pages, and the check that no application declaration hides in one of those files.",
+        "With lazy views on, the registry the client uses to load them on demand: every matching file becomes a candidate chunk."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The last point is why the default is worth narrowing. A glob that matches every JSX file also turns the components your views merely share (a header, a footer) into chunks of their own, although nothing ever loads them by path. Pointing the glob at where your views actually live keeps them out of the registry:"
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Everything that declares a view has to match",
+      "body": "A page, layout or error page outside the glob is not registered: the client has no route for it, and navigating there ends in a not-found error. The file is not checked for application declarations either. The rest of <code>app/</code> is loaded at startup through <code>stone.builder.input.app</code> (default <code>app/**/*.{ts,js,mjs}</code>), which is why a <code>.tsx</code> file holding the application itself is left out of the startup set. See <link to=\"/docs/routing#growing-a-single-file-app\">Growing a single-file app</link>."
     },
     {
       "type": "h2",

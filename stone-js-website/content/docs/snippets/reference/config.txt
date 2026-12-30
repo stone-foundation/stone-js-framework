@@ -4,3 +4,10 @@ const level = config.get('stone.logger.level', 'info')
 
 // set, imperatively, in a meta-module
 export const appConfig = { stone: { name: 'tasks', logger: { level: 'debug' } } }
+=== c02 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  // Pages, layouts and error pages are found here, and nowhere else.
+  input: { views: 'app/{pages,layouts}/**/*.tsx' }
+})
