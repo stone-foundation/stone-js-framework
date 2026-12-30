@@ -34,6 +34,44 @@
     },
     {
       "type": "h2",
+      "id": "where-the-files-go",
+      "text": "Where the files go"
+    },
+    {
+      "type": "p",
+      "text": "A frontend project splits by what a file is, and the extension says it: declarations and domain code live in files without JSX, and views live in <code>.tsx</code>. In a JavaScript project the split is <code>.js</code> and <code>.jsx</code>. This is the idiomatic layout, and the one the standard and full starters ship."
+    },
+    {
+      "type": "table",
+      "head": [
+        "File",
+        "Holds",
+        "Loaded"
+      ],
+      "rows": [
+        [
+          "<code>app/Application.ts</code>",
+          "The application: its declaration, adapters, view engine, configuration and providers.",
+          "At startup"
+        ],
+        [
+          "Any other <code>.ts</code> file",
+          "Your domain: services and handlers.",
+          "At startup"
+        ],
+        [
+          "<code>.tsx</code> files (<code>app/pages/</code>, <code>app/layouts/</code>)",
+          "Views: pages, layouts and error pages, with the components they share.",
+          "On demand, when lazy views are on"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The directory names are yours to choose: the build finds views by what they declare, anywhere under <code>app/</code>. What matters is the extension: lazy views split <code>.tsx</code> files into chunks, so the application declaration has to sit in a file that is not one. When it does not, the build stops or the application fails to start, depending on how it was declared (<a href=\"https://github.com/stone-foundation/stone-js-framework/issues/125\">#125</a>). The routing section has <link to=\"/docs/routing#growing-a-single-file-app\">the details and what you see</link>, and <link to=\"/docs/reference/config\">the configuration reference</link> shows how to bound where views are searched."
+    },
+    {
+      "type": "h2",
       "id": "what-the-section-covers",
       "text": "What the section covers"
     },
