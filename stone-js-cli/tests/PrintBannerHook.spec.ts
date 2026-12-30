@@ -54,4 +54,25 @@ describe('PrintBannerHook', () => {
     const blueprint: any = { get: vi.fn(() => '') }
     expect(() => PrintBannerHook({ commandOutput, blueprint })).not.toThrow()
   })
+
+  it('prints nothing when the command was asked for JSON, because stdout is then data', () => {
+    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
+    const blueprint: any = { get: vi.fn(() => '') }
+    const event: any = { getMetadataValue: (key: string, fallback: unknown) => key === 'json' ? true : fallback }
+
+    PrintBannerHook({ commandOutput, blueprint, event })
+
+    expect(commandOutput.show).not.toHaveBeenCalled()
+    expect(blueprint.get).not.toHaveBeenCalled()
+  })
+
+  it('still prints it for a command that did not ask for JSON', () => {
+    const commandOutput: any = { show: vi.fn(), breakLine: vi.fn(), format: chain }
+    const blueprint: any = { get: vi.fn(() => '') }
+    const event: any = { getMetadataValue: (_key: string, fallback: unknown) => fallback }
+
+    PrintBannerHook({ commandOutput, blueprint, event })
+
+    expect(commandOutput.show).toHaveBeenCalled()
+  })
 })

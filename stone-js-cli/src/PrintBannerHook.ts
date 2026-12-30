@@ -1,5 +1,5 @@
 import { cliVersion } from './utils'
-import { IBlueprint } from '@stone-js/core'
+import { IBlueprint, IncomingEvent } from '@stone-js/core'
 import { StoneReporter } from './StoneReporter'
 import { CommandOutput } from '@stone-js/node-cli-adapter'
 
@@ -11,11 +11,16 @@ import { CommandOutput } from '@stone-js/node-cli-adapter'
  * command invocation; the container is injected, so `commandOutput` and `blueprint` are resolved
  * from it (same bindings the commands use).
  *
- * @param context - The injected container, destructured to its command output and blueprint.
+ * A command run with `--json` writes data to stdout for a program to read, and a banner in front of
+ * it is not JSON: it is skipped, and nothing else is printed to stdout on its behalf.
+ *
+ * @param context - The injected container, destructured to its command output, blueprint and event.
  */
 export function PrintBannerHook (
-  { commandOutput, blueprint }: { commandOutput: CommandOutput, blueprint: IBlueprint }
+  { commandOutput, blueprint, event }: { commandOutput: CommandOutput, blueprint: IBlueprint, event?: IncomingEvent }
 ): void {
+  if (event?.getMetadataValue<boolean>('json', false) === true) { return }
+
   // The app's own version when it declares one (a built project), else the CLI's version. Nothing
   // sets `stone.builder.version` during `stone init`: there is no project to read a version from
   // yet, and the framework's version is the meaningful one there anyway (lockstep releases).
