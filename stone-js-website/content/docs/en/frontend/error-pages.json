@@ -24,13 +24,17 @@
       "lang": "tsx"
     },
     {
+      "type": "p",
+      "text": "<code>error</code> is the <strong>name</strong> of the error, or a list of names, and it is compared as it is: a page declared for <code>RuntimeError</code> is not shown for an error named <code>RouteNotFoundError</code>, even though that one extends it. The two names above are the two ways a 404 comes about: <code>RouteNotFoundError</code> is what the router raises when no route matches, and <code>NotFoundError</code> (from <code>@stone-js/http-core</code>) is what a loader or a handler throws when the thing asked for does not exist. An error with no page of its own renders the framework's plain error page."
+    },
+    {
       "type": "h3",
       "id": "the-error-render-context",
       "text": "The error render context"
     },
     {
       "type": "p",
-      "text": "An error page's <code>render</code> extends the page render context with the <code>error</code> and a <code>statusCode</code>, so it can show a tailored message and set the right status on the response."
+      "text": "An error page's <code>render</code> extends the page render context with the <code>error</code> and a <code>statusCode</code>, so it can show a tailored message and the status the response carries. The page does not choose that status, the error does: 404 for <code>RouteNotFoundError</code> and <code>NotFoundError</code>, 405 for <code>MethodNotAllowedError</code>, the <code>statusCode</code> an error declares on itself, and 500 for one that declares none. A custom page changes the body of the answer, never its status."
     },
     {
       "type": "h2",

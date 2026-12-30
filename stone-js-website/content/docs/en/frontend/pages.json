@@ -23,7 +23,7 @@
         {
           "name": "handle(event)",
           "type": "loader",
-          "desc": "Load the page data before render; its return is available as data. Optional."
+          "desc": "Receives the event. Load the page data before render; its return is available as data. Optional."
         },
         {
           "name": "render(context)",
@@ -44,6 +44,10 @@
       "imp": "c02",
       "file": "app/pages/TasksPage.tsx",
       "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "A page written with <code>definePage</code> also shows up when the views are lazy, which is the default: the blueprint the file exports is enough, and the factory or the class you wrote does not have to be exported."
     },
     {
       "type": "h3",

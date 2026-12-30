@@ -52,7 +52,47 @@
         {
           "name": "@stone-js/aws-lambda-adapter",
           "type": "@AwsLambda",
-          "desc": "Generic (non-HTTP) Lambda invocations."
+          "desc": "Generic (non-HTTP) Lambda invocations. A failed invocation rejects, so the platform retries it."
+        },
+        {
+          "name": "@stone-js/azure-functions-http-adapter",
+          "type": "@AzureFunctionsHttp",
+          "desc": "Azure Functions v4 HTTP triggers."
+        },
+        {
+          "name": "@stone-js/azure-functions-adapter",
+          "type": "@AzureFunctions",
+          "desc": "Generic Azure triggers (queues, Event Grid, Timer, Blob). A failed invocation rejects."
+        },
+        {
+          "name": "@stone-js/gcp-cloud-functions-http-adapter",
+          "type": "@GcpCloudFunctionsHttp",
+          "desc": "Google Cloud Functions HTTP triggers."
+        },
+        {
+          "name": "@stone-js/gcp-cloud-functions-adapter",
+          "type": "@GcpCloudFunctions",
+          "desc": "Generic CloudEvents triggers (Pub/Sub, Storage, Eventarc). A failed invocation rejects."
+        },
+        {
+          "name": "@stone-js/tencent-scf-http-adapter",
+          "type": "@TencentScfHttp",
+          "desc": "Tencent Cloud SCF HTTP triggers (API Gateway proxy event)."
+        },
+        {
+          "name": "@stone-js/tencent-scf-adapter",
+          "type": "@TencentScf",
+          "desc": "Generic SCF triggers (COS, CMQ/TDMQ, Timer). A failed invocation rejects."
+        },
+        {
+          "name": "@stone-js/alibaba-fc-http-adapter",
+          "type": "@AlibabaFcHttp",
+          "desc": "Alibaba Cloud Function Compute HTTP triggers (FC 2.0)."
+        },
+        {
+          "name": "@stone-js/alibaba-fc-adapter",
+          "type": "@AlibabaFc",
+          "desc": "Generic FC triggers (OSS, MNS, Timer). A failed invocation rejects."
         },
         {
           "name": "@stone-js/browser-adapter",
@@ -60,9 +100,9 @@
           "desc": "Run in the browser (SPA, hydration)."
         },
         {
-          "name": "Mobile",
-          "type": "coming",
-          "desc": "React Native / Expo, planned."
+          "name": "@stone-js/react-native-adapter",
+          "type": "@ReactNative",
+          "desc": "Run on a phone (React Native / Expo): launch, deep links and in-app navigation."
         }
       ]
     },
@@ -82,26 +122,37 @@
     },
     {
       "type": "p",
-      "text": "When several adapters are stacked, Stone.js resolves exactly one at run time, when the app runs, not when you build or deploy. The order is:"
+      "text": "When several adapters are stacked, Stone.js resolves exactly one at run time, when the app runs, not when you build or deploy. A single adapter is the one. With several, the first of these that matches wins:"
     },
     {
       "type": "list",
       "ordered": true,
       "items": [
-        "the <strong>current adapter</strong>, if an <code>adapterAlias</code> names one (set per environment, so a platform can pin its own);",
-        "otherwise the adapter marked <code>default: true</code>;",
-        "otherwise the single adapter present."
+        "the adapter marked <code>current: true</code>;",
+        "the adapter whose <code>alias</code> is the one the app pins, <code>stone.adapter.alias</code>;",
+        "the adapter whose <code>platform</code> is the one the app pins, <code>stone.adapter.platform</code>;",
+        "the adapter marked <code>default: true</code>."
       ]
     },
     {
       "type": "p",
-      "text": "So the same artifact, with Node and Lambda stacked, collapses onto Node when you run it locally and onto Lambda when it runs there, decided freshly at run time on each host."
+      "text": "Most apps never mark or pin anything: the adapters mark themselves. The Node HTTP adapter becomes the default when no stacked adapter is, and a cloud adapter becomes the default when it finds the environment variable its platform sets (<code>AWS_LAMBDA_FUNCTION_NAME</code> on Lambda). So the same artifact, with Node and Lambda stacked, collapses onto Node when you run it locally and onto Lambda when it runs there, decided freshly at run time on each host."
+    },
+    {
+      "type": "p",
+      "text": "To choose by hand, pin the adapter from the manifest. The <code>adapter</code> option of the app is <code>stone.adapter</code>, and the <code>platform</code> and <code>alias</code> it carries are read before the selection, so a pin wins over the environment."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",
       "kind": "note",
-      "title": "Mark a default when you stack",
-      "body": "With one adapter, nothing to set. With several, give one <code>default: true</code> (or set <code>adapterAlias</code> per environment) so the selection is unambiguous where no platform pins its own."
+      "title": "Mark a default, or pin, when you need to",
+      "body": "With one adapter, nothing to set. With several, the self-marking above is usually enough. When it is not, give one adapter <code>default: true</code>, or pin one as shown, so the selection is unambiguous. The option is named <code>adapter</code>: a key called <code>adapterAlias</code> on the manifest is not read."
     },
     {
       "type": "callout",

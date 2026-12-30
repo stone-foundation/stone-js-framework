@@ -60,8 +60,9 @@
       "text": "So only that last step is pluggable, under <code>stone.router.navigator</code>. You will not set it in a web application, where the browser navigator is already the default. A platform integration sets it once, and every <code>navigate()</code> call in your pages keeps working untouched: that is what lets the same pages run on another platform."
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c03",
       "file": "app/config.ts"
     },
     {
@@ -71,7 +72,7 @@
     },
     {
       "type": "p",
-      "text": "Client navigation restores scroll position the way users expect: to the top on a new page, back to where they were on back/forward. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
+      "text": "Client navigation restores scroll position the way users expect: to the top on a new page (or to the <code>#hash</code> target), back to where they were on back/forward. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
     },
     {
       "type": "code",
@@ -85,13 +86,23 @@
     },
     {
       "type": "p",
-      "text": "Animate between pages with the View Transitions API, a cross-fade, a shared element, without hand-rolling animation state. It is on by default (set <code>stone.useReact.viewTransitions</code> to <code>false</code> to turn it off) and degrades gracefully where the API is absent. <code>renderWithTransition</code> is the function behind it, for an app that mounts React itself."
+      "text": "Animate between pages with the View Transitions API, a cross-fade, a shared element, without hand-rolling animation state. It is on by default (set <code>stone.useReact.viewTransitions</code> to <code>false</code> to turn it off) and wraps a client navigation only, never the first paint or the hydration. Where the API is absent, the page simply changes. <code>renderWithTransition</code> is the function behind it, for an app that mounts React itself."
     },
     {
       "type": "code",
       "snippet": "c05",
       "file": "app/client.ts",
       "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "Both are settings of the React integration, and either can be turned off:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/config.ts"
     },
     {
       "type": "callout",

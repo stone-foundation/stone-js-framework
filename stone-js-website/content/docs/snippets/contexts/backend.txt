@@ -38,7 +38,7 @@ export class TaskController {
 
   @Get('/:id')
   show (event: IncomingHttpEvent): Task {
-    const task = this.tasks.find(event.get<string>('id', ''))
+    const task = this.tasks.find(event.getParam<string>('id', ''))
     if (task === undefined) throw new RuntimeError('Task not found')
     return task
   }

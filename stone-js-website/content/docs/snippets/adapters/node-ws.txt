@@ -40,3 +40,51 @@ export class Chat {
 { "type": "subscribe",   "channel": "room:1" }
 { "type": "unsubscribe", "channel": "room:1" }
 { "channel": "room:1", "event": "message", "payload": { "text": "hi" } }
+=== c06 skip: framework: TS2353 NodeWsAdapterAdapterConfig declares no url, so @NodeWs({ url }) is rejected (Object literal may only specify known properties, and 'url' does not exist in type 'Partial<NodeWsAdapterAdapterConfig>'), @stone-js/node-ws-adapter ===
+import { StoneApp } from '@stone-js/core'
+import { Realtime } from '@stone-js/realtime'
+import { NodeWs } from '@stone-js/node-ws-adapter'
+
+@NodeWs({ url: 'ws://0.0.0.0:3000' })   // every interface, port 3000
+@Realtime({ driver: 'memory' })
+@StoneApp({ name: 'chat' })
+export class Application {}
+=== c07 compile ===
+import { defineConfig } from '@stone-js/core'
+import { NODE_WS_PLATFORM } from '@stone-js/node-ws-adapter'
+
+// The stone.adapter.* keys exist once the adapter is selected: set them in afterConfigure.
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', NODE_WS_PLATFORM)) {
+      blueprint.set('stone.adapter.url', 'ws://0.0.0.0:3000')   // every interface, port 3000
+    }
+  }
+})
+=== c08 compile ===
+import { defineConfig, defineService } from '@stone-js/core'
+import { keyRoutingBlueprint, defineKeyRoute } from '@stone-js/router'
+import { CONNECT, DISCONNECT, eventKey, connectionOf } from '@stone-js/realtime'
+
+export class Chat {
+  constructor ({ realtime }) { this.realtime = realtime }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
+  onLeave (_, event) { /* clean up presence… */ }
+
+  async onMessage (payload) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
+  }
+}
+
+// What @RealtimeGateway() does for you: turn the key router on, register the class
+// as a service, and route each key to one of its methods.
+export { keyRoutingBlueprint }
+export const ChatService = defineService(Chat, { isClass: true, alias: 'chat', singleton: true })
+export const ChatRoutes = defineConfig((blueprint) => {
+  blueprint.add('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(DISCONNECT, Chat, { isClass: true, action: 'onLeave' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})

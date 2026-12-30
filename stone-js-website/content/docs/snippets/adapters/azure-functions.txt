@@ -18,22 +18,102 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, azureFunctionsHttpAdapterBlueprint]
 )
-=== c04 skip: pseudo code: not a call of a real API ===
+=== c04 skip: needs @azure/functions, which the workspace does not install ===
 import { app } from '@azure/functions'
+import { stoneApp } from '@stone-js/core'
+import { Application } from '../../app/Application'
 
 app.http('stone', {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   authLevel: 'anonymous',
   route: '{*path}',
-  handler: await stoneApp.run()
+  handler: await stoneApp({ modules: [Application] }).run()
 })
 === c05 compile ===
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AzureFunctions } from '@stone-js/azure-functions-adapter'
 
 @AzureFunctions()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // The returned object is the response the Functions host receives
+    return { order: event.get<string>('order'), status: 'processed' }
+  }
+}
 === c06 ===
 npm run build
 func azure functionapp publish <your-app-name>
+=== c07 skip: needs @azure/functions, which the workspace does not install ===
+import { app } from '@azure/functions'
+import { stoneApp } from '@stone-js/core'
+import { App } from '../../app/Application'
+
+app.http('stone', {
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  authLevel: 'anonymous',
+  route: '{*path}',
+  handler: await stoneApp({ modules: [App] }).run()
+})
+=== c08 ===
+npm i @stone-js/azure-functions-adapter
+=== c09 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { azureFunctionsAdapterBlueprint } from '@stone-js/azure-functions-adapter'
+
+const handler = async (event) => {
+  // The returned object is the response the Functions host receives
+  return { order: event.get('order'), status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [azureFunctionsAdapterBlueprint])
+=== c10 skip: needs @azure/functions, which the workspace does not install ===
+import { app } from '@azure/functions'
+import { stoneApp } from '@stone-js/core'
+import { Application } from '../../app/Application'
+
+app.storageQueue('stone', {
+  queueName: 'jobs',
+  connection: 'AzureWebJobsStorage',
+  handler: await stoneApp({ modules: [Application] }).run()
+})
+=== c11 skip: needs @azure/functions, which the workspace does not install ===
+import { app } from '@azure/functions'
+import { stoneApp } from '@stone-js/core'
+import { App } from '../../app/Application'
+
+app.storageQueue('stone', {
+  queueName: 'jobs',
+  connection: 'AzureWebJobsStorage',
+  handler: await stoneApp({ modules: [App] }).run()
+})
+=== c12 skip: framework: TS2353 AzureFunctions({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AzureFunctionsAdapterAdapterConfig>'), @stone-js/azure-functions-adapter ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { AzureFunctions } from '@stone-js/azure-functions-adapter'
+
+@AzureFunctions({ rethrowOnError: false })   // stone.adapter.rethrowOnError
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+=== c13 compile ===
+import { defineStoneApp, defineConfig } from '@stone-js/core'
+import { AZURE_FUNCTIONS_PLATFORM, azureFunctionsAdapterBlueprint } from '@stone-js/azure-functions-adapter'
+
+const handler = async (event) => {
+  // Failures are yours to report: nothing rejects the invocation
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [azureFunctionsAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', AZURE_FUNCTIONS_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})

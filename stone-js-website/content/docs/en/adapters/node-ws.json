@@ -35,6 +35,31 @@
     },
     {
       "type": "h3",
+      "id": "choose-the-address",
+      "text": "Choose the address"
+    },
+    {
+      "type": "p",
+      "text": "<code>url</code> is an option of <code>@NodeWs()</code>: the host name and the port the server binds on. A URL without a port binds on 8080."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Without decorators, the <code>stone.adapter.*</code> keys only exist once the adapter is selected, which is after <code>configure</code> has run. A <code>blueprint.set('stone.adapter.url', ...)</code> made in a plain <code>defineConfig</code> function is ignored and the server binds on <code>ws://localhost:8080</code>, hence <code>afterConfigure</code> above."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The application is initialized at start, before the first socket",
+      "body": "<code>run()</code> initializes the application once, before the server listens, so the realtime connection store exists when the first socket connects: that socket is recorded, joins its channels and receives broadcasts like every one after it. A server that cannot initialize, a realtime driver that does not exist for example, does not start: <code>run()</code> rejects. Each socket event then runs through a kernel built for it, as in every adapter, and nothing of that kernel is kept between two events. What carries over is the connection store, which belongs to the realtime driver."
+    },
+    {
+      "type": "h3",
       "id": "gateways-react-to-sockets",
       "text": "Gateways react to sockets"
     },
@@ -43,9 +68,18 @@
       "text": "A gateway is a plain, dependency-injected class. The adapter dispatches connection lifecycle and channel events into it, one method each:"
     },
     {
-      "type": "code",
-      "snippet": "c04",
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c08",
       "file": "app/Chat.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>@RealtimeGateway()</code> is the realtime name of the key router's <code>@KeyHandler()</code>. Its imperative twin is a route per key, <code>defineKeyRoute</code>, on a class registered as a service, with the key router switched on by <code>keyRoutingBlueprint</code>."
+    },
+    {
+      "type": "p",
+      "text": "<code>connectionOf(event)</code> gives the connection a method was called for. Its <code>id</code> is <code>conn_1</code>, <code>conn_2</code> and so on, counted by each server from its start: unique on one server, not across several servers or restarts."
     },
     {
       "type": "h2",

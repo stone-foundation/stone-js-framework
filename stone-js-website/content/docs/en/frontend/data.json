@@ -17,7 +17,7 @@
       "principle": [
         {
           "type": "p",
-          "text": "Universal apps usually split data loading into \"server\" and \"client\" paths that drift apart. If one loader runs in both places, that drift is impossible: the page fetches its data the same way wherever it renders."
+          "text": "A page has one place to load its data, and it is the same place on the server and in the browser. With a single loader there are not two paths to keep in sync: the page fetches its data the same way wherever it renders."
         }
       ],
       "incarnation": [
@@ -51,17 +51,27 @@
     },
     {
       "type": "h3",
-      "id": "server-only-loading",
-      "text": "Server-only loading"
+      "id": "server-loaders",
+      "text": "Server loaders"
+    },
+    {
+      "type": "p",
+      "text": "When a page needs the request's own credentials, or must degrade gracefully when its source fails, wrap the fetch in a server loader and run it from <code>handle</code>. The loader receives a context, not the container: the <code>event</code>, <code>isServer</code> and <code>isClient</code>, the request's <code>token</code> and <code>cookies</code>, a <code>fetch</code> and an abort <code>signal</code>. Services still reach a page through its constructor, as above."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/pages/ReportPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "<code>runServerLoader</code> does not throw when the load fails. It answers an outcome: the <code>data</code>, a <code>status</code> and a <code>clientFetch</code> flag. A <code>fallback</code> given to the loader is what a failed load answers, whatever the policy (status <code>fallback</code>). Without one, the <code>policy</code> decides: <code>server-first</code> (the default) flags the client to try again, <code>server-only</code> gives up (status <code>given-up</code>), and <code>client-only</code> never loads on the server."
     },
     {
       "type": "p",
       "text": "For work that must never run in the browser (secrets, a direct database call), a server loader keeps it server-side and hands the client only the result. Use it when <code>handle</code> would otherwise pull server-only code into the browser bundle."
-    },
-    {
-      "type": "code",
-      "snippet": "c04",
-      "file": "app/pages/ReportPage.tsx"
     },
     {
       "type": "h2",
@@ -76,7 +86,7 @@
       "type": "callout",
       "kind": "important",
       "title": "Loaders run where you think",
-      "body": "Be deliberate about what a page loader touches. In an SSR app a naive <code>handle</code> runs in the browser on client navigations; keep server-only access behind a server loader, and validate any input the loader reads."
+      "body": "Be deliberate about what a page loader touches. In an SSR app a naive <code>handle</code> runs in the browser on client navigations, and so does a server loader: on the client, <code>runServerLoader</code> runs the load whatever its policy. Keep secrets and direct database access behind an API that the loader reaches with <code>fetch</code>, and validate any input the loader reads."
     },
     {
       "type": "seealso",

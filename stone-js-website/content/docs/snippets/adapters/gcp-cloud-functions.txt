@@ -19,14 +19,87 @@ export const App = defineStoneApp(
   [routerBlueprint, gcpCloudFunctionsHttpAdapterBlueprint]
 )
 === c04 ===
-npm run build    # produces the Cloud Functions entry
+npm run build    # produces dist/server.mjs
 gcloud functions deploy tasks \
-  --gen2 --runtime=nodejs20 \
+  --gen2 --runtime=nodejs22 \
   --trigger-http --entry-point=stone --allow-unauthenticated
 === c05 compile ===
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
 
 @GcpCloudFunctions()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+      // Handle the Pub/Sub message
+    }
+  }
+}
+=== c06 skip: needs @google-cloud/functions-framework, which the workspace does not install ===
+import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+
+functions.http('stone', await stoneApp({ modules: [Application] }).run())
+=== c07 skip: needs @google-cloud/functions-framework, which the workspace does not install ===
+import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+
+functions.http('stone', await stoneApp({ modules: [App] }).run())
+=== c08 ===
+npm i @stone-js/gcp-cloud-functions-adapter
+=== c09 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { gcpCloudFunctionsAdapterBlueprint } from '@stone-js/gcp-cloud-functions-adapter'
+
+const handler = async (event) => {
+  if (event.get('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+    // Handle the Pub/Sub message
+  }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
+=== c10 skip: needs @google-cloud/functions-framework, which the workspace does not install ===
+import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { Application } from './app/Application'
+
+functions.cloudEvent('stone', await stoneApp({ modules: [Application] }).run())
+=== c11 skip: needs @google-cloud/functions-framework, which the workspace does not install ===
+import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { App } from './app/Application'
+
+functions.cloudEvent('stone', await stoneApp({ modules: [App] }).run())
+=== c12 skip: framework: TS2353 GcpCloudFunctions({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<GcpCloudFunctionsAdapterAdapterConfig>'), @stone-js/gcp-cloud-functions-adapter ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
+
+@GcpCloudFunctions({ rethrowOnError: false })   // stone.adapter.rethrowOnError
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+=== c13 compile ===
+import { defineStoneApp, defineConfig } from '@stone-js/core'
+import { GCP_CLOUD_FUNCTIONS_PLATFORM, gcpCloudFunctionsAdapterBlueprint } from '@stone-js/gcp-cloud-functions-adapter'
+
+const handler = async (event) => {
+  // Failures are yours to report: nothing rejects the invocation
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', GCP_CLOUD_FUNCTIONS_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})

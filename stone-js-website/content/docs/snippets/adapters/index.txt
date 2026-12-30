@@ -1,0 +1,24 @@
+=== c01 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@NodeHttp()
+@AwsLambdaHttp()
+@Routing()
+@StoneApp({
+  name: 'tasks',
+  adapter: { platform: NODE_HTTP_PLATFORM }   // stone.adapter.platform: run on Node, wherever this starts
+})
+export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint, NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks', adapter: { platform: NODE_HTTP_PLATFORM } },   // stone.adapter.platform
+  [routerBlueprint, nodeHttpAdapterBlueprint, awsLambdaHttpAdapterBlueprint]
+)

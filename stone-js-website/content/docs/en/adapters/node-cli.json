@@ -31,7 +31,7 @@
     },
     {
       "type": "p",
-      "text": "Mark a class with <code>@Command</code> (or register a <code>defineCommand</code>). It reads arguments off the event with <code>event.get()</code>, resolves services from the container, and returns output."
+      "text": "Mark a class with <code>@Command</code> (or register a <code>defineCommand</code>). It reads arguments off the event with <code>event.get()</code>, resolves services from the container, and prints through the <code>commandOutput</code> service. What <code>handle</code> returns is not printed: a returned <code>OutgoingResponse</code> sets the exit status of the process with its <code>statusCode</code>, and anything else ends it with 0."
     },
     {
       "type": "codetabs",
@@ -70,9 +70,9 @@
           "desc": "Declared arguments, e.g. \"[days]\" (optional) or \"&lt;id&gt;\" (required)."
         },
         {
-          "name": "description",
+          "name": "desc",
           "type": "string",
-          "desc": "Shown in help output."
+          "desc": "Shown in help output, next to the command. The key is <code>desc</code>, not <code>description</code>: a <code>description</code> is ignored."
         }
       ]
     },

@@ -112,10 +112,10 @@
           "desc": "The source of navigation events. Supply your own to drive the application from a test, or to change the base URL its links are resolved against."
         },
         {
-          "name": "baseUrl",
+          "name": "stone.reactNative.baseUrl",
           "type": "string",
-          "default": "stone://",
-          "desc": "The origin a scheme-less path is resolved against when building the event. Set it to your own scheme so a generated link matches what the platform delivers."
+          "default": "stone://app",
+          "desc": "The base a path from inside the application, such as <code>/tasks</code>, is resolved against when building the event. Set it to your own scheme so a generated link matches what the platform delivers."
         }
       ]
     },

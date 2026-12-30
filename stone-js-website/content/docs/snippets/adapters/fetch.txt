@@ -18,22 +18,37 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, fetchAdapterBlueprint]
 )
-=== c04 compile ===
-import { Application } from './Application'
-import {
-  serveCloudflare, serveDeno, serveBun, serveVercel, serveNetlify
-} from '@stone-js/edge-adapter'
-
-// Pick the entry for your target; each wraps the same fetch handler.
-// With the imperative form, import `App` instead and pass `modules: [App]`.
-export default serveCloudflare({ modules: [Application] })   // Cloudflare Worker default export
-// export default serveVercel({ modules: [Application] })    // Vercel edge/serverless
-// export default serveNetlify({ modules: [Application] })   // Netlify Edge Function
-// serveDeno({ modules: [Application] }, { port: 8080 })     // Deno: starts Deno.serve itself
-// export default serveBun({ modules: [Application] })       // Bun: a Bun.serve-compatible object
 === c05 ===
 npm run build
 # then, per platform, e.g.:
 wrangler deploy            # Cloudflare
 vercel deploy              # Vercel
 netlify deploy             # Netlify
+=== c06 compile ===
+import { Application } from './Application'
+import { serveCloudflare } from '@stone-js/edge-adapter'
+
+// Cloudflare Worker: the default export is the Worker.
+export default serveCloudflare({ modules: [Application] })
+=== c07 compile ===
+import { App } from './Application'
+import { serveCloudflare } from '@stone-js/edge-adapter'
+
+// Cloudflare Worker: the default export is the Worker.
+export default serveCloudflare({ modules: [App] })
+=== c08 compile ===
+import { Application } from './Application'
+import { serveVercel, serveNetlify, serveBun, serveDeno } from '@stone-js/edge-adapter'
+
+export default serveVercel({ modules: [Application] })                // Vercel
+// export default serveNetlify({ modules: [Application] })            // Netlify
+// export default serveBun({ modules: [Application] }, { port: 3000 }) // Bun
+// serveDeno({ modules: [Application] }, { port: 8000 })              // Deno: starts the server itself
+=== c09 compile ===
+import { App } from './Application'
+import { serveVercel, serveNetlify, serveBun, serveDeno } from '@stone-js/edge-adapter'
+
+export default serveVercel({ modules: [App] })                        // Vercel
+// export default serveNetlify({ modules: [App] })                    // Netlify
+// export default serveBun({ modules: [App] }, { port: 3000 })        // Bun
+// serveDeno({ modules: [App] }, { port: 8000 })                      // Deno: starts the server itself
