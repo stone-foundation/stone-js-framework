@@ -25,8 +25,10 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType, SERVICE_KEY, setM
  * ```ts
  * @ApiResource('user')
  * export class UserResource extends Resource<User> {
- *   private readonly posts: PostRepository
- *   constructor ({ posts }: { posts: PostRepository }) { super(); this.posts = posts }
+ *   constructor (dependencies: ResourceDependencies & { posts: PostRepository }) {
+ *     super(dependencies)
+ *     this.posts = dependencies.posts
+ *   }
  *   schema (): unknown { return z.object({ id: z.number(), name: z.string() }) }
  * }
  * ```

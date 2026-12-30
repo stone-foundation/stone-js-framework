@@ -129,7 +129,7 @@ Enforcement sits ahead of authentication on purpose, so at that point nothing ha
 principal yet unless the application resolved one earlier. Say where yours lives:
 
 ```ts
-blueprint.set('stone.rateLimit.principal', (event) => event.getUser()?.userId)
+blueprint.set('stone.rateLimit.principal', (event: IncomingHttpEvent) => event.getUser<{ userId: string }>()?.userId)
 ```
 
 The default reads `event.getUser?.()` and takes its `id`, `sub` or `userId`. With nothing to bill,
