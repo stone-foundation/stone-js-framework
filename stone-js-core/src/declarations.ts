@@ -270,14 +270,17 @@ export interface MiddlewareOptions {
   priority?: number
 
   /**
-   * Set as Kernel middleware
+   * Set as Kernel middleware: it then runs for every event.
    */
   global?: boolean
 
   /**
    * Which pipeline the middleware belongs to.
    *
-   * - `app` (the default): the application's own middleware, run for every event.
+   * - `app` (the default): the middleware is declared and bound in the container, under its class and
+   *   its aliases, so a route or a group can name it in its `middleware` option. It does not run by
+   *   itself: nothing executes it until a route attaches it. Use `global: true` (or `layer: 'kernel'`)
+   *   for a middleware that must run for every event.
    * - `kernel`: the kernel's own pipeline, the same place `global: true` puts it.
    * - `router`: after a route has been matched, which is the only layer where a middleware can read
    *   the route and what it declares.
