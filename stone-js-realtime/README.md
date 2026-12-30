@@ -64,7 +64,7 @@ The default broadcaster is injected as `realtime`:
 
 ```ts
 export class OrderService {
-  constructor (private readonly realtime) {}
+  constructor ({ realtime }) { this.realtime = realtime }
 
   async ship (order) {
     await this.realtime.to(`order:${order.id}`).emit('shipped', { at: Date.now() })
@@ -81,7 +81,7 @@ import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from 
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  constructor ({ realtime }) { this.realtime = realtime }
 
   @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* … */ }
   @OnDisconnect() onLeave (_, event)   { /* … */ }

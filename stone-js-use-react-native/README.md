@@ -114,7 +114,7 @@ import { Page, IPage } from '@stone-js/use-react-native'
 
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<any> {
-  constructor (private readonly tasks: TaskService) {}
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   async handle (event) {
     return await this.tasks.find(event.get('id'))

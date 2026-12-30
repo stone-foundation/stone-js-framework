@@ -13,7 +13,7 @@
 [![Dependabot Status](https://img.shields.io/badge/Dependabot-enabled-brightgreen.svg)](https://github.com/stone-foundation/stone-js-framework/network/updates)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 
-**Agnostic cloud event bus for Stone.js.** `emit` on one side, `@OnBusEvent` on the other. The core `EventEmitter` already handles in-process events; this module handles the cloud: publish domain events to `local` and/or `cloud` targets, and route incoming bus events to their handlers via the `key-router`, on **any** simple cloud adapter (AWS Lambda, GCP, Azure...). No dedicated adapter: the listener side injects itself as the kernel event handler, exactly like `@stone-js/router`. The core is never touched.
+**Agnostic cloud event bus for Stone.js.** `emit` on one side, `@OnBusEvent` on the other. The core `EventEmitter` already handles in-process events; this module handles the cloud: publish domain events to the `local` target and/or your cloud connection, and route incoming bus events to their handlers via the `key-router`, on **any** simple cloud adapter (AWS Lambda, GCP, Azure...). No dedicated adapter: the listener side injects itself as the kernel event handler, exactly like `@stone-js/router`. The core is never touched.
 
 ---
 
@@ -43,17 +43,17 @@ export class Application {}
 
 ```ts
 export class OrderService {
-  constructor (private readonly eventBus) {}
+  constructor ({ eventBus }) { this.eventBus = eventBus }
 
   async ship (order) {
     // reaches in-process listeners AND the cloud bus: same code, monolith or distributed
-    await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'cloud'] })
+    await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'eventbridge'] })
   }
 }
 ```
 
 - `local` uses the app's own `EventEmitter` (used, never modified).
-- `cloud` publishes through the driver (EventBridge `PutEvents`).
+- `eventbridge` is the connection `@EventBus` builds from its `driver` (a connection takes the name of its driver unless you give it a `name`). It publishes through EventBridge `PutEvents`.
 
 ## Listen (on any cloud adapter)
 

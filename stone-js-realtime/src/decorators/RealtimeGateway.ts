@@ -10,7 +10,7 @@
  * ```typescript
  * @RealtimeGateway()
  * export class Chat {
- *   constructor (private readonly realtime) {}
+ *   constructor ({ realtime }) { this.realtime = realtime }
  *   @OnConnect() onConnect (_, event) { const connection = connectionOf(event) }
  *   @OnEvent('room:1', 'message') onMessage (payload, event) { ... }
  * }

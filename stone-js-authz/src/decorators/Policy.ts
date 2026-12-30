@@ -23,7 +23,7 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType, SERVICE_KEY, setM
  * ```ts
  * @Policy('post')
  * export class PostPolicy {
- *   constructor (private readonly teams: TeamRepository) {}
+ *   constructor ({ teams }: { teams: TeamRepository }) { this.teams = teams }
  *   update (user: User, post: Post): boolean { return post.authorId === user.id }
  * }
  * ```

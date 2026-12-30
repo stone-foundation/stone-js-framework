@@ -70,7 +70,7 @@ Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere:
 
 ```ts
 export class UploadService {
-  constructor (private readonly fileSystem) {}       // the default disk
+  constructor ({ fileSystem }) { this.fileSystem = fileSystem }       // the default disk
   async save (path, bytes) { await this.fileSystem.put(path, bytes) }
 }
 ```

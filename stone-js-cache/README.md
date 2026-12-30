@@ -61,7 +61,7 @@ Inject the default store (`cache`) or the manager (`cacheManager`):
 
 ```ts
 export class ReportService {
-  constructor (private readonly cache) {}
+  constructor ({ cache }) { this.cache = cache }
 
   async monthly (year: number) {
     return await this.cache.remember(`report:${year}`, async () => await this.compute(year), { ttl: 300, tags: ['reports'] })

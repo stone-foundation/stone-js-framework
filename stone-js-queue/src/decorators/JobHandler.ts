@@ -25,7 +25,7 @@ export interface JobHandlerOptions {
  * ```typescript
  * @JobHandler('send-email')
  * export class SendEmail {
- *   constructor (private readonly mailer) {}
+ *   constructor ({ mailer }) { this.mailer = mailer }
  *   async handle (payload: { to: string }) { await this.mailer.send(payload.to) }
  * }
  *
