@@ -647,7 +647,7 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     // index: this is immune to extra capture groups a user rule might introduce, and
     // keeps values as raw strings (no destructive numeric coercion of ids like
     // '00123' or values above Number.MAX_SAFE_INTEGER).
-    const groups = event.getUri(this.hasDomain())?.match(this.uriRegex)?.groups ?? {}
+    const groups = this.uriToMatch(event)?.match(this.uriRegex)?.groups ?? {}
 
     for (const [i, constraint] of this.uriConstraints.filter(({ param }) => param !== undefined).entries()) {
       let value: unknown = groups[`p${i}`]
@@ -669,6 +669,23 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     return Object
       .entries(this.options.defaults ?? {})
       .reduce((prev, [name, value]) => prev[name] !== undefined ? prev : { ...prev, [name]: value }, params)
+  }
+
+  /**
+   * The text the URI regex is applied to: the path, preceded by the host when the route has a domain.
+   *
+   * The regex of a domain route starts at the host (`acme.example.com/dashboard`). It is built here,
+   * from the host and the path, and not read from `event.getUri(true)`: that is a full URL, with its
+   * scheme (`https://acme.example.com/dashboard`) that no domain pattern starts with, and its path
+   * is encoded again (`/users/José` becomes `/users/Jos%C3%A9`), so a parameter would not be the
+   * decoded value a route without a domain gets.
+   *
+   * @param event - The incoming event.
+   * @returns The text to match, or `undefined` when the path cannot be decoded.
+   */
+  private uriToMatch (event: IncomingEventType): string | undefined {
+    const path = event.getUri(false)
+    return this.hasDomain() && path !== undefined ? `${event.host}${path}` : path
   }
 
   private hasModelBinding (key: string): boolean {

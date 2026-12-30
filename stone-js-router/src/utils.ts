@@ -144,12 +144,31 @@ const nextGroupName = (constraint: Partial<RouteSegmentConstraint> | undefined, 
  */
 export const buildDomainPattern = (constraint?: Partial<RouteSegmentConstraint>, name?: string): string | undefined => {
   if (constraint?.param === undefined) {
-    return constraint?.suffix
+    return constraint?.suffix === undefined ? undefined : hostPattern(constraint.suffix)
   }
   const group = capture(stringifyRegex(constraint.rule, DOMAIN_DEFAULT_RULE), name)
   return constraint.optional === true
-    ? `${group}?${String(constraint.suffix)}`
-    : `${group}${String(constraint.suffix)}`
+    ? `${group}?${hostPattern(String(constraint.suffix))}`
+    : `${group}${hostPattern(String(constraint.suffix))}`
+}
+
+/**
+ * Turns the static part of a domain constraint into a regex source.
+ *
+ * A domain is a host name, not a pattern: every character is literal, so the dots of
+ * `example.com` are dots. Left as regex syntax, `.` matched any character and
+ * `admin.example.com` also matched `admin-example.com`, a host anyone can register.
+ *
+ * A port is not part of the domain either. Unless the constraint names one
+ * (`localhost:3000`), any port is accepted, so `{tenant}.localhost` serves
+ * `acme.localhost:3000` in development as it serves `acme.localhost` in production.
+ *
+ * @param suffix - The static text that follows the (optional) parameter.
+ * @returns The regex source matching that text, and an optional port when the text names none.
+ */
+const hostPattern = (suffix: string): string => {
+  const host = suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return /:\d+$/.test(suffix) ? host : `${host}(?::\\d+)?`
 }
 
 /**

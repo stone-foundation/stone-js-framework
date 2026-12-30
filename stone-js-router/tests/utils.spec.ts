@@ -35,6 +35,15 @@ describe('Utils Tests', () => {
       expect(regex.test('sub.example.com/user/123/')).toBe(true)
     })
 
+    it('should match the host, with or without a port, then the path', () => {
+      const regex = uriRegex(mockOptions)
+      expect(regex.exec('sub.example.com/user/123')?.groups).toEqual({ p0: 'sub', p1: '123' })
+      expect(regex.exec('sub.example.com:3000/user/123')?.groups).toEqual({ p0: 'sub', p1: '123' })
+      expect(regex.test('sub-example.com/user/123')).toBe(false)
+      // A full URL is not a host and a path: the caller builds the host form, this never sees a scheme.
+      expect(regex.test('https://sub.example.com/user/123')).toBe(false)
+    })
+
     it('should handle strict mode', () => {
       mockOptions.strict = true
       const regex = uriRegex({ ...mockOptions })
@@ -91,6 +100,38 @@ describe('Utils Tests', () => {
       const regex = domainRegex(mockOptions)
       expect(regex).toBeUndefined()
     })
+
+    it('should take every character of the domain literally, dots included', () => {
+      const regex = domainRegex(mockOptions)
+      expect(regex?.test('sub.example.com')).toBe(true)
+      expect(regex?.test('sub-example.com')).toBe(false)
+      expect(regex?.test('subXexample.com')).toBe(false)
+      expect(regex?.test('sub.exampleXcom')).toBe(false)
+
+      const literal = domainRegex({ ...mockOptions, domain: 'admin.example.com' })
+      expect(literal?.test('admin.example.com')).toBe(true)
+      expect(literal?.test('admin-example.com')).toBe(false)
+    })
+
+    it('should not read regex syntax in the domain as regex syntax', () => {
+      const regex = domainRegex({ ...mockOptions, domain: '{sub}.example.(com|org)' })
+      expect(regex?.test('a.example.(com|org)')).toBe(true)
+      expect(regex?.test('a.example.com')).toBe(false)
+    })
+
+    it('should accept any port when the domain names none, and only that one when it does', () => {
+      const any = domainRegex(mockOptions)
+      expect(any?.test('sub.example.com:3000')).toBe(true)
+      expect(any?.test('sub.example.com:')).toBe(false)
+      expect(any?.test('sub.example.com:abc')).toBe(false)
+      expect(any?.test('sub.example.com:3000:3000')).toBe(false)
+      expect(any?.test('sub.example.com.evil.test:3000')).toBe(false)
+
+      const pinned = domainRegex({ ...mockOptions, domain: '{sub}.localhost:3000' })
+      expect(pinned?.test('a.localhost:3000')).toBe(true)
+      expect(pinned?.test('a.localhost:4000')).toBe(false)
+      expect(pinned?.test('a.localhost')).toBe(false)
+    })
   })
 
   describe('buildDomainPattern', () => {
@@ -102,15 +143,24 @@ describe('Utils Tests', () => {
         optional: true
       }
       const pattern = buildDomainPattern(constraint)
-      expect(pattern).toBe('(\\w+)?.example.com')
+      expect(pattern).toBe('(\\w+)?\\.example\\.com(?::\\d+)?')
     })
 
-    it('should return suffix if param is undefined', () => {
+    it('should return the suffix, as a literal host, if param is undefined', () => {
       const constraint: Partial<RouteSegmentConstraint> = {
         suffix: '.example.com'
       }
       const pattern = buildDomainPattern(constraint)
-      expect(pattern).toBe('.example.com')
+      expect(pattern).toBe('\\.example\\.com(?::\\d+)?')
+    })
+
+    it('should return nothing if there is neither a param nor a suffix', () => {
+      expect(buildDomainPattern({})).toBeUndefined()
+      expect(buildDomainPattern()).toBeUndefined()
+    })
+
+    it('should not add a port when the suffix names one', () => {
+      expect(buildDomainPattern({ suffix: 'localhost:3000' })).toBe('localhost:3000')
     })
   })
 
