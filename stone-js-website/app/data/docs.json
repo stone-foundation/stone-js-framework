@@ -537,6 +537,10 @@
           "path": "/docs/frontier/agent-native"
         },
         {
+          "id": "frontier/spec-driven",
+          "path": "/docs/frontier/spec-driven"
+        },
+        {
           "id": "frontier/performance",
           "path": "/docs/frontier/performance"
         },
