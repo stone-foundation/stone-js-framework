@@ -1,0 +1,35 @@
+=== c01 ===
+import { Get, EventHandler } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // Resolve the :id param into a Task before the handler runs.
+  @Get('/:id', {
+    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
+  })
+  show (event: IncomingHttpEvent) {
+    const task = event.get<Task>('id')   // already the resolved Task, not the raw id
+    return task
+  }
+}
+=== c02 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'show'), {
+    path: '/tasks/:id',
+    method: 'GET',
+    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
+  }]
+])
+=== c03 ===
+export const bindTask = (value, { container }) => {
+  const task = container.resolve('tasks').find(value)
+  if (task === undefined) throw new RuntimeError('Task not found')  // 404 at the edge
+  return task
+}
+
+// then: @Get('/:id', { bindings: { id: bindTask } })

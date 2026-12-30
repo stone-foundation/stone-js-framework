@@ -1,0 +1,38 @@
+=== c01 ===
+import { Get, EventHandler } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  // Required param, constrained to digits.
+  @Get('/:id', { rules: { id: /\d+/ } })
+  show (event: IncomingHttpEvent) {
+    return this.tasks.find(event.get<string>('id'))
+  }
+
+  // Optional param with a default.
+  @Get('/page/:n?', { defaults: { n: '1' } })
+  page (event: IncomingHttpEvent) {
+    return this.tasks.page(Number(event.get<string>('n')))
+  }
+
+  // Catch-all: matches the rest of the path.
+  @Get('/files/:path*')
+  file (event: IncomingHttpEvent) {
+    return this.storage.read(event.get<string>('path'))
+  }
+}
+=== c02 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const routes = defineRoutes([
+  [defineEventHandler(TaskController, 'show'),
+    { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ } }],
+  [defineEventHandler(TaskController, 'page'),
+    { path: '/tasks/page/:n?', method: 'GET', defaults: { n: '1' } }],
+  [defineEventHandler(TaskController, 'file'),
+    { path: '/tasks/files/:path*', method: 'GET' }]
+])
+=== c03 ===
+@Get('/:id', { rules: { id: /\d+/ } })        // digits only
+@Get('/:slug', { rules: { slug: '[a-z-]+' } }) // a string pattern works too

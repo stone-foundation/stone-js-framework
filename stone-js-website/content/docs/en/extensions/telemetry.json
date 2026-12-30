@@ -1,0 +1,195 @@
+{
+  "head": {
+    "title": "Telemetry",
+    "description": "Spans and metrics around each event, with pluggable exporters, so you can see what your app is doing without wiring instrumentation by hand."
+  },
+  "eyebrow": "Extensions",
+  "title": "Telemetry",
+  "lead": "<code>@stone-js/telemetry</code> observes the app from the same place everything else attaches: a blueprint and a middleware. It records spans and metrics around each event and hands them to an exporter, so observability is configuration, not code scattered through handlers.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-enable",
+      "text": "Install & enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "what-it-records",
+      "text": "What it records"
+    },
+    {
+      "type": "p",
+      "text": "With telemetry enabled, each event is wrapped in a span and timed; you add your own spans and counters where a domain operation is worth measuring. The <code>Telemetry</code> service is injected like any other."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-health-probe",
+      "text": "The health probe"
+    },
+    {
+      "type": "p",
+      "text": "Telemetry is what you read after the fact; a health probe is the question asked in the moment, by something that cannot read: a load balancer deciding whether to route traffic, a platform deciding whether to replace an instance. Enabling telemetry publishes it at <code>/health</code>, and the answer is a status code first: <code>200</code> to route here, <code>503</code> to stop. The body is for the person who follows up."
+    },
+    {
+      "type": "p",
+      "text": "With nothing registered it answers <code>200</code>, which is the truthful answer to \"is this process up and routing\". Register a check and the answer starts meaning more:"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/health/DatabaseCheck.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "stone.telemetry.health.path",
+          "type": "string | false",
+          "default": "'/health'",
+          "desc": "Where the probe answers. false serves nothing, for a deployment that answers it elsewhere."
+        },
+        {
+          "name": "stone.telemetry.health.checks",
+          "type": "MetaHealthCheck[]",
+          "desc": "The registered checks. A module or an application adds to this list; the decorator does it for you."
+        },
+        {
+          "name": "stone.telemetry.health.timeout",
+          "type": "number",
+          "default": "2000",
+          "desc": "How long a single check may take before it counts as failed."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Outside the API version, deliberately",
+      "body": "Both operational endpoints escape the router's global prefix: under a <code>/v1</code> router, the probe answers at <code>/health</code>, not <code>/v1/health</code>. A load balancer knows no version, and a probe that moves the day the API version does is a probe that goes dark. The declared path is served exactly as declared; write the version into <code>stone.telemetry.health.path</code> yourself if you truly want it versioned."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "It never hangs, and never stops at the first failure",
+      "body": "A check that does not answer within its timeout is a failed check, because a probe that waits is worse than one that fails: the platform waits with it. And a check that throws reports its own failure while the others report theirs, since the point of a report is to name every dependency that is down. The probe stays out of the published API contract: a contract describing <code>/health</code> tells a consumer nothing they can use."
+    },
+    {
+      "type": "h2",
+      "id": "which-build-is-answering",
+      "text": "Which build is answering"
+    },
+    {
+      "type": "p",
+      "text": "A different question from the probe, and worth keeping separate. A probe is asked by a platform that cannot read and only needs a verdict; this one is asked by a person mid-investigation, and the answer is a fact. Is the deploy live yet. Is that canary the new build. Why does production behave differently. Enabling telemetry publishes it at <code>/version</code>:"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>platform</code> earns its place: one artefact can carry several adapters, each claiming the runtime it detects, so which one won is not knowable from the outside. The release is declared, never guessed from the environment, because an application already knows it and already has a place to put what it knows:"
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/configurations/BuildConfiguration.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "stone.telemetry.version.path",
+          "type": "string | false",
+          "default": "'/version'",
+          "desc": "Where it answers. false serves nothing, when even that is more than you want to say."
+        },
+        {
+          "name": "stone.telemetry.version.release",
+          "type": "string",
+          "default": "'unknown'",
+          "desc": "What this build is called: a tag, a commit, a release number."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "exporters",
+      "text": "Exporters"
+    },
+    {
+      "type": "p",
+      "text": "Where telemetry goes is an exporter, swapped without touching your instrumentation. The console exporter ships for development; point it at your platform in production."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Piece",
+      "rows": [
+        {
+          "name": "Telemetry",
+          "type": "service",
+          "desc": "Injected; create spans and metrics from your code."
+        },
+        {
+          "name": "TelemetryMiddleware",
+          "type": "middleware",
+          "desc": "Wraps each event in a span automatically."
+        },
+        {
+          "name": "ConsoleTelemetryExporter",
+          "type": "exporter",
+          "desc": "Writes telemetry to the console (development default)."
+        },
+        {
+          "name": "telemetryBlueprint",
+          "type": "blueprint",
+          "desc": "Enables telemetry imperatively."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Cheap by default, deliberate when it counts",
+      "body": "Instrument the operations that matter, not everything. On serverless and edge runtimes each exported span has a cost; a few meaningful spans beat a firehose of noise."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Logging",
+          "path": "/docs/essentials/logging"
+        },
+        {
+          "title": "Middleware",
+          "path": "/docs/middleware"
+        },
+        {
+          "title": "Service providers",
+          "path": "/docs/di/providers"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+=== c01 ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TaskController {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  @Get('/')
+  list () { return this.tasks.all() }
+
+  @Post('/')
+  create (event) { return this.tasks.add(event.get('title')) }
+}

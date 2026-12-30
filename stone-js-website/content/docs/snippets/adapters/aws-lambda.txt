@@ -1,0 +1,50 @@
+=== c01 ===
+npm i @stone-js/aws-lambda-http-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@AwsLambdaHttp()   // API Gateway / Function URL HTTP events
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, awsLambdaHttpAdapterBlueprint]
+)
+=== c04 ===
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+
+@AwsLambda()
+@StoneApp({ name: 'workers' })
+export class Application {}
+=== c05 ===
+npm run build            # -> dist/ (handler bundle)
+sam deploy --guided
+=== c06 ===
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/                 # the stone build output
+      Handler: server.handler        # built entry (e.g. dist/server.mjs) exporting the handler
+      Runtime: nodejs20.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          NODE_ENV: production
+      Events:
+        HttpApi:
+          Type: HttpApi              # API Gateway HTTP API -> @AwsLambdaHttp
+          Properties: { Path: /{proxy+}, Method: ANY }

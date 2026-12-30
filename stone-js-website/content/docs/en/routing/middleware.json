@@ -1,0 +1,102 @@
+{
+  "head": {
+    "title": "Route middleware",
+    "description": "Attach middleware per route or per group, in order, to guard and shape the path to a handler. Auth, authorization and validation are all middleware."
+  },
+  "eyebrow": "Routing",
+  "title": "Route middleware",
+  "lead": "Middleware is where a route states its guarantees in plain sight: who may call it, what the input must look like, what happens around it. Auth, authorization and validation from the Build section are all just middleware attached here.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "attaching-middleware",
+      "text": "Attaching middleware"
+    },
+    {
+      "type": "p",
+      "text": "Add a <code>middleware</code> array to a route, a controller, or a group. Group middleware runs for every route inside; route middleware runs in addition, after the group's, in the order listed."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "order-and-opting-out",
+      "text": "Order and opting out"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Order</strong>: group middleware first, then route middleware, top to bottom. Put guards before transforms (authenticate, then validate).",
+        "<strong>Opt out</strong>: a route in a guarded group can drop an inherited middleware with <code>excludeMiddleware</code>."
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "reading-a-parameter-before-the-route-is-resolved",
+      "text": "Reading a parameter before the route is resolved"
+    },
+    {
+      "type": "p",
+      "text": "A kernel or group middleware runs before routing, so <code>event.getRoute()</code> has nothing to give yet, and even on the router layer the parameters are only bound after the route middleware have run. A guard that needs <code>:orgCode</code> used to do a three-line dance: find the route, bind it, read it. The router does the dance for you now, from any layer:"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/middleware/OrganizationGuard.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Method",
+      "rows": [
+        {
+          "name": "router.findParam(event, name, fallback?)",
+          "type": "Promise<T>",
+          "desc": "One parameter, from any layer. Answers the fallback when no route matches: the 404 belongs to the router at dispatch, not to whoever peeked."
+        },
+        {
+          "name": "router.getBoundRoute(event)",
+          "type": "Promise<Route>",
+          "desc": "The bound route itself, for reading several things. Throws RouteNotFoundError when nothing matches."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A peek, not a dispatch",
+      "body": "Nothing is emitted and the router's own resolution later proceeds as if nobody had looked. The match is remembered per event, so a guard reading <code>orgCode</code> and a locale middleware reading <code>lang</code> pay for one match, not two. Named in the <code>find*</code> family on purpose: <code>findParam</code> takes an event and may match, where <code>getParam</code> reads the already-dispatched current route."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "What middleware is",
+      "body": "A middleware is a pipe: it receives the event and a <code>next</code>, does work on the way in, and can act on the response on the way out. Return early to short-circuit. The Middleware concept page covers the model in full; this page is about attaching it to routes."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Middleware & the pipeline",
+          "path": "/docs/foundations/middleware"
+        },
+        {
+          "title": "Auth & authorization",
+          "path": "/docs/extensions/auth"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "title": "Stone.js · Your app exists in every runtime. Until you run it.",
+    "description": "The Continuum framework. Write your domain once: it lives in superposition across every context (server, edge, browser, agents) and collapses into one at runtime.",
+    "keywords": "stonejs,continuum,framework,typescript,javascript,edge,agents,mcp",
+    "author": "Stone Foundation"
+  }
+}

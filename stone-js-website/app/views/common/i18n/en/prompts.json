@@ -1,0 +1,121 @@
+{
+  "kind": "Prompt",
+  "style": {
+    "declarative": "Decorators",
+    "imperative": "define*"
+  },
+  "copy": {
+    "text": "Copy prompt",
+    "done": "Copied",
+    "status": "Prompt copied. Paste it into your assistant.",
+    "failed": "Your browser blocked the copy. Select the text above and copy it by hand."
+  },
+  "note": "You read it, you copy it. Nothing runs until you paste it into your assistant.",
+  "items": {
+    "start": {
+      "title": "Start a project with your assistant",
+      "summary": "The assistant reads our documentation, scaffolds a starter and proves the result with the tests.",
+      "declarative": [
+        "Build me a Stone.js application: [describe what it should do].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}} first, then the documentation pages it links to.",
+        "Start from a starter, never from an empty folder: `npm create @stone-js@latest my-app -- --starter basic-service-declarative -y`. For a React app, use `basic-react-declarative` instead.",
+        "Write it with decorators, like the starter does, and keep the starter's structure.",
+        "Verify with the project's tests: `npm test`. Add a test for every behaviour you add.",
+        "Report the commands you ran and what they printed. If a test fails, say so and fix it."
+      ],
+      "imperative": [
+        "Build me a Stone.js application: [describe what it should do].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}} first, then the documentation pages it links to.",
+        "Start from a starter, never from an empty folder: `npm create @stone-js@latest my-app -- --starter basic-service-imperative -y`. For a React app, use `basic-react-imperative` instead.",
+        "Write it with the define* helpers and no decorators, like the starter does, and keep the starter's structure.",
+        "Verify with the project's tests: `npm test`. Add a test for every behaviour you add.",
+        "Report the commands you ran and what they printed. If a test fails, say so and fix it."
+      ]
+    },
+    "start-with-context": {
+      "title": "Start a project with your assistant",
+      "summary": "The assistant reads our documentation, scaffolds a starter, installs the Stone.js skills for itself and proves the result with the tests.",
+      "declarative": [
+        "Build me a Stone.js application: [describe what it should do].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}} first.",
+        "Start from a starter, never from an empty folder: `npm create @stone-js@latest my-app -- --starter basic-service-declarative -y`. For a React app, use `basic-react-declarative` instead.",
+        "In my-app, run `npm install -D @stone-js/mcp-dev`, then `npx stone mcp --init` with the flag that names your assistant (`--claude`, `--cursor`, `--codex`, `--copilot`, `--gemini`, `--antigravity` or `--agents`). Read the context file and the skills it installs, and follow them.",
+        "Write it with decorators, like the starter does, and keep the starter's structure.",
+        "Verify with the project's tests: `npm test`. Add a test for every behaviour you add.",
+        "Report the commands you ran and what they printed. If a test fails, say so and fix it."
+      ],
+      "imperative": [
+        "Build me a Stone.js application: [describe what it should do].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}} first.",
+        "Start from a starter, never from an empty folder: `npm create @stone-js@latest my-app -- --starter basic-service-imperative -y`. For a React app, use `basic-react-imperative` instead.",
+        "In my-app, run `npm install -D @stone-js/mcp-dev`, then `npx stone mcp --init` with the flag that names your assistant (`--claude`, `--cursor`, `--codex`, `--copilot`, `--gemini`, `--antigravity` or `--agents`). Read the context file and the skills it installs, and follow them.",
+        "Write it with the define* helpers and no decorators, like the starter does, and keep the starter's structure.",
+        "Verify with the project's tests: `npm test`. Add a test for every behaviour you add.",
+        "Report the commands you ran and what they printed. If a test fails, say so and fix it."
+      ]
+    },
+    "first-domain": {
+      "title": "Write a first domain feature with your assistant",
+      "summary": "The assistant adds a service and a handler the way this page shows, then tests them against the real app.",
+      "declarative": [
+        "Add a feature to my existing Stone.js app: [describe what it does].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
+        "Work in the existing project and keep its structure. Put the logic in a service (`@Service`) and expose it through a handler (`@EventHandler`), as the page shows.",
+        "Keep the domain free of any platform: the handler takes an event and returns plain data.",
+        "Write a test that boots the app and sends it a real event, then run the project's tests: `npm test`.",
+        "Report the commands you ran and what they printed."
+      ],
+      "imperative": [
+        "Add a feature to my existing Stone.js app: [describe what it does].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
+        "Work in the existing project and keep its structure. Put the logic in a service (`defineService`) and expose it through a handler (`defineEventHandler`), as the page shows. No decorators.",
+        "Keep the domain free of any platform: the handler takes an event and returns plain data.",
+        "Write a test that boots the app and sends it a real event, then run the project's tests: `npm test`.",
+        "Report the commands you ran and what they printed."
+      ]
+    },
+    "test": {
+      "title": "Write tests with your assistant",
+      "summary": "The assistant boots the real application in a test and sends it real events, with no mocks of the framework.",
+      "lines": [
+        "Add tests to my existing Stone.js app: [describe what to cover].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
+        "Work in the existing project. If `@stone-js/testing` is not in its dev dependencies, run `npm install -D @stone-js/testing`.",
+        "Boot the real application with `createTestApp` and send it real events. Do not mock the framework, the container or the kernel.",
+        "Run the suite with `npm test`, which runs `stone test` in a starter project.",
+        "When a test fails, say whether the code or the test is wrong, then fix that one.",
+        "Report the commands you ran and what they printed."
+      ]
+    },
+    "troubleshoot": {
+      "title": "Fix an error with your assistant",
+      "summary": "The assistant looks the symptom up in this page, reproduces it, makes the smallest change and proves it with the tests.",
+      "lines": [
+        "Fix this error in my Stone.js app: [paste the error and the command that produced it].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}, and look for the symptom there before you change anything.",
+        "Work in the existing project. Reproduce the failure first and keep its output.",
+        "Change the smallest thing that explains it. Do not add `reflect-metadata` to silence an error: Stone.js decorators are TC39 stage 3.",
+        "Run the project's tests again: `npm test`. The failing case must pass and the others must still pass.",
+        "Report the cause, your change, and the commands you ran with what they printed."
+      ]
+    },
+    "add-module": {
+      "title": "Add {{package}} with your assistant",
+      "summary": "The assistant reads this page, installs the package, enables it the documented way and proves it with a test.",
+      "declarative": [
+        "Add {{package}} to my existing Stone.js app: [say what you need it for].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
+        "Work in the existing project. Install the package the way the page says, then enable it with its decorator, exactly as the page shows. Change nothing else.",
+        "Add one test that shows the module working in my app, then run the project's tests: `npm test`.",
+        "Report the commands you ran and what they printed."
+      ],
+      "imperative": [
+        "Add {{package}} to my existing Stone.js app: [say what you need it for].",
+        "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
+        "Work in the existing project. Install the package the way the page says, then enable it with its blueprint, exactly as the page shows. Change nothing else.",
+        "Add one test that shows the module working in my app, then run the project's tests: `npm test`.",
+        "Report the commands you ran and what they printed."
+      ]
+    }
+  }
+}

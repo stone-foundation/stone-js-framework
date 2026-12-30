@@ -1,0 +1,45 @@
+=== c01 ===
+npm i @stone-js/openapi
+=== c02 ===
+import { OpenApiGenerator } from '@stone-js/openapi'
+
+export const spec = OpenApiGenerator
+  .create({ title: 'Tasks API', version: '1.0.0' })
+  .addServer('https://api.example.com')
+  .build()   // a valid OpenAPI document
+=== c03 ===
+@Get('/tasks', { contract: { summary: 'List tasks', tags: ['tasks'] } })
+list () { … }
+
+@Get('/internal/metrics', { contract: false })   // documented nowhere
+metrics () { … }
+=== c04 ===
+import { OpenApi } from '@stone-js/openapi'
+import { StoneApp } from '@stone-js/core'
+
+@OpenApi({ info: { title: 'Tasks API', version: '1.0.0' } })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c05 ===
+import { defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+
+export const Application = defineStoneApp(handler, { name: 'my-app' }, [openApiBlueprint])
+=== c06 ===
+import { EventHandler, Get } from '@stone-js/router'
+import { spec } from './openapi'
+
+@EventHandler('/openapi.json')
+export class OpenApiController {
+  @Get('/')
+  document () { return spec }   // the generated OpenAPI document, as JSON
+}
+=== c07 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { spec } from './openapi'
+
+const OpenApiController = () => ({ document: () => spec })
+
+export const routes = defineRoutes([
+  [defineEventHandler(OpenApiController, 'document'), { path: '/openapi.json', method: 'GET' }]
+])

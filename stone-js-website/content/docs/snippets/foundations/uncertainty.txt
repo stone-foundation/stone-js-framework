@@ -1,0 +1,17 @@
+=== c01 ===
+@Post('/')
+create (event) {
+  // "title" is an intention. Its transport is unknown here, on purpose.
+  const title = event.get('title')
+  return this.store.add({ title })
+}
+=== c02 ===
+// Coupled: knows the platform exactly. Runs on Node, and only Node.
+create (req, res) {
+  res.status(201).json(store.add({ title: req.body.title }))   // welded to these objects, forever
+}
+
+// Deferred: reads an intention, returns a value. Runs on every context.
+create (event) {
+  return store.add({ title: event.get('title') })              // no platform in sight
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stone.js</title>
+    <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('stone-theme'),p=localStorage.getItem('stone-paradigm');d.setAttribute('data-theme',t||'dark');if(p)d.setAttribute('data-paradigm',p);}catch(e){d.setAttribute('data-theme','dark');}})();</script>
+    <!-- The two faces every page paints first (text and headings), fetched ahead of the stylesheet that names them. -->
+    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!--main-css-->
+    <!-- Without JavaScript nothing can tell the landing's header it is pinned: give it its glass from the start. -->
+    <noscript><style>.lp .hd{background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom-color:var(--trait)}</style></noscript>
+    <!--env-js-->
+    <!--app-head-->
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+    <!--main-js-->
+  </body>
+</html>

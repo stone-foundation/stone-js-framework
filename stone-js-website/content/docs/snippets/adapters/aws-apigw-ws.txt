@@ -1,0 +1,50 @@
+=== c01 ===
+npm i @stone-js/aws-apigw-ws-adapter @stone-js/realtime
+npm i @aws-sdk/client-apigatewaymanagementapi @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Realtime } from '@stone-js/realtime'
+import { ApiGatewayWs } from '@stone-js/aws-apigw-ws-adapter'
+
+@ApiGatewayWs()
+@Realtime({ driver: 'memory' })   // bootstraps the RealtimeManager
+@StoneApp({ name: 'chat' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { realtimeBlueprint } from '@stone-js/realtime'
+import { apiGatewayWsAdapterBlueprint } from '@stone-js/aws-apigw-ws-adapter'
+
+export const App = defineStoneApp(
+  { name: 'chat' },
+  [apiGatewayWsAdapterBlueprint, realtimeBlueprint]
+)
+=== c04 ===
+import { RealtimeManager } from '@stone-js/realtime'
+import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
+
+export class ApiGatewayWsRealtimeProvider {
+  register () {
+    RealtimeManager.getInstance()
+      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+        store: DynamoDbConnectionStore.create({ table: 'ws_connections' })
+      }))
+      .setDefaultConnection('apigw-ws')
+  }
+}
+=== c05 ===
+export const handler = await stoneApp.run()
+=== c06 ===
+import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  constructor (private readonly realtime) {}
+
+  @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* … */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out via postToConnection
+  }
+}

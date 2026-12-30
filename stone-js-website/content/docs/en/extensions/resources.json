@@ -1,0 +1,264 @@
+{
+  "head": {
+    "title": "Resources",
+    "description": "Declare what leaves your API as a schema: the same declaration projects the response, validates it before it is sent, and documents it in the published contract."
+  },
+  "eyebrow": "Extensions",
+  "title": "Resources",
+  "lead": "Your internal model and your public representation are not the same thing. A resource is the deliberate projection between them, declared as a <strong>schema</strong>, which is what lets one declaration project the response, hold it against its own promise before sending, and document it in the published contract.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "declare-what-leaves",
+      "text": "Declare what leaves"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A projection written as code answers \"what does this endpoint return?\" only to someone who reads it and trusts it. Nothing checks it, nothing documents it, and a field added to the model later leaks because a mapping was not updated."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A resource declares a schema instead. The schema <em>is</em> the projection: what it does not describe is not exposed, and the same declaration validates the response before it is sent and gives <code>@stone-js/openapi</code> the exact output contract."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/resources/TaskResource.ts"
+    },
+    {
+      "type": "p",
+      "text": "The imperative form declares exactly the same things, because neither paradigm may do something the other cannot:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/resources/task.ts"
+    },
+    {
+      "type": "h3",
+      "id": "completing-the-model-first",
+      "text": "Completing the model first"
+    },
+    {
+      "type": "p",
+      "text": "A projection often needs more than the model it was handed: a relation to fetch, a label to translate, a total to compute. <code>data()</code> is that step, and it is asynchronous and resolved from the container, so it may reach any service. Whatever it returns is what the schema then validates."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/resources/TaskResource.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A resource is a service, which is why that constructor works",
+      "body": "<code>@ApiResource</code> declares three things at once: the class is a singleton service, so the container builds it and auto-wires whatever its constructor destructures; it is bound under <code>resource:task</code>, prefixed so a resource named after a domain concept never competes with your own <code>task</code> binding; and it activates the module, so declaring it is the whole setup. <code>@ValidationSchema</code> and <code>@Policy</code> work the same way, which is how a rule set or a policy can depend on a repository."
+    },
+    {
+      "type": "h3",
+      "id": "when-your-payloads-travel-in-an-envelope",
+      "text": "When your payloads travel in an envelope"
+    },
+    {
+      "type": "p",
+      "text": "An endpoint answering a page returns something like <code>{ items, meta }</code>, and <code>items</code> and <code>meta</code> are not fields of a model: shaping that object would publish the wrapper as if it were the thing. Name your envelope once and the payload inside it is what gets shaped, with counts and cursors left exactly as they were."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "stone.config.mjs"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Undeclared by default, and deliberately",
+      "body": "Guessing which key holds the payload would quietly mangle a model that happens to have a field by that name. Without a declaration an envelope is treated as a model, and the contract check refuses the answer, which is the loud failure this module exists to produce."
+    },
+    {
+      "type": "h3",
+      "id": "typing-who-is-asking",
+      "text": "Typing who is asking"
+    },
+    {
+      "type": "p",
+      "text": "Deciding what a caller may see is the most common reason two callers get different shapes, so a resource can say what its event and its principal are. The type parameters travel down into every signature you write, and nothing needs a cast:"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/resources/MyAccountResource.ts"
+    },
+    {
+      "type": "p",
+      "text": "Both are <code>unknown</code> by default, so a resource that does not care writes nothing. <code>data()</code> and <code>fragments()</code> can be written as methods or as arrow properties; both forms are accepted deliberately, because the natural way to write an override in a class is a method, and a strict application must still be able to narrow the context."
+    },
+    {
+      "type": "h3",
+      "id": "the-contract-is-protected-not-merely-published",
+      "text": "The contract is protected, not merely published"
+    },
+    {
+      "type": "p",
+      "text": "Data that breaks the schema does not go out. A caller cannot detect a broken contract, and a client generated from it breaks on the field that was supposed to be there, so a breach raises <code>ResourceContractError</code> carrying which field failed."
+    },
+    {
+      "type": "p",
+      "text": "It fires on a genuine breach, not on a difference: a schema strips what it does not describe, so extra fields are simply not exposed. An application that would rather answer than be correct can say so, explicitly, with <code>onViolation: 'warn'</code>. The breach then reaches the log instead of the caller."
+    },
+    {
+      "type": "h3",
+      "id": "fragments-a-caller-may-ask-for",
+      "text": "Fragments a caller may ask for"
+    },
+    {
+      "type": "p",
+      "text": "A named subset is a contract of its own, with its own schema, which is what makes exposing one safe. Declare them and a caller selects one with a query parameter; the contract names them too, so nothing is discovered by guessing."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/resources/TaskResource.ts"
+    },
+    {
+      "type": "p",
+      "text": "The parameter names are configuration, not convention: an API that already answers <code>?only=</code> keeps its vocabulary:"
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "using-it-directly",
+      "text": "Using it directly"
+    },
+    {
+      "type": "p",
+      "text": "Every projection is asynchronous, because completing a model may reach a service and pretending otherwise is how a promise ends up serialised as an empty object."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "declaring-it-instead-of-calling-it",
+      "text": "Declaring it instead of calling it"
+    },
+    {
+      "type": "p",
+      "text": "A handler that returns its domain model and lets the route say how it is shaped keeps the projection out of the business logic. The middleware applies it to whatever the handler returned, so the handler goes back to answering the question it was asked."
+    },
+    {
+      "type": "code",
+      "snippet": "c10",
+      "file": "app/TasksController.ts"
+    },
+    {
+      "type": "p",
+      "text": "Sparse fieldsets still work from the request (<code>?fields=id,title</code>), and a resource registered by name is referred to as a string, so a route imports nothing:"
+    },
+    {
+      "type": "code",
+      "snippet": "c11",
+      "file": "app/resources/TaskResource.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Input is checked before output is shaped",
+      "body": "Validation runs at priority 5 and this at 4, so a request is rejected before a response is ever projected. The two modules do not know about each other: each owns its own key on the route, which is also why either works without the router at all."
+    },
+    {
+      "type": "h3",
+      "id": "the-api",
+      "text": "The API"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Member",
+      "rows": [
+        {
+          "name": "schema(ctx)",
+          "type": "contract",
+          "desc": "What this resource exposes. Required: it is the projection, the validation and the documentation."
+        },
+        {
+          "name": "fragments(ctx)",
+          "type": "contracts",
+          "desc": "Named subsets a caller may select, each with its own schema."
+        },
+        {
+          "name": "data(model, ctx)",
+          "type": "async",
+          "desc": "Optional: complete or reshape the model before it meets the schema. May reach any service."
+        },
+        {
+          "name": "item / collection / response",
+          "type": "async",
+          "desc": "Project one, many, or into a { data, meta } envelope."
+        },
+        {
+          "name": "when / whenIncluded",
+          "type": "conditional",
+          "desc": "Drop a field unless a condition holds, or unless the caller asked for the relation."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "What the context carries",
+      "body": "<code>fields</code> and <code>include</code> from the request, the <code>fragment</code> the caller selected, and the authenticated <code>principal</code>, because deciding what a caller may see is the most common reason two callers get different shapes, and a resource that cannot see who is asking has to be told by the handler."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "It reads schemas; it does not depend on a validator",
+      "body": "This module carries its own reader, so exposing data never requires enabling a validation module. The dialects it accepts are public specifications rather than one library's API: Standard Schema first (Zod, Valibot, ArkType and others), then <code>safeParse</code>, <code>parse</code> or <code>validate</code>. Supply your own <code>checker</code> to teach it a dialect of your own."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "One declaration, three consumers",
+      "body": "The schema serves the response that leaves your API, the OpenAPI contract derived from it, and the resource itself, which holds the response against it before sending. Written once, it cannot drift from itself, which is the failure mode of every hand-written contract."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "OpenAPI",
+          "path": "/docs/extensions/openapi"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        },
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        }
+      ]
+    }
+  ]
+}

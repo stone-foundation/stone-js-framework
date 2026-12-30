@@ -1,0 +1,21 @@
+=== c01 ===
+interface MetaModule {
+  module: unknown      // the class, factory or function
+  isClass?: boolean    // treat module as a class
+  isFactory?: boolean  // treat module as a factory (receives the container)
+  // ...plus the options specific to each kind (alias, path, event, ...)
+}
+=== c02 ===
+import { defineStoneApp, defineService } from '@stone-js/core'
+import { defineEventHandler, defineRoutes, routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+const TaskService = () => ({ list: () => [/* ... */] })
+const TaskController = ({ tasks }) => ({ list: () => tasks.list() })
+
+export const App = defineStoneApp({ name: 'tasks' }, [
+  routerBlueprint,
+  nodeHttpAdapterBlueprint,
+  { services: [defineService(TaskService, { alias: 'tasks' }, true)] },
+  { routes: defineRoutes([[defineEventHandler(TaskController, 'list'), { path: '/tasks', method: 'GET' }]]) }
+])

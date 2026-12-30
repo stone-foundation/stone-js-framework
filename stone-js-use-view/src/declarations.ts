@@ -19,13 +19,18 @@ export type RenderingMode = 'csr' | 'ssr' | 'ssg'
 export interface HeadEntry extends Record<string, unknown> {}
 
 /**
- * A meta descriptor: either a named (`name`) or property (`property`) meta with content.
- * Structurally compatible with `@stone-js/router`'s `HTMLMetaDescriptor`.
+ * A meta descriptor: a named (`name`) or property (`property`) meta with content, or one of the
+ * other shapes a `<meta>` takes, which have no content of their own to name: a `charset`, an
+ * `http-equiv` (which does carry a `content`) or an `itemprop`. Every field is written as an
+ * attribute. A `@stone-js/router` `HTMLMetaDescriptor` is accepted as one.
  */
 export interface MetaDescriptor {
   name?: string
   property?: string
-  content: string
+  charset?: string
+  'http-equiv'?: string
+  itemprop?: string
+  content?: string
   [attr: string]: unknown
 }
 
@@ -78,10 +83,15 @@ export interface HeadContext {
   styles?: StyleDescriptor[]
   /** JSON-LD structured-data objects, rendered as `<script type="application/ld+json">`. */
   jsonLd?: Array<Record<string, unknown>>
-  /** Attributes to set on the `<html>` element (e.g. `{ lang: 'en' }`). */
-  htmlAttributes?: Record<string, string>
-  /** Attributes to set on the `<body>` element. */
-  bodyAttributes?: Record<string, string>
+  /**
+   * Attributes to set on the `<html>` element (e.g. `{ lang: 'en' }`). Merged by name with the
+   * template's own: a value here replaces the template's for the same attribute, except `class`,
+   * whose tokens are combined. An attribute whose value is `undefined` or `null` is left out, so
+   * the template's own value stays (`{ lang: locale }` is safe when `locale` may be unknown).
+   */
+  htmlAttributes?: Record<string, string | null | undefined>
+  /** Attributes to set on the `<body>` element. Merged with the template's like {@link HeadContext.htmlAttributes}. */
+  bodyAttributes?: Record<string, string | null | undefined>
 }
 
 /**

@@ -1,0 +1,17 @@
+=== c01 ===
+@Get('/tasks/:id', { rules: { id: /\d+/ } })   // /tasks/42
+@Get('/tasks/:slug')                            // /tasks/ship-the-docs
+// The constraint keeps these two from ever competing for the same URL.
+=== c02 ===
+@Get('/', { domain: 'admin.example.com' })          // only on that exact host
+
+@EventHandler('/', { domain: '{tenant}.example.com' })   // capture a subdomain
+export class TenantController {
+  @Get('/dashboard')
+  dashboard (event: IncomingHttpEvent) {
+    const tenant = event.get<string>('tenant')      // from the host, not the path
+    return this.tenants.dashboard(tenant)
+  }
+}
+=== c03 ===
+@Post('/hook', { protocol: 'https' })              // only over https

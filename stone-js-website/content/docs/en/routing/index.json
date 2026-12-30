@@ -1,0 +1,120 @@
+{
+  "head": {
+    "title": "Routing overview",
+    "description": "One universal router maps intentions to handlers, the same way on the server, the edge and the browser. Start here, then go deep."
+  },
+  "eyebrow": "Routing",
+  "title": "Routing",
+  "lead": "A router maps an intention to the code that answers it. Stone.js has one router, and it behaves identically wherever the app runs: the routes you write for a Node service are the routes that drive navigation in the browser. This section covers it end to end.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-mental-model",
+      "text": "The mental model"
+    },
+    {
+      "type": "p",
+      "text": "Every route is a pairing: a way to recognise an intention (a method and a path pattern) and a handler to run when it matches. The handler reads values off the event and returns data; it never touches a platform request object. That is what keeps the same routes valid across every context."
+    },
+    {
+      "type": "aphorism",
+      "text": "A route names an intention. A handler answers it. Everything else in this section is detail on those two."
+    },
+    {
+      "type": "h2",
+      "id": "install-and-enable-it",
+      "text": "Install and enable it"
+    },
+    {
+      "type": "p",
+      "text": "Routing is a module, so it has to be enabled on the application before any route runs. Add its decorator, or hand its blueprint to the manifest, alongside an adapter to run it on. Without this step the routes below are collected and never matched."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "define-a-route",
+      "text": "Define a route"
+    },
+    {
+      "type": "p",
+      "text": "Group related routes under a controller with a base path, then bind methods to verbs and sub-paths. Both paradigms produce the same routes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "what-the-section-covers",
+      "text": "What the section covers"
+    },
+    {
+      "type": "p",
+      "text": "Routing is large, so it is split into focused pages. Read them in order for a full tour, or jump to what you need:"
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Route definitions",
+          "path": "/docs/routing/definitions"
+        },
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Query & body",
+          "path": "/docs/routing/query-body"
+        },
+        {
+          "title": "Model binding",
+          "path": "/docs/routing/binding"
+        },
+        {
+          "title": "Groups & prefixes",
+          "path": "/docs/routing/groups"
+        },
+        {
+          "title": "Named routes & URL generation",
+          "path": "/docs/routing/names"
+        },
+        {
+          "title": "Route middleware",
+          "path": "/docs/routing/middleware"
+        },
+        {
+          "title": "Redirects & responses",
+          "path": "/docs/routing/redirects"
+        },
+        {
+          "title": "Matching & precedence",
+          "path": "/docs/routing/matching"
+        },
+        {
+          "title": "Misc: fallback, current route, useRouter",
+          "path": "/docs/routing/misc"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Enable the router",
+      "body": "Every page in this section assumes the router is enabled, as shown above. A route that is declared but never matched is almost always a router that was never added to the manifest."
+    }
+  ]
+}

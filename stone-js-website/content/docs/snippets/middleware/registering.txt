@@ -1,0 +1,38 @@
+=== c01 ===
+import { StoneApp, Middleware } from '@stone-js/core'
+
+// Global: runs for every event. 'global: true' registers it kernel-wide.
+@Middleware({ global: true, priority: 10 })
+export class RequestId { /* ... */ }
+=== c02 ===
+import { defineStoneApp } from '@stone-js/core'
+import { requestId } from './middleware/requestId'
+
+export const App = defineStoneApp(
+  { name: 'tasks', middleware: [requestId] },   // global middleware
+  [/* blueprints */]
+)
+=== c03 ===
+@EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
+export class TaskController {
+  @Post('/', { middleware: [validate({ body: NewTask })] })  // one route, in addition
+  create (event) { /* ... */ }
+}
+=== c04 ===
+@Get('/public', { excludeMiddleware: [requireAuth] })   // skip the group's guard here
+public () { /* no auth */ }
+=== c05 ===
+@Middleware({ layer: 'router', priority: 5 })
+export class ReadsTheRoute {
+  handle (event: IncomingHttpEvent, next: NextMiddleware) {
+    // A route has been matched here, and only here.
+    const declared = event.getRoute()?.getOption('resource')
+    return next(event)
+  }
+}
+=== c06 ===
+import { defineAdapterMiddleware } from '@stone-js/core'
+
+// Runs on the raw platform context, outside the kernel. For platform-level
+// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
+export const rawTiming = defineAdapterMiddleware((context, next) => next(context))

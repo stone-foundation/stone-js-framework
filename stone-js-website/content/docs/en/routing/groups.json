@@ -1,0 +1,59 @@
+{
+  "head": {
+    "title": "Groups & prefixes",
+    "description": "Share a path prefix and options across many routes with a controller or a nested group, so common concerns are declared once."
+  },
+  "eyebrow": "Routing",
+  "title": "Groups & prefixes",
+  "lead": "Related routes usually share a prefix and a set of concerns: an admin area behind auth, an API version, a resource. A group states those once and applies them to every route inside, so you never repeat a prefix or a guard.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-controller-is-a-group",
+      "text": "The controller is a group"
+    },
+    {
+      "type": "p",
+      "text": "Declaratively, a controller <em>is</em> the group: its base path prefixes every method, and options set on <code>@EventHandler</code> (like middleware) apply to all of them. Imperatively, a parent entry with <code>children</code> does the same."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/AdminTasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "what-a-group-shares",
+      "text": "What a group shares"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Path prefix</strong>: each child path is appended to the group's base path.",
+        "<strong>Middleware</strong>: runs for every route in the group (a child can opt out with <code>excludeMiddleware</code>).",
+        "<strong>Constraints & defaults</strong>: <code>rules</code> and <code>defaults</code> cascade to children.",
+        "<strong>Domain & protocol</strong>: restrict a whole group to a host or scheme."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Groups can nest",
+      "body": "A child of a group can itself be a group (via <code>children</code>), so an API can layer <code>/api</code> → <code>/api/v1</code> → a resource, each level adding its own prefix and middleware. Keep nesting shallow enough to stay readable."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Route middleware",
+          "path": "/docs/routing/middleware"
+        },
+        {
+          "title": "Route definitions",
+          "path": "/docs/routing/definitions"
+        }
+      ]
+    }
+  ]
+}

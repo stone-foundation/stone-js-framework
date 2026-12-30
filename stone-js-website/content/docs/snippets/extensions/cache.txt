@@ -1,0 +1,50 @@
+=== c01 ===
+npm i @stone-js/cache
+npm i ioredis   # only for the Redis store
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Cache } from '@stone-js/cache'
+
+@Cache({ driver: 'memory' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { cacheBlueprint } from '@stone-js/cache'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [cacheBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cache', {
+  default: 'redis',
+  stores: [
+    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'app' },
+    { name: 'ram', driver: 'memory', ttl: 60 }
+  ]
+}))
+=== c04 ===
+export class ReportService {
+  constructor (private readonly cache) {}
+
+  async monthly (year: number) {
+    return await this.cache.remember(
+      `report:${year}`,
+      async () => await this.compute(year),
+      { ttl: 300, tags: ['reports'] }
+    )
+  }
+}
+=== c05 ===
+import { Cacheable, CacheEvict, CachePut } from '@stone-js/cache'
+
+class UserService {
+  @Cacheable({ ttl: 300, tags: ['users'] })
+  async find (id: string) { return await this.repo.get(id) }
+
+  @CachePut({ key: (id) => `User.find:${id}` })
+  async update (id: string, data: object) { return await this.repo.save(id, data) }
+
+  @CacheEvict({ tags: ['users'] })
+  async purge () { await this.repo.clear() }
+}

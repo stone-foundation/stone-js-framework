@@ -1,0 +1,113 @@
+{
+  "head": {
+    "title": "Meta-modules & define*",
+    "description": "The imperative model: define* helpers produce meta-modules, plain descriptors merged into the Blueprint, the exact equivalent of decorators."
+  },
+  "eyebrow": "Blueprint & build",
+  "title": "Meta-modules & define*",
+  "lead": "The imperative paradigm is not a lesser path; it is the same destination reached with plain values. A <code>define*</code> helper wraps your module in a meta-module, a small descriptor the build phase merges into the Blueprint. It is exactly what a decorator produces, written by hand.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "what-a-meta-module-is",
+      "text": "What a meta-module is"
+    },
+    {
+      "type": "p",
+      "text": "A meta-module is a descriptor: the module itself plus flags telling the builder how to treat it. Its shape is deliberately tiny."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "shape.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-define-family",
+      "text": "The define* family"
+    },
+    {
+      "type": "p",
+      "text": "Each declarative decorator has an imperative twin. The third argument of most helpers is the <code>isFactory</code> flag; pass <code>true</code> for a factory, omit it for a class."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Helper",
+      "rows": [
+        {
+          "name": "defineStoneApp(config, blueprints)",
+          "type": "app",
+          "desc": "The manifest (equivalent of @StoneApp)."
+        },
+        {
+          "name": "defineService(mod, opts, isFactory?)",
+          "type": "service",
+          "desc": "A service (equivalent of @Service)."
+        },
+        {
+          "name": "defineServiceProvider(mod, opts, isFactory?)",
+          "type": "provider",
+          "desc": "A provider (equivalent of @Provider)."
+        },
+        {
+          "name": "defineEventHandler(mod, method?)",
+          "type": "handler",
+          "desc": "A route handler (equivalent of @EventHandler + verbs)."
+        },
+        {
+          "name": "defineMiddleware(mod, opts)",
+          "type": "middleware",
+          "desc": "Middleware (equivalent of @Middleware)."
+        },
+        {
+          "name": "defineEventListener(mod, opts, isFactory?)",
+          "type": "listener",
+          "desc": "An event listener (equivalent of @Listener)."
+        },
+        {
+          "name": "defineErrorHandler(mod, opts, isFactory?)",
+          "type": "error handler",
+          "desc": "An error handler (equivalent of @ErrorHandler)."
+        },
+        {
+          "name": "defineLogger / defineBlueprintMiddleware / ...",
+          "type": "various",
+          "desc": "One helper per declarative decorator."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "assembling-an-app-imperatively",
+      "text": "Assembling an app imperatively"
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/App.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Same Blueprint, either way",
+      "body": "A decorator writes <code>stone.*</code> keys by introspection; a <code>define*</code> module writes the same keys explicitly. Once built, the Blueprint is identical and nothing downstream can tell which paradigm you used."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "The two paradigms",
+          "path": "/docs/foundations/paradigms"
+        },
+        {
+          "title": "The Blueprint",
+          "path": "/docs/blueprint"
+        },
+        {
+          "title": "The three forms",
+          "path": "/docs/foundations/forms"
+        }
+      ]
+    }
+  ]
+}

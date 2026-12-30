@@ -1,0 +1,128 @@
+{
+  "head": {
+    "title": "AWS API Gateway WebSocket adapter",
+    "description": "Run your realtime app serverlessly on API Gateway WebSocket APIs: $connect/$disconnect/messages map onto @stone-js/realtime, with DynamoDB presence and Management API fan-out."
+  },
+  "eyebrow": "Adapters",
+  "title": "AWS API Gateway WebSocket",
+  "lead": "Realtime, serverless. An API Gateway WebSocket API invokes a fresh Lambda per socket event, so <code>@stone-js/aws-apigw-ws-adapter</code> maps <code>$connect</code>, <code>$disconnect</code> and messages onto <code>@stone-js/realtime</code>: presence lives in DynamoDB, your <code>@On*</code> gateways fire, and replies go out through the API Gateway Management API. The exact gateway code you run on the Node <code>ws</code> adapter runs here unchanged, the context collapses the difference.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the adapter to the manifest, on top of <code>@stone-js/realtime</code>. The adapter is the default in a Lambda environment."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "use-the-serverless-broadcaster",
+      "text": "Use the serverless broadcaster"
+    },
+    {
+      "type": "p",
+      "text": "With no held socket, presence must be shared across invocations. Register the DynamoDB-backed broadcaster as the realtime default; the adapter resolves it and points it at each event's management endpoint."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/ApiGatewayWsRealtimeProvider.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the <code>(event, context)</code> Lambda handler; wire it to your API's routes (<code>$connect</code>, <code>$disconnect</code>, <code>$default</code>)."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "index.js"
+    },
+    {
+      "type": "h2",
+      "id": "gateways",
+      "text": "Gateways"
+    },
+    {
+      "type": "p",
+      "text": "The same gateway API as everywhere else, one method per event:"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/Chat.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Presence is DynamoDB, replies are the Management API",
+      "body": "A single table keeps connections and channel memberships across invocations. A <code>broadcast</code> reads the channel's members and posts to each connection via <code>postToConnection</code>; a stale (410 Gone) connection is skipped. Both AWS SDKs are optional peers, imported lazily."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "DynamoDbConnectionStore.table",
+          "type": "stone_ws_connections",
+          "desc": "The DynamoDB table holding connections and channel memberships."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Same code, any transport",
+      "body": "Swap <code>@ApiGatewayWs()</code> for <code>@NodeWs()</code> and the identical gateways run on a long-lived Node <code>ws</code> server; the runtime that receives the socket collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "title": "Node WebSocket adapter",
+          "path": "/docs/adapters/node-ws"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        }
+      ]
+    }
+  ]
+}

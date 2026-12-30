@@ -1,0 +1,85 @@
+{
+  "lead": "Every SaaS reaches the same fork: <code>acme.yourapp.com</code> and <code>globex.yourapp.com</code> should be the same product serving different data. The common hack is to read the <code>Host</code> header in middleware and thread a tenant id through every call by hand. In Stone.js the subdomain is part of the route, so the tenant arrives already captured.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "The tenant is in the host, so match on the host"
+    },
+    {
+      "type": "p",
+      "text": "A route can be scoped to a host, and that host can carry parameters just like a path can. A subdomain parameter turns multi-tenancy into routing: the router captures the tenant from the host and puts it on the event, next to your path and query values. No header parsing, no per-handler plumbing, no tenant argument passed down a call chain."
+    },
+    {
+      "type": "diagram",
+      "caption": "The subdomain is a route parameter. The router captures the tenant during matching; the handler just reads it, no header-parsing plumbing.",
+      "nodes": [
+        {
+          "label": "acme.example.com",
+          "sub": "a tenant request",
+          "kind": "client"
+        },
+        {
+          "label": "Host match",
+          "sub": "{tenant}.example.com",
+          "kind": "context"
+        },
+        {
+          "label": "Handler",
+          "sub": "event.get('tenant')",
+          "kind": "domain"
+        },
+        {
+          "label": "Tenant's data",
+          "sub": "scoped by tenant",
+          "kind": "store"
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Capture the subdomain"
+    },
+    {
+      "type": "p",
+      "text": "Declare the parameter on the handler's <code>domain</code>, then read it on the event. It behaves like any other captured value, so the tenant is available everywhere the event is, without you doing anything to carry it."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/TenantController.ts"
+    },
+    {
+      "type": "h2",
+      "text": "Constrain the host, share it across a group"
+    },
+    {
+      "type": "p",
+      "text": "Host parameters take constraints too, through <code>rules</code>, so you can keep a reserved subdomain like <code>admin</code> from ever matching the tenant pattern. And because a whole group can share a domain, an admin subdomain and a tenant subdomain become two groups over the same routes, cleanly separated at the host."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/routes.ts"
+    },
+    {
+      "type": "p",
+      "text": "Because the reserved <code>admin.example.com</code> is a literal host and the tenant pattern is parameterised, the router prefers the specific one, so <code>admin</code> never resolves to a tenant named \"admin\"."
+    },
+    {
+      "type": "h2",
+      "text": "Why it matters"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The tenant is captured once.</strong> It is a route parameter on the event, not a header you re-parse in every handler.",
+        "<strong>Isolation is structural.</strong> A group scoped to a host keeps admin and tenant surfaces apart at the routing layer, not by convention.",
+        "<strong>It is just routing.</strong> No tenancy framework to adopt, and the same handlers still run on every runtime an adapter supports."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Host and subdomain matching, including how the router ranks a literal host over a parameterised one, is in  <link to=\"/docs/routing/matching\">Matching and precedence</link>. Sharing a domain and other options across many routes is covered in <link to=\"/docs/routing/groups\">Groups and prefixes</link>."
+    }
+  ]
+}

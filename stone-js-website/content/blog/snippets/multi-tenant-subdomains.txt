@@ -1,0 +1,19 @@
+=== c01 ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/', { domain: '{tenant}.example.com' })   // capture a subdomain
+export class TenantController {
+  @Get('/dashboard')
+  dashboard (event) {
+    const tenant = event.get('tenant')      // from the host, not the path
+    return this.tenants.dashboard(tenant)
+  }
+}
+=== c02 ===
+@Get('/', { domain: 'admin.example.com' })   // the reserved host, matched first
+
+@EventHandler('/', {
+  domain: '{tenant}.example.com',
+  rules: { tenant: /[a-z0-9-]+/ }             // constrain the subdomain
+})
+export class TenantController { /* ... */ }

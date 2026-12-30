@@ -1,0 +1,68 @@
+=== c01 ===
+import { PageLayout, IPageLayout, StoneOutlet } from '@stone-js/use-react'
+import { ReactNode } from 'react'
+
+@PageLayout({ name: 'default' })
+export class BaseLayout implements IPageLayout {
+  render ({ children }: { children: ReactNode }) {
+    return (
+      <div className='app'>
+        <header>Tasks</header>
+        <main><StoneOutlet>{children}</StoneOutlet></main>
+        <footer>© Tasks</footer>
+      </div>
+    )
+  }
+}
+=== c02 ===
+import { definePageLayout, StoneOutlet } from '@stone-js/use-react'
+
+const BaseLayout = () => ({
+  render: ({ children }) => (
+    <div className='app'>
+      <header>Tasks</header>
+      <main><StoneOutlet>{children}</StoneOutlet></main>
+      <footer>© Tasks</footer>
+    </div>
+  )
+})
+
+export const layouts = [definePageLayout(BaseLayout, { name: 'default' }, true)]
+=== c03 ===
+@Page('/admin', { layout: 'admin' })
+export class AdminPage implements IPage<ReactIncomingEvent> {
+  render () { return <Dashboard /> }
+}
+=== c04 ===
+const AdminPage = () => ({ render: () => <Dashboard /> })
+
+export const pages = [definePage(AdminPage, { path: '/admin', layout: 'admin' }, true)]
+=== c05 ===
+import { Component, ReactNode } from 'react'
+import { ViewProvider } from '@stone-js/use-react'
+
+// A React component class, decorated. The build discovers it among your modules.
+@ViewProvider({ priority: 10 })
+export class AppProviders extends Component<{ children: ReactNode }> {
+  render () {
+    return (
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          {this.props.children}
+        </QueryClientProvider>
+      </ThemeProvider>
+    )
+  }
+}
+=== c06 ===
+import { defineViewProvider } from '@stone-js/use-react'
+import { ReactNode } from 'react'
+
+const AppProviders = ({ children }: { children: ReactNode }) => (
+  <ThemeProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  </ThemeProvider>
+)
+
+// Ordering is by priority, whichever form you use, and the two can be mixed.
+export const viewProviders = [defineViewProvider(AppProviders, { priority: 10 })]

@@ -1,0 +1,27 @@
+=== c01 ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+// The controller is the group: a shared base path and shared options.
+@EventHandler('/admin/tasks', { middleware: [requireAuth()] })
+export class AdminTaskController {
+  @Get('/')       list ()   { /* GET  /admin/tasks   (auth required) */ }
+  @Post('/')      create () { /* POST /admin/tasks   (auth required) */ }
+  @Get('/:id')    show ()   { /* GET  /admin/tasks/:id (auth required) */ }
+}
+=== c02 ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+// A group: shared path prefix and middleware via a parent with children.
+export const routes = defineRoutes([
+  [null, {
+    path: '/admin/tasks',
+    middleware: [requireAuth()],
+    children: [
+      [defineEventHandler(AdminTaskController, 'list'),   { path: '/',    method: 'GET' }],
+      [defineEventHandler(AdminTaskController, 'create'), { path: '/',    method: 'POST' }],
+      [defineEventHandler(AdminTaskController, 'show'),   { path: '/:id', method: 'GET' }]
+    ]
+  }]
+])

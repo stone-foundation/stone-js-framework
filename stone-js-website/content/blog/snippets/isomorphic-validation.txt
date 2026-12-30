@@ -1,0 +1,19 @@
+=== c01 ===
+import { z } from 'zod'
+import { validate } from '@stone-js/validation'
+import { EventHandler, Post } from '@stone-js/router'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Post('/', { middleware: [validate({ body: NewTask })] })
+  create (event) {
+    return this.tasks.add(event.get('body'))   // reaches here only if body matched NewTask
+  }
+}
+=== c02 ===
+import { NewTask } from '../Tasks'
+
+const result = NewTask.safeParse(formValues)
+if (!result.success) setErrors(result.error.issues)

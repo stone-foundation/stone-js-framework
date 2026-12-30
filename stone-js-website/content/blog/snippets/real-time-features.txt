@@ -1,0 +1,17 @@
+=== c01 ===
+import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class ChatGateway {
+  constructor (private readonly realtime) {}
+
+  @OnConnect()
+  async onConnect (_payload, event) {
+    await this.realtime.to('room:general').emit('presence', { joined: connectionOf(event)?.id })
+  }
+
+  @OnEvent('room:general', 'message')
+  async onMessage (payload) {
+    await this.realtime.to('room:general').emit('message', payload)  // fan out to every subscriber
+  }
+}

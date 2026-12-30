@@ -1,0 +1,75 @@
+=== c01 ===
+npm i @stone-js/store
+=== c02 ===
+import { Store } from '@stone-js/store'
+
+@Store({ name: 'tasks', state: { items: [], filter: 'all' } })
+export class TasksStore {}
+=== c03 ===
+import { defineStore } from '@stone-js/store'
+
+export const TasksStore = defineStore({
+  name: 'tasks',
+  state: { items: [], filter: 'all' }
+})
+=== c04 ===
+import { FeatureStore, StateStore } from '@stone-js/store'
+
+interface CompetitionState {
+  list: Competition[]
+  selected?: Competition
+}
+
+@FeatureStore('competition')
+export class CompetitionStore extends StateStore<CompetitionState> {
+  private readonly client: CompetitionClient
+
+  constructor ({ competitionClient }: { competitionClient: CompetitionClient }) {
+    super({ list: [] })
+    this.client = competitionClient
+  }
+
+  async load (): Promise<void> {
+    this.setState({ list: await this.client.list() })
+  }
+
+  select (id: string): void {
+    this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
+  }
+}
+=== c05 ===
+import { defineStore, StateStore } from '@stone-js/store'
+
+// The same class, registered imperatively: neither paradigm can do what the other cannot.
+export const competitionStore = defineStore(CompetitionStore, { name: 'competition' })
+
+// Or a factory, for full control with the container in hand.
+export const liveStore = defineStore(
+  (container) => StateStore.create({ scores: container.make('feed').initial() }),
+  { name: 'live', isFactory: true }
+)
+=== c06 ===
+import { useContainer } from '@stone-js/use-react'
+
+export function TaskList () {
+  const store = useContainer().make('store.tasks')
+  const items = store.select((state) => state.items)
+
+  return <ul>{items.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
+}
+=== c07 ===
+// Anywhere the container reaches: a handler, a service, a page.
+constructor ({ 'store.tasks': tasks }) {
+  this.tasks = tasks
+}
+
+addTask (task) {
+  this.tasks.setState((state) => ({ items: [...state.items, task] }))
+}
+=== c08 ===
+@Store({
+  name: 'tasks',
+  state: { items: [] },
+  perRequest: true      // the default: fresh per request on the server, shared in the browser
+})
+export class TasksStore {}

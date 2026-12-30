@@ -1,0 +1,35 @@
+=== c01 ===
+import { Middleware, NextPipe } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware()
+export class EnsureJson {
+  async handle (event: IncomingHttpEvent, next: NextPipe<IncomingHttpEvent, OutgoingHttpResponse>) {
+    if (event.get('contentType') !== 'application/json') {
+      throw new RuntimeError('JSON required')       // short-circuit: never calls next
+    }
+    return next(event)
+  }
+}
+=== c02 ===
+import { defineMiddleware } from '@stone-js/core'
+
+// Functional: the simplest form.
+export const ensureJson = defineMiddleware((event, next) => {
+  if (event.get('contentType') !== 'application/json') throw new RuntimeError('JSON required')
+  return next(event)
+})
+=== c03 ===
+export const rateLimit = (perMinute: number) =>
+  defineMiddleware((event, next) => {
+    if (overLimit(event, perMinute)) throw new RuntimeError('Too many requests')
+    return next(event)
+  })
+
+// used on a route: middleware: [rateLimit(60)]
+=== c04 ===
+export const envelope = defineMiddleware(async (event, next) => {
+  const response = await next(event)
+  response.setContent({ data: response.getContent(), meta: { at: Date.now() } })
+  return response
+})

@@ -1,0 +1,5 @@
+=== c01 ===
+blueprint.get('stone.name')                       // read
+blueprint.get('stone.tasks.pageSize', 20)         // read with a default
+blueprint.has('stone.router')                      // presence
+blueprint.set('stone.tasks.pageSize', 50)          // write (build phase only)

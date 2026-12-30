@@ -1,0 +1,107 @@
+{
+  "head": {
+    "title": "Cookies",
+    "description": "Read cookies from the event and set them on the response, with the security options that matter."
+  },
+  "eyebrow": "Essentials",
+  "title": "Cookies",
+  "lead": "Cookies are read from the incoming event and written on the outgoing response, both through a small, uniform API. As with everything else, your handler works with values, not with raw header strings.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "reading-cookies",
+      "text": "Reading cookies"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Session.ts"
+    },
+    {
+      "type": "h2",
+      "id": "setting-cookies",
+      "text": "Setting cookies"
+    },
+    {
+      "type": "p",
+      "text": "Set a cookie on a response, with the options a cookie should have in production: an expiry, <code>httpOnly</code>, <code>secure</code>, and a <code>sameSite</code> policy."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Session.ts"
+    },
+    {
+      "type": "h2",
+      "id": "cookie-options",
+      "text": "Cookie options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "maxAge",
+          "type": "number",
+          "desc": "Lifetime in seconds."
+        },
+        {
+          "name": "expires",
+          "type": "Date",
+          "desc": "Absolute expiry (alternative to maxAge)."
+        },
+        {
+          "name": "httpOnly",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Hide the cookie from client-side JavaScript."
+        },
+        {
+          "name": "secure",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Send only over HTTPS."
+        },
+        {
+          "name": "sameSite",
+          "type": "'strict' | 'lax' | 'none'",
+          "default": "'lax'",
+          "desc": "Cross-site sending policy."
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "default": "'/'",
+          "desc": "The paths the cookie applies to."
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "desc": "The host the cookie is scoped to."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Secure defaults for anything sensitive",
+      "body": "For session or auth cookies, set <code>httpOnly</code>, <code>secure</code> and a strict <code>sameSite</code>. Better still, prefer stateless tokens (see Auth) so there is no server-side session to protect at all."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Auth & authorization",
+          "path": "/docs/extensions/auth"
+        }
+      ]
+    }
+  ]
+}

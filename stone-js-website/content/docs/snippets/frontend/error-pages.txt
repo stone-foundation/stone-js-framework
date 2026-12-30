@@ -1,0 +1,29 @@
+=== c01 ===
+import { ErrorPage, IErrorPage, ReactIncomingEvent } from '@stone-js/use-react'
+
+@ErrorPage({ error: 'RuntimeError' })
+export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
+  render ({ error, statusCode }: { error: Error, statusCode: number }) {
+    return (
+      <section className='error'>
+        <h1>{statusCode}</h1>
+        <p>{error.message}</p>
+        <a href='/'>Take me home</a>
+      </section>
+    )
+  }
+}
+=== c02 ===
+import { defineErrorPage } from '@stone-js/use-react'
+
+const NotFoundPage = () => ({
+  render: ({ error, statusCode }) => (
+    <section className='error'>
+      <h1>{statusCode}</h1>
+      <p>{error.message}</p>
+      <a href='/'>Take me home</a>
+    </section>
+  )
+})
+
+export const errorPages = [defineErrorPage(NotFoundPage, { error: 'RuntimeError' }, true)]

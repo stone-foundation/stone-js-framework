@@ -1,0 +1,22 @@
+=== c01 ===
+register () {
+  // A singleton: built once per container (i.e. once per event), then cached.
+  this.container.singleton('tasks', (c) => new TaskService(c.make('db')))
+
+  // A fixed value.
+  this.container.instance('clock', () => Date.now())
+
+  // An alias: another name for an existing binding.
+  this.container.alias('tasks', ['taskService'])
+}
+=== c02 ===
+register () {
+  // The app may already have bound 'cache'; only fill in if it did not.
+  this.container.singletonIf('cache', () => new MemoryCache())
+}
+=== c03 ===
+// Preferred: declare and receive.
+constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+// Exception: resolve explicitly when the dependency is dynamic.
+constructor ({ container }) { this.driver = container.make(pickDriver()) }

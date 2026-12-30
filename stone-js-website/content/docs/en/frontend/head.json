@@ -1,0 +1,155 @@
+{
+  "head": {
+    "title": "Head & metadata",
+    "description": "Set the document title, meta, links and structured data per page with head(), or from a component with useHead. SSR bakes it into the HTML."
+  },
+  "eyebrow": "Frontend",
+  "title": "Head & metadata",
+  "lead": "Good metadata is not an afterthought: it is what search engines and social cards read. A page declares its head in one place, and on SSR/SSG it is rendered straight into the HTML, so crawlers see it without running your JavaScript.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "per-page-head",
+      "text": "Per-page head"
+    },
+    {
+      "type": "p",
+      "text": "Return a <code>HeadContext</code> from a page's <code>head()</code>. It can depend on the page's data, so titles and descriptions reflect what is actually on the page."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/pages/TaskPage.tsx"
+    },
+    {
+      "type": "h2",
+      "id": "the-headcontext",
+      "text": "The HeadContext"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "title",
+          "type": "string",
+          "desc": "The document title."
+        },
+        {
+          "name": "titleTemplate",
+          "type": "string",
+          "desc": "A wrapper for the title, e.g. '%s · Tasks'."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "desc": "The meta description."
+        },
+        {
+          "name": "metas",
+          "type": "MetaDescriptor[]",
+          "desc": "Arbitrary meta tags (Open Graph, Twitter, ...)."
+        },
+        {
+          "name": "links",
+          "type": "LinkDescriptor[]",
+          "desc": "Link tags (canonical, preconnect, ...)."
+        },
+        {
+          "name": "scripts",
+          "type": "ScriptDescriptor[]",
+          "desc": "Scripts (src or inline content)."
+        },
+        {
+          "name": "jsonLd",
+          "type": "object[]",
+          "desc": "JSON-LD structured data blocks."
+        },
+        {
+          "name": "htmlAttributes / bodyAttributes",
+          "type": "Record<string,string>",
+          "desc": "Attributes on &lt;html&gt; / &lt;body&gt; (e.g. lang). Merged by name with the ones already on the template."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Attributes are merged by name, case-insensitively, with the ones the template already carries: a value you set here replaces the template value, so <code>htmlAttributes: { lang: 'fr' }</code> gives a single <code>lang=\"fr\"</code>, never a duplicate. The one exception is <code>class</code>, whose tokens are added to the existing ones instead of replacing them."
+    },
+    {
+      "type": "h2",
+      "id": "social-cards-canonical",
+      "text": "Social cards & canonical"
+    },
+    {
+      "type": "p",
+      "text": "Open Graph and Twitter cards are meta tags; a canonical URL is a link. Set them on the page that owns the content, driven by its data, and every share renders a proper card."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/pages/TaskPage.tsx"
+    },
+    {
+      "type": "h2",
+      "id": "structured-data-json-ld",
+      "text": "Structured data (JSON-LD)"
+    },
+    {
+      "type": "p",
+      "text": "Rich results come from JSON-LD. The <code>jsonLd</code> field renders each object as a <code>&lt;script type=\"application/ld+json\"&gt;</code>, so search engines read your entities directly, again baked into the HTML on SSR and SSG."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/pages/TaskPage.tsx"
+    },
+    {
+      "type": "h3",
+      "id": "robots-crawling",
+      "text": "Robots & crawling"
+    },
+    {
+      "type": "p",
+      "text": "Steer crawlers per page with a robots meta, keep a draft out of the index without touching routing."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/pages/DraftPage.tsx"
+    },
+    {
+      "type": "h3",
+      "id": "from-a-component",
+      "text": "From a component"
+    },
+    {
+      "type": "p",
+      "text": "Deep in the tree, a component can contribute to the head with <code>useHead</code>, merging onto what the page declared. Useful for widgets that need their own preconnect or meta."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/pages/Gallery.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "SEO comes free with SSR/SSG",
+      "body": "Because the head is rendered into the static HTML on SSR and SSG, structured data and social cards work without a headless crawler running your app. The same page in CSR still sets the head, just in the browser."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        }
+      ]
+    }
+  ]
+}

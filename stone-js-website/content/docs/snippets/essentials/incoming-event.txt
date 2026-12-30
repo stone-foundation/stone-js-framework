@@ -1,0 +1,23 @@
+=== c01 ===
+create (event: IncomingHttpEvent) {
+  const title = event.get<string>('title')          // body or query or param
+  const notify = event.get<boolean>('notify', false)
+  if (!event.has('title')) throw new RuntimeError('title is required')
+  return this.tasks.add(title, { notify })
+}
+=== c02 ===
+event.get('user.name', 'Guest')          // nested body value, with a fallback
+event.get<boolean>('permissions.admin', false)
+event.get('payload.items.0.id')          // arrays index by number
+=== c03 ===
+if (event.acceptsTypes('json', 'html') === 'json') return data
+return renderHtml(data)
+
+const lang = event.acceptsLanguages('en', 'fr') ?? 'en'
+=== c04 ===
+@Post('/import')
+import (event: IncomingHttpEvent) {
+  const file = event.getFile('csv')         // one UploadedFile
+  const images = event.filterFiles(['photos'])  // several, by field
+  return this.importer.run(file)
+}

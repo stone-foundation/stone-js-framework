@@ -1,0 +1,29 @@
+=== c01 ===
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler('/uploads')
+export class UploadController {
+  constructor ({ fileSystem, files }) {
+    this.fileSystem = fileSystem   // the default disk, injected by @CloudFile
+    this.files = files             // your metadata store
+  }
+
+  // 1. The client asks for permission to upload one object.
+  @Post('/sign')
+  async sign (event) {
+    const key = `uploads/${crypto.randomUUID()}.png`
+    // a signed, direct-to-storage PUT target: no bytes here
+    return await this.fileSystem.temporaryUploadUrl(key, { contentType: 'image/png', expiresIn: 300 })
+  }
+
+  // 2. After the direct upload succeeds, the client records the pointer.
+  @Post('/complete')
+  async complete (event) {
+    const { key, title } = event.get('body')
+    return this.files.save({ key, title })   // record the pointer, not the file
+  }
+}
+=== c02 ===
+@CloudFile({ driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
+@StoneApp({ name: 'uploads' })
+export class Application {}

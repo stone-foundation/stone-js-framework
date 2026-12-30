@@ -1,0 +1,149 @@
+{
+  "head": {
+    "title": "Realtime",
+    "description": "One Broadcaster API for backend and frontend: broadcast on channels, track presence, fan out over memory or Redis. Gateways with @OnConnect/@OnEvent and an isomorphic client."
+  },
+  "eyebrow": "Extensions",
+  "title": "Realtime",
+  "lead": "One API to push live updates, on the server and in the browser alike. <code>@stone-js/realtime</code> gives you a single <code>Broadcaster</code>: publish an event on a channel with <code>to(channel).emit(event, payload)</code>, subscribe with <code>on(channel, listener)</code>, and read <code>members(channel)</code> for presence. It runs over an in-process broadcaster (zero-config) or Redis pub/sub, and the exact same API backs the isomorphic client.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Emitting a live update is part of the domain. Which socket carries it, and whether it fans out across one node or a fleet, is context. The domain should write the intent once and let the runtime resolve the transport."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "One agnostic <code>Broadcaster</code> contract backs every driver. The provider binds the manager as <code>realtimeManager</code> and the default connection as <code>realtime</code>. Gateways are routed by the light key-router from <code>@stone-js/router</code> (a WS adapter runs each socket event through the kernel). The core is never touched."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "broadcast",
+      "text": "Broadcast"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/OrderService.ts"
+    },
+    {
+      "type": "h3",
+      "id": "listen-with-a-gateway",
+      "text": "Listen with a gateway"
+    },
+    {
+      "type": "p",
+      "text": "A gateway is a plain, dependency-injected class. Its methods react to connection lifecycle events and to specific channel events, one method each. Like every keyed handler they receive <code>(payload, event)</code>; reach the originating connection with <code>connectionOf(event)</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Chat.ts"
+    },
+    {
+      "type": "p",
+      "text": "The full set of method decorators: <code>@OnConnect</code>, <code>@OnDisconnect</code>, <code>@OnMessage</code>, <code>@OnError</code>, <code>@OnSubscribe</code>, <code>@OnUnsubscribe</code> and <code>@OnEvent(channel, event)</code>. Each is a thin alias of the light router's <code>@OnKey</code>; <code>@RealtimeGateway</code> is <code>@KeyHandler</code>."
+    },
+    {
+      "type": "h3",
+      "id": "presence",
+      "text": "Presence"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/Room.ts"
+    },
+    {
+      "type": "h3",
+      "id": "on-the-frontend",
+      "text": "On the frontend"
+    },
+    {
+      "type": "p",
+      "text": "The isomorphic client speaks the same <code>Broadcaster</code> API, so the code that emits and listens is written once. The browser uses the global <code>WebSocket</code>; on Node it loads <code>ws</code> lazily."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/live.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The socket server is an adapter",
+      "body": "This package is the agnostic core: the broadcaster, channels, presence and the router. The WebSocket server that holds connections ships as an adapter (<code>node-ws</code>, <code>aws-apigw-ws</code>), which populates the connection store and dispatches lifecycle events into the same router. Build once, run the transport that fits the context."
+    },
+    {
+      "type": "h2",
+      "id": "drivers",
+      "text": "Drivers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "memory",
+          "type": "built-in",
+          "desc": "In-process fan-out to local listeners and held connections. Zero-config default; single node."
+        },
+        {
+          "name": "redis",
+          "type": "ioredis",
+          "desc": "Pub/sub fan-out across every node: publish on a channel, each instance delivers to its local sockets."
+        },
+        {
+          "name": "provider",
+          "type": "coming next",
+          "desc": "Cloud fan-out (EventBridge, Momento, Ably) wired as a driver, never grafted onto core."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Queue",
+          "path": "/docs/extensions/queue"
+        },
+        {
+          "title": "Cache",
+          "path": "/docs/extensions/cache"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        }
+      ]
+    }
+  ]
+}

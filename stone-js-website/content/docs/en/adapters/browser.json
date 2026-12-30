@@ -1,0 +1,130 @@
+{
+  "head": {
+    "title": "Browser adapter",
+    "description": "Run the app in the browser: the adapter that powers SPAs and hydrates server-rendered pages."
+  },
+  "eyebrow": "Adapters",
+  "title": "Browser",
+  "lead": "<code>@stone-js/browser-adapter</code> makes the browser a context like any other. It captures browser causes, a navigation, a load, and drives the app client-side. Paired with use-react it powers SPAs, and stacked with a server adapter it hydrates SSR.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-enable",
+      "text": "Install & enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "spa-and-hydration",
+      "text": "SPA and hydration"
+    },
+    {
+      "type": "p",
+      "text": "Alone, the Browser adapter renders a pure client app (CSR). Stacked with a server or edge adapter, it hydrates the server-rendered HTML: the server context resolves the first paint, the browser context takes over. The rendering page covers the strategies in full."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "rendering: csr",
+          "type": "browser only",
+          "desc": "A pure SPA; the Browser adapter renders everything."
+        },
+        {
+          "name": "rendering: ssr + Browser",
+          "type": "server + browser",
+          "desc": "Server render, then the Browser adapter hydrates."
+        },
+        {
+          "name": "rendering: ssg + Browser",
+          "type": "build + browser",
+          "desc": "Static HTML, then hydrated on load."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "browser-primitives",
+      "text": "Browser primitives"
+    },
+    {
+      "type": "p",
+      "text": "The adapter builds on <code>@stone-js/browser-core</code>, the browser's runtime-agnostic event and response model, the counterpart of <code>http-core</code> on the server. You rarely touch it directly (pages and the event accessor cover day-to-day work), but it is what makes a browser navigation just another normalised intention."
+    },
+    {
+      "type": "props",
+      "nameHeader": "browser-core",
+      "rows": [
+        {
+          "name": "IncomingBrowserEvent",
+          "type": "event",
+          "desc": "A browser cause (navigation, load) as an intention your pages read with event.get()."
+        },
+        {
+          "name": "OutgoingBrowserResponse",
+          "type": "response",
+          "desc": "The browser-side response the view is rendered from."
+        },
+        {
+          "name": "RedirectBrowserResponse",
+          "type": "response",
+          "desc": "A client-side redirect."
+        },
+        {
+          "name": "Cookie / CookieCollection",
+          "type": "cookies",
+          "desc": "Cookie access in the browser context."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "A CSR or SSG build is static assets: deploy <code>dist/</code> to any static host or CDN. An SSR build pairs these client assets with the server/edge adapter you stacked, deployed as that adapter dictates."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "This site is a Browser + SSG app",
+      "body": "The documentation you are reading is exactly this: a use-react app rendered SSG and hydrated by the Browser adapter. The proof is the page."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Frontend context",
+          "path": "/docs/contexts/frontend"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "title": "Universal apps",
+          "path": "/docs/frontier/universal"
+        }
+      ]
+    }
+  ]
+}

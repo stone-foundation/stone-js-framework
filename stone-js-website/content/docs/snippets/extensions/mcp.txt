@@ -1,0 +1,30 @@
+=== c01 ===
+npm i -D @stone-js/mcp-dev
+=== c02 ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  mcpDev: {
+    name: 'my-app',        // the server name your agent sees
+    tools: [myOwnTool],    // your own tools, defined outside app/
+    publishContext: true   // default outside production
+  }
+})
+=== c03 ===
+npx stone mcp --init
+=== c04 ===
+npm i -D @stone-js/mcp-dev
+=== c05 ===
+import { McpDev } from '@stone-js/mcp-dev'
+
+@McpDev({
+  name: 'my-app-dev',
+  tools: [
+    { name: 'db_schema', description: 'Return the current DB schema', handler: () => readSchema() }
+  ]
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c06 ===
+mkdir -p .claude/skills
+cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/

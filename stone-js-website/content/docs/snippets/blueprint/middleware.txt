@@ -1,0 +1,18 @@
+=== c01 ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (!blueprint.has('stone.tasks.pageSize')) {
+    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+  }
+  return next(context)                           // hand it to the next step
+})
+=== c02 ===
+export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (blueprint.has('stone.adapters.fetch')) {
+    blueprint.set('stone.cache.driver', 'edge')   // adapt to what is already there
+  }
+  return next(context)
+})

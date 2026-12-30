@@ -1,0 +1,10 @@
+=== c01 ===
+npm i @stone-js/env
+=== c02 ===
+import { getString, getNumber, getBoolean, getUrl, getEnum } from '@stone-js/env'
+
+const dbUrl   = getUrl('DATABASE_URL')                 // throws if absent or not a URL
+const pageSize = getNumber('PAGE_SIZE', 20)            // parsed, with a default
+const debug   = getBoolean('DEBUG', false)
+const region  = getString('REGION', 'eu-west-3')
+const tier    = getEnum('TIER', ['free', 'pro'], 'free')

@@ -1,0 +1,57 @@
+=== c01 ===
+import { defineConfig } from '@stone-js/core'
+
+export function acmeCliPlugin (options = {}) {
+  return {
+    name: '@acme/stone-acme',
+    description: 'Generates the Acme config at build time.',
+    onPrepare (ctx) {
+      // Do any build-time work here (scan a folder, read files, compute config).
+      const settings = { greeting: options.greeting ?? 'hello' }
+
+      // Generate a module the app will bundle...
+      ctx.writeFile('plugins/acme.mjs', [
+        "import { defineConfig } from '@stone-js/core'",
+        'export const acme = defineConfig({ stone: { acme: ' + JSON.stringify(settings) + ' } })'
+      ].join('\n'))
+
+      // ...and hand it to the built app.
+      ctx.addModule('./plugins/acme.mjs')
+    }
+  }
+}
+
+// A ready-to-use default export, so the package can be auto-discovered.
+export default acmeCliPlugin()
+=== c02 ===
+import { defineBuilderConfig } from '@stone-js/cli'
+import { acmeCliPlugin } from '@acme/stone-acme/cli'
+
+export default defineBuilderConfig({
+  plugins: [acmeCliPlugin({ greeting: 'bonjour' })]
+})
+=== c03 ===
+{
+  "name": "@stone-js/i18n",
+  "stone": { "cliPlugin": "./dist/cli.js" }
+}
+=== c04 ===
+import { StoneBuilderDefinition, StoneCliPlugin } from '@stone-js/cli'
+
+export const myBuilderDefinition: StoneBuilderDefinition = {
+  target: 'my-target',
+  priority: 10,
+  devMode: 'self-hosted',                     // or 'supervised', if the CLI runs the process
+  devEntry: () => buildPath('server.mjs'),
+  previewEntry: () => buildPath('preview.mjs'),
+  match: (blueprint) => hasMySources(blueprint),
+  resolver: (context) => new MyBuilder(context)
+}
+
+export function myCliPlugin (): StoneCliPlugin {
+  return {
+    name: '@acme/my-renderer',
+    description: 'Adds the my-target build.',
+    blueprintMiddleware: [{ module: SetMyBuilderMiddleware, priority: 4 }]
+  }
+}

@@ -1,0 +1,22 @@
+=== c01 ===
+import { StoneApp } from '@stone-js/core'
+
+@StoneApp({
+  name: 'tasks',
+  logger: { level: 'info' }
+})
+export class Application {}
+// The decorator's options are read into the Blueprint under the stone.* namespace.
+=== c02 ===
+import { defineStoneApp } from '@stone-js/core'
+
+// A meta-module: an imperative description merged into the Blueprint.
+export const appConfig = {
+  stone: { name: 'tasks', logger: { level: 'info' } }
+}
+
+export const App = defineStoneApp(appConfig, [/* blueprints */])
+=== c03 ===
+constructor ({ config }) {
+  this.pageSize = config.get('stone.tasks.pageSize', 20)  // key, default
+}

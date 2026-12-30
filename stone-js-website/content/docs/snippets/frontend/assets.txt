@@ -1,0 +1,10 @@
+=== c01 ===
+export default defineBuilderConfig({
+  builder: { input: { mainCSS: '/assets/css/index.css' } }   // auto-linked
+})
+=== c02 ===
+import mark from '@img/logo.svg'      // resolves to assets/img/logo.svg
+
+export function Logo () {
+  return <img src={mark} alt='Tasks' width={32} height={32} />
+}

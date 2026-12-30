@@ -1,0 +1,13 @@
+=== c01 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+import { Fetch } from '@stone-js/fetch-adapter'
+
+@Routing()
+@NodeHttp({ default: true })   // local dev and Node servers
+@AwsLambdaHttp()               // AWS Lambda
+@Fetch()                       // Cloudflare, Deno, Bun, Vercel, Netlify (Web standard)
+@StoneApp({ name: 'tasks' })
+export class Application {}

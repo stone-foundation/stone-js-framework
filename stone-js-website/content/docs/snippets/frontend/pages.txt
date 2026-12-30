@@ -1,0 +1,31 @@
+=== c01 ===
+import { Page, IPage, ReactIncomingEvent, HeadContext } from '@stone-js/use-react'
+import { JSX } from 'react'
+
+@Page('/tasks')
+export class TasksPage implements IPage<ReactIncomingEvent> {
+  // Optional loader: runs before render (server or client).
+  handle ({ tasks }: { tasks: TaskService }) {
+    return tasks.list()
+  }
+
+  // Optional document head for this page.
+  head (): HeadContext {
+    return { title: 'Tasks', description: 'Everything to do.' }
+  }
+
+  // Required: return the view.
+  render ({ data }: { data: Task[] }): JSX.Element {
+    return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  }
+}
+=== c02 ===
+import { definePage } from '@stone-js/use-react'
+
+const TasksPage = ({ tasks }) => ({
+  handle: () => tasks.list(),
+  head: () => ({ title: 'Tasks', description: 'Everything to do.' }),
+  render: ({ data }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+})
+
+export const pages = [definePage(TasksPage, { path: '/tasks' }, true)]

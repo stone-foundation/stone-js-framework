@@ -1,0 +1,20 @@
+{
+  "head": {
+    "title": "Ecosystem",
+    "description": "A keystone kernel with three dependencies; everything else, adapters and extensions, plugs in through blueprints. Browse the catalog."
+  },
+  "eyebrow": "Ecosystem",
+  "title": "A keystone kernel. Everything else plugs in.",
+  "lead": "The core depends on three primitives and nothing more. Every other package, adapters and extensions alike, grafts onto it through a blueprint, never the other way around. That is why the catalog can grow without the center ever changing.",
+  "blocks": [
+    {
+      "type": "catalog"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The catalog is open",
+      "body": "Because adapters and extensions attach through blueprints, a community package sits beside a first-party one with no privileged access and no core change. The next capability, and the next runtime, can come from anyone."
+    }
+  ]
+}

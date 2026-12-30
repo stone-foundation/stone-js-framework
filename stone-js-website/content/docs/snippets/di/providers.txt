@@ -1,0 +1,56 @@
+=== c01 ===
+import { Provider } from '@stone-js/core'
+
+@Provider()
+export class DataProvider {
+  constructor ({ container, blueprint }) {
+    this.container = container
+    this.blueprint = blueprint
+  }
+
+  // Phase 1: declare bindings. Do not resolve here.
+  register () {
+    this.container.singleton('db', () => new Db(this.blueprint.get('stone.db')))
+    this.container.alias('db', ['database'])
+  }
+
+  // Phase 2: everything is registered; resolving is now safe.
+  async boot () {
+    await this.container.make('db').connect()
+  }
+
+  // Optional: skip this provider in contexts where it does not apply.
+  mustSkip () {
+    return this.blueprint.get('stone.db') === undefined
+  }
+}
+=== c02 ===
+import { defineServiceProvider } from '@stone-js/core'
+
+const DataProvider = ({ container, blueprint }) => ({
+  register () {
+    container.singleton('db', () => new Db(blueprint.get('stone.db')))
+    container.alias('db', ['database'])
+  },
+  async boot () {
+    await container.make('db').connect()
+  },
+  mustSkip () {
+    return blueprint.get('stone.db') === undefined
+  }
+})
+
+export const providers = [defineServiceProvider(DataProvider, {}, true)]
+=== c03 ===
+// The store is chosen, and the application knows what it chose.
+blueprint.set('stone.cache', {
+  default: 'shared',
+  stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+})
+=== c04 ===
+blueprint.set('stone.rateLimit', {
+  default: 'table',
+  limiters: [{ name: 'table', factory: () => ({
+    hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+  }) }]
+})

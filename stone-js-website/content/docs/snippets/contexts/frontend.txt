@@ -1,0 +1,34 @@
+=== c01 ===
+@Page('/tasks')
+export class TasksPage {
+  handle ({ tasks }) { return tasks.all() }        // load data (server or client)
+
+  render ({ data }) {
+    return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  }
+}
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+
+@Browser()   // run in the browser
+@UseReact()  // render with React
+@Routing()
+@StoneApp()
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks-ui' },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint]
+)
+=== c04 ===
+export default defineBuilderConfig({
+  rendering: 'ssg'   // or 'ssr', or 'csr'
+})

@@ -1,0 +1,57 @@
+=== c01 ===
+npm i @stone-js/queue
+npm i ioredis   # only for the Redis connection
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Queue } from '@stone-js/queue'
+
+@Queue({ driver: 'redis', url: 'redis://localhost:6379' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { queueBlueprint } from '@stone-js/queue'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [queueBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.queue', {
+  default: 'redis',
+  connections: [
+    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'jobs' },
+    { name: 'sync', driver: 'memory' }
+  ]
+}))
+=== c04 ===
+export class OrderService {
+  constructor (private readonly queue) {}
+
+  async checkout (order) {
+    // returns immediately; the receipt is sent by a worker
+    await this.queue.dispatch('send-receipt', { orderId: order.id }, { delay: 5, maxAttempts: 3, backoff: 10 })
+  }
+}
+=== c05 ===
+import { JobHandler } from '@stone-js/queue'
+
+@JobHandler('send-receipt')
+export class SendReceipt {
+  constructor (private readonly mailer) {}          // dependency-injected
+  async handle (payload: { orderId: string }) {
+    await this.mailer.receipt(payload.orderId)
+  }
+}
+=== c06 ===
+import { JobHandler, OnJob } from '@stone-js/queue'
+
+@JobHandler()
+export class Jobs {
+  @OnJob('resize') async resize (payload) { /* … */ }
+  @OnJob('purge')  async purge (payload) { /* … */ }
+}
+=== c07 ===
+export class Consumer {
+  constructor (private readonly worker) {}
+  async start () { await this.worker.run({ queues: ['default'], sleep: 1000 }) }
+}

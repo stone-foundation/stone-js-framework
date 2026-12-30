@@ -1,0 +1,64 @@
+{
+  "head": {
+    "title": "The three forms",
+    "description": "Class, factory and function: three shapes any module can take. The function form never receives the container; providers forbid it."
+  },
+  "eyebrow": "Foundations",
+  "title": "The three forms",
+  "lead": "Nearly everything in Stone.js, handlers, services, middleware, listeners, can be written in three shapes: a class, a factory, or a plain function. The three are interchangeable, with one deliberate rule about the container that follows from what each shape is.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "class-factory-function",
+      "text": "Class, factory, function"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Teams and tasks differ: some reach for classes and structure, some for functions and composition. A framework that supports only one imposes a style. Supporting all three, equivalently, lets the code match the problem instead of the framework."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The <strong>class</strong> form is instantiated and receives its bindings in the constructor. The <strong>factory</strong> is a function that receives the container and returns the working object. The <strong>function</strong> is the bare logic, and it receives no container."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/forms.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-one-rule",
+      "text": "The one rule"
+    },
+    {
+      "type": "aphorism",
+      "text": "The function form never receives the container. If you need dependencies, use a class or a factory."
+    },
+    {
+      "type": "p",
+      "text": "This is not an arbitrary limit; it is the definition. A plain function that took the container would just be a factory. So the function form is precisely the shape for logic that needs nothing injected, and it stays the simplest thing that can possibly work."
+    },
+    {
+      "type": "h2",
+      "id": "where-the-rule-bites",
+      "text": "Where the rule bites"
+    },
+    {
+      "type": "p",
+      "text": "<strong>Providers</strong> always need the container, to register into it, so they forbid the function form: a provider is a class or a factory, never a plain function. Everywhere else, pick the form that fits, and switch freely as a piece of code grows from a pure function into something that needs a dependency."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Forms and paradigms are orthogonal",
+      "body": "The two paradigms are about how you register (decorator vs <code>define*</code>); the three forms are about how you shape a module (class, factory, function). They combine freely: a factory registered declaratively, a class registered imperatively, whatever reads best."
+    }
+  ]
+}

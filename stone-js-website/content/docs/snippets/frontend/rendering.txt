@@ -1,0 +1,38 @@
+=== c01 ===
+export default defineBuilderConfig({
+  rendering: 'ssg'   // 'csr' | 'ssr' | 'ssg'
+})
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Browser()     // resolves the interactive app in the browser
+@NodeHttp()    // ...and the first paint on the server
+@UseReact()
+@Routing()
+@StoneApp({ name: 'tasks-ui' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks-ui' },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint, nodeHttpAdapterBlueprint]
+)
+=== c04 ===
+export default defineBuilderConfig({
+  rendering: 'ssg',
+  ssg: {
+    // /:lang?/about  ->  /about, /en/about, /fr/about
+    params: { lang: ['en', 'fr'] },
+    // Anything data-driven, added on top of the derived set.
+    routes: ['/blog/hello-world']
+  }
+})

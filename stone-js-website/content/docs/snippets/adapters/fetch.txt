@@ -1,0 +1,37 @@
+=== c01 ===
+npm i @stone-js/fetch-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { Fetch } from '@stone-js/fetch-adapter'
+
+@Fetch()   // any Web-standard fetch runtime
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, fetchAdapterBlueprint]
+)
+=== c04 ===
+import { App } from './Application'
+import {
+  serveCloudflare, serveDeno, serveBun, serveVercel, serveNetlify
+} from '@stone-js/edge-adapter'
+
+// Pick the entry for your target; each wraps the same fetch handler.
+export default serveCloudflare(App)   // Cloudflare Worker default export
+// export default serveVercel(App)    // Vercel edge/serverless
+// Deno.serve(serveDeno(App))         // Deno
+// Bun.serve({ fetch: serveBun(App) })// Bun
+=== c05 ===
+npm run build
+# then, per platform, e.g.:
+wrangler deploy            # Cloudflare
+vercel deploy              # Vercel
+netlify deploy             # Netlify

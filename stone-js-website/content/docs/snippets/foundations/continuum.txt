@@ -1,0 +1,7 @@
+=== c01 ===
+// The manifest names contexts. The domain, elsewhere, never does.
+@NodeHttp()
+@AwsLambdaHttp()
+@Routing()
+@StoneApp()
+export class Application {}

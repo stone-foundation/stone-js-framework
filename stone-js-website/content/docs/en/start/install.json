@@ -1,0 +1,121 @@
+{
+  "head": {
+    "title": "Install & create",
+    "description": "Scaffold a Stone.js application in one command, then run it locally."
+  },
+  "eyebrow": "Start here",
+  "title": "Install & create",
+  "lead": "One command scaffolds a working application: a domain, a context to run it locally, and the build tooling wired up. You will write logic within minutes, and choose where it deploys later.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "requirements",
+      "text": "Requirements"
+    },
+    {
+      "type": "p",
+      "text": "Node.js 20 or newer, and a package manager. Stone.js is ESM-only and ships modern JavaScript/TypeScript. Nothing else is required to start; adapters are added per context, not upfront."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Managing several Node versions? <a href=\"https://github.com/nvm-sh/nvm\">nvm</a> makes switching painless."
+    },
+    {
+      "type": "h2",
+      "id": "create-a-project",
+      "text": "Create a project"
+    },
+    {
+      "type": "p",
+      "text": "One command scaffolds a working app with your package manager of choice. It is interactive by default; the tabs below use each manager's <code>create</code> command."
+    },
+    {
+      "type": "codegroup",
+      "files": [
+        {
+          "name": "npm",
+          "lang": "bash",
+          "code": "c02"
+        },
+        {
+          "name": "pnpm",
+          "lang": "bash",
+          "code": "c03"
+        },
+        {
+          "name": "yarn",
+          "lang": "bash",
+          "code": "c04"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The scaffolder asks what you are building. Every answer is a feature it adds to a working app; none of them locks the domain to a platform. Two shortcuts:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Shortcut",
+      "rows": [
+        {
+          "name": "-- -y",
+          "type": "flag",
+          "desc": "Skip the prompts and accept sensible defaults (yarn/pnpm: -y)."
+        },
+        {
+          "name": "create @stone-js .",
+          "type": "in place",
+          "desc": "Scaffold into the current directory instead of a new one."
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "slot": "docs:start/install"
+    },
+    {
+      "type": "h2",
+      "id": "run-it",
+      "text": "Run it"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>build</code> emits a single, self-contained artifact in <code>dist/</code>, no <code>node_modules</code> to ship, ready to drop onto any JavaScript runtime. Where it goes is the deploy step, which the next page is about."
+    },
+    {
+      "type": "h3",
+      "id": "project-shape",
+      "text": "Project shape"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "my-app/",
+      "lang": "text"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Decorators, the modern way",
+      "body": "Stone.js uses TC39 stage-3 decorators with Symbol.metadata, not the legacy experimentalDecorators. The scaffold configures this for you. If you wire a project by hand, do not enable experimentalDecorators."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "You have not chosen a runtime",
+      "body": "Notice what did not happen: you never picked \"a server project\" or \"an edge project\". You made an application. Which context it collapses into is a decision you still hold, and can change without touching the domain."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+=== c01 ===
+npm i @stone-js/node-ws-adapter @stone-js/realtime
+npm i ws   # the WebSocket server (optional peer, imported lazily)
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Realtime } from '@stone-js/realtime'
+import { NodeWs } from '@stone-js/node-ws-adapter'
+
+@NodeWs({ url: 'ws://localhost:8080' })
+@Realtime({ driver: 'memory' })
+@StoneApp({ name: 'chat' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { realtimeBlueprint } from '@stone-js/realtime'
+import { nodeWsAdapterBlueprint } from '@stone-js/node-ws-adapter'
+
+export const App = defineStoneApp(
+  { name: 'chat' },
+  [realtimeBlueprint, nodeWsAdapterBlueprint]
+)
+=== c04 ===
+import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  constructor (private readonly realtime) {}
+
+  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* authorize, greet… */ }
+  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)   // fans out to every subscriber
+  }
+}
+=== c05 ===
+{ "type": "subscribe",   "channel": "room:1" }
+{ "type": "unsubscribe", "channel": "room:1" }
+{ "channel": "room:1", "event": "message", "payload": { "text": "hi" } }

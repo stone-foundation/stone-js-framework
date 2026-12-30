@@ -1,0 +1,17 @@
+=== c01 ===
+constructor ({ logger }) { this.logger = logger }
+
+create (event: IncomingHttpEvent) {
+  const task = this.tasks.add(event.get('title'))
+  this.logger.info('task created', { id: task.id })
+  return task
+}
+=== c02 ===
+@StoneApp({ name: 'tasks', logger: { level: 'info' } })
+export class Application {}
+=== c03 ===
+import { defineLogger } from '@stone-js/core'
+
+export const logger = defineLogger(({ config }) => new JsonLogger({
+  level: config.get('stone.logger.level', 'info')
+}))

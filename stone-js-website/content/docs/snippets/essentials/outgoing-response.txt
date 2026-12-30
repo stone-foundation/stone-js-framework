@@ -1,0 +1,31 @@
+=== c01 ===
+@Get('/:id')
+show (event: IncomingHttpEvent) {
+  return this.tasks.find(event.get('id'))   // -> 200 + JSON, on an HTTP context
+}
+=== c02 ===
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+@Post('/')
+create (event: IncomingHttpEvent) {
+  const task = this.tasks.add(event.get('title'))
+  const response = jsonHttpResponse(task, 201)   // explicit status
+  response.setHeader('Location', `/tasks/${task.id}`)
+  return response
+}
+=== c03 ===
+// on the route, when the status is a constant of the endpoint
+@Post('/', { response: { type: 'json', status: 201 } })
+create (event: IncomingHttpEvent) { return this.tasks.add(event.get('title')) }
+
+// from the handler, when the status is decided at run time
+async handle (event: IncomingEvent) {
+  const report = await this.checks.run()
+  return { content: report, statusCode: report.ok ? 200 : 503 }
+}
+=== c04 ===
+return jsonHttpResponse(report)
+  .setStatus(200)
+  .setHeader('Cache-Control', 'public, max-age=60')
+  .setEtag(report.hash)            // enables 304 on re-request
+  .setLastModified(report.updatedAt)

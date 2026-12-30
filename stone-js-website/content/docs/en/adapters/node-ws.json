@@ -1,0 +1,126 @@
+{
+  "head": {
+    "title": "Node WebSocket adapter",
+    "description": "Run a `ws` server that bridges sockets to @stone-js/realtime: channels, presence and @On* gateways, with optional per-message kernel dispatch."
+  },
+  "eyebrow": "Adapters",
+  "title": "Node WebSocket",
+  "lead": "The server side of realtime on Node. <code>@stone-js/node-ws-adapter</code> runs a <code>ws</code> server and bridges every socket to <code>@stone-js/realtime</code>: each connection joins the shared connection store, so a <code>broadcast</code> from anywhere reaches it, and its lifecycle drives your <code>@On*</code> gateways. Your domain code stays the agnostic one; the socket is the context.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Stack the adapter on top of <code>@stone-js/realtime</code>. The adapter binds a server on <code>stone.adapter.url</code> (default <code>ws://localhost:8080</code>); realtime provides the broadcaster, channels and presence."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "gateways-react-to-sockets",
+      "text": "Gateways react to sockets"
+    },
+    {
+      "type": "p",
+      "text": "A gateway is a plain, dependency-injected class. The adapter dispatches connection lifecycle and channel events into it, one method each:"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/Chat.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-frame-protocol",
+      "text": "The frame protocol"
+    },
+    {
+      "type": "p",
+      "text": "Clients speak a tiny JSON protocol, the same one the isomorphic <code>RealtimeClient</code> emits: a control frame to join or leave a channel, and a data frame to send an event."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "wire.json"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Every event runs through the kernel",
+      "body": "Each socket event is normalized into an <code>IncomingEvent</code> (keyed by its lifecycle or <code>event:channel:event</code> key) and run through your kernel, where the light key-router routes it to the matching gateway method, middleware, hooks and error handlers apply as usual. If a gateway returns content, it is sent back to the sender."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "stone.adapter.url",
+          "type": "ws://localhost:8080",
+          "desc": "The bind URL (host + port)."
+        },
+        {
+          "name": "stone.adapter.server",
+          "type": "{}",
+          "desc": "Options forwarded to the ws WebSocketServer (e.g. attach to an http server)."
+        },
+        {
+          "name": "stone.adapter.shutdownGracePeriod",
+          "type": "10000",
+          "desc": "How long connected clients have to leave on stop before they are dropped."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Stopping a server everyone is still connected to",
+      "body": "A WebSocket client stays connected by definition, and a connected client holds the server open: closing the server alone would never finish. Stopping asks every client to leave with <code>1001 Going away</code>, the code a browser reads as \"reconnect later\" rather than an error, and drops whoever has not gone by the end of the grace period. A stop that cannot finish is not a stop."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Scale out with Redis, and edge with API Gateway",
+      "body": "Switch realtime to <code>{ driver: 'redis' }</code> and a broadcast fans out across every node. On serverless, the AWS API Gateway WebSocket adapter drives the same gateways from <code>$connect</code> / <code>$disconnect</code> / messages, no code change."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "title": "Node HTTP adapter",
+          "path": "/docs/adapters/node-http"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        }
+      ]
+    }
+  ]
+}

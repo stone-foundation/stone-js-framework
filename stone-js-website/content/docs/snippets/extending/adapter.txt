@@ -1,0 +1,28 @@
+=== c01 ===
+export class MyPlatformAdapter {
+  static create (blueprint) { return new MyPlatformAdapter(blueprint) }
+  constructor (blueprint) { this.blueprint = blueprint }
+
+  async run (kernel) {
+    platform.on('request', async (raw) => {
+      const event = this.toIncomingEvent(raw)     // 1. capture -> 2. normalise
+      const response = await kernel.handle(event) // 3. resolve (fresh container per event)
+      raw.respond(this.fromResponse(response))    // 4. emit the native effect
+    })
+  }
+}
+=== c02 ===
+export const myPlatformAdapterBlueprint = {
+  stone: { adapters: [{ name: 'my-platform', adapter: MyPlatformAdapter, default: false }] }
+}
+
+// consumers add it like any other:
+// defineStoneApp({ name: 'app' }, [routerBlueprint, myPlatformAdapterBlueprint])
+=== c03 ===
+import { defineAdapterErrorHandler } from '@stone-js/core'
+
+// Turn a boundary failure into a platform-shaped response, even if the kernel
+// never ran (e.g. a malformed raw request).
+export const onBoundaryError = defineAdapterErrorHandler((error, context) => {
+  return context.rawResponse({ status: 400, body: 'Bad request' })
+})

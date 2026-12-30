@@ -1,0 +1,64 @@
+=== c01 ===
+npm i @stone-js/realtime
+npm i ioredis   # only for the Redis (multi-node) fan-out
+npm i ws        # only for the Node client (the browser uses the global WebSocket)
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Realtime } from '@stone-js/realtime'
+
+@Realtime({ driver: 'redis', url: 'redis://localhost:6379' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { realtimeBlueprint } from '@stone-js/realtime'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [realtimeBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.realtime', {
+  default: 'redis',
+  connections: [
+    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'rt' },
+    { name: 'local', driver: 'memory' }
+  ]
+}))
+=== c04 ===
+export class OrderService {
+  constructor (private readonly realtime) {}          // the default broadcaster
+
+  async ship (order) {
+    // every subscriber of the channel receives it, on this node or across the Redis fleet
+    await this.realtime.to(`order:${order.id}`).emit('shipped', { at: Date.now() })
+  }
+}
+=== c05 ===
+import { RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  constructor (private readonly realtime) {}
+
+  @OnConnect()    onConnect (_, event) { const connection = connectionOf(event) /* greet, authorize… */ }
+  @OnDisconnect() onLeave (_, event)   { /* clean up presence… */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)
+  }
+}
+=== c06 ===
+export class Room {
+  constructor (private readonly realtime) {}
+  async who (channel: string) {
+    return await this.realtime.members(channel)   // [{ connectionId, info }]
+  }
+}
+=== c07 ===
+import { RealtimeClient } from '@stone-js/realtime'
+
+const realtime = RealtimeClient.create({ url: 'wss://api.example.com/ws' })
+
+realtime.on('room:1', (message) => render(message.payload))
+await realtime.to('room:1').emit('message', { text: 'hi' })

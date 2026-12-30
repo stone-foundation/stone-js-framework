@@ -1,0 +1,85 @@
+{
+  "head": {
+    "title": "Layouts",
+    "description": "Wrap pages in shared structure with @PageLayout and StoneOutlet. Name layouts to give different sections their own frame."
+  },
+  "eyebrow": "Frontend",
+  "title": "Layouts",
+  "lead": "A layout is the frame around a page: the header, footer and shell that stay put while the page changes. Unlike a page, a layout is not an event handler; it lives purely in the view dimension, and it renders the page through a <code>StoneOutlet</code>.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "defining-a-layout",
+      "text": "Defining a layout"
+    },
+    {
+      "type": "p",
+      "text": "Mark a class with <code>@PageLayout({ name })</code> and render your shell, placing the page where <code>StoneOutlet</code> sits. A layout may implement <code>head</code>, but never <code>handle</code>: it does not process events."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/layouts/BaseLayout.tsx"
+    },
+    {
+      "type": "h3",
+      "id": "named-layouts",
+      "text": "Named layouts"
+    },
+    {
+      "type": "p",
+      "text": "The <code>name</code> makes a layout selectable. The one named <code>default</code> wraps any page that does not choose otherwise; register others (<code>admin</code>, <code>auth</code>) and opt in per page."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/pages/AdminPage.tsx"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Layouts are view-only",
+      "body": "A layout has <code>render</code> and optionally <code>head</code>, nothing else. No middleware, no lifecycle, no event handling. Keep logic in pages and services; the layout just frames what they produce."
+    },
+    {
+      "type": "h2",
+      "id": "root-providers",
+      "text": "Root providers"
+    },
+    {
+      "type": "p",
+      "text": "Some context wraps the <em>whole</em> app, not one layout: a theme, an i18n provider, a data- fetching client. A <strong>view provider</strong> wraps the entire tree, above every layout and page, and runs on the server render and the client hydration alike, so context is consistent in both."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/AppProviders.tsx"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Provider vs layout",
+      "body": "A layout frames a page's visible chrome and can differ per page. A view provider supplies invisible, app-wide context and wraps everything. Reach for a provider for <code>Context</code> that must exist everywhere; a layout for structure a page opts into."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "title": "Components & links",
+          "path": "/docs/frontend/components"
+        },
+        {
+          "title": "Head & metadata",
+          "path": "/docs/frontend/head"
+        }
+      ]
+    }
+  ]
+}

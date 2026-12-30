@@ -1,0 +1,37 @@
+=== c01 ===
+import { StoneLink, useRouter, useRoute } from '@stone-js/use-react'
+
+export function Nav () {
+  const router = useRouter()
+  const route = useRoute()
+  return (
+    <nav>
+      <StoneLink to='/tasks' className={route?.name === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
+      <StoneLink to={router.generate({ name: 'tasks.show', params: { id: 1 } })}>First</StoneLink>
+    </nav>
+  )
+}
+=== c02 ===
+const router = useRouter()
+
+async function onSubmit (values: NewTask) {
+  const task = await api.create(values)
+  router.navigate(router.generate({ name: 'tasks.show', params: { id: task.id } }))
+}
+=== c03 ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
+    // Perform the platform's effect. The path is already resolved.
+  })
+})
+=== c04 ===
+import { setupScrollRestoration } from '@stone-js/use-react'
+
+setupScrollRestoration()   // top on navigate, remembered position on back/forward
+=== c05 ===
+import { renderWithTransition } from '@stone-js/use-react'
+
+// Wrap the render so route changes animate where the browser supports it.
+renderWithTransition(app)

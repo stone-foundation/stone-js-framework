@@ -1,0 +1,199 @@
+{
+  "head": {
+    "title": "Validation",
+    "description": "One schema, enforced on the API and the frontend form. Standard Schema and Zod supported out of the box."
+  },
+  "eyebrow": "Extensions",
+  "title": "Validation",
+  "lead": "Validation is where backend and frontend stop duplicating work. Write the shape of the data once; enforce it on the route that accepts it and on the form that produces it. Drift becomes impossible because there is only one schema.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enabling-it",
+      "text": "Enabling it"
+    },
+    {
+      "type": "p",
+      "text": "Enabled the way every Stone.js module is, with its decorator or with its blueprint. Either one registers the validation provider, so the validator is injectable and the route decorators have something to resolve."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "validate-at-the-boundary",
+      "text": "Validate at the boundary"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A boundary should reject malformed input before it reaches the domain, so the domain can assume its inputs are well-formed. Validation belongs at the edge, as a gate, not scattered through business logic."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "<code>validate(rules)</code> is middleware: it checks the event against a schema and rejects with a <code>422</code> before your handler runs. <code>validateEvent(event, rules)</code> does the same inline. Both accept any Standard Schema or Zod-like schema."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "the-same-schema-on-the-frontend",
+      "text": "The same schema on the frontend"
+    },
+    {
+      "type": "p",
+      "text": "Because the schema is a plain value, the form that creates a task validates against the exact object the API enforces."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/pages/NewTaskPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "aphorism",
+      "text": "One schema. It guards the route and shapes the form. They can never disagree."
+    },
+    {
+      "type": "h2",
+      "id": "declaring-it-where-the-route-is",
+      "text": "Declaring it where the route is"
+    },
+    {
+      "type": "p",
+      "text": "A route can say what it accepts, once, next to itself. The middleware reads that, validates before the handler runs, and publishes each <strong>parsed</strong> source in the event's metadata under a predictable name."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/TasksController.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>validatedBody</code>, <code>validatedQuery</code>, <code>validatedParams</code>: the name follows the source, so a handler needs no import and nothing to remember."
+    },
+    {
+      "type": "h3",
+      "id": "without-a-router-and-without-the-route",
+      "text": "Without a router, and without the route"
+    },
+    {
+      "type": "p",
+      "text": "The same thing said on the handler, for a single-handler service, a CLI command or a browser event, anything with no route to hang it on. <code>@Validate</code> owns its own key, so the module works with a router and without one."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/CreateTask.ts"
+    },
+    {
+      "type": "h3",
+      "id": "schemas-as-classes-registered-by-name",
+      "text": "Schemas as classes, registered by name"
+    },
+    {
+      "type": "p",
+      "text": "A schema that needs services (translated messages, a repository to check uniqueness against) is a class the container resolves, so its <code>rules()</code> can use what it was given. Register it once and refer to it by name from anywhere: the route stops importing schemas, and a shared query filter is declared in exactly one place."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/schemas/ListQuerySchema.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Why rules() and not messages()",
+      "body": "A schema declares its rules, and its messages come from the schema library it already uses. One method keeps the contract discoverable: <code>@stone-js/openapi</code> reads <code>rules()</code> to publish the request shape, so the route stays the single description of itself and nothing is said twice."
+    },
+    {
+      "type": "h3",
+      "id": "rules-and-sources",
+      "text": "Rules and sources"
+    },
+    {
+      "type": "p",
+      "text": "Rules are a map from a source (<code>body</code>, <code>query</code>, <code>params</code>) to a schema, so one middleware can validate several parts of an event at once."
+    },
+    {
+      "type": "code",
+      "snippet": "c10",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "bring-any-schema",
+      "text": "Bring any schema"
+    },
+    {
+      "type": "p",
+      "text": "Validation speaks the Standard Schema interface, so Zod, Valibot, ArkType and others work as is. For a library that is not yet Standard Schema, adapt it explicitly with <code>fromZod</code> or <code>fromStandard</code>; the rest of your code stays the same."
+    },
+    {
+      "type": "code",
+      "snippet": "c11",
+      "file": "app/schemas.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-failure-shape",
+      "text": "The failure shape"
+    },
+    {
+      "type": "p",
+      "text": "A failed check throws a <code>ValidationError</code> the kernel maps to <code>422</code>, with the issues attached, so clients get a precise, structured error without you writing the plumbing. Need it inline instead of as middleware? <code>validateEvent</code> throws the same error; or resolve the <code>Validator</code> service to validate arbitrary values."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Standard Schema, not a lock-in",
+      "body": "Validation speaks the Standard Schema interface, so Zod is one option, not a requirement. Bring the schema library you already use; the middleware does not care which."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Route middleware",
+          "path": "/docs/routing/middleware"
+        },
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Resources",
+          "path": "/docs/extensions/resources"
+        }
+      ]
+    }
+  ]
+}

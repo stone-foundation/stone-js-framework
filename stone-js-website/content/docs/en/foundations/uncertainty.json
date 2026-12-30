@@ -1,0 +1,93 @@
+{
+  "head": {
+    "title": "The uncertainty principle",
+    "description": "A domain cannot at once know its execution context exactly and evolve independently of it. Defer the where, own the what."
+  },
+  "eyebrow": "Foundations",
+  "title": "The uncertainty principle",
+  "lead": "The Continuum borrows its name from physics, and this is where the borrowing earns its keep. There is a real trade-off at the heart of every application, and it is too often resolved in the wrong direction.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-trade-off-stated",
+      "text": "The trade-off, stated"
+    },
+    {
+      "type": "aphorism",
+      "text": "A domain cannot, at the same time, know its execution context exactly and evolve independently of it.",
+      "cite": "The Continuum Architecture"
+    },
+    {
+      "type": "p",
+      "text": "Know the context too well, hard-code the server, the request object, the platform SDK, and you are coupled: the domain now ages with the platform. Ignore the context entirely and you fail the intent: code has to run <em>somewhere</em>, and pretending otherwise produces abstractions that do not fit any real runtime. Both extremes lose."
+    },
+    {
+      "type": "h2",
+      "id": "the-resolution",
+      "text": "The resolution"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "The way out is not to eliminate the uncertainty but to <strong>place</strong> it. Keep the <em>where</em> deliberately uncertain while you build the <em>what</em>, and resolve the where at the last responsible moment, through an abstraction that mediates between domain and platform."
+        },
+        {
+          "type": "p",
+          "text": "This is an architectural stance you can adopt anywhere: a boundary whose job is to hold the platform at arm's length, so the core can move fast on meaning while the edge absorbs change."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Stone.js places the uncertainty in the adapter and resolves it at runtime. The domain is written against an <code>IncomingEvent</code>, an intention, never a platform object. The adapter is the mediator that collapses a real cause into that intention."
+        },
+        {
+          "type": "p",
+          "text": "So you build the what at full speed, and the where is decided when the adapter runs, not when you write the handler."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "what-it-looks-like-in-practice",
+      "text": "What it looks like in practice"
+    },
+    {
+      "type": "p",
+      "text": "The domain reads meaning from the event. Whether the value arrived as a JSON body, a query string, a CLI flag or an agent argument is the adapter's problem, and stays the adapter's problem."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-two-failure-modes-in-code",
+      "text": "The two failure modes, in code"
+    },
+    {
+      "type": "p",
+      "text": "The trade-off is easiest to see side by side. Know the context too exactly and the handler is welded to one platform; hold it uncertain and the same handler runs anywhere."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "coupled-vs-deferred.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Uncertainty as a superpower",
+      "body": "Because the where is held open, it can stay open for more than one context at once. Stack a Node adapter and a Lambda adapter on the same app and neither is resolved until a real cause arrives to collapse it. The next page, superposition and collapse, makes this concrete."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Defer the where. Own the what.",
+      "body": "Every design decision in Stone.js is downstream of this one line."
+    }
+  ]
+}

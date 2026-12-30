@@ -1,0 +1,8 @@
+import { Command } from '@stone-js/node-cli-adapter'
+
+@Command({ name: 'tasks', desc: 'List tasks' })
+export class TasksCommand {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  handle () { console.table(this.tasks.list()) }
+}

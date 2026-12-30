@@ -1,0 +1,35 @@
+{
+  "eyebrow": "Questions",
+  "title": "What people ask first.",
+  "lead": "Straight answers, no marketing gloss. Anything else, ask on Discord.",
+  "items": [
+    {
+      "q": "Is Stone.js ready for production?",
+      "a": "Yes. Stone.js 1.0 is the stable line, versioned with strict semantic versioning. Noowow, a large product, is built entirely on it: backend, web frontend and mobile app. Every release is published to npm with provenance, and every bug fix ships with a behavioural test."
+    },
+    {
+      "q": "Is it JavaScript or TypeScript?",
+      "a": "Both. Stone.js is JavaScript and TypeScript, both first-class. Decorators and define* helpers are two ways to write the same thing, one to one, and the docs follow the style you pick."
+    },
+    {
+      "q": "Which platforms can I deploy to?",
+      "a": "Node servers, AWS Lambda, Google Cloud Functions, Azure Functions, Alibaba and Tencent cloud functions, Cloudflare, Deno, Bun, Vercel and Netlify through the Fetch adapter, the browser, React Native, the command line and MCP agents. You install adapters, you do not rewrite the domain."
+    },
+    {
+      "q": "Does it work with React?",
+      "a": "Yes. @stone-js/use-react renders pages on the server and in the browser, and @stone-js/use-react-native renders the same page model on a phone. The view layer underneath is agnostic, so other view libraries can plug into it."
+    },
+    {
+      "q": "What is the difference between mcp and mcp-dev?",
+      "a": "@stone-js/mcp-dev is a development tool for the agent that builds your app: install it as a dev dependency and stone mcp serves your coding agent the framework knowledge and a live, read-only map of your app. @stone-js/mcp is a module of your app for the agent that uses it: routes you mark with an mcp option become tools, guarded by the same authentication, validation and rate limits as the route."
+    },
+    {
+      "q": "Why the quantum vocabulary?",
+      "a": "Because the architecture is built on it. The Continuum treats an application as an act: a domain, in superposition across every context, collapsed into one when it runs. Each term maps to something that ships, and the physics section shows where. If you prefer, ignore the words and read the code: nothing asks you to speak physics."
+    },
+    {
+      "q": "Is it free?",
+      "a": "Yes. Stone.js is open source under the MIT licence and stewarded by the Stone Foundation. There is no paid tier to unlock."
+    }
+  ]
+}

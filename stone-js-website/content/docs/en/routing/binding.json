@@ -1,0 +1,70 @@
+{
+  "head": {
+    "title": "Model binding",
+    "description": "Turn a path parameter into a resolved model before the handler runs, so handlers receive entities, not raw ids."
+  },
+  "eyebrow": "Routing",
+  "title": "Model binding",
+  "lead": "A route parameter is usually an id, and the handler's first act is to look up the thing that id points to. Binding moves that lookup to the route, so the handler receives the resolved model directly and stays about behaviour, not plumbing.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "resolve-at-the-boundary",
+      "text": "Resolve at the boundary"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Every handler repeating \"take the id, fetch the entity, handle the not-found case\" is boilerplate at the boundary. Lift it to the route definition once, and each handler starts from a real object."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The <code>bindings</code> option maps a parameter to a resolver: a function that receives the raw value and the container, and returns the model. The resolved value replaces the raw parameter on the event."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "reusable-binding-resolvers",
+      "text": "Reusable binding resolvers"
+    },
+    {
+      "type": "p",
+      "text": "A resolver is just a function, so factor common ones out and share them across routes. A binding can also be a bound-model descriptor when a type always resolves the same way."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/bindings.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Binding runs before middleware sees the handler",
+      "body": "Resolution happens as part of matching the route, so downstream middleware and the handler all see the resolved value. Throw from a resolver to reject early with a clean error."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        }
+      ]
+    }
+  ]
+}

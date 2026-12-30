@@ -1,0 +1,137 @@
+{
+  "head": {
+    "title": "GCP Cloud Functions adapter",
+    "description": "Run your domain on Google Cloud Functions: an HTTP adapter for HTTP triggers, and a generic adapter for CloudEvents (Pub/Sub, Storage, Eventarc)."
+  },
+  "eyebrow": "Adapters",
+  "title": "GCP Cloud Functions",
+  "lead": "Google Cloud Functions invokes an HTTP function with the Functions Framework's plain <code>(req, res)</code> signature. <code>@stone-js/gcp-cloud-functions-http-adapter</code> maps that call to an intention, runs your kernel, and writes the response back, so your routes run on Cloud Functions unchanged.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. Your routes, validation, cookies and file uploads are the runtime-agnostic ones from <code>@stone-js/http-core</code>; nothing in the domain changes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "bodies-come-pre-parsed",
+      "text": "Bodies come pre-parsed"
+    },
+    {
+      "type": "p",
+      "text": "The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed <code>body</code> and the untouched <code>rawBody</code>. The adapter reads both, so JSON, form and text bodies work with zero configuration, and the raw payload stays available on the event metadata for webhook signature checks."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Cloud Run needs no adapter",
+      "body": "Cloud Run runs a container with an ordinary long-running HTTP server. Use <code>@stone-js/node-http-adapter</code> there as-is, this adapter is specifically for the event-driven Cloud Functions runtime (1st and 2nd gen)."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build the function output and deploy the HTTP trigger. The generated entry registers the handler with the Functions Framework under the target name you deploy against."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The ephemeral per-invocation container matches the Continuum's per-event model exactly: the context is created for the request and collapses after it."
+    },
+    {
+      "type": "h2",
+      "id": "generic-non-http-triggers",
+      "text": "Generic (non-HTTP) triggers"
+    },
+    {
+      "type": "p",
+      "text": "For events that are not HTTP, a Pub/Sub message, a Cloud Storage change, an Eventarc or scheduler event, use the generic <code>@stone-js/gcp-cloud-functions-adapter</code> with <code>@GcpCloudFunctions()</code>. Every 2nd-gen trigger arrives as a CloudEvent; the adapter normalizes it into an intention whose metadata carries the event's <code>type</code>, <code>source</code>, <code>subject</code> and <code>data</code>, so one handler can dispatch on the event type."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Register the returned handler with <code>functions.cloudEvent(...)</code> and deploy against the trigger, e.g. <code>--trigger-topic</code> for Pub/Sub. On a thrown error the adapter rethrows by default so Cloud Functions applies its retry policy; opt out with <code>stone.adapter.rethrowOnError = false</code>."
+    },
+    {
+      "type": "h2",
+      "id": "triggers",
+      "text": "Triggers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Package",
+      "rows": [
+        {
+          "name": "@stone-js/gcp-cloud-functions-http-adapter",
+          "type": "@GcpCloudFunctionsHttp",
+          "desc": "HTTP-triggered functions (Functions Framework req/res). Use with @Routing."
+        },
+        {
+          "name": "@stone-js/gcp-cloud-functions-adapter",
+          "type": "@GcpCloudFunctions",
+          "desc": "Generic CloudEvents triggers (Pub/Sub, Cloud Storage, Eventarc, schedulers)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Stack it to keep options open",
+      "body": "Add <code>@NodeHttp()</code> or <code>@Fetch()</code> alongside <code>@GcpCloudFunctionsHttp()</code> and the same build runs locally on Node, on the edge, and on Cloud Functions; the runtime that receives the request collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "Node HTTP adapter",
+          "path": "/docs/adapters/node-http"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Superposition & collapse",
+          "path": "/docs/foundations/superposition"
+        }
+      ]
+    }
+  ]
+}

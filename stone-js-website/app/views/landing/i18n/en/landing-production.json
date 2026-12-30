@@ -1,0 +1,11 @@
+{
+  "kicker": "In production",
+  "title": "Noowow runs entirely on <accent>Stone.js.</accent>",
+  "lead": "A large product with its backend, its web frontend and its mobile app, all built with Stone.js. Its feedback shaped the framework on the way to 1.0.",
+  "action": "See Noowow",
+  "surfaces": {
+    "backend": { "title": "Backend", "text": "The API and its services" },
+    "frontend": { "title": "Frontend", "text": "The web application" },
+    "mobile": { "title": "Mobile", "text": "The phone app" }
+  }
+}

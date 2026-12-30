@@ -1,0 +1,85 @@
+{
+  "lead": "A public API deserves a public contract. So teams write an OpenAPI document, and the day after they write it, the code moves and the document does not. A hand-written spec is a promise you stop keeping almost immediately. The way out is to stop writing it by hand.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "Two descriptions cannot stay in sync"
+    },
+    {
+      "type": "p",
+      "text": "The moment you have both the code and a separate spec, you have two descriptions of the same API and a full-time job keeping them equal. Nobody does that job forever. The spec grows stale, consumers trust it less, and eventually it describes an API that no longer exists."
+    },
+    {
+      "type": "p",
+      "text": "You already wrote the truth once: the validation schemas that decide what each route accepts. The contract should be a view of those, not a parallel artifact you maintain in parallel."
+    },
+    {
+      "type": "diagram",
+      "caption": "The schemas you validate against become the JSON Schema in the document. One source, generated, never a second copy to maintain.",
+      "nodes": [
+        {
+          "label": "Your schemas",
+          "sub": "validation",
+          "kind": "domain"
+        },
+        {
+          "label": "toJsonSchema",
+          "sub": "schema → JSON Schema",
+          "kind": "context"
+        },
+        {
+          "label": "OpenApiGenerator",
+          "sub": "a valid OpenAPI doc",
+          "kind": "context"
+        },
+        {
+          "label": "/openapi.json",
+          "sub": "served from a route",
+          "kind": "store"
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Generate the document"
+    },
+    {
+      "type": "p",
+      "text": "<code>OpenApiGenerator</code> builds a valid OpenAPI document from your app: the info block, the servers, and the paths and schemas taken from your routes, validation and resources. Under the hood <code>toJsonSchema</code> converts your Zod and Standard Schemas into the JSON Schema the document embeds, which is why the contract stays a faithful view of what you actually validate."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/openapi.ts"
+    },
+    {
+      "type": "h2",
+      "text": "Serve it"
+    },
+    {
+      "type": "p",
+      "text": "Expose the built document from a route. Machines, tools and agents read it directly; point any OpenAPI viewer (Swagger UI, Scalar) at that URL for a human-friendly, interactive explorer, so there is no second document and no separate docs site to keep in sync."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/OpenApiController.ts"
+    },
+    {
+      "type": "h2",
+      "text": "Why it matters"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The contract cannot drift.</strong> It is generated from the schemas that already gate your routes, so it is true by construction.",
+        "<strong>Zero second document.</strong> You maintain schemas, not a spec, and the spec follows for free on every build.",
+        "<strong>One contract, two readers.</strong> The same document that documents your API for humans describes it for machines and agents."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The generator and JSON Schema conversion are covered in <link to=\"/docs/extensions/openapi\">OpenAPI</link>. Because the schemas come from <link to=\"/docs/extensions/validation\">Validation</link>, the same objects that reject a bad request are the ones that describe a good one. Paired with the <link to=\"/docs/contexts/agents\">agent-native tooling</link>, an agent can even discover your endpoints from the contract you already generate."
+    }
+  ]
+}

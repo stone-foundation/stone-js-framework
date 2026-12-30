@@ -1,58 +1,37 @@
 import { JSX } from 'react'
-import { CATALOG, CatalogModule } from '../ecosystem/registry'
-import { HeadContext, IPage, Page, ReactIncomingEvent } from '@stone-js/use-react'
-
-/** A module card: a link to its docs when it has one, a plain card otherwise. */
-function ModuleCard ({ m }: { m: CatalogModule }): JSX.Element {
-  const body = (
-    <>
-      <p className='mc-name'>{m.name}</p>
-      <p className='mc-desc'>{m.desc}</p>
-      {m.href !== undefined && <span className='mc-more'>Read the docs →</span>}
-    </>
-  )
-  return m.href !== undefined
-    ? <a className='market-card is-link' href={m.href}>{body}</a>
-    : <div className='market-card'>{body}</div>
-}
+import { SeoService } from '../services/SeoService'
+import type { II18n } from '@stone-js/i18n'
+import { EcosystemService } from '../services/EcosystemService'
+import { EcosystemView } from '../views/ecosystem/EcosystemView'
+import type { EcosystemTier } from '../contracts/data/ecosystem'
+import { HeadContext, IPage, Page, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react'
 
 /**
- * The Modules page: the ecosystem catalogue, front and centre. Every adapter and extension is a
- * product, each linking to its documentation. Kept out of the docs on purpose, this is where the
- * value is on display; the reference for each one lives in the docs.
+ * `/ecosystem`: the module catalogue. A page does three things and no more: it loads what its view needs,
+ * describes its head, and renders its view.
  */
 @Page('/ecosystem', { layout: 'site' })
 export class EcosystemPage implements IPage<ReactIncomingEvent> {
-  head (): HeadContext {
-    return {
-      title: 'Modules · Stone.js',
-      description: 'The Stone.js ecosystem: a keystone kernel with adapters and extensions that plug in through blueprints. Browse every module and jump into its docs.'
-    }
+  private readonly ecosystem: EcosystemService
+  private readonly seo: SeoService
+  private readonly i18n: II18n
+
+  constructor ({ ecosystem, seo, i18n }: { ecosystem: EcosystemService, seo: SeoService, i18n: II18n }) {
+    this.i18n = i18n
+    this.ecosystem = ecosystem
+    this.seo = seo
   }
 
-  render (): JSX.Element {
-    return (
-      <div className='wrap eco-wrap'>
-        <header className='section-hero'>
-          <p className='eyebrow'><span className='psi'>ψ</span>The ecosystem</p>
-          <h1 className='mono-title'>Modules</h1>
-          <p className='lede'>
-            A keystone kernel with three dependencies; everything else, adapters and extensions,
-            plugs in through blueprints, never the other way around. Deploy to any runtime, add only
-            what you need. Every module links to its documentation.
-          </p>
-        </header>
+  handle (): EcosystemTier[] {
+    return this.ecosystem.tiers()
+  }
 
-        {CATALOG.map((group) => (
-          <section key={group.tier} className='market-group'>
-            <h2 className='market-tier'>{group.tier}</h2>
-            <p className='market-blurb'>{group.blurb}</p>
-            <div className='market-grid'>
-              {group.modules.map((m) => <ModuleCard key={m.name} m={m} />)}
-            </div>
-          </section>
-        ))}
-      </div>
-    )
+  head (): HeadContext {
+    const t = this.i18n.forNamespace('ecosystem')
+    return this.seo.head({ title: t('meta.title'), description: t('meta.description'), path: '/ecosystem' })
+  }
+
+  render ({ data }: PageRenderContext<EcosystemTier[]>): JSX.Element {
+    return <EcosystemView tiers={data ?? []} />
   }
 }

@@ -1,0 +1,181 @@
+{
+  "head": {
+    "title": "Incoming event",
+    "description": "The normalised intention your handler reads. One accessor for every input, plus typed getters for the details of an HTTP request."
+  },
+  "eyebrow": "Essentials",
+  "title": "Incoming event",
+  "lead": "The <code>IncomingEvent</code> is the intention, the clean, normalised form of whatever cause arrived. Your handler reads everything it needs from it, and never touches a raw platform request. That is what keeps a handler portable across every context.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "one-accessor-for-input",
+      "text": "One accessor for input"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A handler that reaches into a platform request object is welded to that platform. A handler that reads named values from an intention is not. The event is that intention: a uniform surface over params, query and body."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "<code>event.get(key, default?)</code> reads a value from any source. The typed overload <code>event.get&lt;T&gt;(key, default)</code> states the shape you expect. <code>event.has(key)</code> tests presence."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "nested-keys",
+      "text": "Nested keys"
+    },
+    {
+      "type": "p",
+      "text": "<code>get</code> reads dotted paths, so you reach into a nested body without unpacking it first. A default guards a missing branch, so deep access never throws on absence."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "http-details",
+      "text": "HTTP details"
+    },
+    {
+      "type": "p",
+      "text": "When you are on an HTTP context, the event exposes typed getters for the request's details. Reach for these when you genuinely need transport specifics; prefer <code>get()</code> for domain values."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Member",
+      "rows": [
+        {
+          "name": "event.body",
+          "type": "unknown",
+          "desc": "The parsed request body."
+        },
+        {
+          "name": "event.params",
+          "type": "Record<string, string>",
+          "desc": "Captured path parameters."
+        },
+        {
+          "name": "event.query",
+          "type": "query params",
+          "desc": "The parsed query string."
+        },
+        {
+          "name": "event.headers",
+          "type": "headers",
+          "desc": "Request headers."
+        },
+        {
+          "name": "event.cookies",
+          "type": "cookies",
+          "desc": "Parsed cookies (see Cookies)."
+        },
+        {
+          "name": "event.uri / path / pathname",
+          "type": "string",
+          "desc": "The request URL and its parts."
+        },
+        {
+          "name": "event.method",
+          "type": "HttpMethod",
+          "desc": "The HTTP verb."
+        },
+        {
+          "name": "event.getHeader(name, def?)",
+          "type": "(name) => string",
+          "desc": "A single request header."
+        },
+        {
+          "name": "event.getCookie(name, def?)",
+          "type": "(name) => value",
+          "desc": "A single cookie."
+        },
+        {
+          "name": "event.isSecure / isXhr / isAjax",
+          "type": "boolean",
+          "desc": "Common request predicates."
+        },
+        {
+          "name": "event.getFile(name)",
+          "type": "(name) => UploadedFile",
+          "desc": "An uploaded file, when the body is multipart."
+        },
+        {
+          "name": "event.clone()",
+          "type": "() => IncomingHttpEvent",
+          "desc": "A copy, for safe experimentation."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "content-negotiation",
+      "text": "Content negotiation"
+    },
+    {
+      "type": "p",
+      "text": "When a response should adapt to what the client accepts, ask the event. Each predicate reads the relevant <code>Accept</code> header for you."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Reports.ts"
+    },
+    {
+      "type": "h3",
+      "id": "files-and-uploads",
+      "text": "Files and uploads"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/Uploads.ts"
+    },
+    {
+      "type": "h3",
+      "id": "fingerprinting",
+      "text": "Fingerprinting"
+    },
+    {
+      "type": "p",
+      "text": "<code>event.fingerprint()</code> returns a stable hash of the request's identifying traits, handy as a cache key or a rate-limit bucket without inventing your own scheme."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Never trust raw input",
+      "body": "Values on the event are user input until proven otherwise. Put a <code>validate(...)</code> middleware on the route so the handler only runs on well-formed data, and let model binding turn ids into entities."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Query & body",
+          "path": "/docs/routing/query-body"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

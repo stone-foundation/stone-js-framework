@@ -1,0 +1,186 @@
+{
+  "head": {
+    "title": "Outgoing response",
+    "description": "What a handler returns becomes the response. Return plain data by default; build an explicit response when you need status, headers or cookies."
+  },
+  "eyebrow": "Essentials",
+  "title": "Outgoing response",
+  "lead": "The mirror of the incoming event: what your handler returns is turned into a response by the active context. Return plain data and let the context shape it, or take control with an explicit response when the situation calls for it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "return-data-stay-portable",
+      "text": "Return data, stay portable"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A handler that builds a platform response is tied to that platform. A handler that returns a value leaves the shaping to the boundary, so the same handler yields JSON on an API and a rendered view in the browser."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Return an object or array and it becomes the body, serialised by the context. Throw a domain error and the error handler maps it to the right status. Most handlers never build a response at all."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "taking-control",
+      "text": "Taking control"
+    },
+    {
+      "type": "p",
+      "text": "When you need a specific status, headers, or cookies, build a response with the HTTP layer's helpers and set what you need."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "a-status-without-naming-a-platform",
+      "text": "A status without naming a platform"
+    },
+    {
+      "type": "p",
+      "text": "Those helpers are HTTP, which is right in a handler that knows it serves HTTP and wrong in a module meant to run anywhere. There are two portable ways to answer with a status, and both leave the shaping to the boundary:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "The second form is the kernel's own: an object carrying a <code>statusCode</code> is handed to the platform's resolver, which turns it into an HTTP response here and into an exit code on a CLI. Building the agnostic <code>OutgoingResponse</code> works too and takes the same road. Nothing in either form names a platform, which is what lets a module serve every context."
+    },
+    {
+      "type": "h2",
+      "id": "response-helpers",
+      "text": "Response helpers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Helper",
+      "rows": [
+        {
+          "name": "jsonHttpResponse(data, status?)",
+          "type": "(data, status) => Response",
+          "desc": "A JSON body with an optional status."
+        },
+        {
+          "name": "htmlHttpResponse(html, status?)",
+          "type": "(html, status) => Response",
+          "desc": "An HTML body."
+        },
+        {
+          "name": "noContentHttpResponse()",
+          "type": "() => Response",
+          "desc": "A 204 with no body."
+        },
+        {
+          "name": "jsonpHttpResponse(data, cb)",
+          "type": "(data, callback) => Response",
+          "desc": "A JSONP body for a named callback."
+        },
+        {
+          "name": "redirectHttpResponse(url, status?)",
+          "type": "(url, status) => Response",
+          "desc": "A redirect (default 302)."
+        },
+        {
+          "name": "fileHttpResponse(file)",
+          "type": "(file) => Response",
+          "desc": "Stream or download a file."
+        },
+        {
+          "name": "emptyHttpResponse()",
+          "type": "() => Response",
+          "desc": "An empty body (defaults to 200)."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "For the common failures there are status shortcuts, so you can be explicit when throwing a domain error is not the right fit: <code>badRequestHttpResponse</code>, <code>unauthorizedHttpResponse</code>, <code>forbiddenHttpResponse</code>, <code>notFoundHttpResponse</code>, <code>serverErrorHttpResponse</code>."
+    },
+    {
+      "type": "h2",
+      "id": "shaping-a-response",
+      "text": "Shaping a response"
+    },
+    {
+      "type": "p",
+      "text": "Any response is fluent: set the status, headers, cookies and caching hints before returning it. The caching setters (<code>setEtag</code>, <code>setLastModified</code>) let a handler participate in conditional requests without touching the platform."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/Reports.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Setter",
+      "rows": [
+        {
+          "name": "setStatus(code)",
+          "type": "(number) => this",
+          "desc": "The HTTP status."
+        },
+        {
+          "name": "setHeader(name, value)",
+          "type": "(name, value) => this",
+          "desc": "A response header."
+        },
+        {
+          "name": "setCookie(name, value, opts?)",
+          "type": "(name, value, opts) => this",
+          "desc": "A cookie (see Cookies)."
+        },
+        {
+          "name": "setContent(data)",
+          "type": "(data) => this",
+          "desc": "Replace the body."
+        },
+        {
+          "name": "setEtag(tag) / setLastModified(date)",
+          "type": "caching",
+          "desc": "Conditional-request hints for 304 handling."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Errors are responses too",
+      "body": "You rarely return error responses by hand. Throw a domain error and the error handler maps it to a status (a not-found to 404, a validation failure to 422). See Error handling."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Cookies",
+          "path": "/docs/essentials/cookies"
+        },
+        {
+          "title": "Error handling",
+          "path": "/docs/essentials/errors"
+        }
+      ]
+    }
+  ]
+}

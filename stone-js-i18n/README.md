@@ -136,6 +136,7 @@ runtime knows which locale and namespace a file carries.
 autoloads them, isomorphic and tree-shaking:
 
 ```ts
+// app/AppConfig.ts
 import { defineConfig } from '@stone-js/core'
 import { loadTranslations } from '@stone-js/i18n'
 
@@ -143,10 +144,24 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.i18n.locales', ['en', 'fr'])
   blueprint.set(
     'stone.i18n.resources',
-    loadTranslations(import.meta.glob('/app/i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
+    loadTranslations(import.meta.glob('./i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
   )
 })
 ```
+
+To fetch only the active locale on demand instead, hand the glob over without `eager`, as `loaders`
+(the middleware awaits the active locale before the handler runs):
+
+```ts
+blueprint.set('stone.i18n.loaders', import.meta.glob('./i18n/**/*.{json,ts,js}'))
+```
+
+**Write the glob relative to the file that contains it** (`./i18n/...`, `../i18n/...`). A pattern that
+starts with `/` is resolved against Vite's root, and Stone does not run every command from the same
+one: `stone dev` serves from the generated `.stone` folder, where `'/app/i18n/**'` matches nothing and
+every key silently comes back as itself, while `stone build` runs from the project folder, where the
+same pattern works. A relative pattern behaves the same in both. The plugin has no such concern: it
+writes real `import()` calls with paths relative to its own generated module.
 
 > `defineConfig` takes a **function** (or an object carrying `configure`), never a configuration
 > fragment: a fragment compiles, runs, and configures nothing. There used to be a `defineI18n`
@@ -182,6 +197,82 @@ export class GreetController {
 Or inject the service (`constructor ({ i18n })`) and bind a locale with `i18n.forLocale(locale)`.
 On the frontend, switch the active locale with `await i18n.setLocale('fr')`.
 
+## Namespaces and structured values
+
+A view usually reads from one or two namespaces, and a catalog often holds more than sentences: a FAQ,
+a row of cards, a call to action. Three methods cover that, and every one is also available on the
+request-bound translator, so no extra wiring is needed.
+
+**`forNamespace(ns?)`** returns a translator whose `t`, `has`, `items` and `object` look in `ns` (a name, a list,
+or nothing for the default namespace) when the call names none. It is the sibling of `forLocale`: same i18next instance, same locale binding, same
+loaders, so it is cheap to create per request or per render and it never touches the shared instance.
+A list is tried in order and **the first namespace that holds the key wins** (with the fallback locale
+applied inside each namespace, exactly as `t('key', { ns: [...] })` does). An explicit `ns` in a call
+still wins, and `forLocale` / `forNamespace` keep each other's binding, in either order.
+
+```ts
+const t = this.i18n.forNamespace(['landing', 'common'])
+
+t('hero.title')                 // looked up in landing, then common
+t('hero.title', { ns: 'seo' })  // an explicit ns wins
+t('cart.items', { count: 3 })   // plurals work the same
+```
+
+**`items(key)`** reads a list stored in the catalog: an array, or an object keyed `0`, `1`, ... (read in
+numeric order). It gives `[]` when the key is missing or holds anything else.
+
+```jsonc
+// app/i18n/en/faq.json
+{ "items": [{ "q": "Is it free?", "a": "Yes." }, { "q": "Is it fast?", "a": "Yes." }] }
+```
+
+```ts
+const faq = this.i18n.forNamespace('faq').items<{ q: string, a: string }>('items')
+// [{ q: 'Is it free?', a: 'Yes.' }, { q: 'Is it fast?', a: 'Yes.' }]
+```
+
+**`object(key)`** reads an object stored in the catalog, and gives `{}` when the key is missing or holds
+a sentence or a list.
+
+```ts
+// en/landing.json: { "hero": { "cta": { "label": "Start", "href": "/docs" } } }
+const cta = this.i18n.forNamespace('landing').object<{ label: string, href: string }>('hero.cta')
+```
+
+Both resolve like `t`: the same fallback locale and the same namespace order, and a one-off
+`{ ns, locale }` can be passed as the second argument. They are for structured catalog data: a missing
+key is detected as missing (never returned as a list of characters), values come back as stored, and
+**interpolation is not applied to nested values**, so a `{{name}}` inside one stays as written. The
+structure is read from one locale as a whole: a French list is never completed entry by entry from the
+English one. Use `t` for a sentence. (Not to be confused with `list(values)`, which formats an array of
+strings as "a, b and c" with `Intl.ListFormat`.)
+
+**Call it.** What `forNamespace` (and `forLocale`) hand back is callable: `t('hero.title')` is
+`t.t('hero.title')`, and everything the service offers hangs off the same object (`t.items`, `t.object`,
+`t.has`, `t.number`, `t.date`, `t.locale`, ...). So a class that took `{ i18n }` from the container has
+one thing to remember, the service, and one verb to bind it:
+
+```ts
+@Page('/blog')
+export class BlogPage {
+  constructor ({ i18n }) { this.i18n = i18n }
+
+  head () {
+    const t = this.i18n.forNamespace(['blog', 'common'])
+
+    return { title: t('meta.title'), description: t('meta.description') }
+  }
+}
+```
+
+The service itself is not callable on purpose: it is the manager, and a container treats a function value
+as something to call. `forNamespace` is cheap (no copy of the catalogs), so call it per request or per render.
+It is not React: a service, a page's `head()` or a component uses it the same way. Outside a class that has
+the container (a handler given only the event), `translatorFor(event)` gives the request translator and
+`localeFromEvent(event)` its locale.
+
+The package itself stays UI-agnostic and imports no React.
+
 ## Locale resolution
 
 Resolved in order (first match wins), each candidate negotiated against `locales` (`fr-CA` → `fr`):
@@ -196,28 +287,42 @@ Resolved in order (first match wins), each candidate negotiated against `locales
 
 ## Configure
 
-Everything is optional (`stone.i18n.*`):
+Everything is optional (`stone.i18n.*`). Declaratively, hand the options to the decorator:
+
+```ts
+@I18n({ locale: 'en', locales: ['en', 'fr', 'pt-BR'], fallbackLocale: 'en' })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+```
+
+Imperatively, **set each option on its own key**:
 
 ```ts
 import { defineConfig } from '@stone-js/core'
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.i18n', {
-  locale: 'en',                     // active/default locale
-  locales: ['en', 'fr', 'pt-BR'],   // supported (negotiated)
-  fallbackLocale: 'en',
-  defaultNamespace: 'translation',
-  timeZone: 'America/New_York',     // default IANA zone for date formatting (per-call overridable)
-  interpolation: { prefix: '{{', suffix: '}}', escapeValue: false },
-  missing: 'key',                   // 'key' | 'empty' | (key, locale, ns) => string
-  onMissingKey: (key, locale, ns) => console.warn(`[i18n] missing ${locale}/${ns}: ${key}`), // dev aid
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.i18n.locale', 'en')                       // active/default locale
+  blueprint.set('stone.i18n.locales', ['en', 'fr', 'pt-BR'])     // supported (negotiated)
+  blueprint.set('stone.i18n.fallbackLocale', 'en')
+  blueprint.set('stone.i18n.defaultNamespace', 'translation')
+  blueprint.set('stone.i18n.timeZone', 'America/New_York')       // default IANA zone for date formatting (per-call overridable)
+  blueprint.set('stone.i18n.interpolation', { prefix: '{{', suffix: '}}', escapeValue: false })
+  blueprint.set('stone.i18n.missing', 'key')                     // 'key' | 'empty' | (key, locale, ns) => string
+  blueprint.set('stone.i18n.onMissingKey', (key, locale, ns) => console.warn(`[i18n] missing ${locale}/${ns}: ${key}`)) // dev aid
   // resolution:
-  param: 'lang',                    // :lang route prefix (path-based)
-  headers: ['x-locale', 'x-lang', 'x-language'],
-  query: 'lang',                    // false to disable
-  cookie: 'locale',                 // false to disable
-  acceptLanguage: true
-}))
+  blueprint.set('stone.i18n.param', 'lang')                      // :lang route prefix (path-based)
+  blueprint.set('stone.i18n.headers', ['x-locale', 'x-lang', 'x-language'])
+  blueprint.set('stone.i18n.query', 'lang')                      // false to disable
+  blueprint.set('stone.i18n.cookie', 'locale')                   // false to disable
+  blueprint.set('stone.i18n.acceptLanguage', true)
+})
 ```
+
+Why one key at a time: at build time the plugin writes the catalogs it found into the same bucket
+(`stone.i18n.resources`, or `stone.i18n.loaders` when lazy), and a configuration runs after that.
+`blueprint.set('stone.i18n', { ... })` replaces the **whole** bucket, so the catalogs are gone and the
+app renders raw keys without failing anywhere. `@I18n({ ... })` and `blueprint.add('stone.i18n', { ... })`
+merge instead, but a merge concatenates lists, so set `locales` and `headers` with their own key.
 
 ## Formatting & everyday helpers
 
@@ -226,6 +331,9 @@ All locale-aware, all via native `Intl`:
 | Method | Example (fr) |
 |---|---|
 | `t(key, { count, ...params })` | `t('items', { count: 3 })` -> `3 articles` |
+| `forNamespace(ns?)` | `forNamespace(['landing', 'common'])('hero.title')` |
+| `items(key, opts?)` | `items('faq.items')` -> the list stored in the catalog |
+| `object(key, opts?)` | `object('hero.cta')` -> the object stored in the catalog |
 | `number(v, opts?)` | `1 234,5` |
 | `compact(v, opts?)` | `1 M` |
 | `currency(v, code, opts?)` | `currency(19.9, 'EUR')` -> `19,90 €` |

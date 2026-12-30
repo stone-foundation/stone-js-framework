@@ -4802,6 +4802,9 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/i18n':
+        specifier: workspace:*
+        version: link:../stone-js-i18n
       '@stone-js/node-http-adapter':
         specifier: workspace:*
         version: link:../stone-js-node-http-adapter

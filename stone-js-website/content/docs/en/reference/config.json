@@ -1,0 +1,194 @@
+{
+  "head": {
+    "title": "Configuration reference",
+    "description": "The Blueprint, addressed by dotted stone.* keys: the common keys and where they come from."
+  },
+  "eyebrow": "Reference",
+  "title": "Configuration reference",
+  "lead": "All configuration lives on one Blueprint, addressed by dotted <code>stone.*</code> keys. You rarely set most of them directly: decorators and blueprints write them for you. This is the map of what ends up there.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "where-keys-come-from",
+      "text": "Where keys come from"
+    },
+    {
+      "type": "p",
+      "text": "Three sources feed the Blueprint, resolved once at startup: your decorators (introspected into keys), imperative <code>define*</code> meta-modules, and the config passed to <code>@StoneApp</code> / <code>defineStoneApp</code>. Later sources refine earlier ones; the result is frozen before the first event."
+    },
+    {
+      "type": "h2",
+      "id": "core-keys",
+      "text": "Core keys"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.name",
+          "string",
+          "The application name. Defaults to \"Stone.js\"."
+        ],
+        [
+          "stone.env",
+          "'development' | 'production' | ...",
+          "The environment the app runs in. Defaults to production."
+        ],
+        [
+          "stone.debug",
+          "boolean",
+          "Detailed errors with stack traces. Off by default."
+        ],
+        [
+          "stone.locale / fallback_locale",
+          "string",
+          "Active and fallback locale. Both default to \"en\"."
+        ],
+        [
+          "stone.timezone",
+          "string",
+          "Default timezone. Defaults to \"UTC\"."
+        ],
+        [
+          "stone.logger",
+          "object",
+          "Logger settings, e.g. { level: \"info\" }."
+        ],
+        [
+          "stone.adapters",
+          "array",
+          "The stacked adapters. Usually set by adapter blueprints, not by hand."
+        ],
+        [
+          "stone.kernel.middleware",
+          "array",
+          "Global middleware every event flows through."
+        ],
+        [
+          "stone.kernel.errorHandlers",
+          "object",
+          "Maps error types to responses, kernel-wide."
+        ],
+        [
+          "stone.providers",
+          "array",
+          "Service providers loaded into the container."
+        ],
+        [
+          "stone.services / listeners / subscribers",
+          "array",
+          "Modules auto-registered at startup."
+        ],
+        [
+          "stone.aliases",
+          "object",
+          "Class aliases registered when the app starts."
+        ],
+        [
+          "stone.router",
+          "object",
+          "Router options (base path, strict matching); from @stone-js/router."
+        ],
+        [
+          "stone.resources.registry",
+          "object",
+          "Named resources a route can refer to by name; filled by @ApiResource discovery."
+        ],
+        [
+          "stone.resources.params",
+          "object",
+          "Query parameters a caller shapes a response with: { fields, include, fragment }. Defaults to fields, include, view."
+        ],
+        [
+          "stone.resources.onViolation",
+          "'throw' | 'warn'",
+          "What to do when a projection breaks the contract its resource publishes. Throwing is the default."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Note the nesting: global middleware is <code>stone.kernel.middleware</code>, not <code>stone.middleware</code>. The kernel sub-tree holds everything the core applies per event; the top level holds what the app is."
+    },
+    {
+      "type": "h2",
+      "id": "build-keys",
+      "text": "Build keys"
+    },
+    {
+      "type": "p",
+      "text": "The build namespace lives under <code>stone.builder.*</code> and is read by the CLI, not the kernel. It is the one place where a value shapes the artifact rather than the running app."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.builder.rendering",
+          "'csr' | 'ssr' | 'ssg'",
+          "Pins the rendering strategy; deduced from the adapters when omitted. The --ssg flag selects ssg for one run."
+        ],
+        [
+          "stone.builder.input.mainCSS",
+          "string",
+          "Entry stylesheet, auto-linked. Defaults to /assets/css/index.css."
+        ],
+        [
+          "stone.builder.output",
+          "string",
+          "The build output directory."
+        ],
+        [
+          "stone.builder.ssg.routes",
+          "string[]",
+          "Extra static paths to pre-render, ADDED to the routes auto-derived from your pages."
+        ],
+        [
+          "stone.builder.ssg.params",
+          "Record&lt;string, string[]&gt;",
+          "Values a dynamic segment can take, so parameterized paths expand instead of being skipped. An optional segment also yields the path without it."
+        ],
+        [
+          "stone.builder.dotenv",
+          "object",
+          "How .env files are loaded into the build."
+        ],
+        [
+          "stone.builder.browser.excludedModules",
+          "string[]",
+          "Modules to keep out of the browser bundle (server-only code)."
+        ],
+        [
+          "stone.builder.vite / rollup",
+          "object",
+          "Escape hatches: raw Vite (frontend) or Rollup (backend) config."
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "reading-and-setting",
+      "text": "Reading and setting"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/example.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Adapters and extensions extend the namespace",
+      "body": "Every adapter and extension owns its own sub-tree under <code>stone.*</code> (for example the validation, auth or router keys). Their pages document those keys; this reference covers the core and the shared build keys."
+    }
+  ]
+}

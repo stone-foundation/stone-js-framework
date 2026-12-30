@@ -1,0 +1,94 @@
+{
+  "head": {
+    "title": "Parameters & constraints",
+    "description": "Capture path segments as parameters, make them optional or catch-all, and constrain them with rules."
+  },
+  "eyebrow": "Routing",
+  "title": "Parameters & constraints",
+  "lead": "A path can capture parts of the URL as named parameters. You read them off the event like any other intention, and you can make them optional, greedy, or subject to a pattern, so a route only matches when the shape is right.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "declaring-and-reading-parameters",
+      "text": "Declaring and reading parameters"
+    },
+    {
+      "type": "p",
+      "text": "Prefix a segment with <code>:</code> to capture it. Inside the handler, read it with <code>event.get(name)</code>, exactly as you read query or body values, so the handler never cares where the value came from."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "parameter-syntax",
+      "text": "Parameter syntax"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Pattern",
+      "rows": [
+        {
+          "name": ":id",
+          "type": "required",
+          "desc": "Captures exactly one segment; the route fails to match if it is absent."
+        },
+        {
+          "name": ":id?",
+          "type": "optional",
+          "desc": "Matches with or without the segment; pair with defaults for a fallback value."
+        },
+        {
+          "name": ":path*",
+          "type": "catch-all (zero or more)",
+          "desc": "Captures the rest of the path, slashes included."
+        },
+        {
+          "name": ":path+",
+          "type": "catch-all (one or more)",
+          "desc": "Like *, but requires at least one segment."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "constraints-with-rules",
+      "text": "Constraints with rules"
+    },
+    {
+      "type": "p",
+      "text": "The <code>rules</code> option maps a parameter to a pattern. The route matches only when the parameter satisfies it, so <code>/tasks/42</code> reaches the handler while <code>/tasks/abc</code> does not, and can fall through to another route."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Parameters are strings",
+      "body": "Captured parameters arrive as strings. Convert at the edge of your handler (<code>Number(event.get('n'))</code>), or let model binding turn an id into a real entity, which is the next page."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Model binding",
+          "path": "/docs/routing/binding"
+        },
+        {
+          "title": "Query & body",
+          "path": "/docs/routing/query-body"
+        },
+        {
+          "title": "Matching & precedence",
+          "path": "/docs/routing/matching"
+        }
+      ]
+    }
+  ]
+}

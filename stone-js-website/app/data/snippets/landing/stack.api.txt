@@ -1,0 +1,13 @@
+import { EventHandler, Post } from '@stone-js/router'
+import { NewTask } from '../schemas/NewTask'
+
+@EventHandler('/tasks')
+export class TasksHandler {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  // The route says what it accepts. A bad body never reaches create().
+  @Post('/', { validation: NewTask })
+  create (event) {
+    return this.tasks.create(event.getMetadataValue('validatedBody'))
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "head": {
+    "title": "CLI reference",
+    "description": "The stone command line: dev, build, preview, export, and your own handlers as commands."
+  },
+  "eyebrow": "Reference",
+  "title": "CLI reference",
+  "lead": "One command line drives every project type. It reads the same Blueprint your app does, so the commands available reflect the adapters you stacked, not a fixed list.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "commands",
+      "text": "Commands"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Command",
+        "Alias",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "stone serve [target]",
+          "<code>dev</code>",
+          "Start the development server with hot reload. Name a target when the project stacks several, e.g. `stone dev native`."
+        ],
+        [
+          "stone build [target]",
+          "<code>prod</code>",
+          "Produce the production build. The target is deduced from what the app enabled, or named as a positional argument."
+        ],
+        [
+          "stone preview",
+          "<code>p</code>",
+          "Serve the production build locally."
+        ],
+        [
+          "stone export",
+          "<code>e</code>",
+          "Emit the static output (SSG) to disk."
+        ],
+        [
+          "stone test",
+          "<code>t</code>",
+          "Run the test suite (Vitest), configured from stone.config.mjs."
+        ],
+        [
+          "stone list",
+          "<code>ls</code>",
+          "List the routes and commands the Blueprint resolves."
+        ],
+        [
+          "stone init",
+          "<code>i</code>",
+          "Scaffold a new project into the current directory."
+        ],
+        [
+          "stone typings",
+          "<code>ty</code>",
+          "Generate the .stone/ type declarations (add --watch)."
+        ],
+        [
+          "stone cache-clear",
+          "<code>cc</code>",
+          "Clear the build cache."
+        ],
+        [
+          "stone &lt;custom&gt;",
+          "<code>·</code>",
+          "Run a handler exposed as a CLI command (node-cli-adapter)."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Names and aliases are interchangeable: <code>stone dev</code> is <code>stone serve</code>, <code>stone prod</code> is <code>stone build</code>. The list is not fixed. It grows with the adapters you stack, because each command is itself a handler the CLI adapter resolves from the Blueprint."
+    },
+    {
+      "type": "h2",
+      "id": "flags",
+      "text": "Flags"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Flag",
+        "On",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "<code>--ssg</code>",
+          "build, export",
+          "Force static generation, regardless of the configured rendering mode."
+        ],
+        [
+          "<code>--rendering, -r</code>",
+          "serve, build",
+          "Pick the rendering mode for this run: csr, ssr or ssg."
+        ],
+        [
+          "<code>--lazy</code>",
+          "build",
+          "Build lazily: emit only what the entry actually reaches."
+        ],
+        [
+          "<code>--imperative, -i</code>",
+          "serve",
+          "Run against the imperative entry instead of the decorated one."
+        ],
+        [
+          "<code>--language, -lang</code>",
+          "serve, build",
+          "Target language for the build (ts or js)."
+        ],
+        [
+          "<code>--target, -t</code>",
+          "preview",
+          "Which built target to preview."
+        ],
+        [
+          "<code>--platform</code>",
+          "build (native)",
+          "Which platform to bundle for: ios or android. Omit it and Expo decides."
+        ],
+        [
+          "<code>--watch, -w</code>",
+          "test",
+          "Re-run tests when files change."
+        ],
+        [
+          "<code>--coverage, -c</code>",
+          "test",
+          "Collect coverage for the run."
+        ],
+        [
+          "<code>--starter</code>",
+          "init",
+          "Scaffold this starter id, e.g. basic-react-declarative. Skips the starter question."
+        ],
+        [
+          "<code>--starters, -s</code>",
+          "init",
+          "Comma-separated packages that declare starters (npm, git or local), e.g. @stone-js/blog-starters. Adds to the built-in official pack."
+        ],
+        [
+          "<code>--yes, -y / --force, -f</code>",
+          "init",
+          "Skip prompts / overwrite an existing directory."
+        ],
+        [
+          "<code>--watch, -w</code>",
+          "typings",
+          "Regenerate declarations on change."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A flag is a shortcut over the Blueprint: <code>--ssg</code> is the same decision as <code>stone.builder.rendering = 'ssg'</code>, taken for one run instead of written into config."
+    },
+    {
+      "type": "h2",
+      "id": "typical-flow",
+      "text": "Typical flow"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "the-codegen-directory",
+      "text": "The codegen directory"
+    },
+    {
+      "type": "p",
+      "text": "The CLI generates a <code>.stone/</code> directory during a build: the entry that discovers your modules, and the wiring for the chosen target. It is derived output, safe to delete, and regenerated on the next build. Do not edit it or commit it."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Handlers as commands",
+      "body": "With <code>@stone-js/node-cli-adapter</code> stacked, a handler is invokable as a command. The same domain that answers HTTP answers <code>stone tasks:list</code>, because a command is just another cause the adapter normalises into an intention."
+    }
+  ]
+}

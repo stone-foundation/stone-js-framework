@@ -1,0 +1,8 @@
+=== c01 ===
+// Each decorator adds one adapter (one context) to the manifest.
+@NodeHttp()       // captures Node's IncomingMessage
+@AwsLambdaHttp()  // captures API Gateway events
+@Fetch()          // captures the Web-standard Request
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}

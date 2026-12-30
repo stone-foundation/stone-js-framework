@@ -1,0 +1,48 @@
+=== c01 ===
+npm i @stone-js/telemetry
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Telemetry } from '@stone-js/telemetry'
+
+@Telemetry()   // spans and metrics around each event
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { telemetryBlueprint } from '@stone-js/telemetry'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [telemetryBlueprint]
+)
+=== c04 ===
+constructor ({ telemetry }) { this.telemetry = telemetry }
+
+create (event: IncomingHttpEvent) {
+  return this.telemetry.span('task.create', () => {
+    const task = this.tasks.add(event.get('title'))
+    this.telemetry.count('task.created')
+    return task
+  })
+}
+=== c05 ===
+import { HealthCheck } from '@stone-js/telemetry'
+
+@HealthCheck('database')
+export class DatabaseCheck {
+  constructor ({ db }) { this.db = db }          // resolved, like any service
+
+  async check () {
+    return await this.db.ping()                   // true, or { healthy: false, detail: '…' }
+  }
+}
+=== c06 ===
+curl https://api.example/version
+{"name":"my-api","env":"production","platform":"aws_lambda_http","release":"2026.08.21-3"}
+=== c07 ===
+@Configuration()
+export class BuildConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.telemetry.version.release', myReleaseTag)
+  }
+}

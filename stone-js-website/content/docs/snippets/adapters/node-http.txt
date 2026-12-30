@@ -1,0 +1,48 @@
+=== c01 ===
+npm i @stone-js/node-http-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@NodeHttp({ default: true })   // serve HTTP on Node
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)
+=== c04 ===
+npm run dev                 # local server, hot reload
+curl localhost:8080/tasks   # your routes, served
+=== c05 ===
+npm run build      # produces the Node server
+node dist/server.mjs
+=== c06 ===
+# --- build stage ---
+FROM node:20-slim AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build                       # -> dist/server.mjs
+
+# --- runtime stage ---
+FROM node:20-slim
+WORKDIR /app
+ENV NODE_ENV=production
+# Tells the server which port to listen on, and with it to bind every interface rather than
+# loopback, which nothing outside the container can reach. A platform that injects its own PORT
+# overrides this one.
+ENV PORT=8080
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+EXPOSE 8080
+CMD ["node", "dist/server.mjs"]

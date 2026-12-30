@@ -1,0 +1,86 @@
+{
+  "head": {
+    "title": "Services",
+    "description": "Register a class or factory as an injectable service with @Service or defineService: aliases, singletons, and how injection resolves."
+  },
+  "eyebrow": "Dependency injection",
+  "title": "Services",
+  "lead": "A service is a unit of logic the container can build and inject. Register it once, give it a name, and any handler or other service can ask for it by that name. This is how the domain declares what it needs without ever constructing it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "registering-a-service",
+      "text": "Registering a service"
+    },
+    {
+      "type": "p",
+      "text": "Mark a class with <code>@Service</code> (or register a <code>defineService</code>). The <code>alias</code> is the name it is bound under and the name others destructure to receive it. Injection is by alias, not by type, because Stone.js uses no reflect-metadata."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/TaskService.ts"
+    },
+    {
+      "type": "h2",
+      "id": "service-options",
+      "text": "Service options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "alias",
+          "type": "string | string[]",
+          "required": true,
+          "desc": "The name(s) the service is bound under and injected by."
+        },
+        {
+          "name": "singleton",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Build once per container (per event) and cache; otherwise built on each resolution."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "injection-resolves-by-alias",
+      "text": "Injection resolves by alias"
+    },
+    {
+      "type": "p",
+      "text": "Because there is no type reflection, a constructor receives a single object of resolved bindings, and you destructure the aliases you want. The names must match the aliases you registered."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Singletons are per event",
+      "body": "A <code>singleton</code> service lives for one container, which means one event. It is the right default for services that are stateless within a request; the ephemeral container guarantees nothing leaks to the next one."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "The container",
+          "path": "/docs/di"
+        },
+        {
+          "title": "Service providers",
+          "path": "/docs/di/providers"
+        },
+        {
+          "title": "The three forms",
+          "path": "/docs/foundations/forms"
+        }
+      ]
+    }
+  ]
+}

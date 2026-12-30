@@ -1,0 +1,31 @@
+=== c01 ===
+npm i @stone-js/gcp-cloud-functions-http-adapter
+=== c02 ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { GcpCloudFunctionsHttp } from '@stone-js/gcp-cloud-functions-http-adapter'
+
+@GcpCloudFunctionsHttp()   // Cloud Functions HTTP trigger
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { gcpCloudFunctionsHttpAdapterBlueprint } from '@stone-js/gcp-cloud-functions-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, gcpCloudFunctionsHttpAdapterBlueprint]
+)
+=== c04 ===
+npm run build    # produces the Cloud Functions entry
+gcloud functions deploy tasks \
+  --gen2 --runtime=nodejs20 \
+  --trigger-http --entry-point=stone --allow-unauthenticated
+=== c05 ===
+import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
+
+@GcpCloudFunctions()
+@StoneApp({ name: 'workers' })
+export class Application {}

@@ -1,0 +1,9 @@
+=== c01 ===
+npm i -D @stone-js/mcp-dev
+npx stone mcp --init          # writes .mcp.json; your agent spawns the server itself
+=== c02 ===
+agent → tools/list
+stone ← stone_routes · stone_app · stone_search · stone_brief
+agent → stone_routes
+stone ← GET /tasks (Tasks.list) · POST /tasks (Tasks.create)
+agent → stone_search { query: "how do adapters collapse at runtime" }

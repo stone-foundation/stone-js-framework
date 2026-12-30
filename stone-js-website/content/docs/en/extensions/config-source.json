@@ -1,0 +1,129 @@
+{
+  "head": {
+    "title": "Config Source",
+    "description": "Load and merge configuration from env, files, AWS SSM, Secrets Manager, HTTP/GitHub and KMS into the blueprint before boot, with optional live reload."
+  },
+  "eyebrow": "Extensions",
+  "title": "Config Source",
+  "lead": "Configuration rarely lives in one place: some in the environment, some in a file, the secrets in a vault. <code>@stone-js/config-source</code> loads and merges it from many providers, env, JSON/YAML files, AWS SSM, Secrets Manager, an HTTP endpoint, into the blueprint <em>before the app boots</em>, so every middleware and provider sees the resolved config. Opt into <strong>live</strong> reload to refresh it on each request.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "load-before-boot",
+      "text": "Load before boot"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Configuration is Setup, the first dimension: it must exist before anything reads it. The blueprint is built once, ahead of every event; the config belongs there, resolved, not fetched lazily halfway through a request."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A <code>@Configuration()</code>'s <code>configure(blueprint)</code> is awaited during <code>initBlueprint</code>, before the blueprint middleware run. Load your sources there and the whole app boots with the merged config in place."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/AppConfig.ts"
+    },
+    {
+      "type": "p",
+      "text": "Sources merge in order, later wins. The transform runs on every leaf value."
+    },
+    {
+      "type": "h3",
+      "id": "live-config",
+      "text": "Live config"
+    },
+    {
+      "type": "p",
+      "text": "Mark the configuration <code>live</code> and Stone reloads it on every incoming event, its native live-config mechanism, no restart. Loaded once by default."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/LiveConfig.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Secrets stay secret",
+      "body": "Keep ciphertext in SSM or a file and decrypt at load with <code>kmsDecryptor()</code>: any string prefixed <code>kms:</code> is replaced by its KMS plaintext, everything else passes through. The AWS SDKs are optional peers, imported lazily only when a driver runs."
+    },
+    {
+      "type": "h2",
+      "id": "sources",
+      "text": "Sources"
+    },
+    {
+      "type": "props",
+      "nameHeader": "source",
+      "rows": [
+        {
+          "name": "envSource",
+          "type": "built-in",
+          "desc": "Environment variables; an optional prefix is stripped from the keys."
+        },
+        {
+          "name": "fileSource",
+          "type": "built-in",
+          "desc": "A local JSON or YAML file; tolerate a missing one with optional."
+        },
+        {
+          "name": "ssmSource",
+          "type": "@aws-sdk",
+          "desc": "AWS SSM Parameter Store, nested by path (/app/db/url -&gt; db.url)."
+        },
+        {
+          "name": "secretsSource",
+          "type": "@aws-sdk",
+          "desc": "AWS Secrets Manager; the JSON secret becomes the config object."
+        },
+        {
+          "name": "httpSource",
+          "type": "built-in",
+          "desc": "Any URL: a GitHub raw file, a gist, a config server."
+        },
+        {
+          "name": "kmsDecryptor",
+          "type": "@aws-sdk",
+          "desc": "A transform that decrypts kms:-prefixed values via AWS KMS."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Configuration",
+          "path": "/docs/essentials/configuration"
+        },
+        {
+          "title": "Ephemeral context",
+          "path": "/docs/foundations/ephemeral-context"
+        },
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        }
+      ]
+    }
+  ]
+}

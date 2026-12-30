@@ -1,0 +1,45 @@
+=== c01 ===
+import { Command } from '@stone-js/node-cli-adapter'
+
+@Command({
+  name: 'tasks:import',
+  alias: 'import',
+  args: ['<file>', '[--dry-run]'],
+  description: 'Import tasks from a CSV file.'
+})
+export class ImportCommand {
+  constructor ({ tasks, logger }: { tasks: TaskService, logger: ILogger }) {
+    this.tasks = tasks; this.logger = logger
+  }
+
+  async handle (event: NodeCliEvent) {
+    const file = event.get<string>('file')            // positional <file>
+    const dryRun = event.get<boolean>('dry-run', false)  // flag
+    const rows = await readCsv(file)
+    if (dryRun) return `Would import ${rows.length} tasks`
+    rows.forEach((r) => this.tasks.add(r.title))
+    this.logger.info('imported', { count: rows.length })
+    return `Imported ${rows.length} tasks`
+  }
+}
+=== c02 ===
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const ImportCommand = ({ tasks }) => ({
+  handle: async (event) => {
+    const rows = await readCsv(event.get('file'))
+    rows.forEach((r) => tasks.add(r.title))
+    return `Imported ${rows.length} tasks`
+  }
+})
+
+export const commands = [
+  defineCommand(ImportCommand, {
+    name: 'tasks:import',
+    args: ['<file>', '[--dry-run]'],
+    description: 'Import tasks from a CSV file.'
+  }, true)
+]
+=== c03 ===
+node app tasks:import ./seed.csv --dry-run
+node app import ./seed.csv          # via the alias

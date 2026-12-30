@@ -1,0 +1,105 @@
+{
+  "head": {
+    "title": "Error handling",
+    "description": "Throw meaningful errors from your domain; map them to responses at the edge. Statuses come from the error, not from scattered try/catch."
+  },
+  "eyebrow": "Essentials",
+  "title": "Error handling",
+  "lead": "A handler should state the happy path and throw when the world disagrees. Turning those throws into the right response is the boundary's job, not something you scatter through your logic as try/catch. Errors carry their own meaning; the framework maps it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "throw-do-not-branch",
+      "text": "Throw, do not branch"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Error handling tangled into business logic obscures both. Let the domain throw a meaningful error and stop; let a single place decide how each kind of error becomes a response. The happy path stays legible."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The framework ships error types that carry a status (<code>RuntimeError</code>, <code>IntegrationError</code>, and the like). Throw one and the kernel maps it to the response. Register an <code>@ErrorHandler</code> to customise how a specific error type is rendered."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "custom-error-handlers",
+      "text": "Custom error handlers"
+    },
+    {
+      "type": "p",
+      "text": "Map a specific error type to a specific response by registering a handler. It receives the error and the event and returns whatever the response should be."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/errors.ts"
+    },
+    {
+      "type": "h3",
+      "id": "status-from-the-error",
+      "text": "Status from the error"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Error",
+      "rows": [
+        {
+          "name": "RuntimeError",
+          "type": "domain",
+          "desc": "A general runtime failure in your logic."
+        },
+        {
+          "name": "IntegrationError",
+          "type": "boundary",
+          "desc": "A failure at the integration edge; carries a statusCode (e.g. 401/403 for auth)."
+        },
+        {
+          "name": "SetupError",
+          "type": "build",
+          "desc": "A problem while assembling the Blueprint."
+        },
+        {
+          "name": "InitializationError",
+          "type": "kernel",
+          "desc": "A problem while initialising for an event."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Error pages, on the frontend",
+      "body": "On a React context, an unhandled error can render a dedicated error page instead of a JSON body: mark a component with <code>@ErrorPage</code>. Same mechanism, a view instead of a payload. See the Frontend section."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Logging",
+          "path": "/docs/essentials/logging"
+        },
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        }
+      ]
+    }
+  ]
+}
