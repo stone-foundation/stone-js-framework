@@ -18,8 +18,6 @@ export const mcpCommandOptions: CommandOptions = {
   // The stdio transport speaks JSON-RPC on stdout, so nothing else may be written there, not even the
   // CLI's banner. The command says so, and the CLI keeps out of the way.
   reservesStdout: true,
-  // The server speaks JSON-RPC on stdout: a logo in front of it is not a message, and a client rejects it.
-  banner: false,
   options: (yargs: IArgv) => {
     return yargs
       .option('init', { type: 'boolean', desc: 'Register this server in .mcp.json (create/merge) and exit. With an assistant flag, install for that assistant instead' })

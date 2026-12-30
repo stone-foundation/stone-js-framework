@@ -132,7 +132,6 @@ export interface CommandOptions {
   /** The command owns standard output (a protocol), so the CLI does not print its banner there. */
   reservesStdout?: boolean
   options?: (yargs: IArgv) => IArgv
-  banner?: boolean
 }
 
 /**

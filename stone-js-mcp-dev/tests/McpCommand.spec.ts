@@ -27,8 +27,8 @@ describe('McpCommand', () => {
     expect(option).toHaveBeenCalledWith('quiet', expect.any(Object))
   })
 
-  it('declares that it prints no banner, because stdout carries the protocol', () => {
-    expect(mcpCommandOptions.banner).toBe(false)
+  it('declares that it reserves stdout, because stdout carries the protocol', () => {
+    expect(mcpCommandOptions.reservesStdout).toBe(true)
   })
 
   it('with --init writes .mcp.json and does NOT start the server', async () => {
