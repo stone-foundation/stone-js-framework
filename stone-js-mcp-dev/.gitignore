@@ -83,3 +83,5 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
+# Written and removed by tests/skillRecipes.spec.ts, the skills are executed from here
+tests/.skill-recipes/

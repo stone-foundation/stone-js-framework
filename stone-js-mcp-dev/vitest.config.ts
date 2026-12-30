@@ -1,3 +1,4 @@
+import { configDefaults } from 'vitest/config'
 import { createVitestConfig } from '../vitest.config.base.mjs'
 
 const base = createVitestConfig(import.meta.url)
@@ -10,5 +11,7 @@ const base = createVitestConfig(import.meta.url)
  */
 export default {
   ...base,
+  // The recipes that show test files are written here while the suite runs; they are imported by it, not run on their own.
+  test: { ...base.test, exclude: [...configDefaults.exclude, '**/.skill-recipes/**'] },
   esbuild: { tsconfigRaw: { compilerOptions: { experimentalDecorators: false, useDefineForClassFields: true } } }
 }

@@ -1,6 +1,6 @@
 {
   "include": ["src/**/*.ts", "tests/**/*.ts"],
-  "exclude": ["node_modules"],
+  "exclude": ["node_modules", "tests/.skill-recipes"],
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

@@ -1,19 +1,11 @@
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { SKILLS_ROOT, skillDocuments, skillNames } from './skillRecipeHarness'
 
 /**
- * The form of every skill the package ships: a frontmatter that names it and says when to load it, a body that
- * stays short, no pilot or other framework named, and references that resolve. What a skill teaches is run by the
- * recipe tests under `tests/behavior`; this spec only guards the shape.
- */
-
-const SKILLS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
-
-/**
- * Every skill the package is meant to ship. A skill may be missing from the folder while another branch is
- * still writing it, so a reference to one of these is never dead; a reference to anything else that looks like a
- * skill is.
+ * Every skill the package is meant to ship. A skill may be missing from the folder while another
+ * branch is still writing it, so a reference to one of these is never dead; a reference to anything
+ * else that looks like a skill is.
  */
 const KNOWN_SKILLS = [
   'stone-js',
@@ -28,7 +20,10 @@ const KNOWN_SKILLS = [
   'stone-js-mobile',
   'stone-js-modules',
   'stone-js-react',
+  'stone-js-review',
   'stone-js-routing',
+  'stone-js-spec-driven',
+  'stone-js-spec-writing',
   'stone-js-testing',
   'stone-js-validation-and-errors'
 ]
@@ -57,63 +52,32 @@ function parseFrontmatter (text: string): { frontmatter: Frontmatter, body: stri
 }
 
 /** The text of a document outside its fenced code blocks. */
-const prose = (text: string): string => text.replace(/^```[\s\S]*?^```[ \t]*$/gm, '')
-
-/**
- * The skills this branch writes. The others (`stone-js`, `stone-js-routing`) are rewritten on another branch, whose own
- * form spec checks every skill: until it lands they keep the old shape and would fail the rules below.
- */
-const OWNED = [
-  'stone-js-adapters',
-  'stone-js-faas',
-  'stone-js-i18n',
-  'stone-js-mobile',
-  'stone-js-modules',
-  'stone-js-react'
-]
-
-/** The skill folders that exist right now. */
-const skills = readdirSync(SKILLS_ROOT, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(join(SKILLS_ROOT, entry.name, 'SKILL.md')))
-  .map((entry) => entry.name)
-  .sort()
-
-/** `SKILL.md` and `references/*.md` of a skill, as `[path relative to the skill, text]`. */
-function documentsOf (skill: string): Array<[string, string]> {
-  const root = join(SKILLS_ROOT, skill)
-  const documents: Array<[string, string]> = [['SKILL.md', readFileSync(join(root, 'SKILL.md'), 'utf8')]]
-  const references = join(root, 'references')
-
-  if (existsSync(references)) {
-    for (const entry of readdirSync(references).filter((name) => name.endsWith('.md')).sort()) {
-      documents.push([`references/${entry}`, readFileSync(join(references, entry), 'utf8')])
-    }
-  }
-
-  return documents
+function prose (text: string): string {
+  return text.replace(/^```[\s\S]*?^```[ \t]*$/gm, '')
 }
+
+const skills = skillNames()
 
 describe('the skills folder', () => {
   it('ships skills', () => {
     expect(skills.length).toBeGreaterThan(0)
   })
 
-  it('has no folder without a SKILL.md', () => {
-    const folders = readdirSync(SKILLS_ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
-    expect(folders.filter((name) => !existsSync(join(SKILLS_ROOT, name, 'SKILL.md')))).toEqual([])
+  it('has no folder without a SKILL.md, and no skill the index forgets', () => {
+    const folders = readdirSync(SKILLS_ROOT, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
+    expect(folders.filter(name => !existsSync(join(SKILLS_ROOT, name, 'SKILL.md')))).toEqual([])
+
+    const index = readFileSync(join(SKILLS_ROOT, 'README.md'), 'utf8')
+    expect(skills.filter(name => !index.includes(`\`${name}\``))).toEqual([])
   })
 
   it('only names skills the package knows about', () => {
-    expect(skills.filter((name) => !KNOWN_SKILLS.includes(name))).toEqual([])
-  })
-
-  it('has every skill this branch writes', () => {
-    expect(OWNED.filter((name) => !skills.includes(name))).toEqual([])
+    expect(skills.filter(name => !KNOWN_SKILLS.includes(name))).toEqual([])
   })
 })
 
-describe.each(skills.filter((name) => OWNED.includes(name)))('the skill %s', (skill) => {
-  const documents = documentsOf(skill)
+describe.each(skills)('the skill %s', (skill) => {
+  const documents = skillDocuments(skill)
   const [, text] = documents[0]
   const parsed = parseFrontmatter(text)
 
@@ -150,27 +114,27 @@ describe.each(skills.filter((name) => OWNED.includes(name)))('the skill %s', (sk
   })
 
   it.each(documents)('never says TypeScript without JavaScript in %s', (_path, document) => {
-    const alone = prose(document).split('\n').filter((line) => line.includes('TypeScript') && !line.includes('JavaScript'))
+    const alone = prose(document).split('\n').filter(line => /TypeScript/.test(line) && !/JavaScript/.test(line))
     expect(alone).toEqual([])
   })
 
   it('points only to references/ files that exist', () => {
     const missing = [...text.matchAll(/references\/([\w.-]+\.md)/g)]
-      .map((match) => match[1])
-      .filter((file) => !existsSync(join(SKILLS_ROOT, skill, 'references', file)))
+      .map(match => match[1])
+      .filter(file => !existsSync(join(SKILLS_ROOT, skill, 'references', file)))
     expect(missing).toEqual([])
   })
 
   it('points only to skills that exist or are known to be coming', () => {
     // Any backticked token shaped like a skill name, in prose and in tables, is a reference to a skill.
     const referenced = documents.flatMap(([, document]) => [...prose(document).matchAll(/`(stone-js(?:-[a-z]+)*)`/g)])
-      .map((match) => match[1])
-    expect(referenced.filter((name) => !KNOWN_SKILLS.includes(name))).toEqual([])
+      .map(match => match[1])
+    expect(referenced.filter(name => !KNOWN_SKILLS.includes(name))).toEqual([])
   })
 
   it('never links to a skill folder that is not there', () => {
-    const links = documents.flatMap(([, document]) => [...document.matchAll(/\]\((\.\.?\/[^)\s]*)\)/g)]).map((match) => match[1])
-    const dead = links.filter((link) => !existsSync(join(SKILLS_ROOT, skill, link)) && !existsSync(join(SKILLS_ROOT, link)))
+    const links = documents.flatMap(([, document]) => [...document.matchAll(/\]\((\.\.?\/[^)\s]*)\)/g)]).map(match => match[1])
+    const dead = links.filter(link => !existsSync(join(SKILLS_ROOT, skill, link)) && !existsSync(join(SKILLS_ROOT, link)))
     expect(dead).toEqual([])
   })
 })
