@@ -6,7 +6,7 @@ npm i ws        # only for the Node client (the browser uses the global WebSocke
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 
-@Realtime({ driver: 'redis', url: 'redis://localhost:6379' })
+@Realtime({ driver: 'redis', options: { host: 'localhost', port: 6379 }, prefix: 'rt' })
 @StoneApp({ name: 'app' })
 export class Application {}
 === c03 compile ===
@@ -21,8 +21,7 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.realtime', {
     default: 'redis',
     connections: [
-      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'rt' },
-      { name: 'local', driver: 'memory' }
+      { name: 'redis', driver: 'redis', options: { host: 'localhost', port: 6379 }, prefix: 'rt' }
     ]
   })
 })
@@ -75,3 +74,42 @@ const realtime = RealtimeClient.create({ url: 'wss://api.example.com/ws' })
 
 realtime.on('room:1', (message) => render(message.payload))
 await realtime.to('room:1').emit('message', { text: 'hi' })
+=== c08 compile ===
+import { defineConfig, defineService, defineStoneApp } from '@stone-js/core'
+import { defineKeyRoute, keyRoutingBlueprint } from '@stone-js/router'
+import { CONNECT, DISCONNECT, eventKey, connectionOf, realtimeBlueprint } from '@stone-js/realtime'
+
+// The manifest lists the key router next to realtime (the decorator adds it for you)
+export const App = defineStoneApp({ name: 'app' }, [realtimeBlueprint, keyRoutingBlueprint])
+
+export class Chat {
+  constructor ({ realtime }) { this.realtime = realtime }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* greet, authorize… */ }
+  onLeave (_, event)   { /* clean up presence… */ }
+
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)
+  }
+}
+
+// A gateway is a service, built by the container.
+export const ChatService = defineService(Chat, { isClass: true, alias: 'chat' })
+
+// One key route per method, on the same class.
+export const GatewayConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(DISCONNECT, Chat, { isClass: true, action: 'onLeave' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})
+=== c09 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { realtimeClientBlueprint } from '@stone-js/realtime'
+
+export const App = defineStoneApp({ name: 'web' }, [realtimeClientBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.realtime.clientUrl', 'wss://api.example.com/ws')
+})

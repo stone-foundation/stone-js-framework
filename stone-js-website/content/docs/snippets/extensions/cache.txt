@@ -55,10 +55,10 @@ class UserService {
   private readonly repo: UserRepository
   constructor ({ repo }: { repo: UserRepository }) { this.repo = repo }
 
-  @Cacheable({ ttl: 300, tags: ['users'] })
+  @Cacheable({ key: (id) => `user:${id}`, ttl: 300, tags: ['users'] })
   async find (id: string) { return await this.repo.get(id) }
 
-  @CachePut({ key: (id) => `User.find:${id}` })
+  @CachePut({ key: (id) => `user:${id}`, ttl: 300, tags: ['users'] })
   async update (id: string, data: object) { return await this.repo.save(id, data) }
 
   @CacheEvict({ tags: ['users'] })

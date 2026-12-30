@@ -69,3 +69,42 @@ export class Consumer {
   constructor ({ worker }: { worker: Worker }) { this.worker = worker }
   async start () { await this.worker.run({ queues: ['default'], sleep: 1000 }) }
 }
+=== c08 compile ===
+import { defineConfig, defineService } from '@stone-js/core'
+import { defineJobHandler } from '@stone-js/queue'
+
+export class SendReceipt {
+  constructor ({ mailer }) { this.mailer = mailer }   // dependency-injected
+
+  async handle (payload) {
+    await this.mailer.receipt(payload.orderId)
+  }
+}
+
+// A class handler is a service, built by the container.
+export const SendReceiptService = defineService(SendReceipt, { isClass: true, alias: 'sendReceipt' })
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.queue.handlers', [
+    defineJobHandler('send-receipt', SendReceipt, { isClass: true })
+  ])
+})
+=== c09 compile ===
+import { defineConfig, defineService } from '@stone-js/core'
+import { defineJobHandler } from '@stone-js/queue'
+
+export class Jobs {
+  async resize (payload) { /* … */ }
+  async purge (payload) { /* … */ }
+}
+
+// A class handler is a service, built by the container.
+export const JobsService = defineService(Jobs, { isClass: true, alias: 'jobs' })
+
+// One job per method: the name of the job, the class, and the method that handles it.
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.queue.handlers', [
+    defineJobHandler('resize', Jobs, { isClass: true, action: 'resize' }),
+    defineJobHandler('purge', Jobs, { isClass: true, action: 'purge' })
+  ])
+})

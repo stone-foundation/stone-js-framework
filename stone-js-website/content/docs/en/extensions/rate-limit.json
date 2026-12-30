@@ -69,8 +69,9 @@
       "text": "A budget on a group holds for every route under it, alongside each route's own. Both promises are kept, counted separately, and enforced group-first."
     },
     {
-      "type": "code",
-      "snippet": "c06",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c12",
       "file": "app/ApiHandler.ts"
     },
     {
@@ -86,17 +87,35 @@
     },
     {
       "type": "h3",
-      "id": "without-a-router",
-      "text": "Without a router"
+      "id": "on-the-handler-method",
+      "text": "On the handler method"
     },
     {
       "type": "p",
-      "text": "A command, a queue consumer or a single-handler application has no route to declare on. <code>@Throttle</code> declares the budget on the handler method itself, and the global rule covers everything that declares nothing."
+      "text": "<code>@Throttle({ max, window, by })</code> on a handler method declares the same rule there instead of on the route, and the same router middleware enforces it. A route that carries a <code>rateLimit</code> of its own, or inherits a group's, takes precedence, and the <code>@Throttle</code> on its method is then ignored. Prefer the route: it is the one description of itself, and a group can compose its budget on top."
     },
     {
       "type": "code",
       "snippet": "c07",
       "file": "app/AuthController.ts"
+    },
+    {
+      "type": "h3",
+      "id": "without-a-router",
+      "text": "Without a router"
+    },
+    {
+      "type": "p",
+      "text": "A budget declared on a route, on a group, with <code>@Throttle</code> or as the <code>global</code> rule is enforced by a middleware that lives on the router. An application with no router, such as a command, a queue consumer or a single-handler application, has nothing that reads those declarations: they limit nothing, and say nothing. There the limiter is called by hand. The manager is injected as <code>rateLimit</code> (or <code>rateLimiter</code>), and <code>hit</code> counts one request against a key and says whether it may proceed."
+    },
+    {
+      "type": "code",
+      "snippet": "c13",
+      "file": "app/SendCode.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>hit(key, limit, windowMs)</code> answers <code>{ allowed, remaining, resetAt }</code> and nothing else: it throws nothing, sets no header, hashes no key and runs no backstop, so a refusal is yours to raise, and a subject is yours to hash. Its window is in milliseconds, where a rule's is in seconds. A fourth argument names which configured limiter counts it. In a command, the thrown <code>RateLimitError</code> is a failed run: its message on stderr and exit status <code>1</code>."
     },
     {
       "type": "h2",
@@ -180,8 +199,9 @@
       "text": "A field name covers the common cases: it is read from the route parameters, then the body, then the query. Anything else is a function, which is the honest answer, because an application knows where its subject lives and this module would only be guessing."
     },
     {
-      "type": "code",
-      "snippet": "c08",
+      "type": "codetabs",
+      "decl": "c14",
+      "imp": "c15",
       "file": "app/AuthController.ts"
     },
     {
@@ -198,9 +218,10 @@
       "text": "Enforcement sits ahead of authentication deliberately, so at that point nothing has resolved a principal yet unless the application resolved one earlier. Say where yours lives, and the ordering stops mattering."
     },
     {
-      "type": "code",
-      "snippet": "c09",
-      "file": "app/AppConfig.ts"
+      "type": "codetabs",
+      "decl": "c16",
+      "imp": "c17",
+      "file": "app/Application.ts"
     },
     {
       "type": "p",
@@ -243,9 +264,10 @@
       "text": "A limiter receives the limit rather than holding it, so an implementation that can refuse atomically through a conditional write has what it needs to express the condition, and pays nothing for a refusal. Declare it with the other limiters, through a <code>factory</code>."
     },
     {
-      "type": "code",
-      "snippet": "c10",
-      "file": "app/AppConfig.ts"
+      "type": "codetabs",
+      "decl": "c18",
+      "imp": "c19",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",
@@ -264,7 +286,11 @@
     },
     {
       "type": "p",
-      "text": "Within budget, the response carries <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code>, reporting the budget closest to being exceeded. Set <code>stone.rateLimit.headers</code> to <code>false</code> to publish nothing."
+      "text": "Within budget, a response the handler built with a response helper (<code>jsonHttpResponse</code>, <code>noContentHttpResponse</code>, any <code>OutgoingHttpResponse</code>) carries <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code>, reporting the budget closest to being exceeded. Set <code>stone.rateLimit.headers</code> to <code>false</code> to publish nothing."
+    },
+    {
+      "type": "p",
+      "text": "A handler that returns a string or a plain object has no response yet when the middleware runs, so its request is counted and refused all the same, but the three headers are not published. A handler that returns nothing, <code>undefined</code> or <code>null</code>, answers an empty <code>200</code>, exactly like the same route without a budget."
     },
     {
       "type": "h2",
@@ -283,9 +309,10 @@
       ]
     },
     {
-      "type": "code",
-      "snippet": "c11",
-      "file": "app/AppConfig.ts"
+      "type": "codetabs",
+      "decl": "c20",
+      "imp": "c21",
+      "file": "app/Application.ts"
     },
     {
       "type": "p",

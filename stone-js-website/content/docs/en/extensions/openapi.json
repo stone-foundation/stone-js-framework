@@ -50,7 +50,7 @@
     },
     {
       "type": "p",
-      "text": "Everything a route already says about itself, read from the route <em>and</em> from the handler's own decorators, because both validation and resources work without a router, and a contract that only read route options documented half of such an application."
+      "text": "Everything a route already says about itself, read from the route <em>and</em> from the handler's own decorators, because a contract that only read route options would document half of an application written with decorators. Validation and resources are applied by a router middleware: without a router, <code>@Validate()</code> and <code>@Returns()</code> are recorded and nothing else happens, so no input is rejected and no payload is shaped."
     },
     {
       "type": "props",
@@ -80,7 +80,47 @@
     },
     {
       "type": "p",
-      "text": "A declaration it could not read is <strong>reported</strong> rather than dropped: a resource named but never registered, or a schema that needs a real context, prints one line naming the route. A missing payload in a document that looks complete is worse than a loud gap."
+      "text": "A declaration it could not read is <strong>reported</strong> rather than dropped: a resource named but never registered, a resource whose <code>schema()</code> is asynchronous, or a schema that needs a real context, prints a line naming the route and saying why. A missing payload in a document that looks complete is worse than a loud gap."
+    },
+    {
+      "type": "h3",
+      "id": "what-it-can-read-of-a-resource",
+      "text": "What it can read of a resource"
+    },
+    {
+      "type": "p",
+      "text": "The document is derived without waiting for anything, so what a resource publishes has to be readable on the spot. A schema given as a value, and a <code>schema()</code> that returns the schema itself, are. An <code>async schema()</code> is not: the resource still shapes its response at run time, but the document describes the endpoint without a payload, and the warning above is printed when the document is served (on standard error when the CLI writes it). The same goes for an asynchronous <code>fragments()</code>: the response stays documented, the parameter that selects a fragment does not."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Resource",
+      "rows": [
+        {
+          "name": "defineResource({ schema })",
+          "type": "documented",
+          "desc": "A schema given as a value."
+        },
+        {
+          "name": "schema () { return schema }",
+          "type": "documented",
+          "desc": "A method, or a function given to defineResource, that returns the schema itself."
+        },
+        {
+          "name": "async schema () { … }",
+          "type": "not documented",
+          "desc": "Projected at run time, left out of the document, and reported."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "When the schema has to be loaded first, load it where the module loads and hand the resource the result:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/resources/AccountResource.ts"
     },
     {
       "type": "h3",
@@ -92,8 +132,9 @@
       "text": "A route can add anything the derivation cannot know (a summary, tags, extra responses) under <code>contract</code>. What you write there wins, because an author who wrote it meant it, and <code>contract: false</code> keeps an endpoint out of the document entirely."
     },
     {
-      "type": "code",
-      "snippet": "c03",
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c11",
       "file": "app/TasksController.ts"
     },
     {
@@ -146,6 +187,84 @@
     },
     {
       "type": "h3",
+      "id": "everything-under-stone-openapi",
+      "text": "Everything under stone.openapi"
+    },
+    {
+      "type": "p",
+      "text": "Every key is optional. A document with nothing configured describes the application it is part of, with the title <code>API</code> and the version <code>1.0.0</code>."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "info",
+          "type": "{ title, version, description? }",
+          "default": "{ title: 'API', version: '1.0.0' }",
+          "desc": "The info block of the document. Its title is also the title of the explorer page."
+        },
+        {
+          "name": "specPath",
+          "type": "string",
+          "default": "'/openapi.json'",
+          "desc": "Where the document is served."
+        },
+        {
+          "name": "docsPath",
+          "type": "string | false",
+          "default": "'/docs'",
+          "desc": "Where the explorer is served. false serves the document alone."
+        },
+        {
+          "name": "servers",
+          "type": "{ url, description? }[]",
+          "default": "the host that answered",
+          "desc": "The server URLs the document advertises."
+        },
+        {
+          "name": "securityScheme",
+          "type": "string",
+          "default": "'bearerAuth'",
+          "desc": "The scheme a route declaring auth or authz requires."
+        },
+        {
+          "name": "deriveFromRouter",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Set to false to stop reading the routes: only routes declares what the document describes."
+        },
+        {
+          "name": "routes",
+          "type": "OpenApiRoute[]",
+          "default": "[]",
+          "desc": "Operations described by hand, added to the ones derived, or all there is when deriveFromRouter is false. For an endpoint the router does not own."
+        },
+        {
+          "name": "document",
+          "type": "OpenApiDocument",
+          "default": "none",
+          "desc": "A document you built yourself: served exactly as it is, nothing derived and nothing added to it, not even the servers."
+        },
+        {
+          "name": "swaggerUi",
+          "type": "{ title?, version?, specUrl? }",
+          "default": "version '5'",
+          "desc": "How the explorer is rendered: the swagger-ui-dist major version it loads, and where it finds the document."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Describing an API by hand, without reading the router, is one switch and a list:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c12",
+      "imp": "c13",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
       "id": "serving-it-yourself",
       "text": "Serving it yourself"
     },
@@ -190,7 +309,7 @@
       "type": "callout",
       "kind": "future",
       "title": "The contract agents read too",
-      "body": "The same document that documents your API for humans describes it for machines. Paired with the MCP adapter, an agent can discover and call your endpoints from the contract you already generate."
+      "body": "The same document that documents your API for humans describes it for machines. The <code>@stone-js/mcp</code> module goes one step further: a route that says so becomes a tool an agent can call, and the arguments of the tool come from the validation schema the route already declares."
     },
     {
       "type": "seealso",
@@ -202,6 +321,10 @@
         {
           "title": "Validation",
           "path": "/docs/extensions/validation"
+        },
+        {
+          "title": "MCP server",
+          "path": "/docs/extensions/mcp-server"
         },
         {
           "title": "MCP dev server",

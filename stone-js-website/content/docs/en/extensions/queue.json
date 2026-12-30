@@ -60,8 +60,9 @@
       "text": "Handle"
     },
     {
-      "type": "code",
-      "snippet": "c05",
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c08",
       "file": "app/SendReceipt.ts"
     },
     {
@@ -69,8 +70,9 @@
       "text": "One class can also handle several jobs, one method each, with <code>@OnJob</code> (a name-less <code>@JobHandler()</code> marks the class for scanning):"
     },
     {
-      "type": "code",
-      "snippet": "c06",
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c09",
       "file": "app/Jobs.ts"
     },
     {
