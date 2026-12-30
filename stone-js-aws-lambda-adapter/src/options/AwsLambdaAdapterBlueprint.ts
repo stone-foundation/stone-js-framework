@@ -21,7 +21,19 @@ AwsLambdaContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse
-> {}
+> {
+  /**
+   * Whether the invocation fails when the handler throws.
+   *
+   * AWS only treats an invocation as failed (retry, dead-letter queue, `onFailure` destination)
+   * when the Lambda handler rejects. The adapter therefore rejects with the original error by
+   * default. Set it to `false` when the app manages failures itself, for instance by returning
+   * `batchItemFailures`: the invocation then resolves with the error handler's response.
+   *
+   * @defaultValue true
+   */
+  rethrowOnError?: boolean
+}
 
 /**
  * Blueprint interface for the AWS Lambda Adapter.
