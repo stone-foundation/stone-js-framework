@@ -33,6 +33,10 @@
       "text": "A metadata decorator"
     },
     {
+      "type": "p",
+      "text": "A decorator is a function of <code>(target, context)</code>, the stage-3 shape. Wrap it with <code>classDecoratorLegacyWrapper</code> (and <code>methodDecoratorLegacyWrapper</code>, <code>propertyDecoratorLegacyWrapper</code> for members): the framework's own decorators are built this way, so yours type-check under the scaffold's <code>tsconfig</code> and still receive the stage-3 <code>context</code> at run time."
+    },
+    {
       "type": "code",
       "snippet": "c01",
       "file": "src/decorators/Feature.ts"
@@ -89,8 +93,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "Stage-3, and only stage-3",
-      "body": "Configure TC39 stage-3 decorators with <code>Symbol.metadata</code> (the scaffold does this). Do not enable <code>experimentalDecorators</code> and do not use reflect-metadata; the whole model, including alias-based injection, depends on the modern semantics."
+      "title": "Stage-3 at run time, experimentalDecorators for the checker",
+      "body": "What runs is TC39 stage-3 with <code>Symbol.metadata</code>, never reflect-metadata; the whole model, including alias-based injection, depends on the modern semantics. The scaffold also sets <code>experimentalDecorators: true</code> in <code>tsconfig.json</code>, and that is for the type checker only: TypeScript rejects method decorators such as <code>@Get</code> without it (<code>TS1241</code>), and the build still compiles with the 2023-11 proposal either way. The one tool that reads the flag at run time is esbuild, so a runner built on it needs it off, see <link to=\"/docs/start/troubleshooting#decorators-do-nothing-or-setuperror-this-decorator-can-only-be-applied-to\">Troubleshooting</link>."
     },
     {
       "type": "seealso",

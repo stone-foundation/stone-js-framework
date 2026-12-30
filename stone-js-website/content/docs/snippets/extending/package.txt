@@ -1,4 +1,5 @@
 === c01 compile ===
+import { StoneBlueprint } from '@stone-js/core'
 import { CacheServiceProvider } from './CacheServiceProvider'
 
 export const cacheBlueprint = {
@@ -6,7 +7,7 @@ export const cacheBlueprint = {
     providers: [CacheServiceProvider],
     cache: { driver: 'memory' }          // config defaults consumers can override
   }
-}
+} satisfies Partial<StoneBlueprint>
 === c02 compile ===
 import { Provider, IBlueprint, IContainer } from '@stone-js/core'
 
@@ -27,18 +28,6 @@ export class CacheServiceProvider {
     this.container.singleton('cache', () => createCache(driver))
   }
 }
-=== c03 skip: a file of the reader's own project (@acme/stone-cache is not shown) ===
-import { StoneApp, defineStoneApp } from '@stone-js/core'
-import { routerBlueprint } from '@stone-js/router'
-import { cacheBlueprint, Cache } from '@acme/stone-cache'
-
-// imperative:
-export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, cacheBlueprint])
-
-// or declarative, if you ship a decorator:
-@Cache({ driver: 'redis' })
-@StoneApp({ name: 'app' })
-export class Application {}
 === c04 compile ===
 import { expect, it } from 'vitest'
 import { StoneApp } from '@stone-js/core'
@@ -64,3 +53,26 @@ it('registers the cache service', async () => {
   const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/' }))
   expect(response.json()).toEqual({ value: 1 })
 })
+=== c05 compile ===
+import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
+import { cacheBlueprint } from './blueprint'
+
+export const Cache = (options: { driver?: string } = {}): ClassDecorator =>
+  classDecoratorLegacyWrapper((target: ClassType, context: ClassDecoratorContext): undefined => {
+    addBlueprint(target, context, cacheBlueprint, { stone: { cache: options } })
+  })
+=== c06 skip: a file of the reader's own project (@acme/stone-cache is not shown) ===
+import { StoneApp } from '@stone-js/core'
+import { Cache } from '@acme/stone-cache'
+
+@Cache({ driver: 'redis' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c07 skip: a file of the reader's own project (@acme/stone-cache is not shown) ===
+import { defineStoneApp } from '@stone-js/core'
+import { cacheBlueprint } from '@acme/stone-cache'
+
+export const App = defineStoneApp({ name: 'app' }, [
+  cacheBlueprint,
+  { stone: { cache: { driver: 'redis' } } }   // the same override, as a fragment
+])
