@@ -113,4 +113,26 @@ describe('ContainerError', () => {
     expect(error.type).toBe(ContainerError.CANNOT_RESOLVE_TYPE)
     expect(error.message).toBe('Failed to resolve binding: CannotResolve')
   })
+
+  it('should name what was being built and keep the error it failed with', () => {
+    const cause = new TypeError('boom')
+    const error = new ContainerError(ContainerError.CANNOT_RESOLVE_TYPE, 'boom', { cause, consumer: 'PushNotifier' })
+
+    expect(error.consumer).toBe('PushNotifier')
+    expect(error.cause).toBe(cause)
+    expect(error.message).toBe('Failed to resolve binding while building PushNotifier: boom')
+  })
+
+  it('should have no cause and no consumer when none is given', () => {
+    const error = new ContainerError(ContainerError.CANNOT_RESOLVE_TYPE, 'boom')
+
+    expect(error.consumer).toBeUndefined()
+    expect('cause' in error).toBe(false)
+  })
+
+  it('should leave the other error types alone when a consumer is given', () => {
+    const error = new ContainerError(ContainerError.ALIAS_TYPE, 'self', { consumer: 'PushNotifier' })
+
+    expect(error.message).toBe('self is aliased to itself')
+  })
 })
