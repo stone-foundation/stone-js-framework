@@ -145,7 +145,7 @@ for (const { kind, listed, required, where: listedIn } of COLLECTIONS) {
       if (kind === 'docs' && doc.head !== undefined) for (const k of ['title', 'description']) if (typeof doc.head[k] !== 'string') fail(where, `head.${k} missing`)
       checkRich(`${where}.lead`, doc.lead)
       const snippetFile = path.join(base, 'snippets', `${id}.txt`)
-      const snippets = new Set(fs.existsSync(snippetFile) ? [...fs.readFileSync(snippetFile, 'utf8').matchAll(/^=== ([\w.-]+) ===$/gm)].map((m) => m[1]) : [])
+      const snippets = new Set(fs.existsSync(snippetFile) ? [...fs.readFileSync(snippetFile, 'utf8').matchAll(/^=== ([\w.-]+)(?: (?:compile|skip: .*?))? ===$/gm)].map((m) => m[1]) : [])
       const ctx = { kind, snippets, used: new Set(), ids: new Set() }
       ;(doc.blocks ?? []).forEach((b, i) => checkBlock(`${where}.blocks[${i}]`, b, ctx))
       for (const s of snippets) if (!ctx.used.has(s)) fail(where, `snippet ${s} is never used`)
