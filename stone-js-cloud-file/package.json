@@ -1,7 +1,7 @@
 {
   "name": "@stone-js/cloud-file",
   "version": "0.8.20",
-  "description": "Cloud storage for Stone.js: drivers for the agnostic filesystem contract (S3 and S3-compatible: R2, MinIO, Spaces, OSS, COS) with signed upload/download URLs. GCS and Azure Blob to follow.",
+  "description": "Cloud storage for Stone.js: drivers for the agnostic filesystem contract (S3 and S3-compatible stores: R2, MinIO, Spaces, OSS, COS; Google Cloud Storage; Azure Blob) with signed upload/download URLs.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
   "repository": {
@@ -77,6 +77,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/core": "workspace:*",
     "@stone-js/http-core": "workspace:*",
+    "@stone-js/testing": "workspace:*",
     "@types/node": "^24.0.7",
     "@vitest/coverage-v8": "^4.1.12",
     "husky": "^9.1.7",

@@ -13,15 +13,19 @@ export interface TemporaryUrlOptions {
 }
 
 /**
- * A signed upload target: the URL to `PUT` to, the method, and any headers the client must send
- * for the signature to match (e.g. `Content-Type`).
+ * A signed upload target: the URL to `PUT` to, the method, and the headers the client must send
+ * (e.g. `Content-Type`).
  */
 export interface SignedUpload {
   /** The signed URL to upload to. */
   url: string
   /** The HTTP method to use (usually `PUT`). */
   method: string
-  /** Headers the client MUST send so the signature validates. */
+  /**
+   * Headers the client MUST send, unchanged. Some are covered by the signature (`content-type` on S3
+   * and Google Cloud Storage), so a request that departs from them is refused; others are only
+   * required by the provider (`x-ms-blob-type` on Azure Blob, which the signature does not cover).
+   */
   headers: Record<string, string>
   /** Seconds until the URL expires. */
   expiresIn: number
@@ -33,9 +37,16 @@ export interface SignedUpload {
 export interface TemporaryUploadUrlOptions {
   /** Seconds until the URL expires (driver default applies when omitted). */
   expiresIn?: number
-  /** The `Content-Type` the client will upload with (bound into the signature when set). */
+  /**
+   * The `Content-Type` the client will upload with. S3 and Google Cloud Storage sign it: the client
+   * must send exactly the value returned in `headers`. Azure Blob does not bind it (the service SAS
+   * this driver makes has no field for a request header): read it back with `stat()` after the upload.
+   */
   contentType?: string
-  /** The exact `Content-Length` to bind into the signature, if the driver supports it. */
+  /**
+   * The exact `Content-Length` of the upload. S3 binds it into the signature; Google Cloud Storage and
+   * Azure Blob ignore it: check the `size` that `stat()` reports after the upload.
+   */
   contentLength?: number
 }
 
@@ -59,7 +70,8 @@ export interface SignedUrlCapable {
    * Mint a short-lived signed target to **upload** to `path` (direct-to-storage).
    *
    * @param path - The destination object path (relative to the disk root/bucket).
-   * @param options - Expiry and the content type/length to bind into the signature.
+   * @param options - Expiry, and the content type and length to bind where the driver can: S3 binds both,
+   * Google Cloud Storage the type only, Azure Blob neither.
    * @returns The signed upload target (url, method, required headers, expiry).
    */
   temporaryUploadUrl: (path: string, options?: TemporaryUploadUrlOptions) => Promise<SignedUpload>
