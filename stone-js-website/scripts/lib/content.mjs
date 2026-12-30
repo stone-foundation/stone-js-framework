@@ -26,7 +26,7 @@ export function docsPages () {
 export const blogPosts = () => readJson('app/data/blog.json').posts.filter((post) => post.draft !== true)
 
 /** The words of a catalog (`app/**\/i18n/<locale>/<namespace>.json`) found by its namespace. */
-export function catalog (namespace, locale = DEFAULT_LOCALE) {
+export function catalog (namespace, locale = DEFAULT_LOCALE, root = ROOT) {
   const found = []
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -35,7 +35,7 @@ export function catalog (namespace, locale = DEFAULT_LOCALE) {
       else if (entry.name === `${namespace}.json` && path.basename(path.dirname(file)) === locale) found.push(file)
     }
   }
-  walk(path.join(ROOT, 'app'))
+  walk(path.join(root, 'app'))
   if (found.length !== 1) throw new Error(`catalog ${namespace} (${locale}): expected one file, found ${found.length}`)
   return JSON.parse(fs.readFileSync(found[0], 'utf8'))
 }
