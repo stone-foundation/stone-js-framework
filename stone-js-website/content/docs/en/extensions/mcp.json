@@ -60,7 +60,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Logs on stderr, protocol on stdout",
-      "body": "Every tool call is logged to <strong>stderr</strong> so you can watch the agent think, while stdout stays reserved for the JSON-RPC protocol. That single detail is what breaks most hand-rolled stdio MCP servers; here it is handled for you. To read those logs live, run<code>npx stone mcp</code> in a terminal: useful for debugging, never required."
+      "body": "Every tool call is logged to <strong>stderr</strong> so you can watch the agent think, while stdout carries the JSON-RPC protocol and nothing else. The CLI prints no banner for <code>stone mcp</code>, under its alias <code>m</code> or with <code>--quiet</code>, so the first byte a client reads is the start of a JSON-RPC message. <code>--init</code> prints nothing on stdout either: its one line goes to stderr. To read the logs live, run <code>npx stone mcp</code> in a terminal: useful for debugging, never required."
     },
     {
       "type": "callout",
@@ -217,13 +217,21 @@
     },
     {
       "type": "p",
-      "text": "Add project-specific tools. They run in-process and receive their arguments directly. Set the server name, instructions, or the GitHub report tools under <code>mcpDev</code>, in the same <code>stone.config.mjs</code>."
+      "text": "Add project-specific tools where the build is configured, in the <code>mcpDev</code> key of <code>stone.config.mjs</code>. They run in-process, inside the <code>stone mcp</code> process, and sit next to the framework's own tools. The same key sets the server name, its version and its <code>instructions</code>, and a <code>report</code> of <code>{ token, repo }</code> adds the GitHub tools that open a bug or a feature request from the dev loop (<code>stone_report_bug</code> and <code>stone_request_feature</code>)."
     },
     {
       "type": "code",
       "snippet": "c05",
       "file": "stone.config.mjs",
       "lang": "js"
+    },
+    {
+      "type": "p",
+      "text": "A tool that reads arguments says what they are with <code>inputSchema</code>: a JSON Schema object, as above (plain data, which is what a config file wants), or a <a href=\"https://zod.dev\">Zod</a> shape (<code>{ table: z.string() }</code>), written with Zod 3 or Zod 4. Without it the tool is advertised as taking no arguments, and its handler runs without the ones the agent sent, with no error to say so. A tool's handler runs in the process that owns stdout, so log from it with <code>console.error</code>: a <code>console.log</code> there is a line of text inside the protocol stream."
+    },
+    {
+      "type": "p",
+      "text": "There is no decorator and nothing to import from <code>@stone-js/mcp-dev</code> in <code>app/</code>: the package is configured by the build, which is also what keeps it out of a production artifact. <code>npx stone mcp --name other</code> overrides the server name for one run, and <code>--quiet</code> silences the stderr log."
     },
     {
       "type": "h2",
@@ -249,6 +257,10 @@
     {
       "type": "seealso",
       "links": [
+        {
+          "title": "MCP server",
+          "path": "/docs/extensions/mcp-server"
+        },
         {
           "title": "Agent-native patterns",
           "path": "/docs/frontier/agent-native"

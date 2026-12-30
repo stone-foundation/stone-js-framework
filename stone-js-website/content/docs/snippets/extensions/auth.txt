@@ -23,7 +23,7 @@ export class AuthConfiguration implements IConfiguration {
       .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
       .set('stone.auth.issuer', 'https://your-issuer.example')
       .set('stone.auth.audience', 'your-api')
-      .set('stone.auth.ttl', '1h')
+      .set('stone.auth.expiresIn', '1h')
   }
 }
 === c05 compile ===
@@ -99,3 +99,59 @@ export const whoAmI = (event: IncomingHttpEvent) => {
   const user = event.getUser<User>()   // the authenticated principal, or undefined
   return user
 }
+=== c10 compile ===
+import { getString } from '@stone-js/env'
+import { defineConfig } from '@stone-js/core'
+
+export const AuthConfiguration = defineConfig((blueprint) => {
+  blueprint
+    .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
+    .set('stone.auth.issuer', 'https://your-issuer.example')
+    .set('stone.auth.audience', 'your-api')
+    .set('stone.auth.expiresIn', '1h')
+})
+=== c11 compile ===
+import { Auth } from '@stone-js/auth'
+import { getString } from '@stone-js/env'
+import { StoneApp } from '@stone-js/core'
+
+@Auth({
+  algorithm: 'RS256',
+  privateKey: getString('JWT_PRIVATE_KEY'),   // signs the tokens this application mints
+  publicKey: getString('JWT_PUBLIC_KEY')      // verifies the tokens it receives
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c12 compile ===
+import { getString } from '@stone-js/env'
+import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.algorithm', 'RS256')
+  blueprint.set('stone.auth.privateKey', getString('JWT_PRIVATE_KEY'))   // signs the tokens this application mints
+  blueprint.set('stone.auth.publicKey', getString('JWT_PUBLIC_KEY'))     // verifies the tokens it receives
+})
+=== c13 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const mine = ({ tasks }) => (event) => {
+  const user = event.getUser()             // the authenticated principal
+  return tasks.ownedBy(user.id)
+}
+
+export const routes = defineRoutes([
+  [mine, { path: '/tasks/mine', method: 'GET', isFactory: true, middleware: [requireAuth()] }]
+])
+=== c14 skip: fragment: `users` is your own user store ===
+import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.resolveUser', async (claims) => await users.findById(claims.sub))   // awaited: a store lookup
+})
