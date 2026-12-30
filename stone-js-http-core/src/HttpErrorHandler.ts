@@ -46,6 +46,16 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
    * @returns The outgoing http response.
    */
   public handle (error: Error, event: IncomingHttpEvent): OutgoingHttpResponse {
+    // The kernel's default error handler is one for the whole app, and an app may stack contexts over
+    // one domain: an HTTP service and a console, say. This handler answers HTTP events. An event of
+    // another context (a command, a queued job) has nothing to negotiate, so the error goes on as it
+    // was raised, to the error handler of its own adapter. That is what an app with no default
+    // handler does, and what this handler did not do: it failed on `event.preferredType` and the
+    // error the command raised was replaced by a `TypeError`.
+    if (typeof event?.preferredType !== 'function') {
+      throw error
+    }
+
     const httpError = error as HttpError
     const types = ['json', 'html', 'xml', 'text']
     const message = (error: string): string | { error: string } => {
