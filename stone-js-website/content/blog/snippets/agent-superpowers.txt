@@ -1,13 +1,77 @@
 === c01 ===
-npm i -D @stone-js/mcp-dev   # that is the whole setup
-npx stone mcp --init         # registers the server in .mcp.json
+npm i -D @stone-js/mcp-dev
+npx stone mcp --init
 === c02 ===
-agent -> tools/list
-stone <- stone_routes · stone_app · stone_config · project_notes · stone_search
-agent -> stone_routes
-stone <- GET /tasks (Tasks.list) · POST /tasks (Tasks.create)
-agent -> stone_search { query: "how do adapters collapse at runtime" }
-stone <- the runtime collapse selects one adapter per invocation …
-=== c03 ===
-stone mcp --init   # create/merge .mcp.json
-mkdir -p .claude/skills && cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
+agent -> stone_search { "query": "adapter" }
+stone <- [ { "kind": "concept", "title": "Adapter (Integration)", "text": "One package per platform. …" }, … ]
+agent -> stone_app
+stone <- { "name": "agent-superpowers", "platform": "node_http", "counts": { … }, … }
+=== c03 skip: framework: TS2353 BuilderConfig has no mcpDev key (Object literal may only specify known properties, and 'mcpDev' does not exist in type 'Partial<BuilderConfig>'), @stone-js/cli ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  mcpDev: {
+    tools: [
+      {
+        name: 'project_notes',
+        description: 'Conventions of this project, for the coding agent.',
+        handler: () => ({ stack: 'Stone.js on Node HTTP', tests: 'vitest, behavioral' })
+      }
+    ]
+  }
+})
+=== c04 ===
+mkdir -p .claude/skills
+cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Mcp } from '@stone-js/mcp'
+import { Auth } from '@stone-js/auth'
+import { Routing } from '@stone-js/router'
+import { Validation } from '@stone-js/validation'
+import { RateLimit } from '@stone-js/rate-limit'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Mcp({ instructions: 'Manage tasks. List them before you add one.' })
+@RateLimit()
+@Validation()
+@Auth()   // plus a signing key, as usual: stone.auth.secret or a JWKS URI
+@Routing()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c06 compile ===
+import { z } from 'zod'
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+const NewTask = z.object({ title: z.string().min(1).max(120) })
+type NewTask = z.infer<typeof NewTask>
+
+// Yours, backed by your store.
+interface TaskService { all: () => unknown[], add: (title: string) => unknown }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly taskService: TaskService
+
+  constructor ({ taskService }: { taskService: TaskService }) {
+    this.taskService = taskService
+  }
+
+  @Get('/', { auth: true, mcp: { name: 'list-tasks', description: 'List every task.' } })
+  list () {
+    return this.taskService.all()
+  }
+
+  @Post('/', {
+    auth: true,
+    validation: NewTask,
+    rateLimit: { max: 20, window: 60, by: 'user' },
+    mcp: { name: 'create-task', description: 'Add a task. The title is 1 to 120 characters.' }
+  })
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<NewTask>({ title: '' })
+    return this.taskService.add(title)
+  }
+}

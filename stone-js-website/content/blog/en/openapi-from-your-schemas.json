@@ -1,5 +1,5 @@
 {
-  "lead": "A public API deserves a public contract. So teams write an OpenAPI document, and the day after they write it, the code moves and the document does not. A hand-written spec is a promise you stop keeping almost immediately. The way out is to stop writing it by hand.",
+  "lead": "A public API deserves a public contract. So a team writes an OpenAPI document, and the day after, the code moves and the document does not. In Stone.js you do not write it. Each route already says what it accepts and what it answers, and the contract is read off those declarations.",
   "blocks": [
     {
       "type": "h2",
@@ -7,63 +7,139 @@
     },
     {
       "type": "p",
-      "text": "The moment you have both the code and a separate spec, you have two descriptions of the same API and a full-time job keeping them equal. Nobody does that job forever. The spec grows stale, consumers trust it less, and eventually it describes an API that no longer exists."
-    },
-    {
-      "type": "p",
-      "text": "You already wrote the truth once: the validation schemas that decide what each route accepts. The contract should be a view of those, not a parallel artifact you maintain in parallel."
+      "text": "A spec kept next to the code is a second description of the same API, and a standing job to keep the two equal. Nobody does that job forever: the spec goes stale, consumers trust it less, and it ends up describing an API that no longer exists. The fix is to keep one description, the code, and generate the other. You have already written most of it: a route declares its path, a validation schema what it accepts, a resource what leaves."
     },
     {
       "type": "diagram",
-      "caption": "The schemas you validate against become the JSON Schema in the document. One source, generated, never a second copy to maintain.",
+      "caption": "What each route declares is read when the document is requested. One source, generated, never a second copy to maintain.",
       "nodes": [
         {
-          "label": "Your schemas",
-          "sub": "validation",
+          "label": "Routes and schemas",
+          "sub": "what you declared",
           "kind": "domain"
         },
         {
-          "label": "toJsonSchema",
-          "sub": "schema → JSON Schema",
-          "kind": "context"
-        },
-        {
           "label": "OpenApiGenerator",
-          "sub": "a valid OpenAPI doc",
+          "sub": "read per request",
           "kind": "context"
         },
         {
           "label": "/openapi.json",
-          "sub": "served from a route",
+          "sub": "and /docs",
           "kind": "store"
         }
       ]
     },
     {
       "type": "h2",
-      "text": "Generate the document"
+      "text": "Declare the route once"
     },
     {
       "type": "p",
-      "text": "<code>OpenApiGenerator</code> builds a valid OpenAPI document from your app: the info block, the servers, and the paths and schemas taken from your routes, validation and resources. Under the hood <code>toJsonSchema</code> converts your Zod and Standard Schemas into the JSON Schema the document embeds, which is why the contract stays a faithful view of what you actually validate."
+      "text": "One endpoint of a Tasks API, with nothing OpenAPI-specific in it. The route names the schema that guards its body and the resource that shapes its answer, and the handler says it answers <code>201</code>. The schemas live in one file, because the code and the contract both read them."
     },
     {
       "type": "code",
       "snippet": "c01",
-      "file": "app/openapi.ts"
-    },
-    {
-      "type": "h2",
-      "text": "Serve it"
-    },
-    {
-      "type": "p",
-      "text": "Expose the built document from a route. Machines, tools and agents read it directly; point any OpenAPI viewer (Swagger UI, Scalar) at that URL for a human-friendly, interactive explorer, so there is no second document and no separate docs site to keep in sync."
+      "file": "app/schemas.ts"
     },
     {
       "type": "code",
       "snippet": "c02",
-      "file": "app/OpenApiController.ts"
+      "file": "app/TaskResource.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Task.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/TaskController.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>validation</code> maps a source (<code>body</code>, <code>query</code>, <code>params</code>) to a schema. The validation module enforces it before the handler runs, sets <code>validatedBody</code> once it passed, and the contract reads the same declaration. <code>@Validate()</code> on the handler is the equivalent form. <code>createTask</code> is pure, and the domain task it builds carries a <code>createdAt</code> that the resource does not describe, so it never leaves the API."
+    },
+    {
+      "type": "p",
+      "text": "A failed check throws a <code>ValidationError</code>, and the validation module says nothing about HTTP: the status is your application's call, stated once in an error handler. Without one, 0.8.20 answers <code>500</code>. This handler sends the <code>422</code> that the contract above advertises (see <link to=\"/docs/extensions/validation\">Validation</link>)."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/ValidationErrorHandler.ts"
+    },
+    {
+      "type": "h2",
+      "text": "Turn the contract on"
+    },
+    {
+      "type": "p",
+      "text": "<code>@OpenApi()</code> publishes it. It reads the routing table, so it needs <code>@Routing()</code>. <code>@Validation()</code> is what makes <code>validation</code> run: without it the contract would list the schema and nothing would enforce it. <code>@NodeConsole()</code> is only there for the export command further down."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Run it (<code>stone dev</code>, on port 8080 or <code>PORT</code>). <code>/docs</code> is a Swagger UI page, and <code>/openapi.json</code> is the document it loads, the same one a tool or an agent can fetch. For <code>POST /tasks</code> it says this (abridged):"
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "GET /openapi.json",
+      "lang": "json"
+    },
+    {
+      "type": "h2",
+      "text": "What is derived, and what you still say"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>From the router:</strong> paths, methods, path parameters (<code>:id</code> is published as <code>{id}</code>) and the route <code>name</code> as operation id.",
+        "<strong>From the declarations:</strong> the request from <code>validation</code> (a <code>query</code> schema becomes query parameters), the response and its status from <code>resource</code> (or <code>@Returns()</code>) and the response decorator, protection from <code>auth</code> or <code>@Protect()</code>. A route with no resource is published as a plain <code>200</code>.",
+        "<strong>What it cannot know</strong> goes under <code>contract</code> on the route: a summary, tags, extra responses. What you write there wins, and <code>contract: false</code> keeps an endpoint out."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Serve it your way"
+    },
+    {
+      "type": "p",
+      "text": "The defaults are <code>/openapi.json</code> and <code>/docs</code>. Under <code>stone.openapi</code>, <code>specPath</code> and <code>docsPath</code> move them, and <code>docsPath: false</code> serves the JSON alone. To assemble the document yourself, build it with <code>OpenApiGenerator</code> and hand it to <code>stone.openapi.document</code>."
+    },
+    {
+      "type": "p",
+      "text": "The server URL in the document is the host that answered, and on a local run that is <code>http://localhost</code> without the port. Declare <code>servers</code> when clients should call another address (a proxy, a gateway stage, a local port). The starter does it from the environment: <code>PUBLIC_URL</code> when set, else <code>localhost</code> on <code>PORT</code> (8080 by default)."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/configurations/OpenApiConfiguration.ts"
+    },
+    {
+      "type": "p",
+      "text": "To review contract changes in a pull request, <code>npm run openapi</code> (that is, <code>stone openapi export -o openapi.json</code>) writes the document to a file, with the Node console adapter on the app (see <link to=\"/docs/adapters/node-cli\">Node CLI</link>). The starter commits that file, and a test fails until it is regenerated, so a change to the public contract shows up as a diff."
+    },
+    {
+      "type": "h2",
+      "text": "What this does not do"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>It does not derive error responses.</strong> State them under <code>contract.responses</code>. A resource describes one item, so state a list as an array there too.",
+        "<strong>Not every validator converts.</strong> Zod 3 and 4, and any schema exposing <code>toJSONSchema()</code>, are converted, and a plain JSON Schema passes through. Valibot is not converted, and its schema object would be embedded as is: describe its payload as JSON Schema under <code>contract.request</code>, which wins over what <code>validation</code> says.",
+        "<strong>It publishes OpenAPI 3.0.3.</strong> A protected route names a <code>bearerAuth</code> scheme (<code>securityScheme</code> renames it) that the document does not define.",
+        "<strong>It lists its own routes.</strong> <code>/openapi.json</code> and <code>/docs</code> appear in <code>paths</code>, and every <code>GET</code> is also published as <code>HEAD</code> with the same <code>operationId</code>, which the OpenAPI specification does not allow (an operation id must be unique).",
+        "<strong>The explorer comes from a CDN.</strong> <code>/docs</code> loads Swagger UI from unpkg, so it needs outbound network access."
+      ]
     },
     {
       "type": "h2",
@@ -72,14 +148,14 @@
     {
       "type": "list",
       "items": [
-        "<strong>The contract cannot drift.</strong> It is generated from the schemas that already gate your routes, so it is true by construction.",
-        "<strong>Zero second document.</strong> You maintain schemas, not a spec, and the spec follows for free on every build.",
-        "<strong>One contract, two readers.</strong> The same document that documents your API for humans describes it for machines and agents."
+        "<strong>What the router knows cannot drift.</strong> It is read from the declarations that run, so it is true by construction. Only the lines under <code>contract</code> can go stale.",
+        "<strong>You maintain declarations, not a spec.</strong> Add a route or tighten a schema and the document follows on the next request.",
+        "<strong>One contract, two readers.</strong> People get Swagger UI, machines and agents get the JSON."
       ]
     },
     {
       "type": "p",
-      "text": "The generator and JSON Schema conversion are covered in <link to=\"/docs/extensions/openapi\">OpenAPI</link>. Because the schemas come from <link to=\"/docs/extensions/validation\">Validation</link>, the same objects that reject a bad request are the ones that describe a good one. Paired with the <link to=\"/docs/contexts/agents\">agent-native tooling</link>, an agent can even discover your endpoints from the contract you already generate."
+      "text": "Everything here is detailed in <link to=\"/docs/extensions/openapi\">OpenAPI</link>, with the schemas in <link to=\"/docs/extensions/validation\">Validation</link> and the responses in <link to=\"/docs/extensions/resources\">Resources</link>. The <code>openapi-contract</code> starter below is this article as a running app: the code above, tests that boot it and check the document against the answers it gives, and a committed <code>openapi.json</code> to review."
     }
   ]
 }

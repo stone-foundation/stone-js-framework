@@ -1,16 +1,149 @@
 === c01 compile ===
-import { OpenApiGenerator } from '@stone-js/openapi'
+import { z } from 'zod'
 
-export const spec = OpenApiGenerator
-  .create({ title: 'Tasks API', version: '1.0.0' })
-  .addServer('https://api.example.com')
-  .build()   // a valid OpenAPI document
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+export type NewTaskInput = z.infer<typeof NewTask>
+
+// What a rejected request answers: sent by the error handler, documented as the 422.
+export const ValidationFailure = z.object({
+  message: z.string(),
+  errors: z.record(z.string(), z.array(z.string()))
+})
+export type ValidationFailureBody = z.infer<typeof ValidationFailure>
 === c02 compile ===
-import { EventHandler, Get } from '@stone-js/router'
-import { spec } from './openapi'
+import { z } from 'zod'
+import { ApiResource, Resource, ResourceSchema } from '@stone-js/resources'
 
-@EventHandler('/openapi.json')
-export class OpenApiController {
-  @Get('/')
-  document () { return spec }   // the generated OpenAPI document, as JSON
+@ApiResource('task')
+export class TaskResource extends Resource {
+  schema (): ResourceSchema {
+    return z.object({ id: z.string(), title: z.string(), done: z.boolean() })
+  }
+}
+=== c03 compile ===
+import { randomUUID } from 'node:crypto'
+import { NewTaskInput } from './schemas'
+
+export interface Task { id: string, title: string, done: boolean, createdAt: string }
+
+export function createTask ({ title }: NewTaskInput): Task {
+  return { id: randomUUID(), title, done: false, createdAt: new Date().toISOString() }
+}
+=== c04 compile ===
+import { Task, createTask } from './Task'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+import { NewTask, NewTaskInput, ValidationFailure } from './schemas'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Post('/', {
+    name: 'tasks.create',
+    validation: { body: NewTask },
+    resource: 'task',
+    contract: {
+      summary: 'Create a task',
+      tags: ['tasks'],
+      responses: { 422: { description: 'The body failed validation.', schema: ValidationFailure } }
+    }
+  })
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent): Task {
+    const input = event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput
+    return createTask(input) // persist it in your own store here
+  }
+}
+=== c05 compile ===
+import { ValidationError } from '@stone-js/validation'
+import { ErrorHandler, IErrorHandler, Promiseable } from '@stone-js/core'
+import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-core'
+import { ValidationFailureBody } from './schemas'
+
+@ErrorHandler({ error: ['ValidationError'] })
+export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> {
+  handle (error: ValidationError, _event: IncomingHttpEvent): Promiseable<unknown> {
+    const content: ValidationFailureBody = {
+      message: 'The given data failed validation.',
+      errors: error.toIssuesRecord()
+    }
+    return { statusCode: HTTP_UNPROCESSABLE_ENTITY, content }
+  }
+}
+=== c06 compile ===
+import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
+import { StoneApp, LogLevel } from '@stone-js/core'
+import { Validation } from '@stone-js/validation'
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@OpenApi({
+  info: {
+    title: 'Tasks API',
+    version: '1.0.0',
+    description: 'A tiny task API whose contract is generated from the declarations its routes already carry.'
+  }
+})
+@Validation()
+@Routing()
+@NodeConsole()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'OpenApiContract', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c07 ===
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Tasks API", "version": "1.0.0" },
+  "paths": {
+    "/tasks": {
+      "post": {
+        "summary": "Create a task",
+        "tags": ["tasks"],
+        "operationId": "tasks.create",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": {
+            "type": "object",
+            "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 120 } },
+            "required": ["title"]
+          } } }
+        },
+        "responses": {
+          "201": {
+            "description": "The resource, as published by its schema.",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "done": { "type": "boolean" } },
+              "required": ["id", "title", "done"],
+              "additionalProperties": false
+            } } }
+          },
+          "422": {
+            "description": "The body failed validation.",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": {
+                "message": { "type": "string" },
+                "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+              },
+              "required": ["message", "errors"],
+              "additionalProperties": false
+            } } }
+          }
+        }
+      }
+    }
+  }
+}
+=== c08 compile ===
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+@Configuration()
+export class OpenApiConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    const url = getString('PUBLIC_URL', `http://localhost:${getString('PORT', '8080')}`)
+
+    blueprint.set('stone.openapi.servers', [{ url, description: 'Where clients call this API' }])
+  }
 }

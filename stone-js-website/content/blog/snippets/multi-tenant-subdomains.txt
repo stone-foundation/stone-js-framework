@@ -1,32 +1,143 @@
 === c01 compile ===
-import { IncomingHttpEvent } from '@stone-js/http-core'
-import { EventHandler, Get } from '@stone-js/router'
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
 
-interface TenantService { dashboard: (tenant: string) => unknown }
+@Configuration()
+export class ProxyConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    // Your load balancer's address range. Empty by default: no forwarded header is believed.
+    const trustedIp = getString('TRUSTED_PROXY_IPS', '')
+      .split(',')
+      .map((range) => range.trim())
+      .filter((range) => range !== '')
 
-@EventHandler('/', { domain: '{tenant}.example.com' })   // capture a subdomain
-export class TenantController {
-  private readonly tenants: TenantService
-
-  constructor ({ tenants }: { tenants: TenantService }) { this.tenants = tenants }
-
-  @Get('/dashboard')
-  dashboard (event: IncomingHttpEvent) {
-    const tenant = event.getParam<string>('tenant', '')      // from the host, not the path
-    return this.tenants.dashboard(tenant)
+    blueprint.set('stone.http.proxies.trustedIp', trustedIp)
   }
 }
 === c02 compile ===
-import { EventHandler, Get } from '@stone-js/router'
+import { StoneApp, LogLevel } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
 
-@EventHandler()
-export class AdminController {
-  @Get('/', { domain: 'admin.example.com' })   // the reserved host, matched first
-  home () { /* ... */ }
+@Routing()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'MultiTenant', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c03 compile ===
+import { Service } from '@stone-js/core'
+
+export interface Tenant {
+  id: string
+  plan: string
+  seats: number
 }
 
-@EventHandler('/', {
-  domain: '{tenant}.example.com',
-  rules: { tenant: /[a-z0-9-]+/ }             // constrain the subdomain
+/**
+ * Stands in for your tenant table: in a real app this is a database or a cache you choose.
+ * Stone.js keeps nothing between events, so a shared store is always yours. The table below is
+ * constant data, rebuilt with the service on every event: it is not state.
+ */
+@Service({ alias: 'tenantService' })
+export class TenantService {
+  private readonly tenants = new Map<string, Tenant>([
+    ['acme', { id: 'acme', plan: 'enterprise', seats: 250 }],
+    ['globex', { id: 'globex', plan: 'team', seats: 12 }]
+  ])
+
+  /** acme.example.com is the tenant acme. Any other host is nobody. */
+  fromHost (hostname: string): Tenant | undefined {
+    const [label, ...rest] = hostname.split('.')
+    return rest.join('.') === 'example.com' ? this.tenants.get(label) : undefined
+  }
+}
+=== c04 compile ===
+import { TenantService } from './TenantService'
+import { IMiddleware, MetaMiddleware, NextMiddleware } from '@stone-js/core'
+import { NotFoundError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export class ResolveTenant implements IMiddleware<IncomingHttpEvent, OutgoingHttpResponse> {
+  private readonly tenantService: TenantService
+
+  constructor ({ tenantService }: { tenantService: TenantService }) {
+    this.tenantService = tenantService
+  }
+
+  async handle (
+    event: IncomingHttpEvent,
+    next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>
+  ): Promise<OutgoingHttpResponse> {
+    const tenant = this.tenantService.fromHost(event.hostname)
+
+    if (tenant === undefined) {
+      throw new NotFoundError('No tenant at ' + event.hostname) // never reaches a handler
+    }
+
+    event.setMetadataValue('tenant', tenant) // on this event only
+    return await next(event)
+  }
+}
+
+export const MetaResolveTenant: MetaMiddleware<IncomingHttpEvent, OutgoingHttpResponse> = {
+  module: ResolveTenant,
+  isClass: true
+}
+=== c05 compile ===
+import { Tenant } from './TenantService'
+import { MetaResolveTenant } from './ResolveTenant'
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/', { middleware: [MetaResolveTenant] }) // the guard covers the whole controller
+export class TenantController {
+  @Get('/dashboard')
+  @JsonHttpResponse(200)
+  dashboard (event: IncomingHttpEvent): Tenant {
+    return event.getMetadataValue<Tenant>('tenant') as Tenant
+  }
+}
+=== c06 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { JsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/')
+export class AdminController {
+  @Get('/admin', { domain: 'admin.example.com' }) // answers on this host only
+  @JsonHttpResponse(200)
+  home (): { surface: string } {
+    return { surface: 'admin' }
+  }
+}
+=== c07 compile ===
+import { describe, expect, it } from 'vitest'
+import { createTestApp, TestResponse } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
+
+const app = await createTestApp()
+const get = async (url: string): Promise<TestResponse> => await app.send(makeIncomingHttpEvent({ url }))
+
+describe('tenant by subdomain', () => {
+  it('serves each tenant its own data from the same route', async () => {
+    expect((await get('http://acme.example.com/dashboard')).json()).toMatchObject({ id: 'acme', seats: 250 })
+    expect((await get('http://globex.example.com/dashboard')).json()).toMatchObject({ id: 'globex', seats: 12 })
+  })
+
+  it('answers 404 for an unknown tenant and for the reserved host', async () => {
+    expect((await get('http://initech.example.com/dashboard')).statusCode).toBe(404)
+    expect((await get('http://admin.example.com/dashboard')).statusCode).toBe(404)
+  })
+
+  it('keeps the admin surface on its own host', async () => {
+    expect((await get('http://admin.example.com/admin')).statusCode).toBe(200)
+    expect((await get('http://acme.example.com/admin')).statusCode).toBe(404)
+  })
+
+  it('never lets a query string choose the tenant', async () => {
+    expect((await get('http://acme.example.com/dashboard?tenant=globex')).json()).toMatchObject({ id: 'acme' })
+  })
+
+  it('keeps simultaneous requests apart', async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 'acme' : 'globex'))
+    const replies = await Promise.all(ids.map(async (id) => await get('http://' + id + '.example.com/dashboard')))
+    expect(replies.map((reply) => reply.json<{ id: string }>().id)).toEqual(ids)
+  })
 })
-export class TenantController { /* ... */ }
