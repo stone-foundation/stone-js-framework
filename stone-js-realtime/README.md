@@ -39,10 +39,12 @@ Declarative (single connection):
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 
-@Realtime({ driver: 'redis', url: 'redis://localhost:6379' })
+@Realtime({ driver: 'redis', options: { host: 'localhost', port: 6379 } })
 @StoneApp({ name: 'app' })
 export class Application {}
 ```
+
+`@Realtime` takes the settings of one connection. Two of its options are not about the connection: `clientUrl` is the WebSocket endpoint the isomorphic client connects to (see [On the frontend](#on-the-frontend)), and its older name `url` still works but is deprecated. Neither is the address of Redis: that is `options` or `client` here, or `url` on a connection of `stone.realtime.connections` below.
 
 Imperative / multi-connection via `stone.realtime`:
 
@@ -108,13 +110,30 @@ realtime.on('room:1', (message) => render(message.payload))
 await realtime.to('room:1').emit('message', { text: 'hi' })
 ```
 
+When the client is built by the container, its endpoint is `stone.realtime.clientUrl` (or `@Realtime({ clientUrl })`).
+
+`connect()` rejects, with a `RealtimeError` that names the endpoint, when the connection cannot be opened. After that, and after a connection that drops, the client reconnects on its own, with an exponential backoff that is capped and jittered, and asks again for every channel it listens to. `close()` stops it. It is on by default and tunable (`stone.realtime.reconnect` for the container's client):
+
+```ts
+RealtimeClient.create({
+  url: 'wss://api.example.com/ws',
+  reconnect: { initialDelay: 500, maxDelay: 30000, factor: 2, jitter: 0.5, maxAttempts: Infinity } // these are the defaults
+})
+
+RealtimeClient.create({ url: 'wss://api.example.com/ws', reconnect: false }) // never reconnect
+```
+
 ## Drivers
 
 | driver     | backing        | notes                                                                              |
 | ---------- | -------------- | ---------------------------------------------------------------------------------- |
 | `memory`   | built-in       | In-process fan-out. Zero-config default; single node.                              |
-| `redis`    | `ioredis`      | Pub/sub fan-out across every node.                                                 |
+| `redis`    | `ioredis`      | Pub/sub fan-out across every node: each node delivers to the sockets it holds, once.|
 | `provider` | coming next    | Cloud fan-out (EventBridge, Momento, Ably) wired as a driver, never grafted onto core. |
+
+### Redis across several nodes
+
+`broadcast` publishes on Redis and nothing else. Every node that has something to deliver to (a socket in its connection store, or a listener) subscribes once, for everything under its `prefix`, and hands each message to the sockets that are members of the channel, the node that published included, so a socket is sent a message once. A node that only publishes opens one Redis connection and subscribes to nothing. The connections belong to the connection name, not to a request: they are opened once and shared by everything that asks for that name, and `await broadcaster.close()` ends them on shutdown. Delivery is at-most-once, as Redis pub/sub is, and presence is read from the connection store, which for the in-memory one is the sockets of this node.
 
 > The WebSocket server that holds connections ships as a separate adapter (`node-ws`, `aws-apigw-ws`); it populates the connection store and dispatches lifecycle events into the same router.
 
