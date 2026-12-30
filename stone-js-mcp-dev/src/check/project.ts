@@ -276,7 +276,10 @@ function scanSources (root: string): { decoratedFiles: string[], reflectMetadata
     if (existsSync(dir) && statSync(dir).isDirectory()) { walk(dir) }
   }
 
-  return { decoratedFiles: decoratedFiles.sort(), reflectMetadataFiles: reflectMetadataFiles.sort() }
+  // A fixed locale, so that the order of the files in a report is the same on every machine.
+  const byName = (a: string, b: string): number => a.localeCompare(b, 'en')
+
+  return { decoratedFiles: decoratedFiles.sort(byName), reflectMetadataFiles: reflectMetadataFiles.sort(byName) }
 }
 
 /**
