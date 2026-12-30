@@ -1,5 +1,8 @@
-=== c01 ===
+=== c01 compile ===
 import { Container } from '@stone-js/service-container'
+
+// Your own service, built from the config binding.
+class TaskService { constructor (readonly config: unknown) {} }
 
 const container = Container.create()
 

@@ -1,34 +1,53 @@
-=== c01 ===
-import { Get, EventHandler } from '@stone-js/router'
+=== c01 compile ===
+import { Get, EventHandler, BindingResolver } from '@stone-js/router'
 import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+// A resolver receives the param name, its raw value and the container.
+const findTask: BindingResolver = (_key, value, container) => container?.resolve<TaskService>('tasks').find(String(value))
 
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
   constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
   // Resolve the :id param into a Task before the handler runs.
-  @Get('/:id', {
-    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
-  })
+  @Get('/:id', { bindings: { id: findTask } })
   show (event: IncomingHttpEvent) {
-    const task = event.get<Task>('id')   // already the resolved Task, not the raw id
+    const task = event.getParam<Task>('id')   // already the resolved Task, not the raw id
     return task
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 
+class TaskController {
+  show (event) { return event.getParam('id') }
+}
+
+// A resolver receives the param name, its raw value and the container.
+const findTask = (_key, value, container) => container.resolve('tasks').find(value)
+
 export const routes = defineRoutes([
-  [defineEventHandler(TaskController, 'show'), {
+  {
     path: '/tasks/:id',
     method: 'GET',
-    bindings: { id: (value, { container }) => container.resolve('tasks').find(value) }
-  }]
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }),
+    bindings: { id: findTask }
+  }
 ])
-=== c03 ===
-export const bindTask = (value, { container }) => {
-  const task = container.resolve('tasks').find(value)
-  if (task === undefined) throw new RuntimeError('Task not found')  // 404 at the edge
+=== c03 compile ===
+import { NotFoundError } from '@stone-js/http-core'
+import { BindingResolver } from '@stone-js/router'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+export const bindTask: BindingResolver = (_key, value, container) => {
+  const task = container?.resolve<TaskService>('tasks').find(String(value))
+  if (task === undefined) throw new NotFoundError('Task not found')  // 404 at the edge
   return task
 }
 

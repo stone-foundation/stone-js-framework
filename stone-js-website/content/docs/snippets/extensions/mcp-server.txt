@@ -1,7 +1,7 @@
 === c01 ===
 npm i @stone-js/mcp
 npm i @stone-js/openapi   # optional, to derive tool arguments from your schemas
-=== c02 ===
+=== c02 compile ===
 import { Mcp } from '@stone-js/mcp'
 import { Routing } from '@stone-js/router'
 import { StoneApp } from '@stone-js/core'
@@ -10,7 +10,7 @@ import { StoneApp } from '@stone-js/core'
 @Routing()
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { mcpBlueprint } from '@stone-js/mcp'
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 
@@ -18,29 +18,49 @@ import { defineConfig, defineStoneApp } from '@stone-js/core'
 export const App = defineStoneApp({ name: 'app' }, [mcpBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.mcp', {
-  instructions: 'Tools for managing notes. Read before you write.',
-  route: { auth: true }
-}))
-=== c04 ===
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.mcp', {
+    instructions: 'Tools for managing notes. Read before you write.',
+    route: { auth: true }
+  })
+})
+=== c04 compile ===
+import { Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
 export class NotesController {
   @Post('/notes', { mcp: 'create-note' })
   create (event: IncomingHttpEvent) { /* ... */ }
 }
-=== c05 ===
-export const NotesController = defineEventHandler({}, {
-  create: definePost('/notes', { mcp: 'create-note' })
-})
-=== c06 ===
-@Post('/notes', {
-  mcp: {
-    name: 'create-note',
-    description: 'Create a note for the signed-in user.',
-    annotations: { destructiveHint: false }
-  }
-})
-=== c07 ===
+=== c05 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+class NotesController {
+  create (event) { /* ... */ }
+}
+
+export const routes = defineRoutes([
+  { path: '/notes', method: 'POST', mcp: 'create-note',
+    handler: defineEventHandler(NotesController, { isClass: true, action: 'create' }) }
+])
+=== c06 compile ===
+import { Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+export class NotesController {
+  @Post('/notes', {
+    mcp: {
+      name: 'create-note',
+      description: 'Create a note for the signed-in user.',
+      annotations: { destructiveHint: false }
+    }
+  })
+  create (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c07 compile ===
 import { Tool } from '@stone-js/mcp'
+import { Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
 class NotesController {
   @Tool({ name: 'create-note', description: 'Create a note for the signed-in user.' })
@@ -50,8 +70,12 @@ class NotesController {
 === c08 ===
 tools/call  ->  a real request to the route
                 ->  rate limit -> auth -> authz -> validation -> handler
-=== c09 ===
-blueprint.set('stone.mcp.route', {
-  auth: true,
-  rateLimit: { max: 60, window: 60, by: 'user' }
+=== c09 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.mcp.route', {
+    auth: true,
+    rateLimit: { max: 60, window: 60, by: 'user' }
+  })
 })

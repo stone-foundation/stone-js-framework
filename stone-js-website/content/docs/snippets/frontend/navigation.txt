@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { StoneLink, useRouter, useRoute } from '@stone-js/use-react'
 
 export function Nav () {
@@ -6,32 +6,46 @@ export function Nav () {
   const route = useRoute()
   return (
     <nav>
-      <StoneLink to='/tasks' className={route?.name === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
+      <StoneLink to='/tasks' className={route?.getOption<string>('name') === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
       <StoneLink to={router.generate({ name: 'tasks.show', params: { id: 1 } })}>First</StoneLink>
     </nav>
   )
 }
-=== c02 ===
-const router = useRouter()
+=== c02 compile ===
+import { useRouter } from '@stone-js/use-react'
 
-async function onSubmit (values: NewTask) {
-  const task = await api.create(values)
-  router.navigate(router.generate({ name: 'tasks.show', params: { id: task.id } }))
+interface NewTask { title: string }
+interface TaskApi { create: (values: NewTask) => Promise<{ id: string }> }
+
+export function NewTaskForm ({ api }: { api: TaskApi }) {
+  const router = useRouter()
+
+  async function onSubmit (values: NewTask) {
+    const task = await api.create(values)
+    router.navigate(router.generate({ name: 'tasks.show', params: { id: task.id } }))
+  }
+
+  return <button onClick={() => { void onSubmit({ title: 'Write the docs' }) }}>Create</button>
 }
-=== c03 ===
+=== c03 compile ===
 import { defineConfig } from '@stone-js/core'
+import { RouterNavigator } from '@stone-js/router'
 
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.router.navigator', ({ path, replace, options }) => {
+  blueprint.set<RouterNavigator>('stone.router.navigator', ({ path, replace, options }) => {
     // Perform the platform's effect. The path is already resolved.
   })
 })
-=== c04 ===
+=== c04 compile ===
 import { setupScrollRestoration } from '@stone-js/use-react'
 
 setupScrollRestoration()   // top on navigate, remembered position on back/forward
-=== c05 ===
+=== c05 compile ===
+import { ReactNode } from 'react'
+import { Root } from 'react-dom/client'
 import { renderWithTransition } from '@stone-js/use-react'
 
 // Wrap the render so route changes animate where the browser supports it.
-renderWithTransition(app)
+export function show (root: Root, app: ReactNode) {
+  renderWithTransition(root, app, { isNavigation: true })
+}

@@ -28,7 +28,7 @@
     },
     {
       "type": "p",
-      "text": "Each declarative decorator has an imperative twin. The third argument of most helpers is the <code>isFactory</code> flag; pass <code>true</code> for a factory, omit it for a class."
+      "text": "Each declarative decorator has an imperative twin. The options of most helpers say what kind of module you pass: <code>{ isFactory: true }</code> for a factory, <code>{ isClass: true }</code> for a class, and no flag for a plain function, where that form exists."
     },
     {
       "type": "props",
@@ -40,19 +40,19 @@
           "desc": "The manifest (equivalent of @StoneApp)."
         },
         {
-          "name": "defineService(mod, opts, isFactory?)",
+          "name": "defineService(mod, opts)",
           "type": "service",
           "desc": "A service (equivalent of @Service)."
         },
         {
-          "name": "defineServiceProvider(mod, opts, isFactory?)",
+          "name": "defineServiceProvider(mod, options?)",
           "type": "provider",
           "desc": "A provider (equivalent of @Provider)."
         },
         {
-          "name": "defineEventHandler(mod, method?)",
-          "type": "handler",
-          "desc": "A route handler (equivalent of @EventHandler + verbs)."
+          "name": "defineRoutes(routes) / defineRoute(handler, route)",
+          "type": "route",
+          "desc": "Routes with their handlers (equivalent of @EventHandler + verbs)."
         },
         {
           "name": "defineMiddleware(mod, opts)",
@@ -60,12 +60,12 @@
           "desc": "Middleware (equivalent of @Middleware)."
         },
         {
-          "name": "defineEventListener(mod, opts, isFactory?)",
+          "name": "defineEventListener(mod, opts)",
           "type": "listener",
           "desc": "An event listener (equivalent of @Listener)."
         },
         {
-          "name": "defineErrorHandler(mod, opts, isFactory?)",
+          "name": "defineErrorHandler(mod, opts)",
           "type": "error handler",
           "desc": "An error handler (equivalent of @ErrorHandler)."
         },
@@ -84,7 +84,8 @@
     {
       "type": "code",
       "snippet": "c02",
-      "file": "app/App.ts"
+      "file": "app/App.js",
+      "lang": "js"
     },
     {
       "type": "callout",

@@ -1,14 +1,14 @@
 === c01 ===
 npm i @stone-js/cache
 npm i ioredis   # only for the Redis store
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Cache } from '@stone-js/cache'
 
 @Cache({ driver: 'memory' })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { cacheBlueprint } from '@stone-js/cache'
 
@@ -16,16 +16,21 @@ import { cacheBlueprint } from '@stone-js/cache'
 export const App = defineStoneApp({ name: 'app' }, [cacheBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cache', {
-  default: 'redis',
-  stores: [
-    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'app' },
-    { name: 'ram', driver: 'memory', ttl: 60 }
-  ]
-}))
-=== c04 ===
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.cache', {
+    default: 'redis',
+    stores: [
+      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'app' },
+      { name: 'ram', driver: 'memory', ttl: 60 }
+    ]
+  })
+})
+=== c04 compile ===
+import { CacheStore } from '@stone-js/cache'
+
 export class ReportService {
-  constructor (private readonly cache) {}
+  private readonly cache: CacheStore
+  constructor ({ cache }: { cache: CacheStore }) { this.cache = cache }
 
   async monthly (year: number) {
     return await this.cache.remember(
@@ -34,11 +39,22 @@ export class ReportService {
       { ttl: 300, tags: ['reports'] }
     )
   }
+
+  private async compute (year: number) { return { year, total: 0 } }   // the expensive part
 }
-=== c05 ===
+=== c05 compile ===
 import { Cacheable, CacheEvict, CachePut } from '@stone-js/cache'
 
+interface UserRepository {
+  get: (id: string) => Promise<object>
+  save: (id: string, data: object) => Promise<object>
+  clear: () => Promise<void>
+}
+
 class UserService {
+  private readonly repo: UserRepository
+  constructor ({ repo }: { repo: UserRepository }) { this.repo = repo }
+
   @Cacheable({ ttl: 300, tags: ['users'] })
   async find (id: string) { return await this.repo.get(id) }
 

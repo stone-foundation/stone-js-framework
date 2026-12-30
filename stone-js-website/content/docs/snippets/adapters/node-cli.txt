@@ -1,44 +1,47 @@
 === c01 ===
 npm i @stone-js/node-cli-adapter
-=== c02 ===
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
 import { NodeConsole } from '@stone-js/node-cli-adapter'
 
 @NodeConsole()
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
 
 export const App = defineStoneApp({ name: 'tasks' }, [nodeConsoleAdapterBlueprint])
-=== c04 ===
-import { NodeConsole, Command } from '@stone-js/node-cli-adapter'
+=== c04 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { Command, ICommandHandler } from '@stone-js/node-cli-adapter'
+
+interface TaskService { prune: (days: number) => number }
 
 @Command({
   name: 'tasks:prune',
   alias: 'prune',
   args: ['[days]'],
-  description: 'Delete tasks done more than [days] ago (default 30).'
+  desc: 'Delete tasks done more than [days] ago (default 30).'
 })
-export class PruneCommand {
+export class PruneCommand implements ICommandHandler<IncomingEvent> {
+  private readonly tasks: TaskService
   constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 
-  handle (event: NodeCliEvent) {
+  handle (event: IncomingEvent) {
     const days = Number(event.get('days', 30))
     const removed = this.tasks.prune(days)
     return `Pruned ${removed} tasks`
   }
 }
-=== c05 ===
+=== c05 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Property 'tasks' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
 const PruneCommand = ({ tasks }) => ({
   handle: (event) => `Pruned ${tasks.prune(Number(event.get('days', 30)))} tasks`
 })
 
-export const commands = [
-  defineCommand(PruneCommand, { name: 'tasks:prune', args: ['[days]'] }, true)
-]
+export const commands = defineCommand(PruneCommand, { name: 'tasks:prune', args: ['[days]'], isFactory: true })
 === c06 ===
 node app tasks:prune 14     # run it
 node app prune 14           # via its alias

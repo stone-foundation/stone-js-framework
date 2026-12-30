@@ -1,10 +1,19 @@
-=== c01 ===
-@Any('*', { fallback: true })
-notFound (event: IncomingHttpEvent) {
-  return { error: 'not_found', path: event.get('path') }
+=== c01 compile ===
+import { EventHandler, Fallback } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler()
+export class NotFoundController {
+  @Fallback()
+  notFound (event: IncomingHttpEvent) {
+    return { error: 'not_found', path: event.pathname }
+  }
 }
-=== c02 ===
+=== c02 compile ===
 import { useRoute } from '@stone-js/use-react'
 
-const route = useRoute()
-const isActive = route?.name === 'tasks.list'
+export function Nav () {
+  const route = useRoute()
+  const isActive = route?.getOption<string>('name') === 'tasks.list'
+  return <li className={isActive ? 'active' : undefined}>Tasks</li>
+}

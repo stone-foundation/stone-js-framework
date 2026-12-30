@@ -68,8 +68,8 @@
         },
         {
           "name": "@Match",
-          "type": "(methods, path, options?)",
-          "desc": "Match a specific set of methods."
+          "type": "(path, options?)",
+          "desc": "Match a specific set of methods, listed in options.methods."
         },
         {
           "name": "@EventHandler",
@@ -190,7 +190,7 @@
       "type": "callout",
       "kind": "note",
       "title": "The three forms apply here too",
-      "body": "A handler can be a class method (shown here), a factory, or a plain function. The imperative <code>defineEventHandler(handler, method?)</code> accepts all three. Pick the form that fits; the route table is identical."
+      "body": "A handler can be a class method (shown here), a factory, or a plain function. The imperative <code>defineEventHandler(handler, options?)</code> accepts all three: <code>isClass</code> or <code>isFactory</code> says which one it is, and <code>action</code> names the method to call on a class. Pick the form that fits; the route table is identical."
     },
     {
       "type": "seealso",

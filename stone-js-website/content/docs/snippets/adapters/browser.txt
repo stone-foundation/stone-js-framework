@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/browser-adapter @stone-js/use-react
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { UseReact } from '@stone-js/use-react'
@@ -11,7 +11,7 @@ import { Browser } from '@stone-js/browser-adapter'
 @Routing()
 @StoneApp({ name: 'tasks-ui' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { useReactBlueprint } from '@stone-js/use-react'

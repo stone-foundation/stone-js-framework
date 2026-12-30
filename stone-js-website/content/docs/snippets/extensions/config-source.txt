@@ -2,13 +2,13 @@
 npm i @stone-js/config-source
 # only the drivers you use (optional, lazy):
 npm i @aws-sdk/client-ssm @aws-sdk/client-secrets-manager @aws-sdk/client-kms js-yaml
-=== c02 ===
-import { Configuration } from '@stone-js/core'
+=== c02 compile ===
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
 import { loadConfigSources, envSource, fileSource, ssmSource, secretsSource, kmsDecryptor } from '@stone-js/config-source'
 
 @Configuration()
-export class AppConfig {
-  async configure (blueprint) {
+export class AppConfig implements IConfiguration {
+  async configure (blueprint: IBlueprint) {
     await loadConfigSources(blueprint, [
       envSource({ prefix: 'APP_' }),
       fileSource({ path: './config.yaml', optional: true }),
@@ -17,10 +17,13 @@ export class AppConfig {
     ], { transform: kmsDecryptor() })   // decrypts any "kms:…" value
   }
 }
-=== c03 ===
+=== c03 compile ===
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
 @Configuration({ live: true })
-export class LiveConfig {
-  async configure (blueprint) {
+export class LiveConfig implements IConfiguration {
+  async configure (blueprint: IBlueprint) {
     await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
   }
 }

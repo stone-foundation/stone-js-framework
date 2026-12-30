@@ -71,7 +71,7 @@
     },
     {
       "type": "p",
-      "text": "Client navigation restores scroll position the way users expect: to the top on a new page, back to where they were on back/forward. Enable it once; it is not something you wire per link."
+      "text": "Client navigation restores scroll position the way users expect: to the top on a new page, back to where they were on back/forward. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
     },
     {
       "type": "code",
@@ -85,12 +85,13 @@
     },
     {
       "type": "p",
-      "text": "Animate between pages with the View Transitions API, a cross-fade, a shared element, without hand-rolling animation state. It degrades gracefully where the API is absent and respects <code>prefers-reduced-motion</code>."
+      "text": "Animate between pages with the View Transitions API, a cross-fade, a shared element, without hand-rolling animation state. It is on by default (set <code>stone.useReact.viewTransitions</code> to <code>false</code> to turn it off) and degrades gracefully where the API is absent. <code>renderWithTransition</code> is the function behind it, for an app that mounts React itself."
     },
     {
       "type": "code",
       "snippet": "c05",
-      "file": "app/client.ts"
+      "file": "app/client.ts",
+      "lang": "tsx"
     },
     {
       "type": "callout",

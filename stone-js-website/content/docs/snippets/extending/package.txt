@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { CacheServiceProvider } from './CacheServiceProvider'
 
 export const cacheBlueprint = {
@@ -7,21 +7,30 @@ export const cacheBlueprint = {
     cache: { driver: 'memory' }          // config defaults consumers can override
   }
 }
-=== c02 ===
-import { Provider } from '@stone-js/core'
+=== c02 compile ===
+import { Provider, IBlueprint, IContainer } from '@stone-js/core'
+
+declare function createCache (driver: string): Map<string, unknown>   // your cache implementation
 
 @Provider()
 export class CacheServiceProvider {
-  constructor ({ container, blueprint }) { this.container = container; this.blueprint = blueprint }
+  private readonly container: IContainer
+  private readonly blueprint: IBlueprint
+
+  constructor ({ container, blueprint }: { container: IContainer, blueprint: IBlueprint }) {
+    this.container = container
+    this.blueprint = blueprint
+  }
 
   register () {
     const driver = this.blueprint.get('stone.cache.driver', 'memory')
     this.container.singleton('cache', () => createCache(driver))
   }
 }
-=== c03 ===
-import { defineStoneApp } from '@stone-js/core'
-import { cacheBlueprint } from '@acme/stone-cache'
+=== c03 skip: a file of the reader's own project (@acme/stone-cache is not shown) ===
+import { StoneApp, defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { cacheBlueprint, Cache } from '@acme/stone-cache'
 
 // imperative:
 export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, cacheBlueprint])
@@ -30,13 +39,28 @@ export const App = defineStoneApp({ name: 'app' }, [routerBlueprint, cacheBluepr
 @Cache({ driver: 'redis' })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c04 ===
+=== c04 compile ===
+import { expect, it } from 'vitest'
+import { StoneApp } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
 import { createTestApp } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import { cacheBlueprint } from '../src/blueprint'
 
+// A host of a few lines: its main handler uses what your package registered.
+@StoneApp({ name: 'CacheProbe' })
+class Host {
+  private readonly cache: Map<string, unknown>
+  constructor ({ cache }: { cache: Map<string, unknown> }) { this.cache = cache }
+
+  handle () {
+    this.cache.set('k', 1)
+    return jsonHttpResponse({ value: this.cache.get('k') }, 200)
+  }
+}
+
 it('registers the cache service', async () => {
-  const app = await createTestApp({ blueprint: cacheBlueprint })
-  const cache = app.container().make('cache')
-  cache.set('k', 1)
-  expect(cache.get('k')).toBe(1)
+  const app = await createTestApp({ modules: [Host], blueprint: cacheBlueprint })
+  const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/' }))
+  expect(response.json()).toEqual({ value: 1 })
 })

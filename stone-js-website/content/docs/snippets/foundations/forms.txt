@@ -1,10 +1,13 @@
-=== c01 ===
+=== c01 compile ===
+import { Service, IBlueprint } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
 // Class: bindings arrive in the constructor.
 @Service({ alias: 'tasks' })
-class TaskService { constructor ({ config }) { /* ... */ } }
+class TaskService { constructor ({ config }: { config: IBlueprint }) { /* ... */ } }
 
 // Factory: receives the container, returns the object.
-const TaskService = ({ config }) => ({ list: () => [/* ... */] })
+const makeTaskService = ({ config }: { config: IBlueprint }) => ({ list: () => [/* ... */] })
 
 // Function: bare logic, no container. Great for pure handlers.
-const ping = (event) => ({ pong: event.get('n', 1) })
+const ping = (event: IncomingHttpEvent) => ({ pong: event.get('n', 1) })

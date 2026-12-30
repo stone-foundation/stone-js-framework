@@ -23,7 +23,7 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "The <code>bindings</code> option maps a parameter to a resolver: a function that receives the raw value and the container, and returns the model. The resolved value replaces the raw parameter on the event."
+          "text": "The <code>bindings</code> option maps a parameter to a resolver: a function that receives the parameter name, its raw value and the container, and returns the model. The resolved value replaces the raw parameter on the event."
         }
       ]
     },

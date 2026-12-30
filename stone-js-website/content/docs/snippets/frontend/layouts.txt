@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { PageLayout, IPageLayout, StoneOutlet } from '@stone-js/use-react'
 import { ReactNode } from 'react'
 
@@ -14,7 +14,7 @@ export class BaseLayout implements IPageLayout {
     )
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { definePageLayout, StoneOutlet } from '@stone-js/use-react'
 
 const BaseLayout = () => ({
@@ -27,19 +27,31 @@ const BaseLayout = () => ({
   )
 })
 
-export const layouts = [definePageLayout(BaseLayout, { name: 'default' }, true)]
-=== c03 ===
+export const layouts = [definePageLayout(BaseLayout, { name: 'default' })]
+=== c03 compile ===
+import { Page, IPage, ReactIncomingEvent } from '@stone-js/use-react'
+
+const Dashboard = () => <h2>Dashboard</h2>
+
 @Page('/admin', { layout: 'admin' })
 export class AdminPage implements IPage<ReactIncomingEvent> {
   render () { return <Dashboard /> }
 }
-=== c04 ===
+=== c04 compile ===
+import { definePage } from '@stone-js/use-react'
+
+const Dashboard = () => <h2>Dashboard</h2>
+
 const AdminPage = () => ({ render: () => <Dashboard /> })
 
-export const pages = [definePage(AdminPage, { path: '/admin', layout: 'admin' }, true)]
-=== c05 ===
+export const pages = [definePage(AdminPage, { path: '/admin', layout: 'admin' })]
+=== c05 skip: needs @tanstack/react-query, which the workspace does not install (./ThemeProvider is a file of the reader's own project) ===
 import { Component, ReactNode } from 'react'
 import { ViewProvider } from '@stone-js/use-react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ThemeProvider } from './ThemeProvider'
+
+const queryClient = new QueryClient()
 
 // A React component class, decorated. The build discovers it among your modules.
 @ViewProvider({ priority: 10 })
@@ -54,11 +66,14 @@ export class AppProviders extends Component<{ children: ReactNode }> {
     )
   }
 }
-=== c06 ===
+=== c06 skip: needs @tanstack/react-query, which the workspace does not install (./ThemeProvider is a file of the reader's own project) ===
 import { defineViewProvider } from '@stone-js/use-react'
-import { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ThemeProvider } from './ThemeProvider'
 
-const AppProviders = ({ children }: { children: ReactNode }) => (
+const queryClient = new QueryClient()
+
+const AppProviders = ({ children }) => (
   <ThemeProvider>
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   </ThemeProvider>

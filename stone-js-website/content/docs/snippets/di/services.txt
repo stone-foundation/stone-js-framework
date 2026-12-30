@@ -1,8 +1,14 @@
-=== c01 ===
-import { Service } from '@stone-js/core'
+=== c01 compile ===
+import { ILogger, Service } from '@stone-js/core'
+
+// Your own database client.
+class Db { query (table: string): unknown[] { return [table] } }
 
 @Service({ alias: 'tasks', singleton: true })
 export class TaskService {
+  private readonly db: Db
+  private readonly logger: ILogger
+
   // Other services arrive by their alias, destructured.
   constructor ({ db, logger }: { db: Db, logger: ILogger }) {
     this.db = db
@@ -11,7 +17,7 @@ export class TaskService {
 
   list () { return this.db.query('tasks') }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineService } from '@stone-js/core'
 
 const TaskService = ({ db, logger }) => ({
@@ -19,14 +25,17 @@ const TaskService = ({ db, logger }) => ({
 })
 
 export const services = [
-  defineService(TaskService, { alias: 'tasks', singleton: true }, true)
+  defineService(TaskService, { alias: 'tasks', singleton: true, isFactory: true })
 ]
-=== c03 ===
+=== c03 compile ===
+import { EventHandler } from '@stone-js/router'
+import { TaskService } from './TaskService'
+
 @EventHandler('/tasks')
 export class TaskController {
+  private readonly tasks: TaskService
+
   constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
 }
-=== c04 ===
-const TaskController = ({ tasks }) => ({
-  list: () => tasks.list()
-})
+=== c04 compile ===
+const TaskController = ({ tasks }) => () => tasks.list()

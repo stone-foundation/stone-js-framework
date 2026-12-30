@@ -1,14 +1,14 @@
 === c01 ===
 npm i @stone-js/queue
 npm i ioredis   # only for the Redis connection
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Queue } from '@stone-js/queue'
 
 @Queue({ driver: 'redis', url: 'redis://localhost:6379' })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { queueBlueprint } from '@stone-js/queue'
 
@@ -16,42 +16,56 @@ import { queueBlueprint } from '@stone-js/queue'
 export const App = defineStoneApp({ name: 'app' }, [queueBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.queue', {
-  default: 'redis',
-  connections: [
-    { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'jobs' },
-    { name: 'sync', driver: 'memory' }
-  ]
-}))
-=== c04 ===
-export class OrderService {
-  constructor (private readonly queue) {}
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.queue', {
+    default: 'redis',
+    connections: [
+      { name: 'redis', driver: 'redis', url: 'redis://localhost:6379', prefix: 'jobs' },
+      { name: 'sync', driver: 'memory' }
+    ]
+  })
+})
+=== c04 compile ===
+import { QueueConnection } from '@stone-js/queue'
 
-  async checkout (order) {
+export class OrderService {
+  private readonly queue: QueueConnection
+
+  constructor ({ queue }: { queue: QueueConnection }) { this.queue = queue }
+
+  async checkout (order: { id: string }): Promise<void> {
     // returns immediately; the receipt is sent by a worker
     await this.queue.dispatch('send-receipt', { orderId: order.id }, { delay: 5, maxAttempts: 3, backoff: 10 })
   }
 }
-=== c05 ===
+=== c05 compile ===
 import { JobHandler } from '@stone-js/queue'
+
+interface Mailer { receipt: (orderId: string) => Promise<void> }
 
 @JobHandler('send-receipt')
 export class SendReceipt {
-  constructor (private readonly mailer) {}          // dependency-injected
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }          // dependency-injected
   async handle (payload: { orderId: string }) {
     await this.mailer.receipt(payload.orderId)
   }
 }
-=== c06 ===
+=== c06 compile ===
 import { JobHandler, OnJob } from '@stone-js/queue'
 
 @JobHandler()
 export class Jobs {
-  @OnJob('resize') async resize (payload) { /* … */ }
-  @OnJob('purge')  async purge (payload) { /* … */ }
+  @OnJob('resize') async resize (payload: Record<string, unknown>) { /* … */ }
+  @OnJob('purge')  async purge (payload: Record<string, unknown>) { /* … */ }
 }
-=== c07 ===
+=== c07 compile ===
+import { Worker } from '@stone-js/queue'
+
 export class Consumer {
-  constructor (private readonly worker) {}
+  private readonly worker: Worker
+
+  constructor ({ worker }: { worker: Worker }) { this.worker = worker }
   async start () { await this.worker.run({ queues: ['default'], sleep: 1000 }) }
 }

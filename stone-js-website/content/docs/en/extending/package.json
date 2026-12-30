@@ -79,7 +79,7 @@
     },
     {
       "type": "p",
-      "text": "Test a package the way apps are tested: boot a real app with just your blueprint and assert the behaviour it adds. <code>createTestApp</code> takes your blueprint directly, so a test needs no host app."
+      "text": "Test a package the way apps are tested: boot a real app with just your blueprint and assert the behaviour it adds. <code>createTestApp</code> takes your blueprint directly, so the only host a test needs is a few lines: a main handler that uses what your package registered."
     },
     {
       "type": "code",

@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/mcp @stone-js/validation @stone-js/openapi zod
-=== c02 ===
+=== c02 compile ===
 import { z } from 'zod'
 import { Mcp } from '@stone-js/mcp'
 import { StoneApp, ErrorHandler } from '@stone-js/core'
@@ -41,26 +41,24 @@ export class Refused {
     return { statusCode: 422, content: { message: error.message, errors: error.toIssuesRecord() } }
   }
 }
-=== c03 ===
+=== c03 compile ===
 import { z } from 'zod'
 import { mcpBlueprint } from '@stone-js/mcp'
 import { defineStoneApp, defineErrorHandler } from '@stone-js/core'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
 import { routerBlueprint, defineRoutes } from '@stone-js/router'
-import { validationBlueprint, ValidationError } from '@stone-js/validation'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { validationBlueprint } from '@stone-js/validation'
 
 const NewTask = z.object({ title: z.string().min(1).max(120), done: z.boolean().optional() })
-type NewTaskInput = z.infer<typeof NewTask>
 
 export const App = defineStoneApp(
   { name: 'tasks' },
   [nodeHttpAdapterBlueprint, routerBlueprint, validationBlueprint, mcpBlueprint]
 )
 
-const createTask = (event: IncomingHttpEvent) => {
+const createTask = (event) => {
   // What NewTask accepted, set by the validation module, never read from the request data.
-  const { title, done = false } = event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput
+  const { title, done = false } = event.getMetadataValue('validatedBody')
   return { id: crypto.randomUUID(), title, done }   // keep it in the store your app chose
 }
 
@@ -77,7 +75,7 @@ export const routes = defineRoutes([
 ])
 
 export const refused = defineErrorHandler(
-  (error: ValidationError) => ({ statusCode: 422, content: { message: error.message, errors: error.toIssuesRecord() } }),
+  (error) => ({ statusCode: 422, content: { message: error.message, errors: error.toIssuesRecord() } }),
   { error: ['ValidationError'] }
 )
 === c04 ===

@@ -1,13 +1,26 @@
-=== c01 ===
-@Get('/')
-list (event: IncomingHttpEvent) {
-  const status = event.get<string>('status', 'all')   // ?status=done
-  const limit  = Number(event.get<string>('limit', '20'))
-  return this.tasks.list({ status, limit })
-}
+=== c01 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
-@Post('/')
-create (event: IncomingHttpEvent) {
-  const title = event.get<string>('title')            // from the body
-  return this.tasks.add(title)
+interface Task { id: string, title: string }
+interface NewTask { title: string }
+interface TaskService { list: (filter: { status: string, limit: number }) => Task[], add: (input: NewTask) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list (event: IncomingHttpEvent) {
+    const status = event.query.get('status') ?? 'all'   // ?status=done
+    const limit  = Number(event.query.get('limit') ?? '20')
+    return this.tasks.list({ status, limit })
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<NewTask>({ title: 'Untitled' })   // from the body
+    return this.tasks.add({ title })
+  }
 }

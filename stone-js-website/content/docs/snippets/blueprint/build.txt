@@ -4,17 +4,17 @@ stone build          # production build (rendering deduced from adapters)
 stone build --ssg    # same, pre-rendered to static HTML
 stone preview        # serve the production build
 stone export         # emit static output (SSG)
-=== c02 ===
+=== c02 compile ===
 import { defineBuilderConfig } from '@stone-js/cli'
 
 // Zero-config: rendering is deduced from adapters, SSG is a build flag
 // (stone build --ssg), and pre-rendered routes come from your own pages.
-export default defineConfig({})
-=== c03 ===
+export default defineBuilderConfig({})
+=== c03 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
 export default defineBuilderConfig({
-  builder: {
-    target: 'react',                 // 'server' | 'react' | 'native' | yours (usually deduced)
-    rendering: 'ssg',                // pin instead of using the --ssg flag
-    ssg: { routes: ['/sitemap'] }    // ADDED to the auto-derived routes
-  }
+  target: 'react',                 // 'server' | 'react' | 'native' | yours (usually deduced)
+  rendering: 'ssg',                // pin instead of using the --ssg flag
+  ssg: { routes: ['/sitemap'] }    // ADDED to the auto-derived routes
 })

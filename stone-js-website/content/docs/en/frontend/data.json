@@ -31,7 +31,8 @@
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
-      "file": "app/pages/TaskPage.tsx"
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h2",

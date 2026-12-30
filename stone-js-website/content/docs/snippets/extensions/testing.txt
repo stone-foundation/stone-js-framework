@@ -1,6 +1,7 @@
 === c01 ===
 npm i -D @stone-js/testing
-=== c02 ===
+=== c02 compile ===
+import { expect, it } from 'vitest'
 import { createTestApp } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 
@@ -17,15 +18,24 @@ it('creates a task', async () => {
   expect(response.statusCode).toBe(201)
   expect(response.json()).toMatchObject({ title: 'Ship the docs' })
 })
-=== c03 ===
-const response = await app.send(makeIncomingHttpEvent({ url: '/' }))
+=== c03 compile ===
+import { expect, it } from 'vitest'
+import { createTestApp } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 
-expect(response.html()).toContain('<h1>Tasks</h1>')
-=== c04 ===
+it('renders the home page', async () => {
+  const app = await createTestApp()
+  const response = await app.send(makeIncomingHttpEvent({ url: '/' }))
+
+  expect(response.html()).toContain('<h1>Tasks</h1>')
+})
+=== c04 skip: fragment: a member or statement shown outside its class or file ===
 const app = await createTestApp({
   bindings: { clock: { now: () => '2026-01-01T00:00:00.000Z' } }
 })
-=== c05 ===
+=== c05 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
 export default defineBuilderConfig({
   test: {
     envFile: '.env.test',                  // loaded before anything imports
@@ -33,7 +43,7 @@ export default defineBuilderConfig({
     vitest: { environment: 'happy-dom' }   // raw Vitest config, merged over the defaults
   }
 })
-=== c06 ===
+=== c06 compile ===
 import { defineConfig } from 'vitest/config'
 import { decoratorSemantics } from '@stone-js/testing/vitest'
 
@@ -45,18 +55,21 @@ export default defineConfig({
     server: { deps: { inline: ['@stone-js/'] } }   // lets createTestApp() load your app/ files
   }
 })
-=== c07 ===
+=== c07 compile ===
+import { expect, it } from 'vitest'
 import { createTestApp } from '@stone-js/testing'
 import { makeIncomingBrowserEvent } from '@stone-js/testing/browser'
 import { REACT_NATIVE_PLATFORM } from '@stone-js/react-native-adapter'
 
-const app = await createTestApp({ platform: REACT_NATIVE_PLATFORM })
-const response = await app.send(makeIncomingBrowserEvent({ url: 'myapp://tasks/42' }))
+it('opens a task from a deep link', async () => {
+  const app = await createTestApp({ platform: REACT_NATIVE_PLATFORM })
+  const response = await app.send(makeIncomingBrowserEvent({ url: 'myapp://tasks/42' }))
 
-expect(response.statusCode).toBe(200)
-=== c08 ===
+  expect(response.statusCode).toBe(200)
+})
+=== c08 skip: a file of the reader's own project (PruneCommand and TaskService are not shown) ===
 import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
 
 const app = await createTestApp({ modules: [PruneCommand, TaskService] })
 const res = await app.send(makeIncomingEvent({ name: 'tasks:prune', days: 30 }))
-expect(res.getContent()).toContain('Pruned')
+expect(res.text()).toContain('Pruned')

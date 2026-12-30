@@ -11,7 +11,7 @@
 {
   "plugins": [["@babel/plugin-proposal-decorators", { "version": "2023-11" }]]
 }
-=== c03 ===
+=== c03 compile ===
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -22,7 +22,7 @@ export default defineConfig({
   },
   test: { globals: true, include: ['tests/**/*.spec.ts'] }
 })
-=== c04 ===
+=== c04 compile ===
 import babel from 'vite-plugin-babel'
 import { defineConfig } from 'vitest/config'
 
@@ -39,7 +39,7 @@ export default defineConfig({
     })
   ]
 })
-=== c05 ===
+=== c05 skip: a file of the reader's own project (MyClass is not shown) ===
 Reflect.ownKeys(MyClass[Symbol.metadata] ?? {})   // the real keys
 JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trust it
 === c06 ===

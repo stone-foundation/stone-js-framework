@@ -1,7 +1,7 @@
-=== c01 ===
-import { defineConfig } from '@stone-js/core'
+=== c01 compile ===
+import { StoneCliPlugin } from '@stone-js/cli'
 
-export function acmeCliPlugin (options = {}) {
+export function acmeCliPlugin (options: { greeting?: string } = {}): StoneCliPlugin {
   return {
     name: '@acme/stone-acme',
     description: 'Generates the Acme config at build time.',
@@ -23,7 +23,7 @@ export function acmeCliPlugin (options = {}) {
 
 // A ready-to-use default export, so the package can be auto-discovered.
 export default acmeCliPlugin()
-=== c02 ===
+=== c02 skip: a file of the reader's own project (@acme/stone-acme is not shown) ===
 import { defineBuilderConfig } from '@stone-js/cli'
 import { acmeCliPlugin } from '@acme/stone-acme/cli'
 
@@ -35,7 +35,7 @@ export default defineBuilderConfig({
   "name": "@stone-js/i18n",
   "stone": { "cliPlugin": "./dist/cli.js" }
 }
-=== c04 ===
+=== c04 skip: a file of the reader's own project (MyBuilder and SetMyBuilderMiddleware are not shown) ===
 import { StoneBuilderDefinition, StoneCliPlugin } from '@stone-js/cli'
 
 export const myBuilderDefinition: StoneBuilderDefinition = {

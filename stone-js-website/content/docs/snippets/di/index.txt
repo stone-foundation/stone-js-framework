@@ -1,22 +1,60 @@
-=== c01 ===
-register () {
-  // A singleton: built once per container (i.e. once per event), then cached.
-  this.container.singleton('tasks', (c) => new TaskService(c.make('db')))
+=== c01 compile ===
+import { IContainer, Provider } from '@stone-js/core'
 
-  // A fixed value.
-  this.container.instance('clock', () => Date.now())
+// Your own service, built from the database binding.
+class TaskService { constructor (readonly db: unknown) {} }
 
-  // An alias: another name for an existing binding.
-  this.container.alias('tasks', ['taskService'])
+@Provider()
+export class AppProvider {
+  private readonly container: IContainer
+
+  constructor ({ container }: { container: IContainer }) { this.container = container }
+
+  register () {
+    // A singleton: built once per container (i.e. once per event), then cached.
+    this.container.singleton('tasks', (c) => new TaskService(c.make('db')))
+
+    // A fixed value.
+    this.container.instance('clock', () => Date.now())
+
+    // An alias: another name for an existing binding.
+    this.container.alias('tasks', ['taskService'])
+  }
 }
-=== c02 ===
-register () {
-  // The app may already have bound 'cache'; only fill in if it did not.
-  this.container.singletonIf('cache', () => new MemoryCache())
+=== c02 compile ===
+import { IContainer, Provider } from '@stone-js/core'
+
+class MemoryCache { private readonly items = new Map<string, unknown>() }
+
+@Provider()
+export class CacheProvider {
+  private readonly container: IContainer
+
+  constructor ({ container }: { container: IContainer }) { this.container = container }
+
+  register () {
+    // The app may already have bound 'cache'; only fill in if it did not.
+    this.container.singletonIf('cache', () => new MemoryCache())
+  }
 }
-=== c03 ===
+=== c03 compile ===
+import { IContainer } from '@stone-js/core'
+
+interface TaskService { list: () => string[] }
+
+// Your own choice of driver, known only at run time.
+const pickDriver = (): string => process.env.DRIVER ?? 'memory'
+
 // Preferred: declare and receive.
-constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+}
 
 // Exception: resolve explicitly when the dependency is dynamic.
-constructor ({ container }) { this.driver = container.make(pickDriver()) }
+export class ReportController {
+  private readonly driver: unknown
+
+  constructor ({ container }: { container: IContainer }) { this.driver = container.make(pickDriver()) }
+}

@@ -1,4 +1,4 @@
-=== c01 ===
+=== c01 compile ===
 import { defineBlueprintMiddleware } from '@stone-js/core'
 
 export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
@@ -8,7 +8,9 @@ export const withTaskDefaults = defineBlueprintMiddleware((context, next) => {
   }
   return next(context)                           // hand it to the next step
 })
-=== c02 ===
+=== c02 compile ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
 export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
   const { blueprint } = context
   if (blueprint.has('stone.adapters.fetch')) {

@@ -28,7 +28,7 @@
     },
     {
       "type": "p",
-      "text": "In a component, <code>useRoute()</code> returns the active route (its name, params and path), which is how you highlight the current nav item or read a param without prop drilling."
+      "text": "In a component, <code>useRoute()</code> returns the active route (its name through <code>getOption('name')</code>, its params and its path), which is how you highlight the current nav item or read a param without prop drilling."
     },
     {
       "type": "code",
@@ -55,8 +55,8 @@
           "desc": "Build a URL from a route name, params and query."
         },
         {
-          "name": "router.match(event)",
-          "type": "(event) => Route",
+          "name": "router.findRoute(event)",
+          "type": "(event) => Promise<Route>",
           "desc": "Resolve the route for an event (advanced)."
         },
         {

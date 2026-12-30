@@ -1,21 +1,28 @@
-=== c01 ===
-import { Hook, StoneApp } from '@stone-js/core'
+=== c01 compile ===
+import { Hook, StoneApp, ILogger, IContainer, AdapterHookListenerContext } from '@stone-js/core'
 
 @StoneApp({ name: 'tasks' })
 export class Application {
   @Hook('onStart')
-  async warmUp ({ container }) {
-    await container.resolve('db').connect()   // once, at startup
+  warmUp ({ blueprint }: AdapterHookListenerContext) {
+    console.log(`warming up ${blueprint.get('stone.name', 'app')}`)   // once, at startup
   }
 
   @Hook('onTerminate')
-  async drain ({ container }) {
-    await container.resolve('db').close()      // once, at shutdown
+  drain (container: IContainer) {
+    container.make<ILogger>('logger').info('event answered')   // after every event, in its container
   }
 }
-=== c02 ===
-import { defineHookListener } from '@stone-js/core'
+=== c02 compile ===
+import { defineHookListener, ILogger, IContainer, AdapterHookListenerContext } from '@stone-js/core'
 
 export const hooks = [
-  defineHookListener('onStart', ({ container }) => container.resolve('db').connect())
+  defineHookListener(
+    ({ blueprint }: AdapterHookListenerContext) => console.log(`warming up ${blueprint.get('stone.name', 'app')}`),
+    { name: 'onStart' }
+  ),
+  defineHookListener(
+    (container: IContainer) => container.make<ILogger>('logger').info('event answered'),
+    { name: 'onTerminate' }
+  )
 ]

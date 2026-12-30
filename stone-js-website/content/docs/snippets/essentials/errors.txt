@@ -1,13 +1,35 @@
-=== c01 ===
-import { RuntimeError } from '@stone-js/core'
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { TaskNotFoundError } from './errors'
 
-show (event: IncomingHttpEvent) {
-  const task = this.tasks.find(event.get('id'))
-  if (task === undefined) throw new RuntimeError('Task not found')  // -> mapped to a 4xx
-  return task
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    const id = event.getParam<string>('id', '')
+    const task = this.tasks.find(id)
+    if (task === undefined) throw new TaskNotFoundError(id)  // -> the handler below answers 404
+    return task
+  }
 }
-=== c02 ===
-import { ErrorHandler } from '@stone-js/core'
+=== c02 compile ===
+import { ErrorHandler, RuntimeError } from '@stone-js/core'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+
+export class TaskNotFoundError extends RuntimeError {
+  constructor (readonly id: string) {
+    super(`Task ${id} not found`)
+    this.name = 'TaskNotFoundError'
+  }
+}
 
 @ErrorHandler({ error: 'TaskNotFoundError' })
 export class TaskNotFoundHandler {
@@ -15,12 +37,21 @@ export class TaskNotFoundHandler {
     return jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
   }
 }
-=== c03 ===
-import { defineErrorHandler } from '@stone-js/core'
+=== c03 compile ===
+import { defineErrorHandler, RuntimeError } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+export class TaskNotFoundError extends RuntimeError {
+  constructor (id) {
+    super(`Task ${id} not found`)
+    this.name = 'TaskNotFoundError'
+    this.id = id
+  }
+}
 
 const TaskNotFoundHandler = () => (error, event) =>
   jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
 
 export const errorHandlers = [
-  defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError' }, true)
+  defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })
 ]

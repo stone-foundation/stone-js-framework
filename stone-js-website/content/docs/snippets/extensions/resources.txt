@@ -1,8 +1,10 @@
 === c01 ===
 npm i @stone-js/resources
-=== c02 ===
+=== c02 compile ===
 import { ApiResource, Resource } from '@stone-js/resources'
 import { z } from 'zod'
+
+interface Task { id: number, title: string, done: boolean, ownerId: string }
 
 @ApiResource('task')
 export class TaskResource extends Resource<Task> {
@@ -15,11 +17,16 @@ export class TaskResource extends Resource<Task> {
     })
   }
 }
-=== c03 ===
+=== c03 compile ===
+import { defineResource } from '@stone-js/resources'
+import { z } from 'zod'
+
+interface Task { id: number, title: string, done: boolean, ownerId: string }
+
 export const taskResource = defineResource<Task>({
   schema: z.object({ id: z.number(), title: z.string(), done: z.boolean() })
 })
-=== c04 ===
+=== c04 skip: fragment: a member or statement shown outside its class or file ===
 constructor ({ comments }) {
   super()
   this.comments = comments
@@ -28,10 +35,20 @@ constructor ({ comments }) {
 async data (task: Task) {
   return { ...task, commentCount: await this.comments.countFor(task.id) }
 }
-=== c05 ===
+=== c05 skip: config excerpt: one key of a larger file ===
 blueprint.set('stone.resources.envelope', { payload: 'items' })
 // or several words, if your API has more than one: { payload: ['items', 'data'] }
-=== c06 ===
+=== c06 compile ===
+import { z } from 'zod'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Resource, ResourceContext, ResourceOutput } from '@stone-js/resources'
+
+interface Account { id: number, name: string, email: string }
+interface Actor { actorId: number, isSelf: boolean }
+
+const fullSchema = z.object({ id: z.number(), name: z.string(), email: z.string().optional() })
+const publicSchema = z.object({ id: z.number(), name: z.string() })
+
 class MyAccountResource extends Resource<Account, ResourceOutput, IncomingHttpEvent, Actor> {
   schema (context: ResourceContext<IncomingHttpEvent, Actor>) {
     return context.principal?.isSelf === true ? fullSchema : publicSchema   // typed, not unknown
@@ -41,20 +58,22 @@ class MyAccountResource extends Resource<Account, ResourceOutput, IncomingHttpEv
     return { ...account, email: context.principal?.actorId === account.id ? account.email : undefined }
   }
 }
-=== c07 ===
+=== c07 skip: fragment: a member or statement shown outside its class or file ===
 fragments () {
   return { summary: z.object({ id: z.number(), title: z.string() }) }
 }
 
 // GET /tasks?view=summary
-=== c08 ===
+=== c08 compile ===
+import { Resources } from '@stone-js/resources'
+
 @Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
 export class Application {}
-=== c09 ===
+=== c09 skip: fragment: a member or statement shown outside its class or file ===
 const one = await taskResource.item(task)
 const many = await taskResource.collection(tasks)
 const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }
-=== c10 ===
+=== c10 skip: framework: TS2345 @Returns(TaskResource): typeof TaskResource is not assignable to ReturnsInput (IResource | string), yet the middleware resolves a class ===
 @Get('/', { resource: TaskResource })
 list (): Task[] {
   return this.tasks.list()        // the model, whole; the route decides what leaves
@@ -62,7 +81,7 @@ list (): Task[] {
 
 @Returns(TaskResource)            // the same thing, with no route to hang it on
 handle (): Task[] { … }
-=== c11 ===
+=== c11 skip: fragment: the page elides code with ... ===
 @ApiResource('task')
 export class TaskResource { … }
 

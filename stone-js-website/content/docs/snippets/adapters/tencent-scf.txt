@@ -1,6 +1,6 @@
 === c01 ===
 npm i @stone-js/tencent-scf-http-adapter
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'
 import { TencentScfHttp } from '@stone-js/tencent-scf-http-adapter'
@@ -9,7 +9,7 @@ import { TencentScfHttp } from '@stone-js/tencent-scf-http-adapter'
 @Routing()
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { routerBlueprint } from '@stone-js/router'
 import { tencentScfHttpAdapterBlueprint } from '@stone-js/tencent-scf-http-adapter'
@@ -18,10 +18,11 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [routerBlueprint, tencentScfHttpAdapterBlueprint]
 )
-=== c04 ===
+=== c04 skip: pseudo code: not a call of a real API ===
 // The SCF function entry
 exports.main_handler = await stoneApp.run()
-=== c05 ===
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
 import { TencentScf } from '@stone-js/tencent-scf-adapter'
 
 @TencentScf()

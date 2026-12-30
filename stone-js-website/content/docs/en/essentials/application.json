@@ -38,7 +38,7 @@
         {
           "name": "logger",
           "type": "{ level, ... }",
-          "default": "{ level: 'info' }",
+          "default": "{ level: 'error' }",
           "desc": "Logger configuration (see Logging)."
         },
         {

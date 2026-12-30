@@ -1,31 +1,35 @@
 === c01 ===
 npm i @stone-js/openapi
-=== c02 ===
+=== c02 compile ===
 import { OpenApiGenerator } from '@stone-js/openapi'
 
 export const spec = OpenApiGenerator
   .create({ title: 'Tasks API', version: '1.0.0' })
   .addServer('https://api.example.com')
   .build()   // a valid OpenAPI document
-=== c03 ===
+=== c03 skip: fragment: the page elides code with ... ===
 @Get('/tasks', { contract: { summary: 'List tasks', tags: ['tasks'] } })
 list () { … }
 
 @Get('/internal/metrics', { contract: false })   // documented nowhere
 metrics () { … }
-=== c04 ===
+=== c04 compile ===
 import { OpenApi } from '@stone-js/openapi'
 import { StoneApp } from '@stone-js/core'
 
 @OpenApi({ info: { title: 'Tasks API', version: '1.0.0' } })
 @StoneApp({ name: 'my-app' })
 export class Application {}
-=== c05 ===
-import { defineStoneApp } from '@stone-js/core'
+=== c05 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { openApiBlueprint } from '@stone-js/openapi'
 
-export const Application = defineStoneApp(handler, { name: 'my-app' }, [openApiBlueprint])
-=== c06 ===
+export const Application = defineStoneApp({ name: 'my-app' }, [openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.openapi.info', { title: 'Tasks API', version: '1.0.0' })
+})
+=== c06 compile ===
 import { EventHandler, Get } from '@stone-js/router'
 import { spec } from './openapi'
 
@@ -34,12 +38,11 @@ export class OpenApiController {
   @Get('/')
   document () { return spec }   // the generated OpenAPI document, as JSON
 }
-=== c07 ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+=== c07 skip: a file of the reader's own project (./openapi is the listing above) ===
+import { defineRoutes } from '@stone-js/router'
 import { spec } from './openapi'
 
-const OpenApiController = () => ({ document: () => spec })
-
+// A function handler, the plainest form: no container, no class
 export const routes = defineRoutes([
-  [defineEventHandler(OpenApiController, 'document'), { path: '/openapi.json', method: 'GET' }]
+  [() => spec, { path: '/openapi.json', method: 'GET' }]
 ])

@@ -1,19 +1,27 @@
 === c01 ===
 npm i @stone-js/store
-=== c02 ===
-import { Store } from '@stone-js/store'
+=== c02 compile ===
+import { Store, defineStore } from '@stone-js/store'
 
-@Store({ name: 'tasks', state: { items: [], filter: 'all' } })
+@Store({ stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })] })
 export class TasksStore {}
-=== c03 ===
-import { defineStore } from '@stone-js/store'
+=== c03 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
 
-export const TasksStore = defineStore({
-  name: 'tasks',
-  state: { items: [], filter: 'all' }
+// Enable the module on the manifest, then hand it the stores
+export const Application = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })
+  ])
 })
-=== c04 ===
+=== c04 compile ===
 import { FeatureStore, StateStore } from '@stone-js/store'
+
+interface Competition { id: string, name: string }
+interface CompetitionClient { list: () => Promise<Competition[]> }
 
 interface CompetitionState {
   list: Competition[]
@@ -33,14 +41,31 @@ export class CompetitionStore extends StateStore<CompetitionState> {
     this.setState({ list: await this.client.list() })
   }
 
-  select (id: string): void {
+  choose (id: string): void {
     this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
   }
 }
-=== c05 ===
+=== c05 compile ===
+import { defineConfig } from '@stone-js/core'
 import { defineStore, StateStore } from '@stone-js/store'
 
-// The same class, registered imperatively: neither paradigm can do what the other cannot.
+// The same class, without the decorator
+class CompetitionStore extends StateStore {
+  constructor ({ competitionClient }) {
+    super({ list: [] })
+    this.client = competitionClient
+  }
+
+  async load () {
+    this.setState({ list: await this.client.list() })
+  }
+
+  choose (id) {
+    this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
+  }
+}
+
+// Registered imperatively: neither paradigm can do what the other cannot.
 export const competitionStore = defineStore(CompetitionStore, { name: 'competition' })
 
 // Or a factory, for full control with the container in hand.
@@ -48,28 +73,48 @@ export const liveStore = defineStore(
   (container) => StateStore.create({ scores: container.make('feed').initial() }),
   { name: 'live', isFactory: true }
 )
-=== c06 ===
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.store.stores', [competitionStore, liveStore])
+})
+=== c06 compile ===
+import type { IStore } from '@stone-js/store'
 import { useContainer } from '@stone-js/use-react'
 
+interface Tasks { items: Array<{ id: string, title: string }>, filter: string }
+
 export function TaskList () {
-  const store = useContainer().make('store.tasks')
+  const store = useContainer().make<IStore<Tasks>>('store.tasks')
   const items = store.select((state) => state.items)
 
   return <ul>{items.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
 }
-=== c07 ===
-// Anywhere the container reaches: a handler, a service, a page.
-constructor ({ 'store.tasks': tasks }) {
-  this.tasks = tasks
-}
+=== c07 compile ===
+import type { IStore } from '@stone-js/store'
 
-addTask (task) {
-  this.tasks.setState((state) => ({ items: [...state.items, task] }))
+interface Task { id: string, title: string }
+interface Tasks { items: Task[], filter: string }
+
+export class TaskService {
+  private readonly tasks: IStore<Tasks>
+
+  // Anywhere the container reaches: a handler, a service, a page.
+  constructor ({ 'store.tasks': tasks }: { 'store.tasks': IStore<Tasks> }) {
+    this.tasks = tasks
+  }
+
+  addTask (task: Task): void {
+    this.tasks.setState((state) => ({ items: [...state.items, task] }))
+  }
 }
-=== c08 ===
+=== c08 compile ===
+import { Store, defineStore } from '@stone-js/store'
+
 @Store({
-  name: 'tasks',
-  state: { items: [] },
-  perRequest: true      // the default: fresh per request on the server, shared in the browser
+  stores: [defineStore({
+    name: 'tasks',
+    state: { items: [] },
+    perRequest: true      // the default: fresh per request on the server, shared in the browser
+  })]
 })
 export class TasksStore {}

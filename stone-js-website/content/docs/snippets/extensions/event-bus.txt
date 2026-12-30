@@ -1,14 +1,14 @@
 === c01 ===
 npm i @stone-js/event-bus
 npm i @aws-sdk/client-eventbridge   # only for the EventBridge driver
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { EventBus } from '@stone-js/event-bus'
 
 @EventBus({ driver: 'eventbridge', source: 'my.app' })
 @StoneApp({ name: 'orders' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { eventBusBlueprint } from '@stone-js/event-bus'
 
@@ -16,21 +16,29 @@ import { eventBusBlueprint } from '@stone-js/event-bus'
 export const App = defineStoneApp({ name: 'app' }, [eventBusBlueprint])
 
 // Then configure it
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.eventBus', {
-  default: 'cloud',
-  targets: ['local', 'cloud'],
-  connections: [{ name: 'cloud', driver: 'eventbridge', source: 'my.app' }]
-}))
-=== c04 ===
-export class OrderService {
-  constructor (private readonly eventBus) {}
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.eventBus', {
+    default: 'cloud',
+    targets: ['local', 'cloud'],
+    connections: [{ name: 'cloud', driver: 'eventbridge', source: 'my.app' }]
+  })
+})
+=== c04 compile ===
+import { IEventBus } from '@stone-js/event-bus'
 
-  async ship (order) {
+interface Order { id: string }
+
+export class OrderService {
+  private readonly eventBus: IEventBus
+  constructor ({ eventBus }: { eventBus: IEventBus }) { this.eventBus = eventBus }
+
+  async ship (order: Order) {
     // reaches in-process listeners AND the cloud bus, same code, monolith or distributed
     await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'cloud'] })
   }
 }
-=== c05 ===
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
 import { AwsLambda } from '@stone-js/aws-lambda-adapter'
 import { BusListener } from '@stone-js/event-bus'
 
@@ -38,16 +46,23 @@ import { BusListener } from '@stone-js/event-bus'
 @AwsLambda()
 @StoneApp({ name: 'consumer' })
 export class Application {}
-=== c06 ===
+=== c06 compile ===
 import { BusHandler, OnBusEvent } from '@stone-js/event-bus'
 
 @BusHandler()
 export class Orders {
-  @OnBusEvent('order.shipped')   async onShipped (payload) { /* … */ }
-  @OnBusEvent('order.cancelled') async onCancelled (payload) { /* … */ }
+  @OnBusEvent('order.shipped')   async onShipped (payload: unknown) { /* … */ }
+  @OnBusEvent('order.cancelled') async onCancelled (payload: unknown) { /* … */ }
 }
-=== c07 ===
+=== c07 compile ===
+import { StoneApp } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+import { BusListener } from '@stone-js/event-bus'
+
 @BusListener({ extractor: (event) => {
-  const raw = event.get('metadata', {})
+  const raw = event.metadata as { type?: string, data?: unknown }   // the raw event the adapter captured
   return { key: raw.type, payload: raw.data }
 }})
+@AwsLambda()
+@StoneApp({ name: 'consumer' })
+export class Application {}

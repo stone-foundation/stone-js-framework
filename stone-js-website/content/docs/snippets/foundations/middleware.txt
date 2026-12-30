@@ -1,22 +1,29 @@
-=== c01 ===
-import { Middleware, NextPipe } from '@stone-js/core'
+=== c01 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
 import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
 @Middleware()
 export class Timing {
-  async handle (event: IncomingHttpEvent, next: NextPipe<IncomingHttpEvent, OutgoingHttpResponse>) {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
     const started = performance.now()
     const response = await next(event)          // pass control inward
     response.setHeader('x-time', String(performance.now() - started))
     return response                             // ...then act on the way out
   }
 }
-=== c02 ===
+=== c02 compile ===
 import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
-export const timing = defineMiddleware(async (event, next) => {
-  const started = performance.now()
-  const response = await next(event)            // pass control inward
-  response.setHeader('x-time', String(performance.now() - started))
-  return response                               // ...then act on the way out
-})
+export const timing = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    const started = performance.now()
+    const response = await next(event)          // pass control inward
+    response.setHeader('x-time', String(performance.now() - started))
+    return response                             // ...then act on the way out
+  }
+)

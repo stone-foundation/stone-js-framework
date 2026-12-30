@@ -217,12 +217,13 @@
     },
     {
       "type": "p",
-      "text": "Add project-specific tools. They run in-process and receive their arguments directly. Set the server name, instructions, or the GitHub report tools under <code>stone.mcpDev</code>."
+      "text": "Add project-specific tools. They run in-process and receive their arguments directly. Set the server name, instructions, or the GitHub report tools under <code>mcpDev</code>, in the same <code>stone.config.mjs</code>."
     },
     {
       "type": "code",
       "snippet": "c05",
-      "file": "app/Application.ts"
+      "file": "stone.config.mjs",
+      "lang": "js"
     },
     {
       "type": "h2",

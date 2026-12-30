@@ -1,17 +1,17 @@
 === c01 ===
 npm i @stone-js/i18n
-=== c02 ===
+=== c02 compile ===
 import { I18n } from '@stone-js/i18n'
 import { StoneApp } from '@stone-js/core'
 
 @I18n({ locales: ['en', 'fr'], fallbackLocale: 'en' })
 @StoneApp({ name: 'my-app' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { i18nBlueprint } from '@stone-js/i18n'
 
-export const Application = defineStoneApp(handler, { name: 'my-app' }, [i18nBlueprint])
+export const Application = defineStoneApp({ name: 'my-app' }, [i18nBlueprint])
 === c04 ===
 ● [stone] i18n: 2 catalog(s), 2 locale(s) (en, fr)
 ● [stone] i18n: no catalog found. Expected `<root>/**/i18n/<locale>/<namespace>.json`
@@ -35,21 +35,30 @@ app/
         en/invoice.json
         fr/invoice.json
     crm/contacts/i18n/fr/contact.json
-=== c07 ===
+=== c07 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
 import { i18nCliPlugin } from '@stone-js/i18n/cli'
 
 // stone.config.mjs
 export default defineBuilderConfig({ plugins: [i18nCliPlugin()] })
-=== c08 ===
+=== c08 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+import { i18nCliPlugin } from '@stone-js/i18n/cli'
+
 // Lazy is the default. To bundle every locale eagerly instead:
 export default defineBuilderConfig({ plugins: [i18nCliPlugin({ lazy: false })] })
-=== c09 ===
-// Catalogs named `locales/` instead of `i18n/`, anywhere under `src`
-export default defineBuilderConfig({ plugins: [i18nCliPlugin({ root: 'src', dirname: 'locales' })] })
+=== c09 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+import { i18nCliPlugin } from '@stone-js/i18n/cli'
 
-// Full control, for a layout no convention describes
-export default defineBuilderConfig({ plugins: [i18nCliPlugin({ pattern: 'packages/*/translations/*/*.json' })] })
-=== c10 ===
+// Catalogs named `locales/` instead of `i18n/`, anywhere under `src`
+const byFolderName = i18nCliPlugin({ root: 'src', dirname: 'locales' })
+
+// Or, full control, for a layout no convention describes
+const byPattern = i18nCliPlugin({ pattern: 'packages/*/translations/*/*.json' })
+
+export default defineBuilderConfig({ plugins: [byFolderName] })   // or [byPattern]
+=== c10 skip: needs vite, whose client types (import.meta.glob) the snippet check does not link ===
 import { defineConfig } from '@stone-js/core'
 import { loadTranslations } from '@stone-js/i18n'
 
@@ -60,14 +69,15 @@ export const AppConfig = defineConfig((blueprint) => {
     loadTranslations(import.meta.glob('./i18n/**/*.{json,ts,js,yaml,yml}', { eager: true }))
   )
 })
-=== c11 ===
+=== c11 compile ===
 import { translatorFor } from '@stone-js/i18n'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 import { EventHandler, Get } from '@stone-js/router'
 
 @EventHandler('/greet')
 export class GreetController {
   @Get('/')
-  greet (event) {
+  greet (event: IncomingHttpEvent) {
     const t = translatorFor(event)              // bound to the request locale, concurrency-safe
     return {
       message: t.t('hello', { name: 'Ada' }),   // "Bonjour Ada !" for a fr request
@@ -77,21 +87,29 @@ export class GreetController {
     }
   }
 }
-=== c12 ===
+=== c12 compile ===
+import { II18n } from '@stone-js/i18n'
+
 // A locale switcher in the browser
-await i18n.setLocale('fr')                      // re-renders in French
-document.documentElement.dir = i18n.dir()       // 'ltr' | 'rtl' for the <html> element
-=== c13 ===
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.i18n', {
-  locale: 'en',                    // active locale
-  locales: ['en', 'fr', 'ar'],     // negotiated set (fr-CA -> fr)
-  fallbackLocale: 'en',            // used for missing keys
-  defaultNamespace: 'translation',
-  timeZone: 'America/New_York',    // default for date formatting, per-call overridable
-  param: 'lang',                   // resolve the locale from a :lang route param
-  onMissingKey: (key, locale, ns) => console.warn('missing', locale, ns, key)
-}))
-=== c14 ===
+export async function switchToFrench (i18n: II18n) {
+  await i18n.setLocale('fr')                      // re-renders in French
+  document.documentElement.dir = i18n.dir()       // 'ltr' | 'rtl' for the <html> element
+}
+=== c13 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.i18n', {
+    locale: 'en',                    // active locale
+    locales: ['en', 'fr', 'ar'],     // negotiated set (fr-CA -> fr)
+    fallbackLocale: 'en',            // used for missing keys
+    defaultNamespace: 'translation',
+    timeZone: 'America/New_York',    // default for date formatting, per-call overridable
+    param: 'lang',                   // resolve the locale from a :lang route param
+    onMissingKey: (key: string, locale: string, ns: string) => console.warn('missing', locale, ns, key)
+  })
+})
+=== c14 compile ===
 import { Page } from '@stone-js/use-react'
 import type { II18n } from '@stone-js/i18n'
 

@@ -1,23 +1,64 @@
-=== c01 ===
-create (event: IncomingHttpEvent) {
-  const title = event.get<string>('title')          // body or query or param
-  const notify = event.get<boolean>('notify', false)
-  if (!event.has('title')) throw new RuntimeError('title is required')
-  return this.tasks.add(title, { notify })
-}
-=== c02 ===
-event.get('user.name', 'Guest')          // nested body value, with a fallback
-event.get<boolean>('permissions.admin', false)
-event.get('payload.items.0.id')          // arrays index by number
-=== c03 ===
-if (event.acceptsTypes('json', 'html') === 'json') return data
-return renderHtml(data)
+=== c01 compile ===
+import { RuntimeError } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
 
-const lang = event.acceptsLanguages('en', 'fr') ?? 'en'
-=== c04 ===
-@Post('/import')
-import (event: IncomingHttpEvent) {
-  const file = event.getFile('csv')         // one UploadedFile
-  const images = event.filterFiles(['photos'])  // several, by field
-  return this.importer.run(file)
+interface TaskService { add: (title: string, options: { notify: boolean }) => unknown }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const title = event.get<string>('title')          // body or query or param
+    const notify = event.get<boolean>('notify', false)
+    if (title === undefined) throw new RuntimeError('title is required')
+    return this.tasks.add(title, { notify })
+  }
+}
+=== c02 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+export const describeCaller = (event: IncomingHttpEvent) => ({
+  name: event.get('user.name', 'Guest'),               // nested body value, with a fallback
+  admin: event.get<boolean>('permissions.admin', false),
+  firstItem: event.get('payload.items.0.id')           // arrays index by number
+})
+=== c03 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+const data = { total: 3 }
+const renderHtml = (value: object): string => `<pre>${JSON.stringify(value)}</pre>`
+
+export function report (event: IncomingHttpEvent) {
+  if (event.acceptsTypes('json', 'html') === 'json') return data
+  return renderHtml(data)
+}
+
+export function greeting (event: IncomingHttpEvent) {
+  const lang = event.acceptsLanguages('en', 'fr') || 'en'
+  return { lang }
+}
+=== c04 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { UploadedFile } from '@stone-js/filesystem'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Importer { run: (file: UploadedFile) => Promise<number> }
+
+@EventHandler('/uploads')
+export class UploadController {
+  private readonly importer: Importer
+
+  constructor ({ importer }: { importer: Importer }) { this.importer = importer }
+
+  @Post('/import')
+  import (event: IncomingHttpEvent) {
+    const [file] = event.getFile('csv') ?? []         // the first UploadedFile of the field
+    const images = event.filterFiles(['photos'])      // several, by field
+    return this.importer.run(file)
+  }
 }

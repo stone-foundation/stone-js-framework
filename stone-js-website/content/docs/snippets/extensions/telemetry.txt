@@ -1,13 +1,13 @@
 === c01 ===
 npm i @stone-js/telemetry
-=== c02 ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Telemetry } from '@stone-js/telemetry'
 
 @Telemetry()   // spans and metrics around each event
 @StoneApp({ name: 'tasks' })
 export class Application {}
-=== c03 ===
+=== c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { telemetryBlueprint } from '@stone-js/telemetry'
 
@@ -15,22 +15,46 @@ export const App = defineStoneApp(
   { name: 'tasks' },
   [telemetryBlueprint]
 )
-=== c04 ===
-constructor ({ telemetry }) { this.telemetry = telemetry }
+=== c04 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { ITelemetry } from '@stone-js/telemetry'
 
-create (event: IncomingHttpEvent) {
-  return this.telemetry.span('task.create', () => {
-    const task = this.tasks.add(event.get('title'))
-    this.telemetry.count('task.created')
-    return task
-  })
+interface TaskService { add: (title: string) => unknown }
+
+export class Tasks {
+  private readonly tasks: TaskService
+  private readonly telemetry: ITelemetry
+
+  constructor ({ tasks, telemetry }: { tasks: TaskService, telemetry: ITelemetry }) {
+    this.tasks = tasks
+    this.telemetry = telemetry
+  }
+
+  create (event: IncomingHttpEvent) {
+    const span = this.telemetry.startSpan('task.create')
+
+    try {
+      const task = this.tasks.add(event.get<string>('title', 'Untitled'))
+      this.telemetry.counter('task.created')
+      return task
+    } catch (error) {
+      span.recordError(error as Error)
+      throw error
+    } finally {
+      span.end()   // 'ok', or 'error' once an error was recorded
+    }
+  }
 }
-=== c05 ===
+=== c05 compile ===
 import { HealthCheck } from '@stone-js/telemetry'
+
+interface Db { ping: () => Promise<boolean> }
 
 @HealthCheck('database')
 export class DatabaseCheck {
-  constructor ({ db }) { this.db = db }          // resolved, like any service
+  private readonly db: Db
+
+  constructor ({ db }: { db: Db }) { this.db = db }          // resolved, like any service
 
   async check () {
     return await this.db.ping()                   // true, or { healthy: false, detail: '…' }
@@ -39,7 +63,11 @@ export class DatabaseCheck {
 === c06 ===
 curl https://api.example/version
 {"name":"my-api","env":"production","platform":"aws_lambda_http","release":"2026.08.21-3"}
-=== c07 ===
+=== c07 compile ===
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+const myReleaseTag = '2026.08.21-3'   // whatever your pipeline stamps on the build
+
 @Configuration()
 export class BuildConfiguration implements IConfiguration {
   configure (blueprint: IBlueprint): void {

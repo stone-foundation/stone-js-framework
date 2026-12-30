@@ -1,13 +1,21 @@
-=== c01 ===
-export const securityHeaders = defineMiddleware(async (event, next) => {
+=== c01 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const securityHeaders = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
   const response = await next(event)              // wait for the outcome
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   return response                                 // hand the shaped response back out
 })
-=== c02 ===
-export const trace = defineMiddleware(async (event, next) => {
-  const span = startSpan(event.get('path'))
+=== c02 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+declare function startSpan (name: string): { end: () => void }   // your tracer
+
+export const trace = defineMiddleware<IncomingHttpEvent, OutgoingHttpResponse>(async (event, next) => {
+  const span = startSpan(event.pathname)
   try {
     return await next(event)
   } finally {

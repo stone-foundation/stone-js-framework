@@ -1,36 +1,59 @@
-=== c01 ===
+=== c01 compile ===
 import { StoneApp, Middleware } from '@stone-js/core'
 
 // Global: runs for every event. 'global: true' registers it kernel-wide.
 @Middleware({ global: true, priority: 10 })
 export class RequestId { /* ... */ }
-=== c02 ===
+=== c02 compile ===
 import { defineStoneApp } from '@stone-js/core'
-import { requestId } from './middleware/requestId'
+
+// A pipe: it receives the event and next, like any middleware.
+const requestId = (event, next) => next(event)
 
 export const App = defineStoneApp(
   { name: 'tasks', middleware: [requestId] },   // global middleware
   [/* blueprints */]
 )
-=== c03 ===
+=== c03 compile ===
+import { z } from 'zod'
+import { requireAuth } from '@stone-js/auth'
+import { validate } from '@stone-js/validation'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+const NewTask = z.object({ title: z.string().min(1) })
+
 @EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
 export class TaskController {
   @Post('/', { middleware: [validate({ body: NewTask })] })  // one route, in addition
-  create (event) { /* ... */ }
+  create (event: IncomingHttpEvent) { /* ... */ }
 }
-=== c04 ===
-@Get('/public', { excludeMiddleware: [requireAuth] })   // skip the group's guard here
-public () { /* no auth */ }
-=== c05 ===
+=== c04 compile ===
+import { requireAuth } from '@stone-js/auth'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+
+// A route opts out by the very middleware it inherits (the same reference), so keep the guard in one place.
+export const auth = requireAuth()
+
+@EventHandler('/tasks', { middleware: [auth] })
+export class TaskController {
+  @Get('/public', { excludeMiddleware: [auth] })   // skip the group's guard here
+  public (event: IncomingHttpEvent) { /* no auth */ }
+}
+=== c05 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
 @Middleware({ layer: 'router', priority: 5 })
 export class ReadsTheRoute {
-  handle (event: IncomingHttpEvent, next: NextMiddleware) {
+  handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
     // A route has been matched here, and only here.
-    const declared = event.getRoute()?.getOption('resource')
+    const declared = event.getRoute()?.getOption?.('resource')
     return next(event)
   }
 }
-=== c06 ===
+=== c06 compile ===
 import { defineAdapterMiddleware } from '@stone-js/core'
 
 // Runs on the raw platform context, outside the kernel. For platform-level

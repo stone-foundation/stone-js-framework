@@ -1,4 +1,8 @@
-=== c01 ===
+=== c01 compile ===
+import { EventHandler } from '@stone-js/router'
+
+interface TaskService { list: () => unknown[] }
+
 @EventHandler('/tasks')
 export class TaskController {
   // Built fresh for THIS event. Fields here are safe: they cannot bleed

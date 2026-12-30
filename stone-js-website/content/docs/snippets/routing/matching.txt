@@ -1,17 +1,43 @@
-=== c01 ===
-@Get('/tasks/:id', { rules: { id: /\d+/ } })   // /tasks/42
-@Get('/tasks/:slug')                            // /tasks/ship-the-docs
-// The constraint keeps these two from ever competing for the same URL.
-=== c02 ===
-@Get('/', { domain: 'admin.example.com' })          // only on that exact host
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler()
+export class TaskController {
+  @Get('/tasks/:id', { rules: { id: /\d+/ } })   // /tasks/42
+  show () { /* ... */ }
+
+  @Get('/tasks/:slug')                            // /tasks/ship-the-docs
+  showBySlug () { /* ... */ }
+  // The constraint keeps these two from ever competing for the same URL.
+}
+=== c02 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TenantService { dashboard: (tenant: string) => unknown }
+
+@EventHandler()
+export class AdminController {
+  @Get('/', { domain: 'admin.example.com' })          // only on that exact host
+  home () { /* ... */ }
+}
 
 @EventHandler('/', { domain: '{tenant}.example.com' })   // capture a subdomain
 export class TenantController {
+  private readonly tenants: TenantService
+  constructor ({ tenants }: { tenants: TenantService }) { this.tenants = tenants }
+
   @Get('/dashboard')
   dashboard (event: IncomingHttpEvent) {
-    const tenant = event.get<string>('tenant')      // from the host, not the path
+    const tenant = event.getParam<string>('tenant', '')      // from the host, not the path
     return this.tenants.dashboard(tenant)
   }
 }
-=== c03 ===
-@Post('/hook', { protocol: 'https' })              // only over https
+=== c03 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler()
+export class HookController {
+  @Post('/hook', { protocol: 'https' })              // only over https
+  receive () { /* ... */ }
+}
