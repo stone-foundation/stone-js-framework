@@ -10,8 +10,8 @@ export interface AuthzDecoratorOptions extends AuthzConfig {}
 /**
  * Class decorator: decide what an authenticated caller may do, declaratively.
  *
- * `@Authz()` registers the authorization service provider (so `constructor ({ authz })` works
- * anywhere) and the kernel middleware that builds the caller's abilities for the request. It answers
+ * `@Authz()` registers the authorization service provider (so `constructor ({ authorizer })`
+ * works anywhere) and the kernel middleware that builds the caller's abilities for the request. It answers
  * what a caller may do; `@Auth()` answers who the caller is, and the two are usually enabled together.
  *
  * The declarative half of the pair; `authzBlueprint` handed to `defineStoneApp` is the imperative one.
@@ -23,7 +23,7 @@ export interface AuthzDecoratorOptions extends AuthzConfig {}
  * ```typescript
  * import { Authz } from '@stone-js/authz'
  *
- * @Authz({ resolveAbility: ({ user }) => buildAbilityFor(user) })
+ * @Authz({ resolveAbility: (user) => buildAbilityFor(user) })
  * @StoneApp({ name: 'my-app' })
  * export class Application {}
  * ```
