@@ -174,7 +174,7 @@ describe('AzureBlobFileSystem', () => {
     const url = await signable().temporaryUrl('a.txt', { expiresIn: 60, responseContentType: 'text/plain', responseContentDisposition: 'inline' })
     expect(url).toBe('https://acct.blob.core.windows.net/c/key?sig=abc')
     expect(h.BlobSASPermissions.parse).toHaveBeenCalledWith('r')
-    expect(h.generateBlobSASQueryParameters.mock.calls[0][0]).toMatchObject({ contentType: 'text/plain', contentDisposition: 'inline' })
+    expect((h.generateBlobSASQueryParameters.mock.calls as any[][])[0][0]).toMatchObject({ contentType: 'text/plain', contentDisposition: 'inline' })
   })
 
   it('temporaryUploadUrl signs a create+write SAS URL with the blob-type header', async () => {

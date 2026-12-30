@@ -52,7 +52,7 @@ describe('RawResponseWrapper', () => {
   it('copies an ArrayBuffer into a Buffer and writes anything else as text', () => {
     const resp = fcResponse()
 
-    RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([4, 5]).buffer }).respond()
+    RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([4, 5]).buffer as any }).respond()
     expect(Array.from(resp.body as Buffer)).toEqual([4, 5])
 
     RawResponseWrapper.create(resp, { status: 200, body: 42 as any }).respond()
@@ -61,7 +61,7 @@ describe('RawResponseWrapper', () => {
 
   it('coerces byte bodies to a Buffer for send()', () => {
     const resp = fcResponse()
-    RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([1, 2, 3]) }).respond()
+    RawResponseWrapper.create(resp, { status: 200, body: new Uint8Array([1, 2, 3]) as any }).respond()
     expect(Buffer.isBuffer(resp.body)).toBe(true)
     expect(Array.from(resp.body as Buffer)).toEqual([1, 2, 3])
   })

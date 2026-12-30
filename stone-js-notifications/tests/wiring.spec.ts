@@ -35,7 +35,7 @@ describe('activating the module', () => {
     @Notifications()
     class Application {}
 
-    const blueprint = getBlueprint(Application)
+    const blueprint = getBlueprint<any, any>(Application)
 
     expect(blueprint?.stone?.providers).toContain(NotificationServiceProvider)
     expect(blueprint?.stone?.queue?.handlers).toEqual([
@@ -54,7 +54,7 @@ describe('activating the module', () => {
     @Notifications({ default: ['smtp'] })
     class Application {}
 
-    expect(getBlueprint(Application)?.stone?.notifications?.default).toEqual(['smtp'])
+    expect(getBlueprint<any, any>(Application)?.stone?.notifications?.default).toEqual(['smtp'])
     expect(notificationsBlueprint.stone.notifications).toEqual({})
   })
 
@@ -159,7 +159,7 @@ describe('declaring a channel as a class', () => {
       async send (): Promise<any> { return { status: 'sent' } }
     }
 
-    expect(getBlueprint(TwilioChannel)?.stone?.notifications?.channels).toEqual([
+    expect(getBlueprint<any, any>(TwilioChannel)?.stone?.notifications?.channels).toEqual([
       { name: 'sms', module: TwilioChannel, isClass: true }
     ])
   })

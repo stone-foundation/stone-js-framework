@@ -27,14 +27,14 @@ describe('Container — factory detection', () => {
     const c = Container.create()
     function factory (): { tag: string } { return { tag: 'factory' } }
     c.autoBinding('svc', factory as any)
-    expect((c.make('svc')).tag).toBe('factory')
+    expect(c.make<{ tag: string }>('svc').tag).toBe('factory')
   })
 
   it('instantiates a real ES class via autoBinding', () => {
     const c = Container.create()
     class Service { readonly tag = 'class' }
     c.autoBinding('svc', Service as any)
-    expect((c.make('svc')).tag).toBe('class')
+    expect(c.make<{ tag: string }>('svc').tag).toBe('class')
   })
 })
 
@@ -164,6 +164,6 @@ describe('Container — ES5-safe class detection', () => {
     const c = Container.create()
     function factory (): { tag: string } { return { tag: 'factory' } }
     c.autoBinding('svc', factory as any)
-    expect((c.make('svc')).tag).toBe('factory')
+    expect(c.make<{ tag: string }>('svc').tag).toBe('factory')
   })
 })
