@@ -46,7 +46,11 @@ export const authBlueprint: AuthBlueprint = {
     router: {
       middleware: [
         MetaProtectRouteMiddleware
-      ]
+      ],
+      // Enabling the module is what makes `auth` (and `@Protect`) a requirement that holds. The router
+      // names the option in `stone.router.guardedOptions` and refuses to start an application whose
+      // route declares it while nothing claims it here, so a declared requirement is never ignored.
+      enforcedOptions: ['auth']
     }
   }
 }

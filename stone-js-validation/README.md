@@ -52,6 +52,10 @@ Configure it from a `@Configuration` class or `defineConfig`:
 export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.validation', { /* ... */ }))
 ```
 
+Enabling it is what makes `validation` on a route, and `@Validate` on a handler, run. An application that declares
+either without enabling this module does not start: it fails at startup, naming the route, instead of serving the
+route with an input nobody checked.
+
 ## Usage
 
 ```ts

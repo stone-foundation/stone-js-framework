@@ -49,7 +49,11 @@ export const authzBlueprint: AuthzBlueprint = {
       ],
       // A policy is a gate, and a gate on a group must hold for every child on top of the child's
       // own. Declaring the key composable is how the router learns that without ever naming authz.
-      composableProps: ['authz']
+      composableProps: ['authz'],
+      // Enabling the module is what makes `authz` (and `@Can`) a rule that holds: without this claim
+      // the router refuses to start an application whose route declares it, instead of serving the
+      // route as if it declared nothing.
+      enforcedOptions: ['authz']
     }
   }
 }

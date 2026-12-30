@@ -52,6 +52,10 @@ Configure it from a `@Configuration` class or `defineConfig`:
 export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.authz', { /* ... */ }))
 ```
 
+Enabling it is what makes `authz` on a route, and `@Can` on a handler, hold. An application that declares either
+without enabling this module does not start: it fails at startup, naming the route, instead of serving it to
+everyone.
+
 ## Usage
 
 ```ts

@@ -41,7 +41,11 @@ export const validationBlueprint: ValidationBlueprint = {
     router: {
       middleware: [
         MetaValidateRouteMiddleware
-      ]
+      ],
+      // Enabling the module is what makes `validation` (and `@Validate`) a check that runs: without
+      // this claim the router refuses to start an application whose route declares it, instead of
+      // serving the route with an input nobody checked.
+      enforcedOptions: ['validation']
     }
   }
 }

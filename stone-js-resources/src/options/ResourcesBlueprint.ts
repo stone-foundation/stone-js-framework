@@ -113,7 +113,11 @@ export const resourcesBlueprint: ResourcesBlueprint = {
     router: {
       middleware: [
         MetaResourceRouteMiddleware
-      ]
+      ],
+      // Enabling the module is what makes `resource` (and `@Returns`) shape what leaves: without this
+      // claim the router refuses to start an application whose route declares one, instead of
+      // returning the whole model.
+      enforcedOptions: ['resource']
     }
   }
 }
