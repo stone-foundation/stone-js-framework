@@ -36,7 +36,7 @@ const resolve = (document: Json, ref: string): unknown => {
   if (!ref.startsWith('#/')) { return undefined }
   return ref.slice(2).split('/')
     .map((part) => part.replace(/~1/g, '/').replace(/~0/g, '~'))
-    .reduce<any>((node, part) => (isObject(node) || Array.isArray(node) ? node[part] : undefined), document)
+    .reduce<any>((node, part) => (isObject(node) || Array.isArray(node) ? (node as Record<string, unknown>)[part] : undefined), document)
 }
 
 /** Check one Schema Object, and every schema inside it. */
