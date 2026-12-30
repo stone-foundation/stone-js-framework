@@ -56,7 +56,8 @@
   },
   "peerDependencies": {
     "@stone-js/core": "workspace:*",
-    "@stone-js/http-core": "workspace:*"
+    "@stone-js/http-core": "workspace:*",
+    "@stone-js/router": "workspace:*"
   },
   "dependencies": {
     "@casl/ability": "^6.7.3",
@@ -94,5 +95,10 @@
       "describe",
       "beforeEach"
     ]
+  },
+  "peerDependenciesMeta": {
+    "@stone-js/router": {
+      "optional": true
+    }
   }
 }
