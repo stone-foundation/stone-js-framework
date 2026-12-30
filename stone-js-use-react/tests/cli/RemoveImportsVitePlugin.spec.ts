@@ -3,9 +3,11 @@ import ts from 'typescript'
 import { readFileSync } from 'node:fs'
 import { removeImportsVitePlugin } from '../../src/cli/RemoveImportsVitePlugin'
 
-// Create a spy on readFileSync
+// Create a spy on readFileSync. Every address is taken for a file that exists: what the plugin does with
+// an address that is not a file is tested against the real file system in `RemoveImportsVitePlugin.missing.spec.ts`.
 vi.mock('node:fs', () => ({
-  readFileSync: vi.fn()
+  readFileSync: vi.fn(),
+  existsSync: vi.fn(() => true)
 }))
 
 const mockFileContent = `
