@@ -136,24 +136,24 @@ export function searchKnowledge (query: string): Array<{ kind: string, title: st
   const q = query.trim().toLowerCase()
   if (q.length === 0) { return [] }
 
-  const results: Array<{ kind: string, title: string, text: string }> = []
-  const match = (text: string): boolean => text.toLowerCase().includes(q)
+  const match = (...texts: string[]): boolean => texts.some((text) => text.toLowerCase().includes(q))
 
-  for (const c of knowledgeBase.concepts) {
-    if (match(c.id) || match(c.title) || match(c.summary)) { results.push({ kind: 'concept', title: c.title, text: c.summary }) }
-  }
-  for (const m of knowledgeBase.modules) {
-    if (match(m.package) || match(m.summary)) { results.push({ kind: 'module', title: m.package, text: m.summary }) }
-  }
-  for (const p of knowledgeBase.pitfalls) {
-    if (match(p.id) || match(p.never) || match(p.always) || match(p.why)) { results.push({ kind: 'pitfall', title: `Never: ${p.never}`, text: `Always: ${p.always} Why: ${p.why}` }) }
-  }
-  for (const b of knowledgeBase.bestPractices) {
-    if (match(b.rule) || match(b.why)) { results.push({ kind: 'best-practice', title: b.rule, text: b.why }) }
-  }
-  for (const g of knowledgeBase.gaps) {
-    if (match(g.name) || match(g.note)) { results.push({ kind: 'gap', title: g.name, text: g.note }) }
-  }
-
-  return results
+  // In this order: the kinds of entry are listed one after the other, each in the order it is written.
+  return [
+    ...knowledgeBase.concepts
+      .filter((c) => match(c.id, c.title, c.summary))
+      .map((c) => ({ kind: 'concept', title: c.title, text: c.summary })),
+    ...knowledgeBase.modules
+      .filter((m) => match(m.package, m.summary))
+      .map((m) => ({ kind: 'module', title: m.package, text: m.summary })),
+    ...knowledgeBase.pitfalls
+      .filter((p) => match(p.id, p.never, p.always, p.why))
+      .map((p) => ({ kind: 'pitfall', title: `Never: ${p.never}`, text: `Always: ${p.always} Why: ${p.why}` })),
+    ...knowledgeBase.bestPractices
+      .filter((b) => match(b.rule, b.why))
+      .map((b) => ({ kind: 'best-practice', title: b.rule, text: b.why })),
+    ...knowledgeBase.gaps
+      .filter((g) => match(g.name, g.note))
+      .map((g) => ({ kind: 'gap', title: g.name, text: g.note }))
+  ]
 }
