@@ -1,13 +1,13 @@
 import { Match } from './Match'
 import { GET } from '../constants'
-import { DecoratorRouteDefinition } from '../declarations'
+import { DecoratorRouteDefinition, OmitKnown } from '../declarations'
 
 /**
  * Options for the `Fallback` decorator, extending route definition options.
  *
  * Excludes the `methods` and `fallback` properties from `DecoratorRouteDefinition` as they are predefined.
  */
-export interface FallbackOptions extends Omit<DecoratorRouteDefinition, 'methods' | 'fallback'> {}
+export interface FallbackOptions extends OmitKnown<DecoratorRouteDefinition, 'methods' | 'fallback'> {}
 
 /**
  * A method decorator for defining a fallback HTTP GET route.

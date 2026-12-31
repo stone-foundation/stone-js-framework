@@ -380,10 +380,12 @@ export const AdapterMiddlewareMiddleware = async (
 /**
  * Where a declared middleware belongs.
  *
- * Three layers, because there are three: the application's own middleware, the kernel's, and the
- * router's, which is the only one that runs with a route matched and can therefore read what a route
- * declares. `global: true` keeps meaning the kernel, and `layer` wins when both are given, since
- * naming the layer is the more precise statement.
+ * Layers, because there are several pipelines: the application's own middleware and the kernel's, which
+ * the core knows, and the ones the modules add. The router has one, the only one that runs with a route
+ * matched and can therefore read what a route declares. A layer other than the two of the core keeps its
+ * middleware in its own namespace, `stone.<layer>.middleware`, so the core never names a module: the
+ * module declares the layer by merging into {@link MiddlewareLayers}. `global: true` keeps meaning the
+ * kernel, and `layer` wins when both are given, since naming the layer is the more precise statement.
  *
  * A middleware needing the matched route previously had nowhere to be declared from: both branches
  * led to the kernel, where nothing has been matched yet. Writing a key another module reads is how a
@@ -394,15 +396,11 @@ export const AdapterMiddlewareMiddleware = async (
  * @returns The blueprint key to add it to.
  */
 export function middlewareLayerOf (options: MiddlewareOptions): string {
-  const layers = {
-    app: 'stone.middleware',
-    kernel: 'stone.kernel.middleware',
-    router: 'stone.router.middleware'
-  } as const
+  if (options.layer === 'app') { return 'stone.middleware' }
 
-  if (options.layer !== undefined) { return layers[options.layer] }
+  if (options.layer !== undefined) { return `stone.${options.layer}.middleware` }
 
-  return options.global === true ? layers.kernel : layers.app
+  return options.global === true ? 'stone.kernel.middleware' : 'stone.middleware'
 }
 
 /**

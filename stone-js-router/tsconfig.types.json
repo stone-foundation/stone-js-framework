@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    /* Checked against the BUILT declarations, the way a consumer sees them, and under what a strict
+       application turns on. The options of a route decorator are options an application WRITES: a
+       runtime test cannot see a type that accepts what it should refuse (`Get('/x', { middleware: 12 })`),
+       or refuses what it should accept. */
+    "strict": true,
+    "strictFunctionTypes": true,
+    "exactOptionalPropertyTypes": true,
+    "paths": { "@stone-js/router": ["./dist/index.d.ts"] }
+  },
+  "include": ["types-tests/**/*.ts"]
+}

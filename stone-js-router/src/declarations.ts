@@ -4,6 +4,18 @@ import { MixedPipe, PipeType } from '@stone-js/pipeline'
 import { Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
 
 /**
+ * The router has a pipeline of its own, `stone.router.middleware`, the one that runs with a route matched
+ * and can read what the route declares. Declaring the layer is what lets `@Middleware({ layer: 'router' })`
+ * compile for whoever uses the router: the core names no module, and a layer exists for the code that
+ * imports the module that declares it.
+ */
+declare module '@stone-js/core' {
+  interface MiddlewareLayers {
+    router: 'stone.router.middleware'
+  }
+}
+
+/**
  * Parameters passed in a route.
  */
 export type RouteParams = Record<string, unknown>
@@ -403,12 +415,26 @@ export interface DependencyResolver {
 }
 
 /**
+ * `Omit` that keeps what a type names when the type also ends in an index signature.
+ *
+ * `Omit<T, K>` is `Pick<T, Exclude<keyof T, K>>`, and the keys of a type with an index signature are
+ * `string | number`, so there is nothing left to pick but the index signature: every named property
+ * disappears from the result, and what it had to say about the type of `middleware` or `name` with it.
+ * A route definition ends in an index signature (a module declares its own keys on a route), so the
+ * options of a route decorator, derived with `Omit`, accepted any value under any name. This one
+ * removes the keys it is given, keeps the others with their types, and keeps the index signature.
+ */
+export type OmitKnown<T, K extends PropertyKey> = {
+  [P in keyof T as string extends P ? P : number extends P ? P : P extends K ? never : P]: T[P]
+}
+
+/**
  * Defines a route using a decorator.
  */
 export type DecoratorRouteDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
+> = OmitKnown<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
  * Defines a page route using a decorator.
@@ -416,7 +442,7 @@ export type DecoratorRouteDefinition<
 export type DecoratorPageRouteDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
+> = OmitKnown<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
  * Defines a functional route without path, methods, or children.
@@ -424,7 +450,7 @@ export type DecoratorPageRouteDefinition<
 export type FunctionalRouteDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'methods' | 'method' | 'children'>
+> = OmitKnown<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'methods' | 'method' | 'children'>
 
 /**
  * Defines a functional page route without path, methods, or children.
@@ -432,7 +458,7 @@ export type FunctionalRouteDefinition<
 export type FunctionalPageRouteDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'methods' | 'method' | 'children'>
+> = OmitKnown<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'methods' | 'method' | 'children'>
 
 /**
  * Defines a decorator route group without fallback, alias, or methods.
@@ -440,7 +466,7 @@ export type FunctionalPageRouteDefinition<
 export type DecoratorGroupRouteDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<DecoratorRouteDefinition<IncomingEventType, OutgoingResponseType>, 'fallback' | 'alias' | 'methods'>
+> = OmitKnown<DecoratorRouteDefinition<IncomingEventType, OutgoingResponseType>, 'fallback' | 'alias' | 'methods'>
 
 /**
  * Defines a functional route group with a required path.
@@ -448,7 +474,7 @@ export type DecoratorGroupRouteDefinition<
 export type FunctionalRouteGroupDefinition<
   IncomingEventType extends IIncomingEvent = IIncomingEvent,
   OutgoingResponseType = unknown
-> = Omit<FunctionalRouteDefinition<IncomingEventType, OutgoingResponseType>, 'handler' | 'fallback' | 'alias'> & { path: string }
+> = OmitKnown<FunctionalRouteDefinition<IncomingEventType, OutgoingResponseType>, 'handler' | 'fallback' | 'alias'> & { path: string }
 
 /**
  * Represents a page route definition.

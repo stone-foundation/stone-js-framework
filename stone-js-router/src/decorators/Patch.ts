@@ -1,13 +1,13 @@
 import { Match } from './Match'
 import { PATCH } from '../constants'
-import { DecoratorRouteDefinition } from '../declarations'
+import { DecoratorRouteDefinition, OmitKnown } from '../declarations'
 
 /**
  * Options for the `Patch` decorator, extending route definition options.
  *
  * Excludes the `methods` property from `DecoratorRouteDefinition` as it is predefined.
  */
-export interface PatchOptions extends Omit<DecoratorRouteDefinition, 'methods'> {}
+export interface PatchOptions extends OmitKnown<DecoratorRouteDefinition, 'methods'> {}
 
 /**
  * A method decorator for defining HTTP PATCH routes.
