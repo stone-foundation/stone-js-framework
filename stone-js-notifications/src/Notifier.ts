@@ -77,7 +77,10 @@ export class Notifier {
    *                   be erased, and a key survives a translation being fixed.
    * @param params - What the template needs.
    * @param options - Which channels, which language, whether to wait.
-   * @returns What happened, or that it was queued.
+   * @returns What happened, or that it was queued. `queued` is true only when something is in the
+   * queue: when `dispatch` is refused (the queue is down, the payload is rejected), nothing is
+   * waiting, so the receipt says `queued: false` with a `failed` outcome on each channel that was
+   * meant to be queued, and the failure is logged. `notify()` itself does not throw for it.
    */
   async notify (
     to: RecipientInput | RecipientInput[],
@@ -750,7 +753,7 @@ export class Notifier {
       ? this.container.make<NotificationManager>(NotificationManager)
       : undefined
 
-    return fromContainer ?? NotificationManager.getInstance() ?? NotificationManager.create()
+    return fromContainer ?? NotificationManager.create()
   }
 
   /** The translation catalogue, when one is bound. */

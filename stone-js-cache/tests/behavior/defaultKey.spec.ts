@@ -3,6 +3,7 @@ import { defaultKey } from '../../src/utils'
 import { CacheManager } from '../../src/CacheManager'
 import { Cacheable } from '../../src/decorators/Cacheable'
 import { MemoryCacheStore } from '../../src/drivers/MemoryCacheStore'
+import { owned } from '../support/owned'
 
 /** The 128 first bits of the SHA-256 of a text, in hex: what a derived key ends with. */
 const digest = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 32)
@@ -29,19 +30,13 @@ describe('the key derived from a method call', () => {
 
   it('serves each of two colliding calls its own answer, through the real decorator and store', async () => {
     const manager = CacheManager.create('memory').register('memory', MemoryCacheStore.create({ name: 'f3-collision' }))
-    CacheManager.setInstance(manager)
+    const lookup = vi.fn(async (id: string) => `profile of ${id}`)
+    const read = Cacheable()(lookup, { name: 'read', kind: 'method' } as any, {}) as (...a: any[]) => Promise<string>
+    const self = owned(manager, 'Profiles')
 
-    try {
-      const lookup = vi.fn(async (id: string) => `profile of ${id}`)
-      const read = Cacheable()(lookup, { name: 'read', kind: 'method' } as any, {}) as (...a: any[]) => Promise<string>
-      const self = { constructor: { name: 'Profiles' } }
-
-      expect(await read.call(self, COLLIDING[0][0])).toBe(`profile of ${COLLIDING[0][0]}`)
-      expect(await read.call(self, COLLIDING[1][0])).toBe(`profile of ${COLLIDING[1][0]}`)
-      expect(lookup).toHaveBeenCalledTimes(2)
-    } finally {
-      CacheManager.setInstance(undefined)
-    }
+    expect(await read.call(self, COLLIDING[0][0])).toBe(`profile of ${COLLIDING[0][0]}`)
+    expect(await read.call(self, COLLIDING[1][0])).toBe(`profile of ${COLLIDING[1][0]}`)
+    expect(lookup).toHaveBeenCalledTimes(2)
   })
 
   it('tells apart arguments that JSON.stringify writes the same', () => {

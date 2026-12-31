@@ -113,7 +113,7 @@
     },
     {
       "type": "p",
-      "text": "Where no router is in play (a single-handler service, a CLI command, a message handler) nothing reads that declaration: <code>@Validate</code> has no effect there and the handler is reached with whatever it was given. Validate inline, which works on any event. A key that is not <code>body</code>, <code>query</code> or <code>params</code> is one input of the event, which is what a command argument or a message attribute is:"
+      "text": "Where no router is in play, nothing reads that declaration. On the one handler of a single-handler service the application stops at start and says to enable the router, instead of serving a handler that is reached with whatever it was given. On a CLI command or a message handler <code>@Validate</code> has no effect: validate inline, which works on any event. A key that is not <code>body</code>, <code>query</code> or <code>params</code> is one input of the event, which is what a command argument or a message attribute is:"
     },
     {
       "type": "code",

@@ -219,7 +219,7 @@
     },
     {
       "type": "p",
-      "text": "This is also the way to project where no router is in play (a single handler, a command, a message): the declarations of the next section are read by the router, so without one nothing projects on your behalf, and an unprojected answer is the whole model."
+      "text": "This is also the way to project where no router is in play (a single handler, a command, a message): the declarations of the next section are read by the router, so without one nothing projects on your behalf, and an unprojected answer is the whole model. An application whose one handler carries <code>@Returns</code> while no router runs stops at start for that reason."
     },
     {
       "type": "h2",

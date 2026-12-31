@@ -35,15 +35,11 @@ describe('UseReactServiceProvider', () => {
     expect(provider.registerSnapshot).toHaveBeenCalled()
   })
 
-  it('should set ReactRuntime.instance in boot()', async () => {
-    const mockRuntime = {} as unknown as ReactRuntime
-    vi.spyOn(container, 'make').mockReturnValue(mockRuntime)
-
+  it('keeps no runtime for the process: it has nothing to boot and publishes nothing', async () => {
     const provider = new UseReactServiceProvider(container)
-    await provider.boot()
 
-    expect(container.make).toHaveBeenCalledWith(ReactRuntime)
-    expect(ReactRuntime.instance).toBe(mockRuntime)
+    expect((provider as any).boot).toBeUndefined()
+    expect(Object.getOwnPropertyNames(ReactRuntime).sort()).toEqual(['length', 'name', 'prototype'])
   })
 
   it('should register empty snapshot on SSR', () => {

@@ -1,6 +1,7 @@
 import { IResource } from '../declarations'
+import { RETURNS_KEY } from '../decorators/constants'
 import { ContractChecker } from '../ContractChecker'
-import { AppConfig, MetaService, StoneBlueprint } from '@stone-js/core'
+import { AdapterHookListenerContext, AppConfig, ClassType, MetaService, SetupError, StoneBlueprint, hasMetadata } from '@stone-js/core'
 import { refuseUnregisteredResources } from '../hooks/refuseUnregisteredResources'
 import { MetaResourceRouteMiddleware } from '../middleware/ResourceRouteMiddleware'
 
@@ -88,6 +89,34 @@ export interface ResourcesBlueprint extends StoneBlueprint {
 }
 
 /**
+ * Startup check: refuses an application whose one handler carries `@Returns` while no router runs.
+ *
+ * `@Returns` is read by a route middleware, and a route middleware only runs when a router dispatches
+ * to the handler. In an application with no router (one handler) the declaration was recorded and
+ * read by nobody: the application started, and the whole model, hidden fields included, would leave. Whether a router
+ * is in play is known from the blueprint alone: the router makes itself the event handler, so a
+ * handler that still carries the declaration is one nothing dispatches to by route. Failing here,
+ * once, before any event, is the answer that cannot be missed.
+ *
+ * @param context - The adapter hook context, carrying the blueprint.
+ * @throws {SetupError} Naming the handler and what to enable.
+ */
+function refuseReturnsWithoutRouter ({ blueprint }: AdapterHookListenerContext): void {
+  const { module } = blueprint.get<{ module?: unknown }>('stone.kernel.eventHandler', {})
+
+  if (typeof module !== 'function' || !hasMetadata(module as ClassType, RETURNS_KEY)) { return }
+
+  const name = module.name === '' ? 'The application handler' : module.name
+
+  throw new SetupError(
+    `${name} carries \`@Returns\`, but this application has no router. \`@Returns\` is read by a route ` +
+    'middleware, and without a router nothing dispatches to the handler by route, so the declaration ' +
+    'would be ignored and the whole model, hidden fields included, would leave.\n' +
+    'Enable the router with `@Routing()` or `routerBlueprint`, or remove the declaration.'
+  )
+}
+
+/**
  * Opt-in blueprint: register it to shape what routes return.
  *
  * It contributes the route middleware that applies whatever a route declared under `resource`.
@@ -119,7 +148,7 @@ export const MetaContractChecker: MetaService = {
 export const resourcesBlueprint: ResourcesBlueprint = {
   stone: {
     resources: {},
-    lifecycleHooks: { onStart: [refuseUnregisteredResources] },
+    lifecycleHooks: { onStart: [refuseReturnsWithoutRouter, refuseUnregisteredResources] },
     services: [MetaContractChecker],
     router: {
       middleware: [

@@ -40,7 +40,8 @@ export interface ReturnsMetadata {
  * Like `@Validate`, the declaration is recorded on the handler under this module's own key, and it takes
  * effect where the router runs: the middleware that reads it is registered on the router's middleware
  * (`stone.router.middleware`), so it shapes what the router's handlers return. An application with no
- * router has nothing that reads it, and the handler's model leaves whole, hidden fields included. You may
+ * router has nothing that reads it, so one that declares `@Returns` on its one handler does not start:
+ * the handler's model would leave whole, hidden fields included. You may
  * instead put the resource on the route (`@Get('/users/:id', { resource: userResource })`), which keeps
  * everything a route does in one place; both forms end up in the same middleware.
  *

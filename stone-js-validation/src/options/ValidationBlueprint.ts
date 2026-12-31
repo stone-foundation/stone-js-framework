@@ -1,5 +1,6 @@
 import { ValidationOptions } from '../declarations'
-import { AppConfig, StoneBlueprint } from '@stone-js/core'
+import { VALIDATE_KEY } from '../decorators/constants'
+import { AdapterHookListenerContext, AppConfig, ClassType, SetupError, StoneBlueprint, hasMetadata } from '@stone-js/core'
 import { ValidationServiceProvider } from '../ValidationServiceProvider'
 import { refuseUnregisteredSchemas } from '../hooks/refuseUnregisteredSchemas'
 import { MetaValidateRouteMiddleware } from '../middleware/ValidateRouteMiddleware'
@@ -24,6 +25,34 @@ export interface ValidationBlueprint extends StoneBlueprint {
 }
 
 /**
+ * Startup check: refuses an application whose one handler carries `@Validate` while no router runs.
+ *
+ * `@Validate` is read by a route middleware, and a route middleware only runs when a router dispatches
+ * to the handler. In an application with no router (one handler) the declaration was recorded and
+ * read by nobody: the application started, and the handler would receive a body nobody checked. Whether a router
+ * is in play is known from the blueprint alone: the router makes itself the event handler, so a
+ * handler that still carries the declaration is one nothing dispatches to by route. Failing here,
+ * once, before any event, is the answer that cannot be missed.
+ *
+ * @param context - The adapter hook context, carrying the blueprint.
+ * @throws {SetupError} Naming the handler and what to enable.
+ */
+function refuseValidateWithoutRouter ({ blueprint }: AdapterHookListenerContext): void {
+  const { module } = blueprint.get<{ module?: unknown }>('stone.kernel.eventHandler', {})
+
+  if (typeof module !== 'function' || !hasMetadata(module as ClassType, VALIDATE_KEY)) { return }
+
+  const name = module.name === '' ? 'The application handler' : module.name
+
+  throw new SetupError(
+    `${name} carries \`@Validate\`, but this application has no router. \`@Validate\` is read by a route ` +
+    'middleware, and without a router nothing dispatches to the handler by route, so the declaration ' +
+    'would be ignored and the handler would receive a body nobody checked.\n' +
+    'Enable the router with `@Routing()` or `routerBlueprint`, or remove the declaration.'
+  )
+}
+
+/**
  * Opt-in blueprint: import and register it to enable validation.
  *
  * It contributes the validation service provider and the route middleware that validates what a
@@ -39,7 +68,7 @@ export const validationBlueprint: ValidationBlueprint = {
     // Once, when the application starts: whether a route's rule set is registered is known from the
     // blueprint, and would otherwise be a 500 for the first caller of that route.
     lifecycleHooks: {
-      onStart: [refuseUnregisteredSchemas]
+      onStart: [refuseValidateWithoutRouter, refuseUnregisteredSchemas]
     },
     providers: [
       ValidationServiceProvider

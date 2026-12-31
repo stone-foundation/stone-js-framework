@@ -63,6 +63,12 @@
     },
     {
       "type": "callout",
+      "kind": "important",
+      "title": "The size of the body is bounded by the platform, not by stone.http.body.limit",
+      "body": "The Functions Framework has read and parsed the whole request before your function runs, so <code>stone.http.body.limit</code> has nothing left to bound: the limit of the framework and of the platform is the one that applies. <code>MetaBodyEventMiddleware</code> does not change that for a body the framework has already parsed; it reads the live stream, with the limit and a <code>413</code>, only when the function runs without the framework, in a local invocation. The method override of a form needs neither: the adapter reads the <code>X-HTTP-Method-Override</code> header and the <code>$method$</code> field of the parsed body when <code>stone.http.allowMethodOverride</code> is <code>true</code>."
+    },
+    {
+      "type": "callout",
       "kind": "note",
       "title": "Cloud Run needs no adapter",
       "body": "Cloud Run runs a container with an ordinary long-running HTTP server. Use <code>@stone-js/node-http-adapter</code> there as-is, this adapter is specifically for the event-driven Cloud Functions runtime (1st and 2nd gen)."

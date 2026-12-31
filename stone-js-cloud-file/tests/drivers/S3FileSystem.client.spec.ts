@@ -160,7 +160,7 @@ describe('S3FileSystem with a client the application built', () => {
     })
 
     const download = new URL(await disk.temporaryUrl('a.png', { expiresIn: 60 }))
-    const upload = new URL((await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', expiresIn: 120 })).url)
+    const upload = new URL((await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5, expiresIn: 120 })).url)
 
     for (const [url, expires] of [[download, '60'], [upload, '120']] as const) {
       expect(url.searchParams.get('X-Amz-Credential')).toMatch(/^AKIAAPPLICATION\/\d{8}\/ap-south-1\/s3\/aws4_request$/)

@@ -22,19 +22,22 @@ const Routes = defineRoutes([
     { path: '/forbidden', method: 'POST', name: 'forbidden', mcp: { name: 'forbidden', description: 'Always refused.' } }],
   [() => { ran += 1; throw new NotFoundError('There is no such note.') },
     { path: '/missing', method: 'POST', name: 'missing', mcp: { name: 'missing', description: 'Never found.' } }],
+  [() => { ran += 1; throw Object.assign(new Error('The title must have at least 3 characters.'), { statusCode: 422 }) },
+    { path: '/invalid', method: 'POST', name: 'invalid', mcp: { name: 'invalid', description: 'A refusal that declares its own client status.' } }],
   [() => { ran += 1; throw Object.assign(new Error('the primary database is down at 10.0.0.9'), { statusCode: 503 }) },
     { path: '/down', method: 'POST', name: 'down', mcp: { name: 'down', description: 'A server fault that names its status.' } }],
   [() => { ran += 1; return jsonHttpResponse({ fine: true }, 200) },
     { path: '/ok', method: 'POST', name: 'ok', mcp: { name: 'ok', description: 'Fine.' } }]
 ])
 
-const boot = async (mcp: Record<string, unknown> = {}): Promise<(body: unknown, headers?: Record<string, string>) => Promise<any>> => {
+const boot = async (mcp: Record<string, unknown> = {}): Promise<(body: unknown, headers?: Record<string, string>, host?: string) => Promise<any>> => {
   const Application = defineStoneApp({ name: 'McpSafeDefaults' }, [httpCoreBlueprint, routerBlueprint, mcpBlueprint])
   const Configuration = defineConfig((blueprint: IBlueprint) => { blueprint.set('stone.mcp', mcp) })
   const app = await createTestApp({ modules: [Application, Routes, Configuration], envFile: false })
 
-  return async (body, headers = {}) => await app.send(makeIncomingHttpEvent({
-    method: 'POST', url: '/mcp', body: body as any, headers: { 'content-type': 'application/json', ...headers }
+  // `host` is the host the request was made to, which the adapter reads from `Host` into the URL.
+  return async (body, headers = {}, host = 'localhost') => await app.send(makeIncomingHttpEvent({
+    method: 'POST', url: `http://${host}/mcp`, body: body as any, headers: { 'content-type': 'application/json', ...headers }
   }))
 }
 
@@ -87,6 +90,17 @@ describe('a failing tool does not tell the caller what is inside', () => {
     expect(forbidden.json().result.isError).toBe(true)
     expect(textOf(forbidden)).toBe('You may not do this.')
     expect(textOf(missing)).toBe('There is no such note.')
+  })
+
+  it('shows the words of an error that declares a client status, whatever its class', async () => {
+    // The rule is the status, not the class: an application error that says `statusCode: 422` is a
+    // refusal written for a client, and an agent needs its words to fix the call.
+    const send = await boot()
+
+    const response = await send(call('invalid'))
+
+    expect(response.json().result.isError).toBe(true)
+    expect(textOf(response)).toBe('The title must have at least 3 characters.')
   })
 
   it('answers a generic text for a protocol-level failure that is not a protocol error', async () => {
@@ -205,6 +219,29 @@ describe('a page on another origin cannot call the endpoint', () => {
 
     expect((await closed(ping, { origin: 'null' })).statusCode).toBe(403)
     expect((await listed(ping, { origin: 'null' })).statusCode ?? 200).toBe(200)
+  })
+
+  it('accepts a page of the same site, whose origin is the host the request was made to', async () => {
+    // A page served by this very application calls its own /mcp: the browser sends an `Origin` equal
+    // to the host it asked, which is the same origin and needs no list.
+    const send = await boot()
+
+    expect((await send(ping, { origin: 'http://localhost' })).statusCode ?? 200).toBe(200)
+    expect((await send(ping, { origin: 'https://api.example:8443' }, 'api.example:8443')).statusCode ?? 200).toBe(200)
+    expect((await send(call('ok'), { origin: 'https://API.example' }, 'api.example')).json().result.isError).toBeUndefined()
+    expect(ran).toBe(1)
+  })
+
+  it('does not take another site, another port or a look-alike host for the same site', async () => {
+    const send = await boot()
+
+    expect((await send(ping, { origin: 'https://evil.example' }, 'api.example')).statusCode).toBe(403)
+    expect((await send(ping, { origin: 'https://api.example:9000' }, 'api.example')).statusCode).toBe(403)
+    expect((await send(ping, { origin: 'https://api.example.evil.test' }, 'api.example')).statusCode).toBe(403)
+    expect((await send(ping, { origin: 'https://evil.example/api.example' }, 'api.example')).statusCode).toBe(403)
+    expect((await send(ping, { origin: 'null' }, 'api.example')).statusCode).toBe(403)
+    expect((await send(ping, { origin: 'not an origin' }, 'api.example')).statusCode).toBe(403)
+    expect(ran).toBe(0)
   })
 
   it('lets an application that serves every origin say so', async () => {

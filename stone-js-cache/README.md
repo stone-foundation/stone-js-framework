@@ -116,6 +116,8 @@ class UserService {
 
 If the cache module is not enabled, the decorators call through with no caching (graceful no-op).
 
+The decorators use the cache of the event the service was built for: the service has to be one the container builds (any class registered with `@Service`, or reached through a handler), because they ask the container that built it. An instance made with `new` has no container, and its decorated methods simply run.
+
 ## Documentation
 
 See the [official documentation](https://stonejs.dev/docs/extensions/cache) for the full guide.

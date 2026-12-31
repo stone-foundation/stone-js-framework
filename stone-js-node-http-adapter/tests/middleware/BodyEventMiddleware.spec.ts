@@ -1,4 +1,3 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import rawBody from 'raw-body'
@@ -9,7 +8,6 @@ import { NodeHttpAdapterError } from '../../src/errors/NodeHttpAdapterError'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
-vi.mock('bytes')
 vi.mock('type-is')
 vi.mock('co-body')
 vi.mock('raw-body')
@@ -115,7 +113,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add JSON body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue(null)
     vi.mocked(bodyParser.json).mockResolvedValue({ parsed: { key: 'value' }, raw: '{"key":"value"}' } as any)
@@ -132,7 +129,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add text body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('text')
     vi.mocked(bodyParser.text).mockResolvedValue({ parsed: 'Hello, world!', raw: 'Hello, world!' } as any)
@@ -147,7 +143,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add URL-encoded form body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('urlencoded')
     vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { name: 'test' }, raw: 'name=test' } as any)
@@ -162,7 +157,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse binary body', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('bin')
     vi.mocked(rawBody).mockResolvedValue(Buffer.from('binary data'))
@@ -178,7 +172,6 @@ describe('BodyEventMiddleware', () => {
     (mockContext.rawEvent as any).method = 'POST'
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('urlencoded')
     vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { $method$: 'DELETE' }, raw: '$method$=DELETE' } as any)
@@ -192,7 +185,6 @@ describe('BodyEventMiddleware', () => {
     const mockError = new Error('Invalid JSON')
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     vi.mocked(bodyParser.json).mockRejectedValue(mockError)
@@ -203,7 +195,6 @@ describe('BodyEventMiddleware', () => {
   it('wraps a non-Error parsing rejection too', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     vi.mocked(bodyParser.json).mockRejectedValue('boom' as any)

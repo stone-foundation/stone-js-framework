@@ -11,8 +11,6 @@ import { RateLimiter, RateLimitHit } from './declarations'
  * and for a serverless deployment that is often the table it already runs on.
  */
 export class RateLimitManager {
-  private static current?: RateLimitManager
-
   private readonly limiters = new Map<string, RateLimiter>()
   private readonly factories = new Map<string, () => RateLimiter>()
 
@@ -30,16 +28,6 @@ export class RateLimitManager {
     // answer a configuration error to a request that a limit was declared for, which is the one thing
     // a limiter must never do. Configuring a limiter named `memory` replaces it.
     this.factories.set('memory', () => MemoryRateLimiter.create({ name: 'memory' }))
-  }
-
-  /** Publish the manager, so code outside the container can reach it. */
-  static setInstance (manager?: RateLimitManager): void {
-    RateLimitManager.current = manager
-  }
-
-  /** The published manager, if there is one. */
-  static getInstance (): RateLimitManager | undefined {
-    return RateLimitManager.current
   }
 
   /**

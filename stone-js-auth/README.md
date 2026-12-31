@@ -54,7 +54,11 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.auth',
 
 Enabling it is what makes `auth` on a route, and `@Protect` on a handler, hold. An application that declares
 either without enabling this module does not start: it fails at startup, naming the route, instead of serving it
-to everyone.
+to everyone. The same goes for `@Protect` on the one handler of an application that has no router: nothing
+dispatches to it by route, so enable the router with `@Routing()` or `routerBlueprint`.
+
+A route that declares `auth` over a handler that declares `@Protect` is asked both: the scopes add up and the
+strictest guard wins, as for a group and the routes inside it.
 
 ## Usage
 

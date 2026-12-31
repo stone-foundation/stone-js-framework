@@ -143,6 +143,12 @@ pnpm version-packages
 # 3. Publier sur npm (normalement via le CI) :
 pnpm release
 #   → build tout puis `changeset publish`.
+
+# 4. Après la publication : le starter de monorepo a son propre lockfile.
+cd stone-js-starters/monorepo-declarative && pnpm install --lockfile-only
+#   → `pnpm version-packages` réécrit les `package.json` des starters (script `sync-external-versions`),
+#     mais pas ce lockfile : les nouvelles versions n'existent sur npm qu'une fois publiées.
+#     Committer le lockfile régénéré. Le script lui-même est testé par `pnpm run test:scripts` (CI).
 ```
 
 En mode `fixed`, **un seul changeset suffit** pour faire monter tout le monde à la version suivante.

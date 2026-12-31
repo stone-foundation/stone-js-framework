@@ -50,7 +50,8 @@ describe('README: what an upload URL binds', () => {
       .temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
     const signed = signedBy(url, 'X-Goog-SignedHeaders')
 
-    expect(rows().gcs).toEqual({ contentType: signed.includes('content-type'), size: signed.includes('content-length') })
+    // Google Cloud Storage binds a size as a range, in its own header: `x-goog-content-length-range`.
+    expect(rows().gcs).toEqual({ contentType: signed.includes('content-type'), size: signed.includes('x-goog-content-length-range') })
   })
 
   it('says of Azure what a service that checks the SAS accepts', async () => {

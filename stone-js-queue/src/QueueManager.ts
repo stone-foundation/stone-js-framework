@@ -10,12 +10,10 @@ export type QueueConnectionThunk = () => QueueConnection
  * Multi-connection queue registry.
  *
  * Application code resolves a connection by name (`queueManager.connection('redis')`) and talks to
- * it through the agnostic {@link QueueConnection} contract. A process-wide default instance lets the
- * `dispatch()` helper and the worker reach it without wiring.
+ * it through the agnostic {@link QueueConnection} contract. It is built for each event and bound in
+ * the container as `queueManager`: the framework keeps no instance of it between two events.
  */
 export class QueueManager {
-  private static current?: QueueManager
-
   private defaultConnection: string
   private readonly connections = new Map<string, QueueConnection>()
   private readonly factories = new Map<string, QueueConnectionThunk>()
@@ -35,24 +33,6 @@ export class QueueManager {
    */
   constructor (defaultConnection: string = 'memory') {
     this.defaultConnection = defaultConnection
-  }
-
-  /**
-   * Register (or replace) the process-wide default manager.
-   *
-   * @param manager - The manager (or `undefined` to clear).
-   */
-  static setInstance (manager?: QueueManager): void {
-    QueueManager.current = manager
-  }
-
-  /**
-   * The process-wide default manager, if the queue module has been booted.
-   *
-   * @returns The manager, or `undefined`.
-   */
-  static getInstance (): QueueManager | undefined {
-    return QueueManager.current
   }
 
   /**

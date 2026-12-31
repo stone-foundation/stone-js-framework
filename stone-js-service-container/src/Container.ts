@@ -7,6 +7,37 @@ import { ContainerError } from './errors/ContainerError'
 import { BindingKey, BindingValue, Resolver, IContainer } from './declarations'
 
 /**
+ * The container that built each instance, held weakly: an instance that goes away takes its entry
+ * with it, and nothing here can be listed, cleared or kept alive.
+ */
+const builtBy = new WeakMap<object, IContainer>()
+
+/**
+ * The container that built an instance, if one did.
+ *
+ * Something that is not given the container, such as a method decorator, still has to reach the
+ * services of the event it runs in. A module-level "current container" would be shared by every
+ * event running at the same moment, so the instance is asked instead: an instance is built by one
+ * container, and that one is the one it belongs to.
+ *
+ * Only the classes that `autoBinding` builds are known. An instance bound as it is, what a factory
+ * function returns, and what a resolver passed to `singleton()` or `binding()` builds may all be
+ * shared with other containers, so they have no owner and answer `undefined`.
+ *
+ * @param instance - The instance to ask about.
+ * @returns The container that built it, or `undefined`.
+ *
+ * @example
+ * ```typescript
+ * const container = containerOf(this)
+ * const cache = container?.make('cache')
+ * ```
+ */
+export function containerOf (instance: unknown): IContainer | undefined {
+  return isObjectOrFunction(instance) ? builtBy.get(instance) : undefined
+}
+
+/**
  * Class representing a Container.
  *
  * The Container class acts as a dependency injection container, managing bindings and resolving instances.
@@ -100,33 +131,64 @@ export class Container extends Proxiable implements IContainer {
    * carried the name of an existing binding, or of another alias, would make that binding unreachable
    * without a word. That is refused. The same alias for the same key again is accepted.
    *
-   * @param key - The binding value.
+   * The key may itself be an alias. An alias of an alias is another name for the final binding, and
+   * it is registered as such: reading follows a single hop, so every alias has to name a binding.
+   *
+   * @param key - The binding value, or one of its aliases.
    * @param aliases - One or more strings representing the aliases.
    * @returns The container instance.
-   * @throws ContainerError if an alias is the key itself, if the key is not bound, or if an alias
-   * already names a binding or another key. Nothing is registered when one of the aliases is refused.
+   * @throws ContainerError if an alias is the key itself (or the binding the key is an alias of), if
+   * the key is not bound, if an alias already names a binding or another key, or if the aliases of
+   * the key loop. Nothing is registered when one of the aliases is refused.
    */
   alias (key: BindingKey, aliases: string | string[]): this {
     const names = ([] as string[]).concat(aliases)
+    const target = this.finalKey(key)
 
     names.forEach((alias) => {
-      if (key === alias) {
-        throw new ContainerError(ContainerError.ALIAS_TYPE, key)
+      if (target === alias) {
+        throw new ContainerError(ContainerError.ALIAS_TYPE, target)
       } else if (!this.has(key)) {
         throw new ContainerError(ContainerError.ALIAS_UNBOUND_TYPE, key)
-      } else if (this.aliases.get(alias) !== key && (this.aliases.has(alias) || this.bindings.has(alias))) {
+      } else if (this.aliases.get(alias) !== target && (this.aliases.has(alias) || this.bindings.has(alias))) {
         const taken = this.aliases.has(alias)
           ? `already an alias of ${containerKeyName(this.aliases.get(alias))}`
           : 'already the name of a binding'
         throw new ContainerError(
           ContainerError.ALIAS_CONFLICT_TYPE,
-          `Cannot alias ${containerKeyName(key)} as "${alias}": "${alias}" is ${taken}, and an alias never replaces one.`
+          `Cannot alias ${containerKeyName(target)} as "${alias}": "${alias}" is ${taken}, and an alias never replaces one.`
         )
       }
     })
 
-    names.forEach((alias) => this.aliases.set(alias, key))
+    names.forEach((alias) => this.aliases.set(alias, target))
     return this
+  }
+
+  /**
+   * The key that a name finally stands for: itself when it is not an alias, otherwise the binding
+   * the chain of aliases ends on.
+   *
+   * @param key - A binding key or an alias.
+   * @returns The final key.
+   * @throws ContainerError if the aliases of the key loop, which only a table edited by hand can do.
+   */
+  private finalKey (key: BindingKey): BindingKey {
+    const seen: BindingKey[] = []
+    let target = key
+
+    while (this.aliases.has(target as string)) {
+      if (seen.includes(target)) {
+        throw new ContainerError(
+          ContainerError.ALIAS_CONFLICT_TYPE,
+          `The aliases of ${containerKeyName(key)} form a loop: ${[...seen, target].map(containerKeyName).join(' → ')}.`
+        )
+      }
+      seen.push(target)
+      target = this.aliases.get(target as string) as BindingKey
+    }
+
+    return target
   }
 
   /**
@@ -340,8 +402,14 @@ export class Container extends Proxiable implements IContainer {
         // Only real ES classes are instantiated with `new`; ordinary/arrow factory
         // functions are called. `hasOwnProperty('prototype')` was too loose (every
         // non-arrow function has a prototype), breaking `function` factories.
+        // A class is built here and now, so what comes out is this container's own. What a factory
+        // function returns may be an object it shares with anyone, so it is not claimed.
         const resolver: (container: IContainer) => V = isClassConstructor(callable)
-          ? (container: IContainer) => new (callable as new (c: IContainer) => V)(container)
+          ? (container: IContainer) => {
+              const built = new (callable as new (c: IContainer) => V)(container)
+              if (isObjectOrFunction(built)) { builtBy.set(built, container) }
+              return built
+            }
           : (container: IContainer) => (callable as (c: IContainer) => V)(container)
         // Named after the class that is built, not the key it is bound under: a failure says which
         // service could not be built.
@@ -355,6 +423,16 @@ export class Container extends Proxiable implements IContainer {
     this.alias(key, alias)
     return this
   }
+}
+
+/**
+ * Whether a value can be the key of a weak record: an object or a function, never a primitive.
+ *
+ * @param value - The value to test.
+ * @returns True for an object or a function.
+ */
+function isObjectOrFunction (value: unknown): value is object {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function'
 }
 
 /**

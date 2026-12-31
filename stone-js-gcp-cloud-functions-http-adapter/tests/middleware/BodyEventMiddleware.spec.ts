@@ -1,4 +1,3 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import rawBody from 'raw-body'
@@ -8,12 +7,13 @@ import { GcpCloudFunctionsHttpAdapterContext } from '../../src/declarations'
 import { GcpCloudFunctionsHttpAdapterError } from '../../src/errors/GcpCloudFunctionsHttpAdapterError'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 
-vi.mock('bytes')
 vi.mock('type-is')
 vi.mock('co-body')
 vi.mock('raw-body')
 
 vi.mock('@stone-js/http-core', async () => ({
+  // The size rule is the real one: what it makes of a value is tested on real events, in tests/behavior.
+  resolveBodyLimit: (await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).resolveBodyLimit,
   getCharset: vi.fn(),
   isMultipart: vi.fn(),
   // The real rule: it is a pure function, and what this middleware does with its answer is what is tested.
@@ -97,7 +97,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add JSON body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue(null)
     vi.mocked(bodyParser.json).mockResolvedValue({ parsed: { key: 'value' }, raw: '{"key":"value"}' } as any)
@@ -114,7 +113,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add text body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('text')
     vi.mocked(bodyParser.text).mockResolvedValue({ parsed: 'Hello, world!', raw: 'Hello, world!' } as any)
@@ -129,7 +127,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse and add URL-encoded form body to the event builder', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('urlencoded')
     vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { name: 'test' }, raw: 'name=test' } as any)
@@ -144,7 +141,6 @@ describe('BodyEventMiddleware', () => {
   it('should parse binary body', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('bin')
     vi.mocked(rawBody).mockResolvedValue(Buffer.from('binary data'))
@@ -160,7 +156,6 @@ describe('BodyEventMiddleware', () => {
     (mockContext.rawEvent as any).method = 'POST'
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('urlencoded')
     vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { $method$: 'DELETE' }, raw: '$method$=DELETE' } as any)
@@ -174,7 +169,6 @@ describe('BodyEventMiddleware', () => {
     const mockError = new Error('Invalid JSON')
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     vi.mocked(bodyParser.json).mockRejectedValue(mockError)
@@ -185,7 +179,6 @@ describe('BodyEventMiddleware', () => {
   it('wraps a non-Error parsing rejection too', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     vi.mocked(bodyParser.json).mockRejectedValue('boom' as any)
@@ -217,7 +210,6 @@ describe('BodyEventMiddleware', () => {
   it('parses a JSON rawBody buffer (GCP drained-stream path)', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"a":1}')
@@ -231,7 +223,6 @@ describe('BodyEventMiddleware', () => {
   it('treats an empty JSON rawBody buffer as an empty object', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('')
@@ -244,7 +235,6 @@ describe('BodyEventMiddleware', () => {
   it('parses a urlencoded rawBody buffer', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('urlencoded')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('name=test&x=1')
@@ -257,7 +247,6 @@ describe('BodyEventMiddleware', () => {
   it('parses a text rawBody buffer', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('text')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('hello')
@@ -271,7 +260,6 @@ describe('BodyEventMiddleware', () => {
     const buffer = Buffer.from('bin')
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('bin')
     ;(mockContext.rawEvent as any).rawBody = buffer
@@ -285,7 +273,6 @@ describe('BodyEventMiddleware', () => {
   it('returns an empty object for an unknown rawBody content type', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('html')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('<x/>')
@@ -298,7 +285,6 @@ describe('BodyEventMiddleware', () => {
   it('falls back to the default content type when the rawBody type is undetected', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue(null)
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"z":9}')
@@ -312,11 +298,15 @@ describe('BodyEventMiddleware', () => {
   it('throws when the rawBody buffer exceeds the configured limit', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(2)
+    mockBlueprint.get.mockReturnValueOnce({ limit: 2, defaultType: 'json', defaultCharset: 'utf-8' })
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs).mockReturnValue('json')
     ;(mockContext.rawEvent as any).rawBody = Buffer.from('way too large')
 
-    await expect(middleware.handle(mockContext, next)).rejects.toThrow(GcpCloudFunctionsHttpAdapterError)
+    // Refused for its size (a 413), not for what the text would have been made of.
+    const failure: any = await middleware.handle(mockContext, next).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(GcpCloudFunctionsHttpAdapterError)
+    expect(failure.cause.status).toBe(413)
   })
 })

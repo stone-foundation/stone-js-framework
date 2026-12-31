@@ -1,11 +1,10 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import rawBody from 'raw-body'
 import bodyParser from 'co-body'
 import querystring from 'node:querystring'
 import { resolveMethodOverride } from '../method-override'
 import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { isMultipart, getCharset } from '@stone-js/http-core'
+import { isMultipart, getCharset, resolveBodyLimit } from '@stone-js/http-core'
 import { GcpCloudFunctionsHttpAdapterError } from '../errors/GcpCloudFunctionsHttpAdapterError'
 import { GcpHttpFunctionRequest, GcpCloudFunctionsHttpAdapterContext, GcpCloudFunctionsHttpAdapterResponseBuilder } from '../declarations'
 
@@ -95,7 +94,7 @@ export class BodyEventMiddleware {
 
     const defaultOptions = { limit: '100kb', defaultType: 'text/plain', defaultCharset: 'utf-8' }
     const { defaultType, defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
-    const limit = bytes.parse(rawLimit) ?? 100000
+    const limit = resolveBodyLimit({ limit: rawLimit })
     const encoding = getCharset(message, defaultCharset)
 
     try {

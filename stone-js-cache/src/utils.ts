@@ -1,4 +1,22 @@
+import { containerOf } from '@stone-js/core'
+import { CacheManager } from './CacheManager'
 import type { CacheKeyOption } from './declarations'
+
+/**
+ * The cache manager of the event a service was built for.
+ *
+ * The method decorators have no constructor to take the container from, so they ask the instance
+ * they decorate. A service that no container built, or that was built where the cache module is not
+ * enabled, has none, and the decorated method then simply runs.
+ *
+ * @param instance - The decorated service (`this` in the decorated method).
+ * @returns The manager, or `undefined`.
+ */
+export function managerOf (instance: unknown): CacheManager | undefined {
+  const container = containerOf(instance)
+  return container?.bound(CacheManager) === true ? container.make<CacheManager>(CacheManager) : undefined
+}
+
 /**
  * Run `factory` for `key` at most once at a time: concurrent calls share the in-flight promise,
  * so a cold key is never computed twice under a burst (cache stampede / dogpile protection).

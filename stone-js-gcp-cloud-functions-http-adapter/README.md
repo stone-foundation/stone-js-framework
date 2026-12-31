@@ -79,6 +79,8 @@ functions.http('stone', await stoneApp({ modules: [Application] }).run())
 
 The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed `body` and the untouched `rawBody`. The adapter reads both, so JSON, form and text bodies work with zero configuration: `event.body` is the parsed value (an object for JSON and form bodies, a string for text), or a `Buffer` of the exact bytes for a binary body such as `application/octet-stream`. The payload as the client sent it stays available as text on `event.metadata.rawBody` (webhook signature verification, etc.). That text is the bytes decoded as UTF-8, so for a binary body read the exact bytes from `event.body` or from `event.source.rawEvent.rawBody`.
 
+`stone.http.body.limit` does not bound the body here: the Functions Framework has read and parsed the whole request before your function runs, so the limit of the framework and of the platform is the one that applies. `MetaBodyEventMiddleware` reads the live stream, with the limit and a `413`, only when the function runs without the framework (a local invocation). The method override of a form needs no middleware: the adapter reads the `X-HTTP-Method-Override` header and the `$method$` field of the parsed body when `stone.http.allowMethodOverride` is `true`.
+
 ## Deploy
 
 ```bash

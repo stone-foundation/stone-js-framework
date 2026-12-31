@@ -526,12 +526,27 @@ describe('who may say a declaration is enforced', () => {
     expect(await startError([defineStoneApp({ name: 'audit' }, [httpCoreBlueprint, routerBlueprint, audit(true)]), routes])).toBeUndefined()
   })
 
-  it('does not ask anything of an application without the router, which has no route to check', async () => {
+  it('has no route to check in an application without the router, and leaves that to the module', async () => {
+    // The router is not there to read a route, so this check has nothing to say. The module that reads
+    // the declaration refuses the application itself, since without a router nothing reads it.
     @Auth()
     @StoneApp({ name: 'no-router' })
     class Application {
       // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect()
+      handle (): unknown { return model }
+    }
+
+    const error = await startError([httpCoreBlueprint, Application])
+
+    expect(error).toBeInstanceOf(SetupError)
+    expect(error?.message).toContain('`@Protect`, but this application has no router')
+  })
+
+  it('does not ask anything of an application without the router that declares nothing', async () => {
+    @Auth()
+    @StoneApp({ name: 'no-router-no-declaration' })
+    class Application {
       handle (): unknown { return model }
     }
 

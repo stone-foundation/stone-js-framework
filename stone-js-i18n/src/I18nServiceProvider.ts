@@ -5,8 +5,9 @@ import { IBlueprint, IContainer, ILogger, IServiceProvider, Promiseable } from '
 /**
  * Wires i18n into the container.
  *
- * It builds the {@link I18nManager} service from `stone.i18n`, publishes it process-wide (so the standalone
- * `t()` helper works), and binds it as `i18n`/`I18n` for injection: `constructor ({ i18n })`.
+ * It builds the {@link I18nManager} service from `stone.i18n` and binds it as `i18n`/`I18n` for
+ * injection: `constructor ({ i18n })`. The container is built for each event, so is the service: nothing
+ * in the process keeps one.
  */
 export class I18nServiceProvider implements IServiceProvider {
   /**
@@ -22,8 +23,6 @@ export class I18nServiceProvider implements IServiceProvider {
     const i18n = I18nManager.create(options)
 
     this.warnWhenNothingToTranslate(options)
-
-    I18nManager.setInstance(i18n)
 
     this.container
       .instanceIf(I18nManager, i18n)

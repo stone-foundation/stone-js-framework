@@ -48,12 +48,10 @@ describe('UseReactNativeServiceProvider', () => {
     expect(container.singletons.get('snapshot')?.()).toBeInstanceOf(Config)
   })
 
-  it('shares the booted runtime, for code that runs outside the container', () => {
-    const runtime = {} as NativeRuntime
-    const container = makeContainer({}, runtime)
-
-    new UseReactNativeServiceProvider(container).boot()
-
-    expect(NativeRuntime.current()).toBe(runtime)
+  it('keeps no runtime of its own, for the next event to find', () => {
+    // The runtime belongs to the container that booted it, which is where a screen asks for it
+    // (`useRuntime`). Nothing is shared process-wide.
+    expect('current' in NativeRuntime).toBe(false)
+    expect('share' in NativeRuntime).toBe(false)
   })
 })

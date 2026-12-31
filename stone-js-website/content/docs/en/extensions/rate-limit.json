@@ -120,7 +120,7 @@
     },
     {
       "type": "p",
-      "text": "A budget declared on a route, on a group, with <code>@Throttle</code> or as the <code>global</code> rule is enforced by a middleware that lives on the router. An application with no router, such as a command, a queue consumer or a single-handler application, has nothing that reads those declarations: they limit nothing, and say nothing. There the limiter is called by hand. The manager is injected as <code>rateLimit</code> (or <code>rateLimiter</code>), and <code>hit</code> counts one request against a key and says whether it may proceed."
+      "text": "A budget declared on a route, on a group, with <code>@Throttle</code> or as the <code>global</code> rule is enforced by a middleware that lives on the router. An application with no router, such as a command or a queue consumer, has nothing that reads those declarations: they limit nothing, and say nothing. A single-handler application that carries <code>@Throttle</code> on its handler is refused at start, with a message that says to enable the router. Without a router the limiter is called by hand. The manager is injected as <code>rateLimit</code> (or <code>rateLimiter</code>), and <code>hit</code> counts one request against a key and says whether it may proceed."
     },
     {
       "type": "code",

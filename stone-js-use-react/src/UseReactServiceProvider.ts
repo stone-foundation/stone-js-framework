@@ -1,5 +1,4 @@
 import { Config } from '@stone-js/config'
-import { ReactRuntime } from './ReactRuntime'
 import { IContainer, IServiceProvider, Promiseable, type MetaServiceProvider } from '@stone-js/core'
 import { STONE_SNAPSHOT, isSSR } from '@stone-js/use-react-core'
 
@@ -26,13 +25,6 @@ export class UseReactServiceProvider implements IServiceProvider {
    */
   register (): Promiseable<void> {
     this.registerSnapshot()
-  }
-
-  /**
-   * Boot method for the service provider.
-   */
-  boot (): Promiseable<void> {
-    ReactRuntime.instance = this.container.make<ReactRuntime>(ReactRuntime)
   }
 
   /**

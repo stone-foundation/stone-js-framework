@@ -1,7 +1,6 @@
 import { Config } from '@stone-js/config'
 import { Container } from '@stone-js/service-container'
 import { Notifier } from '../../src/Notifier'
-import { NotificationManager } from '../../src/NotificationManager'
 import { NotificationServiceProvider } from '../../src/NotificationServiceProvider'
 import { type Channel, type Recipient, type RenderedNotification } from '../../src/declarations'
 import { codeBlocks, runSnippet, type SnippetModules } from './readmeSnippets'
@@ -18,8 +17,6 @@ const modules: SnippetModules = {
  * records what reaches it instead of reaching a person: the one thing that cannot run here.
  */
 describe('README: Tell someone something', () => {
-  afterEach(() => { NotificationManager.setInstance(undefined) })
-
   it('a service that asks for `notifier` tells the person the id names, by template key', async () => {
     const [snippet] = codeBlocks('Tell someone something')
     const { GuardianshipService } = await runSnippet(snippet, modules)

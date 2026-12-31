@@ -189,7 +189,7 @@ blueprint.set('stone.http.files.upload.limits.fileSize', '5mb')
 blueprint.set('stone.http.limits.maxCookies', 20)
 ```
 
-A request that goes beyond an upload limit is answered **413**, and the temporary files already written for it are removed. A host that is not trusted and a cookie whose signature does not verify are answered **400**.
+A request that goes beyond an upload limit is answered **413**, and the temporary files already written for it are removed. A host that is not trusted and a cookie whose signature does not verify are answered **400**. So is a request line that names another origin (`GET //other.example/x`, `GET /\other.example/x`, `GET http://other.example/x`: the host of an event is the `Host` header, never the request line) and a request with no `Host` header (an HTTP/1.0 request on Node excepted). A `stone.http.body.limit` that is not a size answers **500** on every request and the log names the key, rather than running with a limit you did not choose.
 
 Every limit a request can go beyond is a default you can change:
 

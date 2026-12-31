@@ -152,7 +152,7 @@
     },
     {
       "type": "p",
-      "text": "A refusal reaches the agent as a result marked <code>isError</code>, not a protocol error, so it can read the message and try something else. There is no permission model of its own: the rules that refuse a person refuse the agent."
+      "text": "A refusal reaches the agent as a result marked <code>isError</code>, not a protocol error, so it can read the message and try something else. The message is shown when the error declares a client status (the <code>InvalidTaskTitleError</code> of the starter carries <code>statusCode = 422</code>); a plain <code>Error</code> or a 500 is answered with a generic <code>The tool failed.</code>, and its reason goes to the log. There is no permission model of its own: the rules that refuse a person refuse the agent."
     },
     {
       "type": "h2",

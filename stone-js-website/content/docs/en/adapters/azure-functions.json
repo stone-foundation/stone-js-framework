@@ -60,8 +60,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "A JSON body that does not parse is not an error here",
-      "body": "The Azure adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. The adapter applies no size limit of its own either: <code>stone.http.body.limit</code> is not read by this adapter."
+      "title": "A malformed JSON body is not an error, and an upload is not parsed",
+      "body": "The Azure adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default) is answered <code>413 Payload Too Large</code> before your handler runs, and the log says which key to raise. A value that is not a size answers <code>500</code> and the log names the key. A <code>multipart/form-data</code> body is not parsed by this adapter: <code>event.body</code> is <code>{}</code> and the bytes are on <code>event.metadata.rawBody</code>, bounded by the same limit."
     },
     {
       "type": "p",

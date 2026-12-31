@@ -52,7 +52,7 @@ describe('a signature that cannot be made answers a 5xx', () => {
 
   it('on S3 with no credential: 500, and the body says nothing about the cause', async () => {
     const disk = S3FileSystem.create({ bucket: 'uploads', region: 'eu-west-3' })
-    const app = await bootAppWith(async () => jsonHttpResponse(await disk.temporaryUploadUrl('uploads/1', { contentType: 'video/mp4' }), 200))
+    const app = await bootAppWith(async () => jsonHttpResponse(await disk.temporaryUploadUrl('uploads/1', { contentType: 'video/mp4', contentLength: 5 }), 200))
 
     const response = await ask(app)
 
@@ -62,7 +62,7 @@ describe('a signature that cannot be made answers a 5xx', () => {
 
   it('on Azure Blob with no account key: 500, and the body says nothing about the cause', async () => {
     const disk = AzureBlobFileSystem.create({ container: 'uploads', accountName: 'stoneacct' })
-    const app = await bootAppWith(async () => jsonHttpResponse(await disk.temporaryUploadUrl('uploads/1', { contentType: 'video/mp4' }), 200))
+    const app = await bootAppWith(async () => jsonHttpResponse(await disk.temporaryUploadUrl('uploads/1', { contentType: 'video/mp4', contentLength: 5 }), 200))
 
     const response = await ask(app)
 

@@ -131,7 +131,7 @@
     },
     {
       "type": "p",
-      "text": "A route can also say it declaratively: <code>authz: 'post.update'</code> on the route names a policy, and <code>@Can('delete', 'Task')</code> on the handler names an ability. These declarations are read by a router middleware: without a router, <code>@Can</code> is recorded and nothing else happens, so the handler is reached whatever the caller may do."
+      "text": "A route can also say it declaratively: <code>authz: 'post.update'</code> on the route names a policy, and <code>@Can('delete', 'Task')</code> on the handler names an ability. These declarations are read by a router middleware. An application with no router, a single handler, has nothing that reads them, so <code>@Can</code> on its handler stops the application at start (it names the handler and says to enable the router with <code>@Routing()</code>) instead of serving a handler that is reached whatever the caller may do."
     },
     {
       "type": "h3",

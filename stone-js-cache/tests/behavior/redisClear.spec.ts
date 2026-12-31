@@ -1,3 +1,4 @@
+import { owned } from '../support/owned'
 import { FakeRedis } from '../support/FakeRedis'
 import { CacheManager } from '../../src/CacheManager'
 import { Cacheable } from '../../src/decorators/Cacheable'
@@ -34,25 +35,21 @@ describe('a Redis cache store shares its database with other applications', () =
     const redis = sharedRedis()
     const manager = CacheManager.create('redis')
     manager.register('redis', RedisCacheStore.create({ name: 'redis', driver: 'redis', client: redis }))
-    CacheManager.setInstance(manager)
+    const self = owned(manager)
 
-    try {
-      const impl = vi.fn(async (n: number) => n)
-      const read = Cacheable()(impl, { name: 'read', kind: 'method' } as any, {}) as (...a: any[]) => Promise<number>
-      const flush = CacheEvict({ all: true })(async () => 'done', { name: 'flush', kind: 'method' } as any, {}) as (...a: any[]) => Promise<string>
+    const impl = vi.fn(async (n: number) => n)
+    const read = Cacheable()(impl, { name: 'read', kind: 'method' } as any, {}) as (...a: any[]) => Promise<number>
+    const flush = CacheEvict({ all: true })(async () => 'done', { name: 'flush', kind: 'method' } as any, {}) as (...a: any[]) => Promise<string>
 
-      await read.call({}, 1)
-      await read.call({}, 1)
-      expect(impl).toHaveBeenCalledTimes(1)
+    await read.call(self, 1)
+    await read.call(self, 1)
+    expect(impl).toHaveBeenCalledTimes(1)
 
-      await flush.call({})
+    await flush.call(self)
 
-      expect(redis.keys()).toEqual(foreign)
-      await read.call({}, 1)
-      expect(impl).toHaveBeenCalledTimes(2)
-    } finally {
-      CacheManager.setInstance(undefined)
-    }
+    expect(redis.keys()).toEqual(foreign)
+    await read.call(self, 1)
+    expect(impl).toHaveBeenCalledTimes(2)
   })
 
   it('treats an empty prefix as no prefix, never as permission to wipe the database', async () => {
