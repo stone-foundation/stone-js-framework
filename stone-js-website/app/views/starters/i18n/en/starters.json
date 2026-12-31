@@ -99,7 +99,7 @@
     "realtime-chat": {
       "title": "Realtime chat",
       "description": "A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.",
-      "about": "The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. One process holds the sockets, so the memory driver does not span several servers. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. The memory driver reaches the sockets of its own process only: the redis driver relays broadcasts to the sockets of every node, and presence stays per node with the default store. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     },
     "multi-tenant": {
       "title": "Multi-tenant (subdomain routing)",
@@ -119,7 +119,7 @@
     "agent-superpowers": {
       "title": "Agent superpowers (MCP dev)",
       "description": "A tasks API served to two agents: the one that builds it and the one that uses it.",
-      "about": "Shows both MCP modules. @stone-js/mcp-dev is a dev dependency (nothing in app/, nothing in a production build): stone mcp gives your coding agent the framework knowledge and a read-only view of this app, taken from the snapshot the app writes to .stone/app-context.json when it starts. @stone-js/mcp serves the agent that uses your app: @Mcp() on the application and an mcp option on a route make that route a tool. npx stone mcp --init writes .mcp.json. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "Shows both MCP modules. @stone-js/mcp-dev is a dev dependency (nothing in app/, nothing in a production build): stone mcp gives your coding agent the framework knowledge and a read-only view of this app, taken from the snapshot the app writes to .stone/app-context.json when it starts. @stone-js/mcp serves the agent that uses your app: @Mcp() on the application and an mcp option on a route make that route a tool. npx stone mcp --init writes .mcp.json, and with an assistant flag (--claude, --cursor, --all...) it also installs the skills and a context file. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     },
     "openapi-contract": {
       "title": "OpenAPI contract from your schemas",
@@ -129,7 +129,12 @@
     "signed-url-uploads": {
       "title": "Direct-to-cloud uploads",
       "description": "Upload straight to the bucket with signed URLs; the bytes never touch your API.",
-      "about": "Large files should not travel through your function. POST /uploads/sign checks the announced type and size and answers a short-lived signed PUT target for one key the server makes. The client sends the bytes to the bucket. POST /uploads/complete accepts only a key of that shape, asks the bucket whether the object exists, reads its size and type, and deletes and refuses what is too big or not allowed. Works with S3 and S3-compatible stores; the signature does not bind the content type on S3, which is why /complete checks it. Tested against a local fake S3. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "Large files should not travel through your function. POST /uploads/sign checks the announced type and size and answers a short-lived signed PUT target for one key the server makes. The client sends the bytes to the bucket. POST /uploads/complete accepts only a key of that shape, asks the bucket whether the object exists, reads its size and type, and deletes and refuses what is too big or not allowed. Works with S3 and S3-compatible stores, where the signature binds the content type and the length; Google Cloud Storage binds the type and Azure Blob neither, which is why /complete reads the object back whatever the provider. Tested against a local fake S3. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "spec-driven": {
+      "title": "Spec-driven development",
+      "description": "Write the spec first: numbered acceptance criteria, a schema, acceptance tests on the real kernel and a committed contract.",
+      "about": "The loop of the article as a project. specs/001-create-task.md states one feature as numbered acceptance criteria, app/schemas holds the shapes as Zod values that the route, the contract and the tests all read, and tests/acceptance boots the real application with createTestApp and cites one criterion per test. npm run spec:check fails when a criterion has no test or a test cites a criterion that does not exist, tests/contract.spec.ts compares the contract the app derives with the committed specs/openapi.json, and AGENTS.md carries the rules for your coding agent. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     }
   }
 }
