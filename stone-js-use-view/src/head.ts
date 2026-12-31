@@ -6,7 +6,7 @@
  * untrusted data cannot inject markup or break out of an attribute.
  */
 import { HeadContext, HeadEntry } from './declarations'
-import { isUnset, headAttributeValue } from './attributes'
+import { isUnset, headText, headAttributeValue } from './attributes'
 
 const ATTR_ESCAPE: Record<string, string> = {
   '&': '&amp;',
@@ -50,7 +50,7 @@ function serializeTag (tag: string, attrs: HeadEntry): string {
 
   for (const [rawName, rawValue] of Object.entries(attrs)) {
     if (rawName === 'content' && (tag === 'style' || tag === 'script')) {
-      text = String(rawValue ?? '')
+      text = headText(rawValue)
       continue
     }
     const name = sanitizeAttrName(rawName)

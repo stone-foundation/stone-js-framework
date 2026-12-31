@@ -280,3 +280,105 @@ describe('class tokens add up on the live element, as they do on the server', ()
     expect(doc.documentElement.getAttribute('lang')).toBe('fr')
   })
 })
+
+describe('a value with no string form of its own is left out, never written as "[object Object]"', () => {
+  class Plain {}
+  class Named {
+    toString (): string { return 'named' }
+  }
+
+  const withPrimitive = { [Symbol.toPrimitive]: () => 'primitive' }
+
+  /** Values JavaScript can only write as `[object ...]`, or cannot convert at all. */
+  const noForm: Array<[string, unknown]> = [
+    ['a plain object', { a: 1 }],
+    ['an empty object', {}],
+    ['an instance of a class that does not say how it is written', new Plain()],
+    ['a Map', new Map()],
+    ['an object with no prototype, which cannot be converted at all', Object.create(null)]
+  ]
+
+  /** Values that do say how they are written, and the string that is. */
+  const withForm: Array<[string, unknown, string]> = [
+    ['a number', 12, '12'],
+    ['an array', ['a', 'b'], 'a,b'],
+    ['a URL', new URL('https://stone.test/a?b=1'), 'https://stone.test/a?b=1'],
+    ['a Date', new Date('2026-01-02T03:04:05Z'), String(new Date('2026-01-02T03:04:05Z'))],
+    ['an instance of a class that defines toString', new Named(), 'named'],
+    ['an object that converts itself to a primitive', withPrimitive, 'primitive']
+  ]
+
+  const meta = (content: unknown): any => ({ metas: [{ name: 'x', content }] })
+  const script = (content: unknown): any => ({ scripts: [{ type: 'application/x-test', content }] })
+  const style = (content: unknown): any => ({ styles: [{ content }] })
+
+  describe.each(noForm)('%s', (_label, value) => {
+    it('leaves the attribute out on the server', () => {
+      expect(serializeHead(meta(value))).toBe('<meta name="x">')
+    })
+
+    it('leaves the attribute out in the live document, as the server does', () => {
+      const doc = newDocument()
+      applyHeadToDocument(doc, meta(value))
+
+      expect(doc.head.querySelector('meta[name="x"]')?.hasAttribute('content')).toBe(false)
+    })
+
+    it('removes an attribute an earlier head wrote, as a head without that field does', () => {
+      const doc = newDocument()
+      applyHeadToDocument(doc, meta('kept'))
+      applyHeadToDocument(doc, meta(value))
+
+      expect(doc.head.querySelector('meta[name="x"]')?.hasAttribute('content')).toBe(false)
+    })
+
+    it('is no text for a script or a style, on the server and in the live document', () => {
+      expect(serializeHead(script(value))).toBe('<script type="application/x-test"></script>')
+      expect(serializeHead(style(value))).toBe('<style></style>')
+
+      const doc = newDocument()
+      applyHeadToDocument(doc, { ...script(value), ...style(value) })
+
+      expect(doc.head.querySelector('script')?.textContent).toBe('')
+      expect(doc.head.querySelector('style')?.textContent).toBe('')
+    })
+  })
+
+  describe.each(withForm)('%s', (_label, value, written) => {
+    it('is written as its own string on the server', () => {
+      expect(serializeHead(meta(value))).toBe(`<meta name="x" content="${written}">`)
+    })
+
+    it('is written as the same string in the live document', () => {
+      const doc = newDocument()
+      applyHeadToDocument(doc, meta(value))
+
+      expect(doc.head.querySelector('meta[name="x"]')?.getAttribute('content')).toBe(written)
+    })
+
+    it('is the text of a script or a style, on the server and in the live document', () => {
+      expect(serializeHead(script(value))).toBe(`<script type="application/x-test">${written}</script>`)
+
+      const doc = newDocument()
+      applyHeadToDocument(doc, { ...script(value), ...style(value) })
+
+      expect(doc.head.querySelector('script')?.textContent).toBe(written)
+      expect(doc.head.querySelector('style')?.textContent).toBe(written)
+    })
+  })
+
+  it('does not apply the same head twice when the text is an object the page left out', () => {
+    const doc = newDocument()
+    const head = script({ a: 1 })
+    applyHeadToDocument(doc, head)
+
+    const el = doc.head.querySelector('script') as HTMLScriptElement
+    expect(mutationsOf(el, () => applyHeadToDocument(doc, head))).toBe(0)
+    expect(doc.head.querySelectorAll('script')).toHaveLength(1)
+  })
+
+  it('keeps writing a function as its source, as before: it does say how it is written', () => {
+    const fn = (): number => 1
+    expect(serializeHead(meta(fn))).toContain(`content="${String(fn).replace('>', '&gt;')}"`)
+  })
+})

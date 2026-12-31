@@ -20,6 +20,7 @@ import {
 import { escapeHtml, serializeHead, sanitizeAttrName, serializeAttributes, replacePlaceholder } from './head'
 import {
   isUnset,
+  headText,
   splitClassTokens,
   joinClassValues,
   liveAttributeValue,
@@ -155,7 +156,7 @@ function replaceAttributes (el: Element, descriptor: object, textKey?: string): 
  * @returns True when the element had to change.
  */
 function syncText (el: Element, content: unknown): boolean {
-  const text = isUnset(content) ? '' : String(content)
+  const text = headText(content)
   if (el.textContent === text) { return false }
   el.textContent = text
   return true
@@ -282,7 +283,7 @@ export function applyLink (document: Document, link: LinkDescriptor): void {
  */
 function findScript (document: Document, script: ScriptDescriptor, taken: ReadonlySet<Element>): HTMLScriptElement | undefined {
   const wanted = wantedAttributes(script, 'content')
-  const text = isUnset(script.content) ? '' : String(script.content)
+  const text = headText(script.content)
 
   const managed = isUnset(script.src)
     // `data-stone-head=""` is what scripts carry; JSON-LD blocks carry `"true"` and are not scripts of the head.
@@ -348,7 +349,7 @@ export function applyScript (document: Document, script: ScriptDescriptor): void
  * @param style - The style descriptor.
  */
 export function applyStyle (document: Document, style: StyleDescriptor): void {
-  const text = isUnset(style.content) ? '' : String(style.content)
+  const text = headText(style.content)
   const existing = Array.from(document.head.querySelectorAll<HTMLStyleElement>(`style[${STONE_HEAD_ATTR}]`))
     .find(s => s.textContent === text)
 
