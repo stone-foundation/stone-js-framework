@@ -1,6 +1,5 @@
 import { Config } from '@stone-js/config'
 import { ScreenStack } from './ScreenStack'
-import { NativeRuntime } from './NativeRuntime'
 import { STONE_SCREEN_STACK } from './constants'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable, type MetaServiceProvider } from '@stone-js/core'
 
@@ -33,13 +32,6 @@ export class UseReactNativeServiceProvider implements IServiceProvider {
   register (): Promiseable<void> {
     this.registerScreenStack()
     this.registerSnapshot()
-  }
-
-  /**
-   * Boot the provider.
-   */
-  boot (): Promiseable<void> {
-    NativeRuntime.share(this.container.make<NativeRuntime>(NativeRuntime))
   }
 
   /**

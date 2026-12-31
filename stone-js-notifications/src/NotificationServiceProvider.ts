@@ -31,8 +31,6 @@ export class NotificationServiceProvider implements IServiceProvider {
       this.registerChannel(manager, channel)
     }
 
-    NotificationManager.setInstance(manager)
-
     this.container
       .instanceIf(NotificationManager, manager)
       .alias(NotificationManager, ['notificationManager', 'channels'])

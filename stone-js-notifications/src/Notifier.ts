@@ -750,7 +750,7 @@ export class Notifier {
       ? this.container.make<NotificationManager>(NotificationManager)
       : undefined
 
-    return fromContainer ?? NotificationManager.getInstance() ?? NotificationManager.create()
+    return fromContainer ?? NotificationManager.create()
   }
 
   /** The translation catalogue, when one is bound. */

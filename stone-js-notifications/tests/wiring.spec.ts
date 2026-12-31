@@ -30,8 +30,6 @@ const makeContainer = (config: any, bound: Record<string, unknown> = {}): any =>
 const managerOf = (container: any): NotificationManager => container.instanceIf.mock.calls[0][1]
 
 describe('activating the module', () => {
-  afterEach(() => { NotificationManager.setInstance(undefined) })
-
   it('contributes the provider and the delivery job', () => {
     @Notifications()
     class Application {}
@@ -86,16 +84,13 @@ describe('activating the module', () => {
 })
 
 describe('wiring the channels up', () => {
-  afterEach(() => { NotificationManager.setInstance(undefined) })
-
-  it('binds the registry of notices, and publishes the channels', () => {
+  it('binds the registry of notices and the channels', () => {
     const container = makeContainer({})
 
     new NotificationServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(NotificationManager, expect.any(NotificationManager))
     expect(container.alias).toHaveBeenCalledWith(NoticeRegistry, ['notices'])
-    expect(NotificationManager.getInstance()).toBe(managerOf(container))
   })
 
   it('is zero-config: the log channel is always there', async () => {
@@ -167,8 +162,6 @@ describe('wiring the channels up', () => {
 })
 
 describe('declaring a channel as a class', () => {
-  afterEach(() => { NotificationManager.setInstance(undefined) })
-
   it('registers it under the name it declared', () => {
     @NotificationChannel('sms')
     class TwilioChannel {
@@ -282,8 +275,6 @@ describe('the worker side of a notification', () => {
 })
 
 describe('the seams a channel reaches through', () => {
-  afterEach(() => { NotificationManager.setInstance(undefined) })
-
   it('builds the in-app channel with no broadcaster when realtime is absent', async () => {
     // It then reports the setup gap on send rather than at boot, so an application that never uses
     // the channel still starts.

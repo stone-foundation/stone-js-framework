@@ -346,8 +346,8 @@ describe('the default that reaches nobody', () => {
 
 describe('with no channel registry in the container', () => {
   it('still answers, because a notifier reaches for what it can find', async () => {
-    // A notifier built outside a wired container falls back to the published registry, then to an
-    // empty one. Nothing is delivered, and the failure is named rather than thrown.
+    // A notifier built outside a wired container falls back to an empty registry. Nothing is
+    // delivered, and the failure is named rather than thrown.
     const notifier = new Notifier({
       blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any
     })
@@ -357,21 +357,24 @@ describe('with no channel registry in the container', () => {
     expect(receipt.deliveries[0]).toMatchObject({ status: 'failed', retryable: false, channel: 'log' })
   })
 
-  it('takes the registry that was published when there is one', async () => {
+  it('keeps nothing from one notifier to the next: a registry belongs to its container', async () => {
+    // What one event registered cannot be found by the next: a notifier with no registry in its
+    // container starts from an empty one, whatever another notifier was given.
     const channel = recordingChannel('log')
     const manager = NotificationManager.create().register(channel)
-
-    NotificationManager.setInstance(manager)
-
-    const notifier = new Notifier({
+    const withContainer = new Notifier({
+      blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any,
+      container: { has: (key: unknown) => key === NotificationManager, make: () => manager } as any
+    })
+    const without = new Notifier({
       blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any
     })
 
-    await notifier.notify({ id: 'u1' }, 'welcome')
+    await withContainer.notify({ id: 'u1' }, 'welcome')
+    const receipt = await without.notify({ id: 'u1' }, 'welcome')
 
     expect(channel.sent).toHaveLength(1)
-
-    NotificationManager.setInstance(undefined)
+    expect(receipt.deliveries[0]).toMatchObject({ status: 'failed', channel: 'log' })
   })
 
   it('falls back to the configured locale when the recipient names none', async () => {

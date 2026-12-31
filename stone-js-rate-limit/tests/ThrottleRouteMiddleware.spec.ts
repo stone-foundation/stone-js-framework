@@ -395,17 +395,14 @@ describe('telling the caller where it stands', () => {
 })
 
 describe('reaching the limiter and the log', () => {
-  afterEach(() => { RateLimitManager.setInstance(undefined) })
-
-  it('uses the published manager when no container is around', async () => {
-    // A single-handler application or a command has no route middleware container to read from, and a
-    // limit must still be a limit there.
+  it('uses the manager of its container', async () => {
+    // The container of the event is where a manager lives: nothing publishes it anywhere else.
     const manager = RateLimitManager.create()
     manager.register('memory', ownStore())
-    RateLimitManager.setInstance(manager)
 
     const middleware = new ThrottleRouteMiddleware({
-      blueprint: { get: (_key: string, fallback?: unknown) => fallback } as any
+      blueprint: { get: (_key: string, fallback?: unknown) => fallback } as any,
+      container: { has: (key: unknown) => key === RateLimitManager, make: () => manager } as any
     })
 
     await middleware.handle(makeEvent({ rateLimit: { max: 1, window: 60, by: 'address' } }), next)
@@ -414,7 +411,7 @@ describe('reaching the limiter and the log', () => {
       .rejects.toThrow(RateLimitError)
   })
 
-  it('still limits when nothing was published either', async () => {
+  it('still limits when its container has no manager', async () => {
     const middleware = new ThrottleRouteMiddleware({
       blueprint: { get: (_key: string, fallback?: unknown) => fallback } as any
     })

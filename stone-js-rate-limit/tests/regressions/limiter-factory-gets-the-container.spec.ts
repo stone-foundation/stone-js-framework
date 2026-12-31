@@ -11,9 +11,10 @@ import { defaultKernelResolver, Logger, IncomingEvent, OutgoingResponse } from '
  * reach the container is to register the limiter by hand from a provider, which is the workaround
  * the module itself says does not survive.
  */
-describe('a limiter declared with a factory', () => {
-  afterEach(() => { RateLimitManager.setInstance(undefined) })
+/** The manager of the container the kernel booted: the one place it lives, since nothing publishes it. */
+const managerOf = (kernel: unknown): RateLimitManager => (kernel as { container: { make: (key: unknown) => RateLimitManager } }).container.make(RateLimitManager)
 
+describe('a limiter declared with a factory', () => {
   it('receives the container it is built in, to reach the services of the application', async () => {
     const received: unknown[][] = []
     const blueprint = Config.create()
@@ -26,7 +27,7 @@ describe('a limiter declared with a factory', () => {
 
     const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
     await kernel.onInit()
-    await RateLimitManager.getInstance()?.hit('k', 1, 60_000)
+    await managerOf(kernel)?.hit('k', 1, 60_000)
 
     expect(received).toHaveLength(1)
     const container = received[0][1] as { make?: unknown } | undefined
@@ -67,7 +68,7 @@ describe('a limiter declared with a factory', () => {
 
     const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
     await kernel.onInit()
-    const manager = RateLimitManager.getInstance()
+    const manager = managerOf(kernel)
 
     await expect(manager?.hit('visitor', 1, 60_000)).resolves.toMatchObject({ allowed: true })
     await expect(manager?.hit('visitor', 1, 60_000)).resolves.toMatchObject({ allowed: false })
@@ -95,7 +96,7 @@ describe('a limiter declared with a factory', () => {
       Logger.init(blueprint)
       const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
       await kernel.onInit()
-      await RateLimitManager.getInstance()?.hit('k', 1, 60_000)
+      await managerOf(kernel)?.hit('k', 1, 60_000)
     }
 
     await run('first event')
@@ -116,6 +117,6 @@ describe('a limiter declared with a factory', () => {
     const kernel = defaultKernelResolver<IncomingEvent, OutgoingResponse>(blueprint)
     await kernel.onInit()
 
-    await expect(RateLimitManager.getInstance()?.hit('k', 1, 60_000)).resolves.toEqual({ allowed: true, resetAt: 4 })
+    await expect(managerOf(kernel)?.hit('k', 1, 60_000)).resolves.toEqual({ allowed: true, resetAt: 4 })
   })
 })
