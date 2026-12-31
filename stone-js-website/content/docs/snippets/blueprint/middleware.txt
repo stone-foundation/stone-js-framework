@@ -16,7 +16,7 @@ export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
   // stone.adapters is a list: look for the adapter by its platform.
   const adapters = blueprint.get('stone.adapters', [])
   if (adapters.some((adapter) => adapter.platform === 'fetch')) {
-    blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+    blueprint.set('stone.cache.default', 'edge')   // the name of a store you configured
   }
   return next(context)
 })
@@ -43,7 +43,7 @@ export class WithEdgeTuning {
     // stone.adapters is a list: look for the adapter by its platform.
     const adapters = blueprint.get<Array<{ platform?: string }>>('stone.adapters', [])
     if (adapters.some((adapter) => adapter.platform === 'fetch')) {
-      blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+      blueprint.set('stone.cache.default', 'edge')   // the name of a store you configured
     }
     return next(context)
   }
