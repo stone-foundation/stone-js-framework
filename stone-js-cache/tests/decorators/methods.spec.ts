@@ -50,6 +50,38 @@ describe('cache method decorators', () => {
       await method.call({}, 1)
       expect(impl).toHaveBeenCalledTimes(2)
     })
+
+    it('caches a synchronous method too, and answers a promise either way', async () => {
+      const impl = vi.fn((n: number): number => n + 1)
+      const method = Cacheable()(impl, ctx('inc'), {}) as (...a: any[]) => Promise<number>
+      const self = { constructor: { name: 'Counter' } }
+
+      const first = method.call(self, 1)
+      expect(first).toBeInstanceOf(Promise)
+      expect(await first).toBe(2)
+      expect(await method.call(self, 1)).toBe(2)
+      expect(impl).toHaveBeenCalledTimes(1)
+
+      CacheManager.setInstance(undefined)
+      const uncached = method.call(self, 1)
+      expect(uncached).toBeInstanceOf(Promise)
+      expect(await uncached).toBe(2)
+      expect(impl).toHaveBeenCalledTimes(2)
+    })
+
+    it('reports a method that throws before returning a promise as a rejection, cached or not', async () => {
+      const failing = vi.fn((): string => { throw new Error('boom') })
+      const method = Cacheable()(failing, ctx('x'), {}) as (...a: any[]) => Promise<string>
+
+      const cached = method.call({})
+      expect(cached).toBeInstanceOf(Promise)
+      await expect(cached).rejects.toThrow('boom')
+
+      CacheManager.setInstance(undefined)
+      const uncached = method.call({})
+      expect(uncached).toBeInstanceOf(Promise)
+      await expect(uncached).rejects.toThrow('boom')
+    })
   })
 
   describe('@CacheEvict', () => {

@@ -24,9 +24,11 @@ import { methodDecoratorLegacyWrapper } from '@stone-js/core'
 export const Cacheable = <T extends Function = Function>(options: CacheableOptions = {}): MethodDecorator => {
   return methodDecoratorLegacyWrapper<T>(<TFunction>(target: T, context: ClassMethodDecoratorContext<T>): TFunction => {
     return async function (this: unknown, ...args: any[]): Promise<unknown> {
-      const run = async (): Promise<unknown> => (target as Function).apply(this, args)
+      // The method may be synchronous. Its result goes on as it is, a value or a promise: `remember`
+      // awaits it, and an async function adopts what it returns. A throw is a rejection either way.
+      const run = (): unknown => (target as Function).apply(this, args)
       const manager = CacheManager.getInstance()
-      if (manager === undefined) { return await run() }
+      if (manager === undefined) { return run() }
 
       const store = manager.store(options.store)
       const key = resolveDecoratorKey(options.key, this, String(context.name), args)
