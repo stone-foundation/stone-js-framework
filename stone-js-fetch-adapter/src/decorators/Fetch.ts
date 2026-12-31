@@ -1,11 +1,11 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { fetchAdapterBlueprint, FetchAdapterAdapterConfig } from '../options/FetchAdapterBlueprint'
+import { fetchAdapterBlueprint, FetchAdapterEntryConfig } from '../options/FetchAdapterBlueprint'
 
 /**
  * Options for the `@Fetch` decorator.
  */
-export interface FetchOptions extends Partial<FetchAdapterAdapterConfig> {}
+export interface FetchOptions extends Partial<FetchAdapterEntryConfig> {}
 
 /**
  * Class decorator registering the Web-standard (Fetch) adapter on a Stone application.

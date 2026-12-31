@@ -11,11 +11,11 @@ import {
   connectionOf,
   type Connection
 } from '@stone-js/realtime'
-import { ApiGatewayWs } from '../../src/decorators/ApiGatewayWs'
+import { AwsApiGatewayWs } from '../../src/decorators/AwsApiGatewayWs'
 import { DynamoDbConnectionStore } from '../../src/drivers/DynamoDbConnectionStore'
 import { ApiGatewayManagementClient } from '../../src/ApiGatewayManagementClient'
-import { ApiGatewayWsBroadcaster } from '../../src/ApiGatewayWsBroadcaster'
-import { type ApiGatewayWsEvent, type ApiGatewayWsHandlerFunction, type DynamoDocumentClient } from '../../src/declarations'
+import { AwsApiGatewayWsBroadcaster } from '../../src/AwsApiGatewayWsBroadcaster'
+import { type AwsApiGatewayWsEvent, type AwsApiGatewayWsHandlerFunction, type DynamoDocumentClient } from '../../src/declarations'
 
 /** The method decorators are typed with the legacy signature; they are applied here the way the language does. */
 type MethodDecoration = (target: Function, context: ClassMethodDecoratorContext) => void
@@ -71,10 +71,10 @@ const managementApi = (endpoint: string): { send: (command: PostToConnectionComm
  * the shared table, as the realtime default. It runs every time the kernel initializes, like any provider.
  */
 @Provider()
-class ApiGatewayWsRealtimeProvider {
+class AwsApiGatewayWsRealtimeProvider {
   register (): void {
     RealtimeManager.getInstance()
-      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+      ?.register('apigw-ws', AwsApiGatewayWsBroadcaster.create({
         store: DynamoDbConnectionStore.create({ client: table }),
         management: (endpoint) => ApiGatewayManagementClient.create({ endpoint, client: managementApi(endpoint) })
       }))
@@ -116,19 +116,19 @@ class Chat {
   }
 }
 
-@ApiGatewayWs({ current: true })
+@AwsApiGatewayWs({ current: true })
 @Realtime({ driver: 'memory' })
 @StoneApp({ name: 'chat' })
 class Application {}
 
 // The same application, with a realtime driver that does not exist.
-@ApiGatewayWs({ current: true })
+@AwsApiGatewayWs({ current: true })
 @Realtime({ driver: 'nowhere' as unknown as 'memory' })
 @StoneApp({ name: 'broken' })
 class BrokenApplication {}
 
 /** An event as API Gateway delivers it to the Lambda function of a WebSocket API. */
-function gatewayEvent (connectionId: string, eventType: 'CONNECT' | 'DISCONNECT' | 'MESSAGE', body?: unknown): ApiGatewayWsEvent {
+function gatewayEvent (connectionId: string, eventType: 'CONNECT' | 'DISCONNECT' | 'MESSAGE', body?: unknown): AwsApiGatewayWsEvent {
   return {
     requestContext: {
       connectionId,
@@ -156,9 +156,9 @@ async function connectedElsewhere (connectionId: string, channel: string): Promi
  * event has been through it yet. What a container holds in memory is gone, so the process-wide realtime
  * manager is cleared too; the table is not, it is a database.
  */
-async function coldContainer (): Promise<ApiGatewayWsHandlerFunction> {
+async function coldContainer (): Promise<AwsApiGatewayWsHandlerFunction> {
   RealtimeManager.setInstance(undefined)
-  const handler = await stoneApp({ modules: [Application, Chat, ApiGatewayWsRealtimeProvider] }).run<ApiGatewayWsHandlerFunction>()
+  const handler = await stoneApp({ modules: [Application, Chat, AwsApiGatewayWsRealtimeProvider] }).run<AwsApiGatewayWsHandlerFunction>()
   expect(RealtimeManager.getInstance()).toBeUndefined()
   return handler
 }
@@ -233,7 +233,7 @@ describe('the API Gateway WebSocket adapter, on a container that has just starte
   it('runs a frame through the gateway under both of its keys, on one initialization', async () => {
     await connectedElsewhere('c1', 'room:1')
     const handler = await coldContainer()
-    const initializations = vi.spyOn(ApiGatewayWsRealtimeProvider.prototype, 'register')
+    const initializations = vi.spyOn(AwsApiGatewayWsRealtimeProvider.prototype, 'register')
 
     await handler(gatewayEvent('c2', 'MESSAGE', { channel: 'room:1', event: 'message', payload: 1 }), {})
 
@@ -324,7 +324,7 @@ describe('the API Gateway WebSocket adapter, for an application that cannot init
 
   it('fails the invocation and records nothing, instead of acknowledging the event', async () => {
     RealtimeManager.setInstance(undefined)
-    const handler = await stoneApp({ modules: [BrokenApplication, Chat] }).run<ApiGatewayWsHandlerFunction>()
+    const handler = await stoneApp({ modules: [BrokenApplication, Chat] }).run<AwsApiGatewayWsHandlerFunction>()
 
     await expect(handler(gatewayEvent('c1', 'CONNECT'), {})).rejects.toThrow('Unknown realtime driver "nowhere"')
 

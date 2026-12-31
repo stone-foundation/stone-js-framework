@@ -1,5 +1,5 @@
-import { ApiGatewayWsBroadcaster } from '../src/ApiGatewayWsBroadcaster'
-import { ApiGatewayWsAdapterError } from '../src/errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsBroadcaster } from '../src/AwsApiGatewayWsBroadcaster'
+import { AwsApiGatewayWsAdapterError } from '../src/errors/AwsApiGatewayWsAdapterError'
 
 const fakeStore = (): any => ({
   add: vi.fn(), remove: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn(),
@@ -7,17 +7,17 @@ const fakeStore = (): any => ({
   members: vi.fn().mockResolvedValue([{ connectionId: 'a' }])
 })
 
-describe('ApiGatewayWsBroadcaster', () => {
+describe('AwsApiGatewayWsBroadcaster', () => {
   it('defaults its name and honours a custom one', () => {
-    expect(ApiGatewayWsBroadcaster.create().name).toBe('apigw-ws')
-    expect(ApiGatewayWsBroadcaster.create({ name: 'ws' }).name).toBe('ws')
+    expect(AwsApiGatewayWsBroadcaster.create().name).toBe('apigw-ws')
+    expect(AwsApiGatewayWsBroadcaster.create({ name: 'ws' }).name).toBe('ws')
   })
 
   it('broadcast posts to each channel member and notifies local + wildcard listeners', async () => {
     const store = fakeStore()
     const post = vi.fn().mockResolvedValue(undefined)
     const management = vi.fn(() => ({ postToConnection: post }))
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store, management })
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store, management })
     const onRoom = vi.fn()
     const onAll = vi.fn()
     broadcaster.on('room', onRoom)
@@ -37,14 +37,14 @@ describe('ApiGatewayWsBroadcaster', () => {
   it('to().emit delegates to broadcast', async () => {
     const store = fakeStore()
     const post = vi.fn().mockResolvedValue(undefined)
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store, management: () => ({ postToConnection: post }) })
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store, management: () => ({ postToConnection: post }) })
     broadcaster.useEndpoint('https://api/prod')
     await broadcaster.to('room').emit('hi')
     expect(post).toHaveBeenCalledWith('a', expect.stringContaining('"event":"hi"'))
   })
 
   it('on() returns an unsubscribe that stops local delivery', async () => {
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store: fakeStore(), management: () => ({ postToConnection: vi.fn() }) })
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store: fakeStore(), management: () => ({ postToConnection: vi.fn() }) })
     const listener = vi.fn()
     const off = broadcaster.on('room', listener)
     off()
@@ -55,13 +55,13 @@ describe('ApiGatewayWsBroadcaster', () => {
 
   it('members delegates to the store', async () => {
     const store = fakeStore()
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store })
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store })
     expect(await broadcaster.members('room')).toEqual([{ connectionId: 'a' }])
   })
 
   it('reuses the client across endpoints unless it changes', async () => {
     const management = vi.fn(() => ({ postToConnection: vi.fn().mockResolvedValue(undefined) }))
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store: fakeStore(), management })
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store: fakeStore(), management })
     broadcaster.useEndpoint('https://api/prod')
     await broadcaster.broadcast('room', 'a')
     broadcaster.useEndpoint('https://api/prod') // same endpoint: no rebuild
@@ -74,13 +74,13 @@ describe('ApiGatewayWsBroadcaster', () => {
 
   it('uses a default management client factory when none is injected', async () => {
     const store = { ...fakeStore(), connectionsFor: vi.fn().mockResolvedValue([]) }
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store }) // no `management`: exercises the default factory
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store }) // no `management`: exercises the default factory
     broadcaster.useEndpoint('https://api/prod')
     await expect(broadcaster.broadcast('room', 'ping')).resolves.toBeUndefined()
   })
 
   it('throws when broadcasting before an endpoint is set', async () => {
-    const broadcaster = ApiGatewayWsBroadcaster.create({ store: fakeStore() })
-    await expect(broadcaster.broadcast('room', 'ping')).rejects.toThrow(ApiGatewayWsAdapterError)
+    const broadcaster = AwsApiGatewayWsBroadcaster.create({ store: fakeStore() })
+    await expect(broadcaster.broadcast('room', 'ping')).rejects.toThrow(AwsApiGatewayWsAdapterError)
   })
 })

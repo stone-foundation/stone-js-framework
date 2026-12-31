@@ -1,17 +1,11 @@
 /**
- * A constant representing the Node Cli platform identifier.
+ * A constant representing the Node Console platform identifier.
  *
- * This constant is used as an alias for the Node Cli Adapter within the Stone.js framework.
+ * This constant is used as an alias for the Node Console Adapter within the Stone.js framework.
  * It helps in identifying and configuring platform-specific adapters or components for handling
  * incoming requests and responses.
  */
 export const NODE_CONSOLE_PLATFORM = 'node_console'
-
-/**
- * The Stone.js brand accent ("braise"/ember) used for informational console output, so the CLI's
- * neutral messages carry the brand rather than a generic blue.
- */
-export const STONE_BRAND_COLOR = '#FF5A1F'
 
 /**
  * A constant representing the default command not found code.

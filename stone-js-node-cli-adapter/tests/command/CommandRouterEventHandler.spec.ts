@@ -1,5 +1,5 @@
 import { COMMAND_NOT_FOUND_CODE } from '../../src/constants'
-import { NodeCliAdapterError } from '../../src/errors/NodeCliAdapterError'
+import { NodeConsoleAdapterError } from '../../src/errors/NodeConsoleAdapterError'
 import { CommandRouterEventHandler } from '../../src/command/CommandRouterEventHandler'
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
@@ -108,7 +108,7 @@ describe('CommandRouterEventHandler', () => {
 
   it('should throw error if resolved command has no handle', async () => {
     // @ts-expect-error - testing error case
-    await expect(async () => await handler.runCommand({}, {})).rejects.toThrow(NodeCliAdapterError)
+    await expect(async () => await handler.runCommand({}, {})).rejects.toThrow(NodeConsoleAdapterError)
   })
 
   it('should resolve class command', () => {
@@ -144,6 +144,6 @@ describe('CommandRouterEventHandler', () => {
 
   it('should throw if command could not be resolved', () => {
     const meta = { options: { name: 'invalid' }, module: {} }
-    expect(() => (handler as any).resolveCommand(meta)).toThrow(NodeCliAdapterError)
+    expect(() => (handler as any).resolveCommand(meta)).toThrow(NodeConsoleAdapterError)
   })
 })

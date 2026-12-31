@@ -1,9 +1,9 @@
 import yargs, { Argv } from 'yargs'
-import { NodeCliAdapter } from '../src/NodeCliAdapter'
+import { NodeConsoleAdapter } from '../src/NodeConsoleAdapter'
 import { COMMAND_NOT_FOUND_CODE } from '../src/constants'
 import { RawResponseWrapper } from '../src/RawResponseWrapper'
 import { AdapterEventBuilder, IBlueprint } from '@stone-js/core'
-import { NodeCliAdapterError } from '../src/errors/NodeCliAdapterError'
+import { NodeConsoleAdapterError } from '../src/errors/NodeConsoleAdapterError'
 
 vi.mock('node:process')
 
@@ -35,9 +35,9 @@ const mockBlueprint = (): any => ({
   set: vi.fn()
 } as any)
 
-const createAdapter = (): { adapter: NodeCliAdapter, blueprint: IBlueprint } => {
+const createAdapter = (): { adapter: NodeConsoleAdapter, blueprint: IBlueprint } => {
   const blueprint = mockBlueprint()
-  const adapter = NodeCliAdapter.create(blueprint)
+  const adapter = NodeConsoleAdapter.create(blueprint)
   vi.spyOn(adapter as any, 'resolveEventHandler').mockReturnValue(async (e: any) => e)
   vi.spyOn(adapter as any, 'executeHooks').mockResolvedValue(undefined)
   vi.spyOn(adapter as any, 'executeEventHandlerHooks').mockResolvedValue(undefined)
@@ -46,7 +46,7 @@ const createAdapter = (): { adapter: NodeCliAdapter, blueprint: IBlueprint } => 
   return { adapter, blueprint }
 }
 
-describe('NodeCliAdapter', () => {
+describe('NodeConsoleAdapter', () => {
   let mockBuilder: any
 
   beforeEach(() => {
@@ -61,8 +61,8 @@ describe('NodeCliAdapter', () => {
 
   it('should create instance with blueprint', () => {
     const blueprint = mockBlueprint()
-    const adapter = NodeCliAdapter.create(blueprint)
-    expect(adapter).toBeInstanceOf(NodeCliAdapter)
+    const adapter = NodeConsoleAdapter.create(blueprint)
+    expect(adapter).toBeInstanceOf(NodeConsoleAdapter)
   })
 
   it('must throw error if run in browser (onStart)', async () => {
@@ -70,7 +70,7 @@ describe('NodeCliAdapter', () => {
     // simulate browser
     vi.stubGlobal('window', {})
     // @ts-expect-error: private method
-    await expect(adapter.onStart()).rejects.toThrow(NodeCliAdapterError)
+    await expect(adapter.onStart()).rejects.toThrow(NodeConsoleAdapterError)
     vi.unstubAllGlobals()
   })
 

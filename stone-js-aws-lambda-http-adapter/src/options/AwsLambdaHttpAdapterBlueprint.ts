@@ -17,7 +17,7 @@ import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpRe
  * customizable options specific to the AWS Lambda platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface AwsLambdaHttpAdapterAdapterConfig extends AdapterConfig<
+export interface AwsLambdaHttpAdapterEntryConfig extends AdapterConfig<
 AwsLambdaHttpEvent,
 RawHttpResponse,
 AwsLambdaContext,

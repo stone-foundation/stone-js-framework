@@ -1,4 +1,4 @@
-import { ApiGatewayWsAdapterError } from '../errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapterError } from '../errors/AwsApiGatewayWsAdapterError'
 import { Connection, ConnectionStore, PresenceMember } from '@stone-js/realtime'
 import { DynamoDocumentClient, DynamoStoreOptions } from '../declarations'
 
@@ -97,7 +97,7 @@ export class DynamoDbConnectionStore implements ConnectionStore {
    * Lazily build (and memoize) the DynamoDB document client.
    *
    * @returns The document client.
-   * @throws {ApiGatewayWsAdapterError} When the AWS SDK is not installed.
+   * @throws {AwsApiGatewayWsAdapterError} When the AWS SDK is not installed.
    */
   private async client (): Promise<DynamoDocumentClient> {
     if (this.options.client !== undefined) { return this.options.client }
@@ -109,14 +109,14 @@ export class DynamoDbConnectionStore implements ConnectionStore {
    * Build the DynamoDB document client from the AWS SDK.
    *
    * @returns The document client.
-   * @throws {ApiGatewayWsAdapterError} When the AWS SDK is not installed.
+   * @throws {AwsApiGatewayWsAdapterError} When the AWS SDK is not installed.
    */
   private async build (): Promise<DynamoDocumentClient> {
     const [{ DynamoDBClient }, { DynamoDBDocument }] = await Promise.all([
       import('@aws-sdk/client-dynamodb'),
       import('@aws-sdk/lib-dynamodb')
     ]).catch(() => {
-      throw new ApiGatewayWsAdapterError('The DynamoDB connection store requires "@aws-sdk/client-dynamodb" and "@aws-sdk/lib-dynamodb". Install them: npm i @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb')
+      throw new AwsApiGatewayWsAdapterError('The DynamoDB connection store requires "@aws-sdk/client-dynamodb" and "@aws-sdk/lib-dynamodb". Install them: npm i @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb')
     })
 
     const base = new DynamoDBClient(this.options.region !== undefined ? { region: this.options.region } : {})

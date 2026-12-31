@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { browserAdapterBlueprint, BrowserAdapterAdapterConfig } from '../options/BrowserAdapterBlueprint'
+import { browserAdapterBlueprint, BrowserAdapterEntryConfig } from '../options/BrowserAdapterBlueprint'
 
 /**
  * Configuration options for the `Browser` decorator.
  * These options extend the default Browser adapter configuration.
  */
-export interface BrowserOptions extends Partial<BrowserAdapterAdapterConfig> {}
+export interface BrowserOptions extends Partial<BrowserAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the Browser Adapter with a class.

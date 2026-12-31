@@ -14,7 +14,7 @@ import { AdapterConfig, defaultKernelResolver, IncomingEvent, IncomingEventOptio
  * customizable options specific to the Azure Functions platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface AzureFunctionsAdapterAdapterConfig extends AdapterConfig<
+export interface AzureFunctionsAdapterEntryConfig extends AdapterConfig<
 AzureFunctionsEvent,
 RawResponse,
 AzureFunctionsContext,

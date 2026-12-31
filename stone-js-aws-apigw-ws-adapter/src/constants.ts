@@ -4,6 +4,6 @@
 export const AWS_APIGW_WS_PLATFORM = 'aws_apigw_ws'
 
 /** API Gateway WebSocket lifecycle event types (`requestContext.eventType`). */
-export const CONNECT = 'CONNECT'
-export const DISCONNECT = 'DISCONNECT'
-export const MESSAGE = 'MESSAGE'
+export const APIGW_WS_CONNECT = 'CONNECT'
+export const APIGW_WS_DISCONNECT = 'DISCONNECT'
+export const APIGW_WS_MESSAGE = 'MESSAGE'

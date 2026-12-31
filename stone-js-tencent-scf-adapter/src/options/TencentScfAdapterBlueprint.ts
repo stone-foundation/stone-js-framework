@@ -14,7 +14,7 @@ import { AdapterConfig, defaultKernelResolver, IncomingEvent, IncomingEventOptio
  * customizable options specific to the Tencent SCF platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface TencentScfAdapterAdapterConfig extends AdapterConfig<
+export interface TencentScfAdapterEntryConfig extends AdapterConfig<
 TencentScfEvent,
 RawResponse,
 TencentScfContext,

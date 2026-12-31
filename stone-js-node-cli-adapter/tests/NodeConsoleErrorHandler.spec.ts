@@ -1,10 +1,10 @@
-import { NodeCliErrorHandler } from '../src/NodeCliErrorHandler'
+import { NodeConsoleErrorHandler } from '../src/NodeConsoleErrorHandler'
 import { AdapterErrorContext, ILogger, IBlueprint } from '@stone-js/core'
 
-describe('NodeCliErrorHandler', () => {
+describe('NodeConsoleErrorHandler', () => {
   let mockLogger: ILogger
   let mockBlueprint: IBlueprint
-  let handler: NodeCliErrorHandler
+  let handler: NodeConsoleErrorHandler
   let mockContext: AdapterErrorContext<any, any, any>
 
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('NodeCliErrorHandler', () => {
       }
     } as unknown as AdapterErrorContext<any, any, any>
 
-    handler = new NodeCliErrorHandler({ blueprint: mockBlueprint })
+    handler = new NodeConsoleErrorHandler({ blueprint: mockBlueprint })
   })
 
   test('should handle an error and return a response with correct headers', async () => {

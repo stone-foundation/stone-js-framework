@@ -1,13 +1,13 @@
 import { ApiGatewayManagementClient } from './ApiGatewayManagementClient'
 import { DynamoDbConnectionStore } from './drivers/DynamoDbConnectionStore'
-import { ApiGatewayWsAdapterError } from './errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapterError } from './errors/AwsApiGatewayWsAdapterError'
 import { ManagementClient, ManagementClientFactory } from './declarations'
 import { ALL_CHANNELS, Broadcaster, ConnectionStore, PresenceMember, RealtimeListener, RealtimeMessage } from '@stone-js/realtime'
 
 /**
- * Options for the {@link ApiGatewayWsBroadcaster}.
+ * Options for the {@link AwsApiGatewayWsBroadcaster}.
  */
-export interface ApiGatewayWsBroadcasterOptions {
+export interface AwsApiGatewayWsBroadcasterOptions {
   /** A human-readable name. */
   name?: string
   /** The connection store (defaults to a DynamoDB store). */
@@ -24,7 +24,7 @@ export interface ApiGatewayWsBroadcasterOptions {
  * comes from the event), so the adapter calls {@link useEndpoint} before dispatching. Local listeners
  * are also notified, for handlers that react within the same invocation.
  */
-export class ApiGatewayWsBroadcaster implements Broadcaster {
+export class AwsApiGatewayWsBroadcaster implements Broadcaster {
   readonly name: string
   readonly store: ConnectionStore
 
@@ -39,14 +39,14 @@ export class ApiGatewayWsBroadcaster implements Broadcaster {
    * @param options - The broadcaster options.
    * @returns A new broadcaster.
    */
-  static create (options: ApiGatewayWsBroadcasterOptions = {}): ApiGatewayWsBroadcaster {
+  static create (options: AwsApiGatewayWsBroadcasterOptions = {}): AwsApiGatewayWsBroadcaster {
     return new this(options)
   }
 
   /**
    * @param options - The broadcaster options.
    */
-  constructor (options: ApiGatewayWsBroadcasterOptions = {}) {
+  constructor (options: AwsApiGatewayWsBroadcasterOptions = {}) {
     this.name = options.name ?? 'apigw-ws'
     this.store = options.store ?? DynamoDbConnectionStore.create()
     this.management = options.management ?? ((endpoint) => ApiGatewayManagementClient.create({ endpoint }))
@@ -100,11 +100,11 @@ export class ApiGatewayWsBroadcaster implements Broadcaster {
    * Resolve (and memoize) the management client for the current endpoint.
    *
    * @returns The management client.
-   * @throws {ApiGatewayWsAdapterError} When no endpoint has been set yet.
+   * @throws {AwsApiGatewayWsAdapterError} When no endpoint has been set yet.
    */
   private resolveClient (): ManagementClient {
     if (this.endpoint === undefined) {
-      throw new ApiGatewayWsAdapterError('No management endpoint set. The adapter sets it from the event before broadcasting.')
+      throw new AwsApiGatewayWsAdapterError('No management endpoint set. The adapter sets it from the event before broadcasting.')
     }
     this.client = this.client ?? this.management(this.endpoint)
     return this.client

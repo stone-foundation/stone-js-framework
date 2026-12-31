@@ -1,11 +1,11 @@
 import { classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { AwsLambdaHttpAdapterAdapterConfig } from '../../options/AwsLambdaHttpAdapterBlueprint'
+import { AwsLambdaHttpAdapterEntryConfig } from '../../options/AwsLambdaHttpAdapterBlueprint'
 
 /**
  * Configuration options for the `AwsLambdaHttp` decorator.
  * These options extend the default AWS Lambda HTTP adapter configuration.
  */
-export interface AwsLambdaHttpOptions extends Partial<AwsLambdaHttpAdapterAdapterConfig> {}
+export interface AwsLambdaHttpOptions extends Partial<AwsLambdaHttpAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the AWS Lambda HTTP Adapter with a class.

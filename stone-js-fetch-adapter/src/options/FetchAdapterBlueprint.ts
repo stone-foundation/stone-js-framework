@@ -11,7 +11,7 @@ import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpRe
 /**
  * Adapter configuration for the Fetch adapter.
  */
-export interface FetchAdapterAdapterConfig extends AdapterConfig<
+export interface FetchAdapterEntryConfig extends AdapterConfig<
 Request,
 Response,
 FetchExecutionContext,

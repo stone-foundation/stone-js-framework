@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { alibabaFcAdapterBlueprint, AlibabaFcAdapterAdapterConfig } from '../options/AlibabaFcAdapterBlueprint'
+import { alibabaFcAdapterBlueprint, AlibabaFcAdapterEntryConfig } from '../options/AlibabaFcAdapterBlueprint'
 
 /**
  * Configuration options for the `AlibabaFc` decorator.
  * These options extend the default Alibaba FC adapter configuration.
  */
-export interface AlibabaFcOptions extends Partial<AlibabaFcAdapterAdapterConfig> {}
+export interface AlibabaFcOptions extends Partial<AlibabaFcAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the Alibaba FC Adapter with a class.

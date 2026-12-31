@@ -33,9 +33,9 @@ npm install @aws-sdk/client-apigatewaymanagementapi @aws-sdk/client-dynamodb @aw
 ```ts
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
-import { ApiGatewayWs } from '@stone-js/aws-apigw-ws-adapter'
+import { AwsApiGatewayWs } from '@stone-js/aws-apigw-ws-adapter'
 
-@ApiGatewayWs()
+@AwsApiGatewayWs()
 @Realtime({ driver: 'memory' })   // bootstraps the RealtimeManager
 @StoneApp({ name: 'chat' })
 export class Application {}
@@ -48,12 +48,12 @@ endpoint:
 ```ts
 import { IServiceProvider } from '@stone-js/core'
 import { RealtimeManager } from '@stone-js/realtime'
-import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
+import { AwsApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
 
-export class ApiGatewayWsRealtimeProvider implements IServiceProvider {
+export class AwsApiGatewayWsRealtimeProvider implements IServiceProvider {
   register (): void {
     RealtimeManager.getInstance()
-      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+      ?.register('apigw-ws', AwsApiGatewayWsBroadcaster.create({
         store: DynamoDbConnectionStore.create({ table: 'ws_connections' })
       }))
       .setDefaultConnection('apigw-ws')

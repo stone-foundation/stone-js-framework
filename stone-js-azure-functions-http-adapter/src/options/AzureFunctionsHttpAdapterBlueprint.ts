@@ -11,7 +11,7 @@ import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpRe
 /**
  * Adapter configuration for the AzureFunctionsHttp adapter.
  */
-export interface AzureFunctionsHttpAdapterAdapterConfig extends AdapterConfig<
+export interface AzureFunctionsHttpAdapterEntryConfig extends AdapterConfig<
 Request,
 Response,
 AzureFunctionsHttpExecutionContext,

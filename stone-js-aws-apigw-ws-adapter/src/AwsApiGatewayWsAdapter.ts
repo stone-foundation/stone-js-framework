@@ -11,14 +11,14 @@ import {
 import {
   RawWsResponse,
   LambdaContext,
-  ApiGatewayWsEvent,
-  ApiGatewayWsAdapterContext,
-  ApiGatewayWsHandlerFunction
+  AwsApiGatewayWsEvent,
+  AwsApiGatewayWsAdapterContext,
+  AwsApiGatewayWsHandlerFunction
 } from './declarations'
 import { parseFrame, managementEndpoint } from './utils'
 import { RawResponseWrapper } from './RawResponseWrapper'
-import { CONNECT, DISCONNECT, MESSAGE } from './constants'
-import { ApiGatewayWsAdapterError } from './errors/ApiGatewayWsAdapterError'
+import { APIGW_WS_CONNECT, APIGW_WS_DISCONNECT, APIGW_WS_MESSAGE } from './constants'
+import { AwsApiGatewayWsAdapterError } from './errors/AwsApiGatewayWsAdapterError'
 import {
   Connection,
   ConnectionStore,
@@ -44,25 +44,25 @@ type EventHandler = AdapterEventHandlerType<IncomingEvent, OutgoingResponse>
  * (`CONNECT` / `DISCONNECT` / `MESSAGE`) into a keyed `IncomingEvent` and runs it through the kernel,
  * where the light key-router from `@stone-js/router` routes it to the matching `@On*` gateway method,
  * the same pattern as every adapter. It maintains the shared connection store (DynamoDB in production);
- * replies to clients go through the API Gateway Management API (see {@link ApiGatewayWsBroadcaster}),
+ * replies to clients go through the API Gateway Management API (see {@link AwsApiGatewayWsBroadcaster}),
  * the management endpoint taken from each event.
  */
-export class ApiGatewayWsAdapter extends Adapter<
-ApiGatewayWsEvent,
+export class AwsApiGatewayWsAdapter extends Adapter<
+AwsApiGatewayWsEvent,
 RawWsResponse,
 LambdaContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse,
-ApiGatewayWsAdapterContext
+AwsApiGatewayWsAdapterContext
 > {
   /**
-   * Create an ApiGatewayWsAdapter.
+   * Create an AwsApiGatewayWsAdapter.
    *
    * @param blueprint - The application blueprint.
    * @returns A new instance.
    */
-  static create (blueprint: IBlueprint): ApiGatewayWsAdapter {
+  static create (blueprint: IBlueprint): AwsApiGatewayWsAdapter {
     return new this(blueprint)
   }
 
@@ -71,9 +71,9 @@ ApiGatewayWsAdapterContext
    *
    * @returns The handler.
    */
-  public async run<ExecutionResultType = ApiGatewayWsHandlerFunction>(): Promise<ExecutionResultType> {
+  public async run<ExecutionResultType = AwsApiGatewayWsHandlerFunction>(): Promise<ExecutionResultType> {
     await this.onStart()
-    const handler = async (event: ApiGatewayWsEvent, context: LambdaContext): Promise<RawWsResponse> => {
+    const handler = async (event: AwsApiGatewayWsEvent, context: LambdaContext): Promise<RawWsResponse> => {
       return await this.eventListener(event, context)
     }
     return handler as ExecutionResultType
@@ -82,11 +82,11 @@ ApiGatewayWsAdapterContext
   /**
    * Validate the runtime context and run the start hooks.
    *
-   * @throws {ApiGatewayWsAdapterError} When used outside a Node.js/Lambda context.
+   * @throws {AwsApiGatewayWsAdapterError} When used outside a Node.js/Lambda context.
    */
   protected async onStart (): Promise<void> {
     if (typeof window === 'object') {
-      throw new ApiGatewayWsAdapterError('This `ApiGatewayWsAdapter` must be used only in an AWS Lambda context.')
+      throw new AwsApiGatewayWsAdapterError('This `AwsApiGatewayWsAdapter` must be used only in an AWS Lambda context.')
     }
     await this.executeHooks('onStart')
   }
@@ -106,21 +106,21 @@ ApiGatewayWsAdapterContext
    * @throws When the application cannot initialize (no event handler, a provider that fails to register):
    * the invocation fails, instead of acknowledging an event nothing was done with.
    */
-  protected async eventListener (event: ApiGatewayWsEvent, context: LambdaContext): Promise<RawWsResponse> {
+  protected async eventListener (event: AwsApiGatewayWsEvent, context: LambdaContext): Promise<RawWsResponse> {
     const eventHandler = await this.initialize(event)
 
     const connection: Connection = { id: event.requestContext.connectionId }
 
     switch (event.requestContext.eventType) {
-      case CONNECT:
+      case APIGW_WS_CONNECT:
         await this.store()?.add(connection)
         await this.dispatch(context, connection, KEY_CONNECT, undefined, eventHandler)
         return OK
-      case DISCONNECT:
+      case APIGW_WS_DISCONNECT:
         await this.store()?.remove(connection.id)
         await this.dispatch(context, connection, KEY_DISCONNECT, undefined, eventHandler)
         return OK
-      case MESSAGE:
+      case APIGW_WS_MESSAGE:
         return await this.handleMessage(event, context, connection, eventHandler)
       default:
         return OK
@@ -139,7 +139,7 @@ ApiGatewayWsAdapterContext
    * @param event - The raw event.
    * @returns The initialized kernel.
    */
-  protected async initialize (event: ApiGatewayWsEvent): Promise<EventHandler> {
+  protected async initialize (event: AwsApiGatewayWsEvent): Promise<EventHandler> {
     const eventHandler = this.resolveEventHandler()
     await this.executeEventHandlerHooks('onInit', eventHandler)
     this.useEndpoint(event)
@@ -156,7 +156,7 @@ ApiGatewayWsAdapterContext
    * @returns The raw response.
    */
   protected async handleMessage (
-    event: ApiGatewayWsEvent,
+    event: AwsApiGatewayWsEvent,
     context: LambdaContext,
     connection: Connection,
     eventHandler?: EventHandler
@@ -164,7 +164,7 @@ ApiGatewayWsAdapterContext
     const frame = parseFrame(event.body)
 
     if (frame === undefined) {
-      await this.dispatch(context, connection, KEY_ERROR, new ApiGatewayWsAdapterError('Malformed WebSocket frame.'), eventHandler)
+      await this.dispatch(context, connection, KEY_ERROR, new AwsApiGatewayWsAdapterError('Malformed WebSocket frame.'), eventHandler)
       return { statusCode: 400 }
     }
 
@@ -214,10 +214,10 @@ ApiGatewayWsAdapterContext
       resolver: (options) => RawResponseWrapper.create(options)
     })
 
-    const adapterContext: ApiGatewayWsAdapterContext = {
+    const adapterContext: AwsApiGatewayWsAdapterContext = {
       // The kernel event is normalized to a keyed routing event (not the raw API Gateway event);
       // the light router reads the key from `detail-type` and the payload from `detail`.
-      rawEvent: { 'detail-type': key, detail: payload, connection } as unknown as ApiGatewayWsEvent,
+      rawEvent: { 'detail-type': key, detail: payload, connection } as unknown as AwsApiGatewayWsEvent,
       rawResponse: {},
       rawResponseBuilder,
       incomingEventBuilder,
@@ -246,7 +246,7 @@ ApiGatewayWsAdapterContext
    *
    * @param event - The raw event.
    */
-  protected useEndpoint (event: ApiGatewayWsEvent): void {
+  protected useEndpoint (event: AwsApiGatewayWsEvent): void {
     const endpoint = managementEndpoint(event)
     const broadcaster = RealtimeManager.getInstance()?.connection() as { useEndpoint?: (endpoint: string) => void } | undefined
     if (endpoint !== undefined && typeof broadcaster?.useEndpoint === 'function') {

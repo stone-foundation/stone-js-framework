@@ -1,7 +1,7 @@
 import { IBlueprint, AdapterEventBuilder } from '@stone-js/core'
-import { ApiGatewayWsAdapter } from '../src/ApiGatewayWsAdapter'
-import { ApiGatewayWsBroadcaster } from '../src/ApiGatewayWsBroadcaster'
-import { ApiGatewayWsAdapterError } from '../src/errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapter } from '../src/AwsApiGatewayWsAdapter'
+import { AwsApiGatewayWsBroadcaster } from '../src/AwsApiGatewayWsBroadcaster'
+import { AwsApiGatewayWsAdapterError } from '../src/errors/AwsApiGatewayWsAdapterError'
 import { RealtimeManager, MemoryBroadcaster, eventKey } from '@stone-js/realtime'
 
 const makeBlueprint = (values: Record<string, any> = {}): IBlueprint => ({
@@ -29,27 +29,27 @@ const event = (eventType: string, body?: string): any => ({
   body
 })
 
-describe('ApiGatewayWsAdapter (kernel-routed)', () => {
+describe('AwsApiGatewayWsAdapter (kernel-routed)', () => {
   let store: any
-  let broadcaster: ApiGatewayWsBroadcaster
-  let adapter: ApiGatewayWsAdapter
+  let broadcaster: AwsApiGatewayWsBroadcaster
+  let adapter: AwsApiGatewayWsAdapter
 
   beforeEach(() => {
     store = fakeStore()
-    broadcaster = ApiGatewayWsBroadcaster.create({ store, management: () => ({ postToConnection: vi.fn() }) })
+    broadcaster = AwsApiGatewayWsBroadcaster.create({ store, management: () => ({ postToConnection: vi.fn() }) })
     RealtimeManager.setInstance(RealtimeManager.create('apigw-ws').register('apigw-ws', broadcaster).setDefaultConnection('apigw-ws'))
-    adapter = ApiGatewayWsAdapter.create(withKernel())
+    adapter = AwsApiGatewayWsAdapter.create(withKernel())
   })
 
   afterEach(() => { RealtimeManager.setInstance(undefined) })
 
   it('creates an instance', () => {
-    expect(adapter).toBeInstanceOf(ApiGatewayWsAdapter)
+    expect(adapter).toBeInstanceOf(AwsApiGatewayWsAdapter)
   })
 
   it('throws when started outside a Lambda/Node context', async () => {
     vi.stubGlobal('window', {})
-    await expect(adapter.run()).rejects.toThrow(ApiGatewayWsAdapterError)
+    await expect(adapter.run()).rejects.toThrow(AwsApiGatewayWsAdapterError)
     vi.unstubAllGlobals()
   })
 
@@ -109,7 +109,7 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
   it('MESSAGE malformed frame dispatches error and returns 400', async () => {
     const dispatch = vi.spyOn(adapter as any, 'dispatch').mockResolvedValue({ statusCode: 200 })
     const response = await (adapter as any).eventListener(event('MESSAGE', 'garbage'), {})
-    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'error', expect.any(ApiGatewayWsAdapterError), kernel)
+    expect(dispatch).toHaveBeenCalledWith({}, { id: 'c1' }, 'error', expect.any(AwsApiGatewayWsAdapterError), kernel)
     expect(response).toEqual({ statusCode: 400 })
   })
 
@@ -123,7 +123,7 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
     const next = fakeStore()
     expect((adapter as any).store()).toBe(store)
 
-    RealtimeManager.setInstance(RealtimeManager.create('apigw-ws').register('apigw-ws', ApiGatewayWsBroadcaster.create({ store: next })).setDefaultConnection('apigw-ws'))
+    RealtimeManager.setInstance(RealtimeManager.create('apigw-ws').register('apigw-ws', AwsApiGatewayWsBroadcaster.create({ store: next })).setDefaultConnection('apigw-ws'))
 
     expect((adapter as any).store()).toBe(next)
   })
@@ -142,7 +142,7 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
   })
 
   it('an invocation whose application cannot initialize fails, and writes nothing to the store', async () => {
-    const broken = ApiGatewayWsAdapter.create(makeBlueprint())
+    const broken = AwsApiGatewayWsAdapter.create(makeBlueprint())
 
     await expect((broken as any).eventListener(event('CONNECT'), {})).rejects.toThrow('The event handler resolver is missing.')
 
@@ -191,18 +191,18 @@ describe('ApiGatewayWsAdapter (kernel-routed)', () => {
   })
 })
 
-describe('ApiGatewayWsAdapter without realtime', () => {
+describe('AwsApiGatewayWsAdapter without realtime', () => {
   beforeEach(() => { RealtimeManager.setInstance(undefined) })
 
   it('store() is undefined and useEndpoint is a no-op without a domain', () => {
-    const adapter = ApiGatewayWsAdapter.create(makeBlueprint())
+    const adapter = AwsApiGatewayWsAdapter.create(makeBlueprint())
     expect((adapter as any).store()).toBeUndefined()
     expect(() => (adapter as any).useEndpoint({ requestContext: { connectionId: 'c', eventType: 'CONNECT' } })).not.toThrow()
   })
 
   it('useEndpoint is a no-op when the broadcaster does not support it', () => {
     RealtimeManager.setInstance(RealtimeManager.create('memory').register('memory', MemoryBroadcaster.create({ name: 'memory' })))
-    const adapter = ApiGatewayWsAdapter.create(makeBlueprint())
+    const adapter = AwsApiGatewayWsAdapter.create(makeBlueprint())
     expect(() => (adapter as any).useEndpoint({ requestContext: { connectionId: 'c', eventType: 'CONNECT', domainName: 'api.example.com', stage: 'prod' } })).not.toThrow()
     RealtimeManager.setInstance(undefined)
   })
