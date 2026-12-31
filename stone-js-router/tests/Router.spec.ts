@@ -174,7 +174,7 @@ describe('Router', () => {
   it('should attach middleware to the routes of a name using useOn(), and leave the definitions alone', () => {
     const mw = vi.fn()
     const route = { options: { name: 'named' }, addMiddleware: vi.fn() }
-    const def = [{ name: 'named', path: '/x', method: GET, handler: vi.fn(), middleware: [] as unknown[] }]
+    const def = [{ name: 'named', path: '/x', method: GET, handler: vi.fn(), middleware: [] }]
     router.configure({ definitions: def, maxDepth: 5 })
 
     routeCollection.getRoutes = vi.fn(() => [route])
