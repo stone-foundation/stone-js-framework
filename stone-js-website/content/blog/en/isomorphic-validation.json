@@ -73,7 +73,7 @@
     },
     {
       "type": "p",
-      "text": "Read the parsed value, not the raw body. A schema strips the keys you did not declare and applies its coercions, so a body that also carries an <code>admin</code> field reaches your handler with only a <code>title</code>. Use <code>getMetadataValue</code> for it: <code>event.get()</code> is a lookup over the request data (route parameters, body, query) before it looks at metadata, which makes it the wrong accessor for a value the framework computed."
+      "text": "Read the parsed value, not the raw body. A schema strips the keys you did not declare and applies its coercions, so a body that also carries an <code>admin</code> field reaches your handler with only a <code>title</code>. Use <code>getMetadataValue</code> for it: <code>event.get()</code> is a lookup over the request data (route parameters, body, query) before it looks at metadata, which makes it the wrong accessor for a value the framework computed. A request that carries a field named like a value the route publishes (<code>validatedBody</code> in its body or its query string) is refused with a <code>422</code> whose issue has the code <code>reserved</code>, so a client cannot put a value of its own in that place."
     },
     {
       "type": "p",
@@ -100,11 +100,11 @@
     },
     {
       "type": "p",
-      "text": "The result is <code>{ success: true, value }</code> or <code>{ success: false, issues }</code>, where each issue is a <code>path</code> and a <code>message</code>. That shape is the same whichever schema library you use, so the form code does not change if the schema does. A schema that is only used in the browser can call its own library directly (<code>NewTask.safeParse(values)</code> for Zod), but going through the service gives you one result shape on both sides."
+      "text": "The result is <code>{ success: true, value }</code> or <code>{ success: false, issues }</code>, where each issue is a <code>path</code>, a <code>message</code> and the <code>code</code> of the rule that failed (<code>too_small</code>, <code>invalid_type</code>, with Zod). That shape is the same whichever schema library you use, so the form code does not change if the schema does. A schema that is only used in the browser can call its own library directly (<code>NewTask.safeParse(values)</code> for Zod), but going through the service gives you one result shape on both sides."
     },
     {
       "type": "p",
-      "text": "The form sits in <code>frontend/</code>, outside <code>app/</code> on purpose: it is not part of the API build, and it reaches the schema only through the file that holds it. The starter ships the component and not a page around it, because on 0.8.20 an application that also enables <code>@UseReact()</code> answers every error response, this <code>422</code> included, with the HTML error page instead of the JSON (the next release keeps the JSON for a client that asks for it: pull request #418, merged). So the API stays a service, and the form is a component you mount in your React application, which calls it: add <code>@Validation()</code> to that application so <code>useService('validator')</code> resolves, share <code>app/schemas.ts</code> with it (a copy or a workspace package: it is a plain value), and serve both from one origin or put a proxy in front."
+      "text": "The form sits in <code>frontend/</code>, outside <code>app/</code> on purpose: it is not part of the API build, and it reaches the schema only through the file that holds it. The starter ships the component and not a page around it: the API stays a service, and the form is a component you mount in your React application, which calls it. Add <code>@Validation()</code> to that application so <code>useService('validator')</code> resolves, share <code>app/schemas.ts</code> with it (a copy or a workspace package: it is a plain value), and serve both from one origin or put a proxy in front. If one application is both the API and the React application (<code>@UseReact()</code> next to the controller), a client that sends <code>accept: application/json</code> still gets the JSON of its <code>422</code>; a browser navigation gets the HTML error page."
     },
     {
       "type": "h2",
@@ -112,7 +112,7 @@
     },
     {
       "type": "p",
-      "text": "A failed check throws a <code>ValidationError</code> that lists every issue at once, not just the first. The error knows nothing about HTTP, so the application decides what it means. One error handler turns it into a <code>422</code> with the issues keyed by field:"
+      "text": "A failed check throws a <code>ValidationError</code> that lists every issue at once, not just the first. The error knows nothing about HTTP, so the application decides what it means. An HTTP application with no handler of its own already answers <code>422</code>, with the message only (<code>{ \"error\": \"The given data failed validation.\" }</code>). One error handler adds the issues, keyed by field:"
     },
     {
       "type": "code",
@@ -141,7 +141,7 @@
       "type": "list",
       "items": [
         "<strong>The form check is a convenience, the route is the guard.</strong> Anyone can send a request without going through your form, so the API never relies on the client having validated.",
-        "<strong>Validation is synchronous.</strong> A schema with an async rule is refused with a <code>ValidationError</code>. A check that needs a lookup, such as whether a title is already taken, belongs in your service.",
+        "<strong>Validation is synchronous.</strong> A schema with an async rule is refused: Zod raises its own error for a Promise met during a synchronous parse, so the value never passes unchecked. A check that needs a lookup, such as whether a title is already taken, belongs in your service.",
         "<strong>It checks shape, not meaning.</strong> The schema says a title is a string of 1 to 120 characters; whether the user may create the task is a different question for a different layer.",
         "<strong>It renders nothing.</strong> You decide how issues appear in the form; the module gives you the paths and the messages."
       ]
