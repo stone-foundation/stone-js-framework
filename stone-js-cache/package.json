@@ -55,7 +55,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "ioredis": "^5.0.0"
   },
   "dependencies": {

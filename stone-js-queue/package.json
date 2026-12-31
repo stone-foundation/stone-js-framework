@@ -56,7 +56,7 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "ioredis": "^5.0.0"
   },
   "dependencies": {

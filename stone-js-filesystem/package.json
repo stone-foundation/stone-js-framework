@@ -50,7 +50,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:^"
   },
   "dependencies": {
     "filesize": "^10.1.6",

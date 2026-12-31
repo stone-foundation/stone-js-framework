@@ -85,6 +85,6 @@
     "@stone-js/config": "workspace:*"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:^"
   }
 }

@@ -105,9 +105,9 @@
     ]
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/cli": "workspace:*",
-    "@stone-js/router": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/cli": "workspace:^",
+    "@stone-js/router": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@stone-js/cli": {

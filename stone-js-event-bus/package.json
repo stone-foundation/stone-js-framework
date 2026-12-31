@@ -55,7 +55,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "@aws-sdk/client-eventbridge": "^3.0.0"
   },
   "peerDependenciesMeta": {

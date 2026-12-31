@@ -64,9 +64,9 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/http-core": "workspace:*",
-    "@stone-js/browser-core": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/http-core": "workspace:^",
+    "@stone-js/browser-core": "workspace:^"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",

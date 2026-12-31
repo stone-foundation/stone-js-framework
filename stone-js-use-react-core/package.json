@@ -56,11 +56,11 @@
     "@stone-js/use-view": "workspace:*"
   },
   "peerDependencies": {
-    "@stone-js/browser-core": "workspace:*",
-    "@stone-js/config": "workspace:*",
-    "@stone-js/core": "workspace:*",
-    "@stone-js/http-core": "workspace:*",
-    "@stone-js/router": "workspace:*",
+    "@stone-js/browser-core": "workspace:^",
+    "@stone-js/config": "workspace:^",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/http-core": "workspace:^",
+    "@stone-js/router": "workspace:^",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {

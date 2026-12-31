@@ -56,8 +56,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/env": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/env": "workspace:^"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"

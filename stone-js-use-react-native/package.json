@@ -70,12 +70,12 @@
     "cross-spawn": "^7.1.1"
   },
   "peerDependencies": {
-    "@stone-js/browser-core": "workspace:*",
-    "@stone-js/cli": "workspace:*",
-    "@stone-js/config": "workspace:*",
-    "@stone-js/core": "workspace:*",
-    "@stone-js/react-native-adapter": "workspace:*",
-    "@stone-js/router": "workspace:*",
+    "@stone-js/browser-core": "workspace:^",
+    "@stone-js/cli": "workspace:^",
+    "@stone-js/config": "workspace:^",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/react-native-adapter": "workspace:^",
+    "@stone-js/router": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {

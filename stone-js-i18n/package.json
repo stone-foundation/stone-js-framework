@@ -63,10 +63,10 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/config": "workspace:*",
-    "@stone-js/core": "workspace:*",
-    "@stone-js/cli": "workspace:*",
-    "@stone-js/use-react-core": "workspace:*",
+    "@stone-js/config": "workspace:^",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/cli": "workspace:^",
+    "@stone-js/use-react-core": "workspace:^",
     "react": "^19.0.0"
   },
   "dependencies": {

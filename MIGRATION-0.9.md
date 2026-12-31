@@ -84,13 +84,82 @@ Before: cookies were read as plain values whether or not they were signed. After
 
 One line per change: before, after, what to do. Renamed types and classes first, then configuration keys and their defaults.
 
-<!-- G1/G2 breaks -->
+- Before: `NodeHttpAdapterAdapterConfig`, `AwsLambdaAdapterAdapterConfig`, `FetchAdapterAdapterConfig`, ... (all seventeen). After: `NodeHttpAdapterEntryConfig`, `AwsLambdaAdapterEntryConfig`, `FetchAdapterEntryConfig`, ... : same suffix change in each adapter (`NodeConsoleAdapterAdapterConfig` is now `NodeConsoleAdapterEntryConfig`).
+- Before: `ApiGatewayWsAdapter`, `ApiGatewayWsAdapterError` (its `name` too), `ApiGatewayWsBroadcaster`, `ApiGatewayWsErrorHandler`, `ApiGatewayWsEvent`, the decorator `@ApiGatewayWs`, `apiGatewayWsAdapterBlueprint`, `apiGatewayWsAdapterResolver`, `SetApiGatewayWsResponseResolverMiddleware` and every `ApiGatewayWs*` interface and type. After: the same names with `AwsApiGatewayWs`. An error handler registered under `ApiGatewayWsAdapterError` must use `AwsApiGatewayWsAdapterError`.
+- Before: `CONNECT`, `DISCONNECT`, `MESSAGE`. After: `APIGW_WS_CONNECT`, `APIGW_WS_DISCONNECT`, `APIGW_WS_MESSAGE` (same values).
+- **@stone-js/cli.** Before: a plugin received `context.command === 'dev'` for `stone dev`. After: `'serve'`. Compare against registered names only (`build`, `serve`, `preview`, `export`, `typings`, `init`, `list`, `cache`, `test`).
+- **@stone-js/cli.** Before: `stone init my-app --starters @stone-js/blog-starters`. After: `stone init my-app --from @stone-js/blog-starters`. With `npm create`: `npm create @stone-js@latest my-app -- --from @stone-js/blog-starters`.
+- **@stone-js/cli.** Before: `DEV_COMMANDS` of `@stone-js/mcp-dev` was `['dev', 'serve', 'preview']`. After: `['serve', 'preview']`.
+- Before: `AuthConfigError` from `@stone-js/auth`, whose `name` was `'AuthConfigError'`. After: `AuthConfigurationError`, whose `name` is `'AuthConfigurationError'`. An error handler registered under the old name must use the new one.
+- Before: `error.code` was `undefined` on fifteen module errors. After: each has a stable `code`: `AuthenticationError` `AUTHENTICATION_FAILED`, `InsufficientScopeError` `INSUFFICIENT_SCOPE`, `AuthConfigurationError` `AUTH_CONFIGURATION_ERROR`, `AuthorizationError` `AUTHORIZATION_DENIED`, `ValidationError` `VALIDATION_FAILED`, `ResourceContractError` `RESOURCE_CONTRACT_VIOLATION`, `CacheError` `CACHE_ERROR`, `QueueError` `QUEUE_ERROR`, `RealtimeError` `REALTIME_ERROR`, `EventBusError` `EVENT_BUS_ERROR`, `I18nError` `I18N_ERROR`, `CloudFileError` `CLOUD_FILE_ERROR`, `ConfigSourceError` `CONFIG_SOURCE_ERROR`, `RateLimitConfigurationError` `RATE_LIMIT_CONFIGURATION_ERROR`, `TelemetryError` `TELEMETRY_ERROR`. Code that tested `error.code === undefined` to recognise them must test `error.name` or the new code.
+- **@stone-js/use-react, @stone-js/use-react-native, @stone-js/node-cli-adapter.** Before: `import { internalUseReactBlueprint } from '@stone-js/use-react'`. After: not exported. Merge `useReactBlueprint`, or declare the options you need.
+- **@stone-js/use-react, @stone-js/use-react-native, @stone-js/node-cli-adapter.** Before: `import { internalUseReactNativeBlueprint } from '@stone-js/use-react-native'`. After: not exported. Merge `useReactNativeBlueprint`.
+- **@stone-js/use-react, @stone-js/use-react-native, @stone-js/node-cli-adapter.** Before: `import { STONE_BRAND_COLOR } from '@stone-js/node-cli-adapter'`. After: not exported.
+- **@stone-js/node-cli-adapter.** Before: `NodeCliAdapter`. After: `NodeConsoleAdapter`.
+- **@stone-js/node-cli-adapter.** Before: `NodeCliAdapterError`, whose `name` was `'NodeCliAdapterError'`. After: `NodeConsoleAdapterError`, whose `name` is `'NodeConsoleAdapterError'`. An error handler registered under the old key (`errorHandlers: { NodeCliAdapterError: ... }`) must use the new one.
+- **@stone-js/node-cli-adapter.** Before: `NodeCliErrorHandler`, `NodeCliErrorHandlerOptions`. After: `NodeConsoleErrorHandler`, `NodeConsoleErrorHandlerOptions`.
+- **@stone-js/node-cli-adapter.** Before: `NodeCliAdapterContext`, `NodeCliEvent`, `NodeCliExecutionContext`, `NodeCliAdapterResponseBuilder`. After: `NodeConsoleAdapterContext`, `NodeConsoleEvent`, `NodeConsoleExecutionContext`, `NodeConsoleAdapterResponseBuilder`.
+- **@stone-js/node-cli-adapter.** Before: `nodeCliAdapterResolver`, `SetNodeCliResponseResolverMiddleware`. After: `nodeConsoleAdapterResolver`, `SetNodeConsoleResponseResolverMiddleware`.
+- **@stone-js/notifications.** Before: `defineNotice(WelcomeNotice, { name: 'welcome' }, true)`. After: `defineNotice(WelcomeNotice, { name: 'welcome', isClass: true })`. The old call keeps working for now, and the editor shows it as deprecated.
+- Before: `HttpMethod` from `@stone-js/openapi`. After: `OpenApiHttpMethod`.
+- Before: `openapiCliPlugin`, `OpenapiCliPluginOptions` from `@stone-js/openapi/cli`. After: `openApiCliPlugin`, `OpenApiCliPluginOptions`.
+- Before: `HttpMethod`, `IRoute` from `@stone-js/browser-core`. After: `BrowserHttpMethod`, `IBrowserRoute`.
+- Before: `IRoute` from `@stone-js/http-core`. After: `IHttpRoute`.
+- Before: `HookName`, `defineMiddleware` from `@stone-js/pipeline`. After: `PipelineHookName`, `definePipe`.
+- Before: `CommandOptions` from `@stone-js/mcp-dev`. After: `McpDevCommandOptions`.
+- Before: `ForbiddenError` from `@stone-js/authz` (CASL's class). After: `AbilityForbiddenError`.
+- Before: `StoreConfig` from `@stone-js/cache`. After: `CacheStoreConfig`.
+- Before: `ConnectionOptions`, `ConnectionFactory`, `ConnectionThunk` from `@stone-js/event-bus`. After: `EventBusConnectionOptions`, `EventBusConnectionFactory`, `EventBusConnectionThunk`.
+- Before: `ConnectionOptions` from `@stone-js/realtime`. After: `RealtimeConnectionOptions`.
+- **@stone-js/react-native-adapter.** Before: `stone.adapter.platform` was `'react-native'` on a React Native app. After: it is `'react_native'`. Read it through the exported constant (`REACT_NATIVE_PLATFORM`) and nothing changes for you; a literal `'react-native'` compared with the platform id, written by hand in an app or a module, must become `'react_native'`.
+- **@stone-js/router.** Before: `defineEventHandler` imported from `@stone-js/router`. After: `defineRouteHandler`.
+- **@stone-js/router.** Before: `@Page(...)` and `PageOptions` from `@stone-js/router`. After: removed. Declare the route with `@Get`, `@Post`, ... or `defineRoutes`.
+- **@stone-js/router.** Before: `new KeyRouterError(...)` or a handler registered for `KeyRouterError`. After: `KeyRoutingError`, same messages.
+- **@stone-js/router.** Before: `DispacheClass`, `DispacherType`, `IDispacher`. After: `DispatchClass`, `DispatcherType`, `IDispatcher`.
+- **@stone-js/router.** Before: `CommandOptions` imported from `@stone-js/router`. After: `RouterCommandOptions`.
+- **@stone-js/router.** Before: `MethodNotAllowedError` imported from `@stone-js/router`. After: `RouteMethodNotAllowedError` (its `name` is still `'MethodNotAllowedError'`).
+- **@stone-js/router.** Before: `BindingKey` and `BindingValue` imported from `@stone-js/router`. After: import them from `@stone-js/core`.
+- **@stone-js/core.** Before: `@Stone({ alias: 'users' })` and `defineStone(UserRepository, { alias: 'users' })`. After: `@Service({ alias: 'users' })` and `defineService(UserRepository, { alias: 'users' })`. The old forms keep working until 1.0.0.
+- **@stone-js/use-react.** Before: `<StoneLink to='/about' defaultNav>`. After: `<StoneLink name='about'>` (or `href='/about'`); `defaultNav` does not exist.
+- Before: `blueprint.set('stone.filesystem', { disks: [...] })`. After: `blueprint.set('stone.cloudFile', { disks: [...] })`. The old key is not read.
+- Before: `constructor ({ fileSystem })` for the default disk and `constructor ({ storage })` for the manager. After: `constructor ({ cloudFile })` and `constructor ({ cloudFileManager })`; `fileSystem` and `storage` are no longer bound.
+- Before: the type `FilesystemConfig`. After: `CloudFileModuleConfig`.
+- Before: `stone.timezone`, `stone.locale` and `stone.fallback_locale` were declared by the core blueprint. After: gone. The locale and the time zone of an application belong to `@stone-js/i18n`, under `stone.i18n`.
+- Before: `stone.logger.useColors`. After: gone; the logger options that something reads (`level`, `useTimestamp`, `resolver`) stay.
+- Before: `stone.http.hosts.trustedPattern`, `stone.http.hosts.onlySubdomain`, `stone.http.cache`, `stone.http.subdomain.offset` and `stone.http.files.extensions` were declared. After: gone. They looked like checks on the host or on the files of a request that were never made. `stone.http.hosts.trusted` and `stone.http.proxies` are unchanged.
+- Before: `stone.http.body.defaultType`. After: gone. The type of a body is the one the request declares in its `Content-Type`, never one the application guesses.
+- Before: the options type of `@stone-js/env` declared `tld` and `protocol`, which no read ever looked at. After: they are gone from the type; a call that passes them is a type error, and its behavior does not change.
+- Before: `import { clearCache } from '@stone-js/env'`. After: no export. Nothing is kept between two reads of the environment, so there is nothing to clear.
+- Before: `stone.realtime.url` (and `@Realtime({ url })`) was the address a browser connects to, and was deprecated in favor of `clientUrl`. After: `stone.realtime.clientUrl` (and `@Realtime({ clientUrl })`). A realtime client configured with only `url` is refused, with an error that says the key was renamed `stone.realtime.clientUrl`. A connection's own `url` (the address of its Redis) is unchanged.
+- Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+- **@stone-js/http-core.** Before: on Node, and on Cloud Functions when it reads the stream, a urlencoded body was parsed by `qs`, so `user[name]=ada` gave `{ user: { name: 'ada' } }`. After: names are not paths, it gives `{ 'user[name]': 'ada' }`; send a nested shape as JSON.
+- **@stone-js/http-core.** Before: on AWS Lambda and Tencent SCF a urlencoded body was a `URLSearchParams` instance. After: a plain object (`event.getBody()` reads fields by name, and a repeated name gives an array).
+- **@stone-js/http-core.** Before: on Fetch, Azure and Alibaba a body that was not valid JSON reached the handler as `{}` with the text on `event.metadata.rawBody`, a JSON scalar was wrapped (`5` gave `{ value: 5 }`), a repeated form name kept its last value and a `text/*` body gave `{}`. After: a malformed body or a scalar is answered `400 Bad Request` before the handler runs, a repeated form name gives an array and `text/*` is the string.
+- **@stone-js/http-core.** Before: on Cloud Functions, whatever the Functions Framework made of the body was the body (a `+json` type was a string), a body above `stone.http.body.limit` was read whole, and a multipart body with no files middleware gave `{}`. After: the bytes the framework kept are read by the rule above, a body above the limit is a `413`, and a multipart body is a `415` that names `MetaFilesEventMiddleware`.
+- **@stone-js/http-core.** Before: `getCharset(...)` returned `undefined` for a `Content-Type` that names no charset, whatever fallback it was given. After: it returns the fallback, so `stone.http.body.defaultCharset` applies.
+- **@stone-js/core, @stone-js/router.** Before: `layer?: 'app' | 'kernel' | 'router'` in the types of `@stone-js/core`, so `@Middleware({ layer: 'router' })` compiled with the core alone. After: `layer?: MiddlewareLayer`; `'router'` compiles for a program that imports `@stone-js/router`, which declares it. A package with its own pipeline declares its layer with `declare module '@stone-js/core' { interface MiddlewareLayers { mine: 'stone.mine.middleware' } }`.
+- **@stone-js/openapi, @stone-js/mcp.** Before: `specPath: '/api.json'` and `docsPath: '/api-docs'` (or `docsPath: false`). After: `route: { json: '/api.json', docs: '/api-docs' }` (or `route: { docs: false }`), and `route: '/api.json'` when only the document moves. The old keys are not read.
+- **@stone-js/openapi, @stone-js/mcp.** Before: no guard could be set on a contract route. After: `route: { json: { auth: true }, docs: { auth: true } }`.
+- **@stone-js/telemetry, @stone-js/http-core, @stone-js/node-http-adapter.** Before: `stone.http.allowMethodOverride` defaulted to `true`. After: it defaults to `false`; set `stone.http.allowMethodOverride: true` to keep honouring `$method$` and `X-HTTP-Method-Override`.
+- **@stone-js/telemetry, @stone-js/http-core, @stone-js/node-http-adapter.** Before: `stone.telemetry.serviceName` defaulted to `stone-app`. After: it defaults to `stone.name`, so a dashboard that grouped on the old name has to follow the application name or set the key.
 
 ## Decisions made while the freeze was open
 
 Lines added by the follow-up decisions of the freeze (what a documented default became, what a decorator now refuses at startup).
 
-<!-- G5 breaks -->
+- `EventBusManager`, `CacheManager`, `I18nManager`. Before: `setInstance()` and `getInstance()` gave the manager of the last event that booted. After: ask the container, `constructor ({ eventBus })`, `container.make('eventBus')`, `constructor ({ i18n })`.
+- `t()` of `@stone-js/i18n`. Before: `t('key')` read the process-wide manager. After: inject `{ i18n }` and call `this.i18n.forNamespace(ns).t('key')`, or use the translator of the event.
+- `translatorFor(event)`. Before: an event with no translator got the process manager. After: it throws an `I18nError` that names `SetLocaleMiddleware`; add the middleware.
+- `QueueManager`, `JobRegistry`, `NotificationManager`, `RateLimitManager`. Before: a static held the last manager built. After: the statics are gone; take the manager from the container.
+- `NativeRuntime.current` and `share()`, `ReactRuntime.instance`, `UseReactServiceProvider.boot`. Before: a process-wide runtime. After: gone; the runtime is in the container of the event.
+- `@Cacheable`, `@CacheEvict`, `@CachePut`, `@Snapshot`. Before: they used the cache or the runtime of the last event that booted, and `@Snapshot` answered `undefined` without running the method when there was none. After: they use the one of the container that built their service, and a service no container built simply runs.
+- `@Protect`, `@Can`, `@Validate`, `@Throttle`, `@Returns` on the one handler of an application with no router. Before: the application started and the declaration did nothing. After: it throws a `SetupError` at start; enable the router, or remove the declaration.
+- `@Protect` on a handler under a route that has `auth`. Before: the handler's scopes were ignored. After: the scopes of the two add up, so a handler that relied on its own scopes being ignored now needs what the route asks for as well.
+- `temporaryUploadUrl(path, options)`. Before: `contentType` and `contentLength` were optional and an upload URL could be signed with neither. After: both are required, and a call without them throws a `CloudFileError`; pass `{ contentType: 'image/png', contentLength: file.size }`. In `@stone-js/filesystem` the two fields of `TemporaryUploadUrlOptions` are now required, which is a compile error for a call that left them out.
+- Google Cloud Storage signed uploads. Before: the size was not signed. After: the URL signs `x-goog-content-length-range` and the headers returned with it must be sent by the client.
+- `router.useOn(name, middleware)`. Before: the middleware was added to the definitions of the Blueprint and could reach routes of later events. After: it is attached to the routes of the router that called it, every route carrying the name.
+- `container.alias(alias, target)`. Before: an alias of an alias was accepted and failed at the first `make()`. After: it resolves to the final key, and an alias that loops, or points at itself, throws a `ContainerError`.
+- `stone.http.body.limit` with a value that is not a size, on Node, Lambda, Tencent SCF and Cloud Functions. Before: the limit became `100000` bytes silently. After: every request answers `500` and the log names the key; write a number of bytes or a size such as `'2mb'`.
 
 ## What did not change
 

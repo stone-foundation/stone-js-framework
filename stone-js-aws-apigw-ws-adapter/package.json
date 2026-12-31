@@ -55,9 +55,9 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/env": "workspace:*",
-    "@stone-js/realtime": "workspace:*",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/env": "workspace:^",
+    "@stone-js/realtime": "workspace:^",
     "@aws-sdk/client-apigatewaymanagementapi": "^3.0.0",
     "@aws-sdk/client-dynamodb": "^3.0.0",
     "@aws-sdk/lib-dynamodb": "^3.0.0"

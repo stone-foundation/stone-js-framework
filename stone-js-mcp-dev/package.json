@@ -67,8 +67,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/cli": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/cli": "workspace:^"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

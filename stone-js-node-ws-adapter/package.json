@@ -55,8 +55,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/realtime": "workspace:*",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/realtime": "workspace:^",
     "ws": "^8.0.0"
   },
   "peerDependenciesMeta": {

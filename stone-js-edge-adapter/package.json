@@ -54,8 +54,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/fetch-adapter": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/fetch-adapter": "workspace:^"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",

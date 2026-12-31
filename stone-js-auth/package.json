@@ -56,9 +56,9 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/http-core": "workspace:*",
-    "@stone-js/router": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/http-core": "workspace:^",
+    "@stone-js/router": "workspace:^"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*",

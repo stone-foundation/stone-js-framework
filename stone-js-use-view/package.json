@@ -53,8 +53,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/router": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/router": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@stone-js/core": {

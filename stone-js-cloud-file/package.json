@@ -57,8 +57,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/filesystem": "workspace:*",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/filesystem": "workspace:^",
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/s3-request-presigner": "^3.0.0",
     "@google-cloud/storage": "^7.0.0",

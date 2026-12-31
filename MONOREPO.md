@@ -150,6 +150,8 @@ cd stone-js-starters/monorepo-declarative && pnpm install --lockfile-only
 
 En mode `fixed`, **un seul changeset suffit** pour faire monter tout le monde à la version suivante.
 
+Les `peerDependencies` internes sont en `workspace:^` (publiés `^x.y.z`) et `.changeset/config.json` porte `onlyUpdatePeerDependentsWhenOutOfRange`: sans cela, un changeset `minor` sur un paquet faisait monter tous ses dépendants par pair en `major`, et le groupe `fixed` propageait ce `major` aux 54 paquets (la 1.0.0 en une release). La 0.9.0 a été coupée à la main, une fois: les changesets de tous les lots ont été consommés dans la même PR, puis les 54 versions ont été posées à `0.9.0`.
+
 ## 5. Ajouter un nouveau paquet au monorepo
 
 ```bash

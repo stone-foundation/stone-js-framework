@@ -52,10 +52,10 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/queue": "workspace:*",
-    "@stone-js/realtime": "workspace:*",
-    "@stone-js/i18n": "workspace:*",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/queue": "workspace:^",
+    "@stone-js/realtime": "workspace:^",
+    "@stone-js/i18n": "workspace:^",
     "nodemailer": "^9.1.1 || ^10.1.4"
   },
   "dependencies": {

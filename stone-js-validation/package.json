@@ -55,8 +55,8 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/router": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/router": "workspace:^"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
