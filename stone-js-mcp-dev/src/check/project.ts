@@ -25,8 +25,85 @@ const TEST_CONFIG_FILE = /^(?:vitest|vite)\.config\.(?:ts|mts|cts|js|mjs|cjs)$/
 /** `@Name(` where a decorator would stand: after a space, a brace, a semicolon or at the start of a line. */
 const DECORATOR_SYNTAX = /(?:^|[\s;{}()])@[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\s*\(/m
 
-/** `import 'reflect-metadata'` and `import x from 'reflect-metadata'`, at the start of a line. */
-const REFLECT_METADATA_IMPORT = /^\s*import\s+(?:[^;'"]*\sfrom\s+)?['"]reflect-metadata['"]/m
+/** The module whose import a project should not have. */
+const REFLECT_METADATA = 'reflect-metadata'
+
+/** The characters that end what may stand between `import` and the module name. */
+const CLAUSE_STOPS = new Set([';', "'", '"'])
+
+/** The characters `^` sees as the end of a line, in a multi-line search. */
+const LINE_TERMINATORS = new Set(['\n', '\r', '\u2028', '\u2029'])
+
+const isSpace = (character: string | undefined): boolean => character !== undefined && /\s/.test(character)
+const isQuote = (character: string | undefined): boolean => character === "'" || character === '"'
+
+/** Whether `import` at this index is the first word of its line. */
+function opensLine (source: string, index: number): boolean {
+  let start = index
+
+  while (start > 0 && isSpace(source[start - 1]) && !LINE_TERMINATORS.has(source[start - 1])) { start-- }
+
+  return start === 0 || LINE_TERMINATORS.has(source[start - 1])
+}
+
+/** Whether a quoted `reflect-metadata` starts at this index. Either quote mark opens and either closes. */
+function isReflectMetadataName (source: string, index: number): boolean {
+  return isQuote(source[index]) && source.startsWith(REFLECT_METADATA, index + 1) && isQuote(source[index + 1 + REFLECT_METADATA.length])
+}
+
+/**
+ * Where what follows an `import` stops: at the first `;`, `'` or `"`, and the spaces just before it.
+ *
+ * @param source - A source file.
+ * @param from - The index to start looking at.
+ * @returns The index of the stop (the end of the text when there is none), and where the spaces before it begin.
+ */
+function readClause (source: string, from: number): { stop: number, spacesFrom: number } {
+  let stop = from
+  while (stop < source.length && !CLAUSE_STOPS.has(source[stop])) { stop++ }
+
+  let spacesFrom = stop
+  while (spacesFrom > 0 && isSpace(source[spacesFrom - 1])) { spacesFrom-- }
+
+  return { stop, spacesFrom }
+}
+
+/**
+ * Whether the clause that follows the `import` that ends at `after` names the module directly
+ * (`import 'x'`), or through a `from` that has a space on each side (`import a from 'x'`).
+ */
+function namesTheModule (source: string, after: number, { stop, spacesFrom }: { stop: number, spacesFrom: number }): boolean {
+  if (spacesFrom === after) { return true }
+
+  return spacesFrom > after + 5 && spacesFrom < stop && source.startsWith('from', spacesFrom - 4) && isSpace(source[spacesFrom - 5])
+}
+
+/**
+ * Whether a source file imports `reflect-metadata`: `import 'reflect-metadata'` or
+ * `import x from 'reflect-metadata'`, with `import` at the start of its line.
+ *
+ * A walk over the text and not a regular expression: the same pattern written as one backtracks over
+ * the whole file for every `import` that opens a line, and a file of a million blank lines holds a
+ * scan for minutes. Here every character is read a bounded number of times.
+ *
+ * @param source - A source file.
+ * @returns Whether it imports the module.
+ */
+function importsReflectMetadata (source: string): boolean {
+  // What follows an `import` stops at the same place for every `import` that comes before that
+  // place, so it is read once and kept until an `import` comes after it.
+  let clause = { stop: -1, spacesFrom: -1 }
+
+  for (let at = source.indexOf('import'); at !== -1; at = source.indexOf('import', at + 1)) {
+    const after = at + 'import'.length
+
+    if (!isSpace(source[after]) || !opensLine(source, at)) { continue }
+    if (clause.stop <= after) { clause = readClause(source, after + 1) }
+    if (isReflectMetadataName(source, clause.stop) && namesTheModule(source, after, clause)) { return true }
+  }
+
+  return false
+}
 
 /**
  * Where a string literal ends.
@@ -65,19 +142,12 @@ function maskNonCode (source: string): string {
   const blank = (text: string): string => text.replace(/[^\n]/g, ' ')
 
   while (i < source.length) {
-    const two = source.slice(i, i + 2)
     const char = source[i]
+    const comment = commentLength(source, i)
 
-    if (two === '//') {
-      const end = source.indexOf('\n', i)
-      const stop = end === -1 ? source.length : end
-      out += blank(source.slice(i, stop))
-      i = stop
-    } else if (two === '/*') {
-      const end = source.indexOf('*/', i + 2)
-      const stop = end === -1 ? source.length : end + 2
-      out += blank(source.slice(i, stop))
-      i = stop
+    if (comment > 0) {
+      out += blank(source.slice(i, i + comment))
+      i += comment
     } else if (char === '"' || char === "'" || char === '`') {
       const j = endOfString(source, i + 1, char)
       const closed = source[j] === char
@@ -214,7 +284,8 @@ function readTsconfig (path: string, seen: Set<string> = new Set()): TsconfigFac
 
   const parents = [config.extends].flat().filter((entry): entry is string => typeof entry === 'string')
   // The last base wins in TypeScript, so it is read first.
-  const inherited = parents.reverse().map((entry) => {
+  parents.reverse()
+  const inherited = parents.map((entry) => {
     if (!entry.startsWith('.')) { return undefined }
     const file = resolve(dirname(path), entry.endsWith('.json') ? entry : `${entry}.json`)
     return readTsconfig(file, new Set([...seen, path]))
@@ -242,6 +313,23 @@ function readTestConfigs (root: string): TestConfigFacts[] {
 }
 
 /**
+ * Read one source file and record what it says: whether it uses decorator syntax, and whether it
+ * imports `reflect-metadata`.
+ *
+ * @param root - The project root.
+ * @param path - The file.
+ * @param name - The file's name, whose extension says what it may contain.
+ * @param found - Where the files that use either are recorded, as paths relative to the root.
+ */
+function scanFile (root: string, path: string, name: string, found: { decoratedFiles: string[], reflectMetadataFiles: string[] }): void {
+  const source = readText(path)
+
+  if (source === undefined) { return }
+  if (importsReflectMetadata(source)) { found.reflectMetadataFiles.push(relative(root, path)) }
+  if (TYPESCRIPT_FILE.test(name) && DECORATOR_SYNTAX.test(maskNonCode(source))) { found.decoratedFiles.push(relative(root, path)) }
+}
+
+/**
  * Walk the source folders and report the files that use decorator syntax and the files that import
  * `reflect-metadata`.
  *
@@ -249,8 +337,7 @@ function readTestConfigs (root: string): TestConfigFacts[] {
  * @returns The two lists, as paths relative to the root.
  */
 function scanSources (root: string): { decoratedFiles: string[], reflectMetadataFiles: string[] } {
-  const decoratedFiles: string[] = []
-  const reflectMetadataFiles: string[] = []
+  const found: { decoratedFiles: string[], reflectMetadataFiles: string[] } = { decoratedFiles: [], reflectMetadataFiles: [] }
   let budget = MAX_FILES
 
   const walk = (dir: string): void => {
@@ -262,11 +349,7 @@ function scanSources (root: string): { decoratedFiles: string[], reflectMetadata
         if (!SKIPPED_DIRS.has(entry.name)) { walk(path) }
       } else if (SOURCE_FILE.test(entry.name)) {
         budget--
-        const source = readText(path)
-
-        if (source === undefined) { continue }
-        if (REFLECT_METADATA_IMPORT.test(source)) { reflectMetadataFiles.push(relative(root, path)) }
-        if (TYPESCRIPT_FILE.test(entry.name) && DECORATOR_SYNTAX.test(maskNonCode(source))) { decoratedFiles.push(relative(root, path)) }
+        scanFile(root, path, entry.name, found)
       }
     }
   }
@@ -279,7 +362,10 @@ function scanSources (root: string): { decoratedFiles: string[], reflectMetadata
   // A fixed locale, so that the order of the files in a report is the same on every machine.
   const byName = (a: string, b: string): number => a.localeCompare(b, 'en')
 
-  return { decoratedFiles: decoratedFiles.sort(byName), reflectMetadataFiles: reflectMetadataFiles.sort(byName) }
+  found.decoratedFiles.sort(byName)
+  found.reflectMetadataFiles.sort(byName)
+
+  return found
 }
 
 /**
