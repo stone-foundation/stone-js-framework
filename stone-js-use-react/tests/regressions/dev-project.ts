@@ -76,6 +76,11 @@ export const startDevProject = async (
         // every project that runs at once (two test files, two processes): their dependency bundling
         // renames the same folders and rejects after a project is removed. Each project keeps its own.
         cacheDir: '.vite-cache',
+        // The dependency optimizer would bundle \`react\` in the background, and a test that stops the project
+        // before it is done makes the optimizer reject after the test is over (\`Cannot read properties of
+        // undefined (reading 'imports')\`). Nothing here needs bundled dependencies: the tests read what
+        // the server answers, they do not run it in a browser.
+        optimizeDeps: { noDiscovery: true, include: [] },
         logLevel: 'silent'
       }
     }\n`,
