@@ -12,14 +12,14 @@ vi.mock('../../src/utils', async () => {
 })
 
 vi.mock('@stone-js/filesystem', () => ({
-  nodeModulesPath: vi.fn()
+  basePath: (...paths: string[]) => ['/my/project', ...paths].join('/')
 }))
 
 describe('TypingsCommand', async () => {
   let TypingsCommand: any
   let typingsCommandOptions: any
   let spawnMock: any
-  let nodeModulesPath: any
+  let resolvers: Record<string, (script: string) => string>
   let context: any
   let event: IncomingEvent
   // The handlers the process had before a test installed its own: a watch owns the stop of the
@@ -38,15 +38,23 @@ describe('TypingsCommand', async () => {
       default: spawnMock
     }))
 
+    // `typescript/bin/tsc` as Node would find it from the project (`/my/project/package.json`) and from
+    // the CLI (any other URL). A test replaces `resolvers[...]` with a function that throws to say
+    // the package is not there.
+    resolvers = {
+      '/my/project/package.json': () => '/my/project/node_modules/typescript/bin/tsc',
+      cli: () => '/cli/node_modules/typescript/bin/tsc'
+    }
+    vi.doMock('node:module', () => ({
+      createRequire: (from: string) => ({ resolve: (script: string) => (resolvers[from] ?? resolvers.cli)(script) })
+    }))
+
     const mod = await import('../../src/commands/TypingsCommand')
     TypingsCommand = mod.TypingsCommand
     typingsCommandOptions = mod.typingsCommandOptions
 
-    nodeModulesPath = (await import('@stone-js/filesystem')).nodeModulesPath
     const utils = await import('../../src/utils')
     vi.mocked(utils.isTypescriptApp).mockReturnValue(true)
-
-    nodeModulesPath.mockReturnValue('/my/project/node_modules/.bin/tsc')
 
     context = {
       blueprint: {}
@@ -74,9 +82,30 @@ describe('TypingsCommand', async () => {
 
     expect(spawnMock).toHaveBeenCalledWith(
       'node',
-      ['/my/project/node_modules/.bin/tsc', '--noEmit'],
+      ['/my/project/node_modules/typescript/bin/tsc', '--noEmit'],
       { stdio: 'inherit' }
     )
+  })
+
+  it('checks a project that does not list typescript with the one the CLI depends on', async () => {
+    event.get = vi.fn().mockReturnValue(false)
+    resolvers['/my/project/package.json'] = () => { throw new Error('Cannot find module') }
+
+    await new TypingsCommand(context).handle(event)
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      'node',
+      ['/cli/node_modules/typescript/bin/tsc', '--noEmit'],
+      { stdio: 'inherit' }
+    )
+  })
+
+  it('says how to install typescript when there is none to check with', async () => {
+    resolvers['/my/project/package.json'] = () => { throw new Error('Cannot find module') }
+    resolvers.cli = () => { throw new Error('Cannot find module') }
+
+    await expect(new TypingsCommand(context).handle(event)).rejects.toThrowError(/install it with `npm install --save-dev typescript`/)
+    expect(spawnMock).not.toHaveBeenCalled()
   })
 
   it('should spawn tsc with --watch when watch is true', async () => {
@@ -87,7 +116,7 @@ describe('TypingsCommand', async () => {
 
     expect(spawnMock).toHaveBeenCalledWith(
       'node',
-      ['/my/project/node_modules/.bin/tsc', '--noEmit', '--watch'],
+      ['/my/project/node_modules/typescript/bin/tsc', '--noEmit', '--watch'],
       { stdio: 'inherit' }
     )
   })
