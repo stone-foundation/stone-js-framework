@@ -1,27 +1,27 @@
-class     AuthConfigurationError
-class     AuthenticateMiddleware
-class     AuthenticationError
-class     Authenticator
-class     AuthServiceProvider
-class     InsufficientScopeError
-class     ProtectRouteMiddleware
-const     Auth
-const     authBlueprint
-const     MetaAuthenticateMiddleware
-const     MetaProtectRouteMiddleware
-const     Protect
-const     PROTECT_KEY
-function  normalizeScopes
-function  requireAuth
-function  requireScopes
-interface AuthAppConfig
-interface AuthBlueprint
-interface AuthConfig
-interface AuthDecoratorOptions
-interface AuthOptions
-interface IAuthenticator
-interface JwtClaims
-interface ProtectMetadata
-interface SignOptions
-interface VerifyOptions
-type      ProtectInput
+[api]      class     AuthConfigurationError
+[api]      class     AuthenticationError
+[api]      class     Authenticator
+[api]      class     InsufficientScopeError
+[api]      const     Auth
+[api]      const     authBlueprint
+[api]      const     Protect
+[api]      function  requireAuth
+[api]      function  requireScopes
+[api]      interface AuthAppConfig
+[api]      interface AuthBlueprint
+[api]      interface AuthConfig
+[api]      interface AuthDecoratorOptions
+[api]      interface AuthOptions
+[api]      interface JwtClaims
+[api]      interface SignOptions
+[api]      interface VerifyOptions
+[spi]      interface IAuthenticator
+[spi]      type      ProtectInput
+[internal] class     AuthenticateMiddleware
+[internal] class     AuthServiceProvider
+[internal] class     ProtectRouteMiddleware
+[internal] const     MetaAuthenticateMiddleware
+[internal] const     MetaProtectRouteMiddleware
+[internal] const     PROTECT_KEY
+[internal] function  normalizeScopes
+[internal] interface ProtectMetadata

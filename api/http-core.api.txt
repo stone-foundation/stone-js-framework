@@ -1,198 +1,198 @@
-class     BadRequestError
-class     BinaryFileResponse
-class     BodyLimitError
-class     CompressionMiddleware
-class     Cookie
-class     CookieCollection
-class     CookieError
-class     ForbiddenError
-class     HandleCorsMiddleware
-class     HttpError
-class     HttpErrorHandler
-class     IncomingHttpEvent
-class     InternalServerError
-class     JsonpResponse
-class     JsonResponse
-class     MethodNotAllowedError
-class     NotFoundError
-class     OutgoingHttpResponse
-class     RedirectResponse
-class     RequestLimitsMiddleware
-class     RouteResponseMiddleware
-class     StaticFileMiddleware
-class     UnauthorizedError
-class     UploadLimitError
-const     badRequestHttpResponse
-const     CONNECT
-const     Cors
-const     corsBlueprint
-const     createHttpResponse
-const     DEFAULT_IP_HEADERS
-const     DELETE
-const     emptyHttpResponse
-const     EnsureCorsHeadersHook
-const     fileHttpResponse
-const     FileHttpResponse
-const     forbiddenHttpResponse
-const     GET
-const     HEAD
-const     htmlHttpResponse
-const     HtmlHttpResponse
-const     HTTP_ACCEPTED
-const     HTTP_ALREADY_REPORTED
-const     HTTP_BAD_GATEWAY
-const     HTTP_BAD_REQUEST
-const     HTTP_CONFLICT
-const     HTTP_CONTINUE
-const     HTTP_CREATED
-const     HTTP_EARLY_HINTS
-const     HTTP_EXPECTATION_FAILED
-const     HTTP_FAILED_DEPENDENCY
-const     HTTP_FORBIDDEN
-const     HTTP_FOUND
-const     HTTP_GATEWAY_TIMEOUT
-const     HTTP_GONE
-const     HTTP_I_AM_A_TEAPOT
-const     HTTP_IM_USED
-const     HTTP_INSUFFICIENT_STORAGE
-const     HTTP_INTERNAL_SERVER_ERROR
-const     HTTP_LENGTH_REQUIRED
-const     HTTP_LOCKED
-const     HTTP_LOOP_DETECTED
-const     HTTP_METHOD_NOT_ALLOWED
-const     HTTP_METHODS
-const     HTTP_MISDIRECTED_REQUEST
-const     HTTP_MOVED_PERMANENTLY
-const     HTTP_MULTI_STATUS
-const     HTTP_MULTIPLE_CHOICES
-const     HTTP_NETWORK_AUTHENTICATION_REQUIRED
-const     HTTP_NO_CONTENT
-const     HTTP_NON_AUTHORITATIVE_INFORMATION
-const     HTTP_NOT_ACCEPTABLE
-const     HTTP_NOT_EXTENDED
-const     HTTP_NOT_FOUND
-const     HTTP_NOT_IMPLEMENTED
-const     HTTP_NOT_MODIFIED
-const     HTTP_OK
-const     HTTP_PARTIAL_CONTENT
-const     HTTP_PAYMENT_REQUIRED
-const     HTTP_PERMANENTLY_REDIRECT
-const     HTTP_PRECONDITION_FAILED
-const     HTTP_PRECONDITION_REQUIRED
-const     HTTP_PROCESSING
-const     HTTP_PROXY_AUTHENTICATION_REQUIRED
-const     HTTP_REQUEST_ENTITY_TOO_LARGE
-const     HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE
-const     HTTP_REQUEST_TIMEOUT
-const     HTTP_REQUEST_URI_TOO_LONG
-const     HTTP_REQUESTED_RANGE_NOT_SATISFIABLE
-const     HTTP_RESERVED
-const     HTTP_RESET_CONTENT
-const     HTTP_SEE_OTHER
-const     HTTP_SERVICE_UNAVAILABLE
-const     HTTP_SWITCHING_PROTOCOLS
-const     HTTP_TEMPORARY_REDIRECT
-const     HTTP_TOO_EARLY
-const     HTTP_TOO_MANY_REQUESTS
-const     HTTP_UNAUTHORIZED
-const     HTTP_UNAVAILABLE_FOR_LEGAL_REASONS
-const     HTTP_UNPROCESSABLE_ENTITY
-const     HTTP_UNSUPPORTED_MEDIA_TYPE
-const     HTTP_UPGRADE_REQUIRED
-const     HTTP_USE_PROXY
-const     HTTP_VARIANT_ALSO_NEGOTIATES_EXPERIMENTAL
-const     HTTP_VERSION_NOT_SUPPORTED
-const     httpCoreBlueprint
-const     HttpRequestAliasHook
-const     HttpResponse
-const     isCookieValueSerialized
-const     isCookieValueSigned
-const     isSignableCookieSecret
-const     jsonHttpResponse
-const     JsonHttpResponse
-const     jsonpHttpResponse
-const     JsonpHttpResponse
-const     MetaCompressionMiddleware
-const     MetaHandleCorsMiddleware
-const     MetaRequestLimitsMiddleware
-const     MetaRouteResponseMiddleware
-const     MetaStaticFileMiddleware
-const     methodNotAllowedHttpResponse
-const     MIN_COOKIE_SECRET_LENGTH
-const     noContentHttpResponse
-const     NoContentHttpResponse
-const     notFoundHttpResponse
-const     okHttpResponse
-const     OkHttpResponse
-const     OPTIONS
-const     PATCH
-const     POST
-const     PURGE
-const     PUT
-const     redirectHttpResponse
-const     RedirectHttpResponse
-const     RESPONSE_KEY
-const     serverErrorHttpResponse
-const     signCookieValue
-const     TRACE
-const     unauthorizedHttpResponse
-const     unavailableHttpResponse
-const     unsignCookieValue
-enum      CookieSameSite
-enum      HttpMethods
-function  declareResponseStatus
-function  decoratorResponseCallback
-function  errorStatusCode
-function  getCharset
-function  getFilesUploads
-function  getHostname
-function  getProtocol
-function  getType
-function  headersToRecord
-function  isIpTrusted
-function  isMultipart
-function  isStreamContent
-function  isTextualContentType
-function  isValidHostname
-function  limitRefusalNotice
-function  normalizeWebRequest
-function  readRawBody
-function  refusalNotice
-function  resolveBodyLimit
-function  resolveHttpMethodOverride
-function  resolveIp
-function  resolveRequestUrl
-function  resolveUploadLimits
-function  streamFile
-function  webResponseBody
-interface BinaryFileResponseOptions
-interface CookieErrorOptions
-interface CookieOptions
-interface CorsAppConfig
-interface CorsBlueprint
-interface CorsDecoratorOptions
-interface DeclaredResponse
-interface HttpConfig
-interface HttpCoreBlueprint
-interface HttpCoreConfig
-interface HttpCorsConfig
-interface HttpErrorHandlerOptions
-interface HttpJsonConfig
-interface IHttpRoute
-interface IncomingHttpEventOptions
-interface IOutgoingHttpResponse
-interface LimitRefusal
-interface NormalizedWebRequest
-interface OutgoingHttpResponseOptions
-interface RedirectResponseOptions
-interface RefusalNotice
-interface WebRequestLike
-type      AdapterContextType
-type      DeclaredResponseType
-type      HeadersType
-type      HttpMethod
-type      IIncomingHttpEvent
-type      NegotiationResult
-type      StreamContent
-type      StreamFileOptions
-type      UploadLimitName
+[api]      class     BadRequestError
+[api]      class     BodyLimitError
+[api]      class     Cookie
+[api]      class     CookieCollection
+[api]      class     CookieError
+[api]      class     ForbiddenError
+[api]      class     HandleCorsMiddleware
+[api]      class     HttpError
+[api]      class     IncomingHttpEvent
+[api]      class     InternalServerError
+[api]      class     MethodNotAllowedError
+[api]      class     NotFoundError
+[api]      class     OutgoingHttpResponse
+[api]      class     RequestLimitsMiddleware
+[api]      class     StaticFileMiddleware
+[api]      class     UnauthorizedError
+[api]      class     UploadLimitError
+[api]      const     badRequestHttpResponse
+[api]      const     CONNECT
+[api]      const     Cors
+[api]      const     corsBlueprint
+[api]      const     DELETE
+[api]      const     EnsureCorsHeadersHook
+[api]      const     fileHttpResponse
+[api]      const     FileHttpResponse
+[api]      const     forbiddenHttpResponse
+[api]      const     GET
+[api]      const     HEAD
+[api]      const     HtmlHttpResponse
+[api]      const     HTTP_BAD_REQUEST
+[api]      const     HTTP_FORBIDDEN
+[api]      const     HTTP_INTERNAL_SERVER_ERROR
+[api]      const     HTTP_NOT_FOUND
+[api]      const     HTTP_UNAUTHORIZED
+[api]      const     HTTP_UNPROCESSABLE_ENTITY
+[api]      const     httpCoreBlueprint
+[api]      const     HttpResponse
+[api]      const     jsonHttpResponse
+[api]      const     JsonHttpResponse
+[api]      const     JsonpHttpResponse
+[api]      const     MetaStaticFileMiddleware
+[api]      const     methodNotAllowedHttpResponse
+[api]      const     noContentHttpResponse
+[api]      const     NoContentHttpResponse
+[api]      const     notFoundHttpResponse
+[api]      const     OkHttpResponse
+[api]      const     OPTIONS
+[api]      const     PATCH
+[api]      const     POST
+[api]      const     PUT
+[api]      const     redirectHttpResponse
+[api]      const     RedirectHttpResponse
+[api]      const     serverErrorHttpResponse
+[api]      const     unauthorizedHttpResponse
+[api]      const     unavailableHttpResponse
+[api]      enum      CookieSameSite
+[api]      enum      HttpMethods
+[api]      function  streamFile
+[api]      interface BinaryFileResponseOptions
+[api]      interface CookieErrorOptions
+[api]      interface CookieOptions
+[api]      interface CorsAppConfig
+[api]      interface CorsBlueprint
+[api]      interface CorsDecoratorOptions
+[api]      interface HttpConfig
+[api]      interface HttpCoreBlueprint
+[api]      interface HttpCoreConfig
+[api]      interface HttpCorsConfig
+[api]      interface HttpErrorHandlerOptions
+[api]      interface HttpJsonConfig
+[api]      interface IncomingHttpEventOptions
+[api]      interface OutgoingHttpResponseOptions
+[api]      interface RedirectResponseOptions
+[api]      type      StreamFileOptions
+[spi]      class     BinaryFileResponse
+[spi]      class     JsonResponse
+[spi]      class     RedirectResponse
+[spi]      const     MetaCompressionMiddleware
+[spi]      function  errorStatusCode
+[spi]      function  getCharset
+[spi]      function  getFilesUploads
+[spi]      function  getProtocol
+[spi]      function  isIpTrusted
+[spi]      function  isMultipart
+[spi]      function  isStreamContent
+[spi]      function  isTextualContentType
+[spi]      function  limitRefusalNotice
+[spi]      function  normalizeWebRequest
+[spi]      function  refusalNotice
+[spi]      function  resolveBodyLimit
+[spi]      function  resolveHttpMethodOverride
+[spi]      function  resolveIp
+[spi]      function  resolveRequestUrl
+[spi]      function  resolveUploadLimits
+[spi]      function  webResponseBody
+[spi]      interface IHttpRoute
+[spi]      interface IOutgoingHttpResponse
+[spi]      interface LimitRefusal
+[spi]      interface NormalizedWebRequest
+[spi]      interface RefusalNotice
+[spi]      interface WebRequestLike
+[spi]      type      AdapterContextType
+[spi]      type      HeadersType
+[spi]      type      HttpMethod
+[spi]      type      NegotiationResult
+[spi]      type      StreamContent
+[spi]      type      UploadLimitName
+[internal] class     CompressionMiddleware
+[internal] class     HttpErrorHandler
+[internal] class     JsonpResponse
+[internal] class     RouteResponseMiddleware
+[internal] const     createHttpResponse
+[internal] const     DEFAULT_IP_HEADERS
+[internal] const     emptyHttpResponse
+[internal] const     htmlHttpResponse
+[internal] const     HTTP_ACCEPTED
+[internal] const     HTTP_ALREADY_REPORTED
+[internal] const     HTTP_BAD_GATEWAY
+[internal] const     HTTP_CONFLICT
+[internal] const     HTTP_CONTINUE
+[internal] const     HTTP_CREATED
+[internal] const     HTTP_EARLY_HINTS
+[internal] const     HTTP_EXPECTATION_FAILED
+[internal] const     HTTP_FAILED_DEPENDENCY
+[internal] const     HTTP_FOUND
+[internal] const     HTTP_GATEWAY_TIMEOUT
+[internal] const     HTTP_GONE
+[internal] const     HTTP_I_AM_A_TEAPOT
+[internal] const     HTTP_IM_USED
+[internal] const     HTTP_INSUFFICIENT_STORAGE
+[internal] const     HTTP_LENGTH_REQUIRED
+[internal] const     HTTP_LOCKED
+[internal] const     HTTP_LOOP_DETECTED
+[internal] const     HTTP_METHOD_NOT_ALLOWED
+[internal] const     HTTP_METHODS
+[internal] const     HTTP_MISDIRECTED_REQUEST
+[internal] const     HTTP_MOVED_PERMANENTLY
+[internal] const     HTTP_MULTI_STATUS
+[internal] const     HTTP_MULTIPLE_CHOICES
+[internal] const     HTTP_NETWORK_AUTHENTICATION_REQUIRED
+[internal] const     HTTP_NO_CONTENT
+[internal] const     HTTP_NON_AUTHORITATIVE_INFORMATION
+[internal] const     HTTP_NOT_ACCEPTABLE
+[internal] const     HTTP_NOT_EXTENDED
+[internal] const     HTTP_NOT_IMPLEMENTED
+[internal] const     HTTP_NOT_MODIFIED
+[internal] const     HTTP_OK
+[internal] const     HTTP_PARTIAL_CONTENT
+[internal] const     HTTP_PAYMENT_REQUIRED
+[internal] const     HTTP_PERMANENTLY_REDIRECT
+[internal] const     HTTP_PRECONDITION_FAILED
+[internal] const     HTTP_PRECONDITION_REQUIRED
+[internal] const     HTTP_PROCESSING
+[internal] const     HTTP_PROXY_AUTHENTICATION_REQUIRED
+[internal] const     HTTP_REQUEST_ENTITY_TOO_LARGE
+[internal] const     HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE
+[internal] const     HTTP_REQUEST_TIMEOUT
+[internal] const     HTTP_REQUEST_URI_TOO_LONG
+[internal] const     HTTP_REQUESTED_RANGE_NOT_SATISFIABLE
+[internal] const     HTTP_RESERVED
+[internal] const     HTTP_RESET_CONTENT
+[internal] const     HTTP_SEE_OTHER
+[internal] const     HTTP_SERVICE_UNAVAILABLE
+[internal] const     HTTP_SWITCHING_PROTOCOLS
+[internal] const     HTTP_TEMPORARY_REDIRECT
+[internal] const     HTTP_TOO_EARLY
+[internal] const     HTTP_TOO_MANY_REQUESTS
+[internal] const     HTTP_UNAVAILABLE_FOR_LEGAL_REASONS
+[internal] const     HTTP_UNSUPPORTED_MEDIA_TYPE
+[internal] const     HTTP_UPGRADE_REQUIRED
+[internal] const     HTTP_USE_PROXY
+[internal] const     HTTP_VARIANT_ALSO_NEGOTIATES_EXPERIMENTAL
+[internal] const     HTTP_VERSION_NOT_SUPPORTED
+[internal] const     HttpRequestAliasHook
+[internal] const     isCookieValueSerialized
+[internal] const     isCookieValueSigned
+[internal] const     isSignableCookieSecret
+[internal] const     jsonpHttpResponse
+[internal] const     MetaHandleCorsMiddleware
+[internal] const     MetaRequestLimitsMiddleware
+[internal] const     MetaRouteResponseMiddleware
+[internal] const     MIN_COOKIE_SECRET_LENGTH
+[internal] const     okHttpResponse
+[internal] const     PURGE
+[internal] const     RESPONSE_KEY
+[internal] const     signCookieValue
+[internal] const     TRACE
+[internal] const     unsignCookieValue
+[internal] function  declareResponseStatus
+[internal] function  decoratorResponseCallback
+[internal] function  getHostname
+[internal] function  getType
+[internal] function  headersToRecord
+[internal] function  isValidHostname
+[internal] function  readRawBody
+[internal] interface DeclaredResponse
+[internal] type      DeclaredResponseType
+[internal] type      IIncomingHttpEvent

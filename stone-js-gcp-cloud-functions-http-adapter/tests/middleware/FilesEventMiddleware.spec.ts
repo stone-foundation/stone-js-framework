@@ -1,7 +1,7 @@
 import { Mock } from 'vitest'
 import { Readable } from 'node:stream'
 import { GcpCloudFunctionsHttpAdapterContext } from '../../src/declarations'
-import { isMultipart, getFilesUploads } from '@stone-js/http-core'
+import { isMultipart, getFilesUploads, resolveHttpMethodOverride } from '@stone-js/http-core'
 import { GcpCloudFunctionsHttpAdapterError } from '../../src/errors/GcpCloudFunctionsHttpAdapterError'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
@@ -13,7 +13,10 @@ describe('FilesEventMiddleware', () => {
   let middleware: FilesEventMiddleware
   let mockContext: GcpCloudFunctionsHttpAdapterContext
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // The real rule: it is a pure function, and what this middleware does with its answer is what is tested.
+    vi.mocked(resolveHttpMethodOverride).mockImplementation((await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).resolveHttpMethodOverride)
+
     mockBlueprint = {
       get: vi.fn(() => ({}))
     }

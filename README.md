@@ -146,6 +146,7 @@ Contributing? See **[CONTRIBUTING.md](./CONTRIBUTING.md)**. Security issues? See
 ## Community & roadmap
 
 - 🗺️ **[Roadmap](./ROADMAP.md)**: the route to 1.0 and the directions beyond, tracked live on the [public project board](https://github.com/orgs/stone-foundation/projects/3).
+- 📐 **[Stability policy](./STABILITY.md)**: what is public API and how semver applies to it, with the three tiers (`api`, `spi`, `internal`) every exported name is in. Upgrading from 0.8? **[MIGRATION-0.9.md](./MIGRATION-0.9.md)** lists every break, before and after, and **[PILOT-FEEDBACK.md](./PILOT-FEEDBACK.md)** answers what the first real application reported.
 - 💬 **[GitHub Discussions](https://github.com/stone-foundation/stone-js-framework/discussions)**: usage questions (Q&A), API design (Ideas / RFC), and what you build (Show and tell). Start with the pinned [Start here](https://github.com/stone-foundation/stone-js-framework/discussions/63) thread.
 - 🎧 **[Discord](https://discord.gg/3g93ppqMGH)**: real-time chat with the community.
 - 🧭 **New contributors**: pick a [good first issue](https://github.com/stone-foundation/stone-js-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22); each one ships with context, file pointers, and acceptance criteria.

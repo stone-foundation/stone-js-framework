@@ -1,22 +1,22 @@
-class     AlibabaFcAdapter
-class     AlibabaFcAdapterError
-class     AlibabaFcErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     ALIBABA_FC_PLATFORM
-const     AlibabaFc
-const     alibabaFcAdapterBlueprint
-const     alibabaFcAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetAlibabaFcResponseResolverMiddleware
-interface AlibabaFcAdapterBlueprint
-interface AlibabaFcAdapterContext
-interface AlibabaFcAdapterEntryConfig
-interface AlibabaFcErrorHandlerOptions
-interface AlibabaFcOptions
-type      AlibabaFcAdapterResponseBuilder
-type      AlibabaFcContext
-type      AlibabaFcEvent
-type      AlibabaFcEventHandlerFunction
-type      RawResponse
+[api]      class     AlibabaFcAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     ALIBABA_FC_PLATFORM
+[api]      const     AlibabaFc
+[api]      const     alibabaFcAdapterBlueprint
+[api]      interface AlibabaFcAdapterBlueprint
+[api]      interface AlibabaFcAdapterEntryConfig
+[api]      interface AlibabaFcErrorHandlerOptions
+[api]      interface AlibabaFcOptions
+[spi]      type      AlibabaFcContext
+[spi]      type      AlibabaFcEvent
+[spi]      type      RawResponse
+[internal] class     AlibabaFcAdapter
+[internal] class     AlibabaFcErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     alibabaFcAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetAlibabaFcResponseResolverMiddleware
+[internal] interface AlibabaFcAdapterContext
+[internal] type      AlibabaFcAdapterResponseBuilder
+[internal] type      AlibabaFcEventHandlerFunction

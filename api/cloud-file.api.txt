@@ -1,20 +1,20 @@
-class     AzureBlobFileSystem
-class     CloudFileError
-class     CloudFileServiceProvider
-class     GcsFileSystem
-class     S3FileSystem
-const     CloudFile
-const     cloudFileBlueprint
-function  trimSlashes
-function  trimTrailingSlashes
-interface AzureBlobDriverOptions
-interface CloudFileAppConfig
-interface CloudFileBlueprint
-interface CloudFileConfig
-interface CloudFileOptions
-interface DiskConfig
-interface FilesystemConfig
-interface GcsDriverOptions
-interface S3DriverOptions
-type      CloudFileDriver
-type      CloudFileDriverFactory
+[api]      class     CloudFileError
+[api]      const     CloudFile
+[api]      const     cloudFileBlueprint
+[api]      interface AzureBlobDriverOptions
+[api]      interface CloudFileAppConfig
+[api]      interface CloudFileBlueprint
+[api]      interface CloudFileConfig
+[api]      interface CloudFileOptions
+[api]      interface DiskConfig
+[api]      interface FilesystemConfig
+[api]      interface GcsDriverOptions
+[api]      interface S3DriverOptions
+[spi]      type      CloudFileDriver
+[internal] class     AzureBlobFileSystem
+[internal] class     CloudFileServiceProvider
+[internal] class     GcsFileSystem
+[internal] class     S3FileSystem
+[internal] function  trimSlashes
+[internal] function  trimTrailingSlashes
+[internal] type      CloudFileDriverFactory

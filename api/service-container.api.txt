@@ -1,13 +1,13 @@
-class     Binding
-class     Container
-class     ContainerError
-class     Factory
-class     Instance
-class     Proxiable
-class     ResolverBinding
-class     Singleton
-interface IBinding
-interface IContainer
-type      BindingKey
-type      BindingValue
-type      Resolver
+[api]      class     Container
+[api]      class     ContainerError
+[api]      class     Factory
+[api]      interface IContainer
+[spi]      class     Binding
+[spi]      class     Proxiable
+[spi]      class     ResolverBinding
+[spi]      interface IBinding
+[spi]      type      BindingKey
+[spi]      type      BindingValue
+[spi]      type      Resolver
+[internal] class     Instance
+[internal] class     Singleton

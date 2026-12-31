@@ -1,55 +1,55 @@
-class     DeliverNotification
-class     InAppChannel
-class     LogChannel
-class     NoticeRegistry
-class     NotificationConfigurationError
-class     NotificationManager
-class     NotificationServiceProvider
-class     Notifier
-class     SmtpChannel
-const     CHANNEL_KEY
-const     DEFAULT_CHANNEL
-const     DELIVERY_JOB
-const     IN_APP_EVENT
-const     MetaNoticeSubscriptionsMiddleware
-const     Notice
-const     NOTICE_KEY
-const     NoticeSubscriptionsMiddleware
-const     NotificationChannel
-const     Notifications
-const     notificationsBlueprint
-function  defineNotice
-function  render
-interface BroadcasterLike
-interface CacheLike
-interface CacheManagerLike
-interface Channel
-interface ChannelConfig
-interface DefineNoticeOptions
-interface DeliveryOutcome
-interface DeliveryPayload
-interface EventBusLike
-interface InAppChannelConfig
-interface NoticeContent
-interface NoticeContext
-interface NoticeDeclaration
-interface NoticeInstance
-interface NoticeOptions
-interface NotificationReceipt
-interface NotificationsAppConfig
-interface NotificationsBlueprint
-interface NotificationsConfig
-interface NotificationsDecoratorOptions
-interface NotifyOptions
-interface QueueLike
-interface Recipient
-interface RenderContext
-interface RenderedNotification
-interface SmtpChannelConfig
-interface TranslatorLike
-type      DeliveryStatus
-type      NoticeContentInput
-type      NotificationChannelFactory
-type      NotificationDriver
-type      RecipientInput
-type      TemplateInput
+[api]      class     NotificationConfigurationError
+[api]      class     Notifier
+[api]      const     Notice
+[api]      const     NotificationChannel
+[api]      const     Notifications
+[api]      const     notificationsBlueprint
+[api]      function  defineNotice
+[api]      interface Channel
+[api]      interface ChannelConfig
+[api]      interface DefineNoticeOptions
+[api]      interface DeliveryOutcome
+[api]      interface InAppChannelConfig
+[api]      interface NoticeContext
+[api]      interface NoticeOptions
+[api]      interface NotificationsAppConfig
+[api]      interface NotificationsBlueprint
+[api]      interface NotificationsConfig
+[api]      interface NotificationsDecoratorOptions
+[api]      interface NotifyOptions
+[api]      interface Recipient
+[api]      interface RenderedNotification
+[api]      interface SmtpChannelConfig
+[spi]      interface DeliveryPayload
+[spi]      interface NoticeDeclaration
+[spi]      interface NotificationReceipt
+[spi]      type      DeliveryStatus
+[spi]      type      NotificationChannelFactory
+[spi]      type      NotificationDriver
+[spi]      type      RecipientInput
+[spi]      type      TemplateInput
+[internal] class     DeliverNotification
+[internal] class     InAppChannel
+[internal] class     LogChannel
+[internal] class     NoticeRegistry
+[internal] class     NotificationManager
+[internal] class     NotificationServiceProvider
+[internal] class     SmtpChannel
+[internal] const     CHANNEL_KEY
+[internal] const     DEFAULT_CHANNEL
+[internal] const     DELIVERY_JOB
+[internal] const     IN_APP_EVENT
+[internal] const     MetaNoticeSubscriptionsMiddleware
+[internal] const     NOTICE_KEY
+[internal] const     NoticeSubscriptionsMiddleware
+[internal] function  render
+[internal] interface BroadcasterLike
+[internal] interface CacheLike
+[internal] interface CacheManagerLike
+[internal] interface EventBusLike
+[internal] interface NoticeContent
+[internal] interface NoticeInstance
+[internal] interface QueueLike
+[internal] interface RenderContext
+[internal] interface TranslatorLike
+[internal] type      NoticeContentInput

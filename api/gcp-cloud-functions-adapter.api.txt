@@ -1,22 +1,22 @@
-class     GcpCloudFunctionsAdapter
-class     GcpCloudFunctionsAdapterError
-class     GcpCloudFunctionsErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     GCP_CLOUD_FUNCTIONS_PLATFORM
-const     GcpCloudFunctions
-const     gcpCloudFunctionsAdapterBlueprint
-const     gcpCloudFunctionsAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetGcpCloudFunctionsResponseResolverMiddleware
-interface GcpCloudFunctionsAdapterBlueprint
-interface GcpCloudFunctionsAdapterContext
-interface GcpCloudFunctionsAdapterEntryConfig
-interface GcpCloudFunctionsErrorHandlerOptions
-interface GcpCloudFunctionsEvent
-interface GcpCloudFunctionsOptions
-type      GcpCloudFunctionsAdapterResponseBuilder
-type      GcpCloudFunctionsContext
-type      GcpCloudFunctionsEventHandlerFunction
-type      RawResponse
+[api]      class     GcpCloudFunctionsAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     GCP_CLOUD_FUNCTIONS_PLATFORM
+[api]      const     GcpCloudFunctions
+[api]      const     gcpCloudFunctionsAdapterBlueprint
+[api]      interface GcpCloudFunctionsAdapterBlueprint
+[api]      interface GcpCloudFunctionsAdapterEntryConfig
+[api]      interface GcpCloudFunctionsErrorHandlerOptions
+[api]      interface GcpCloudFunctionsOptions
+[spi]      interface GcpCloudFunctionsEvent
+[spi]      type      GcpCloudFunctionsContext
+[spi]      type      RawResponse
+[internal] class     GcpCloudFunctionsAdapter
+[internal] class     GcpCloudFunctionsErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     gcpCloudFunctionsAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetGcpCloudFunctionsResponseResolverMiddleware
+[internal] interface GcpCloudFunctionsAdapterContext
+[internal] type      GcpCloudFunctionsAdapterResponseBuilder
+[internal] type      GcpCloudFunctionsEventHandlerFunction

@@ -1,0 +1,3 @@
+[api]      const     decoratorSemantics
+[internal] function  decoratorsPlugin
+[internal] interface DecoratorsPlugin

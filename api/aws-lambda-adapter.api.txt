@@ -1,22 +1,22 @@
-class     AwsLambdaAdapter
-class     AwsLambdaAdapterError
-class     AwsLambdaErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     AWS_LAMBDA_PLATFORM
-const     AwsLambda
-const     awsLambdaAdapterBlueprint
-const     awsLambdaAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetAwsLambdaResponseResolverMiddleware
-interface AwsLambdaAdapterBlueprint
-interface AwsLambdaAdapterContext
-interface AwsLambdaAdapterEntryConfig
-interface AwsLambdaErrorHandlerOptions
-interface AwsLambdaOptions
-type      AwsLambdaAdapterResponseBuilder
-type      AwsLambdaContext
-type      AwsLambdaEvent
-type      AwsLambdaEventHandlerFunction
-type      RawResponse
+[api]      class     AwsLambdaAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     AWS_LAMBDA_PLATFORM
+[api]      const     AwsLambda
+[api]      const     awsLambdaAdapterBlueprint
+[api]      interface AwsLambdaAdapterBlueprint
+[api]      interface AwsLambdaAdapterContext
+[api]      interface AwsLambdaAdapterEntryConfig
+[api]      interface AwsLambdaErrorHandlerOptions
+[api]      interface AwsLambdaOptions
+[spi]      type      AwsLambdaContext
+[spi]      type      AwsLambdaEvent
+[spi]      type      RawResponse
+[internal] class     AwsLambdaAdapter
+[internal] class     AwsLambdaErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     awsLambdaAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetAwsLambdaResponseResolverMiddleware
+[internal] type      AwsLambdaAdapterResponseBuilder
+[internal] type      AwsLambdaEventHandlerFunction

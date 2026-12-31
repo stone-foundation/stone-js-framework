@@ -1,92 +1,92 @@
-class     CheckCommand
-class     McpCommand
-class     McpDevError
-const     APP_CONTEXT_FILE
-const     CHECK_ENTRY_FILE
-const     CHECK_OUTCOME_FILE
-const     CHECK_SCHEMA_VERSION
-const     CHECK_TOOL_NAME
-const     checkCommandOptions
-const     DEFAULT_MCP_INSTRUCTIONS
-const     DEFAULT_MCP_SERVER_NAME
-const     DEFAULT_MCP_SERVER_VERSION
-const     knowledgeBase
-const     KNOWN_NESTED_KEYS
-const     KNOWN_ROUTE_OPTIONS
-const     KNOWN_STONE_KEYS
-const     mcpCommandOptions
-const     MODULE_ACTIVATIONS
-const     NODE_CONSOLE_PLATFORM
-const     pitfalls
-const     stoneMcpTools
-function  bootForCheck
-function  buildMcpServer
-function  buildReport
-function  check
-function  checkEntrySource
-function  contextReader
-function  createCheckTool
-function  createIntrospectionTools
-function  createReportTools
-function  createStderrLogger
-function  createToolCallback
-function  describeApp
-function  didYouMean
-function  editDistance
-function  exitCodeOf
-function  failedReport
-function  formatReport
-function  generateLlmsFullTxt
-function  generateLlmsTxt
-function  getConcept
-function  hasMcpJson
-function  initMcpJson
-function  listRoutes
-function  mcpServerEntry
-function  mergeMcpJson
-function  moduleName
-function  publishAppContext
-function  readAppContext
-function  readProject
-function  renderPitfalls
-function  resolveSource
-function  resolveTools
-function  runCheck
-function  sanitize
-function  searchKnowledge
-function  spawnBoot
-function  startMcpDevServer
-function  toToolContent
-interface AppContext
-interface BestPractice
-interface BootFailure
-interface BootForCheckOptions
-interface BuildReportOptions
-interface CheckProject
-interface CheckReport
-interface CheckSnapshot
-interface Concept
-interface ContextReader
-interface Finding
-interface Gap
-interface IArgv
-interface KnowledgeBase
-interface McpDevCommandOptions
-interface McpDevOptions
-interface McpJsonIo
-interface McpToolDef
-interface McpToolResult
-interface ModuleActivation
-interface ModuleInfo
-interface PackageFacts
-interface Pitfall
-interface ReportToolsOptions
-interface RunCheckOptions
-interface RunCheckResult
-interface TestConfigFacts
-interface TsconfigFacts
-type      CheckExitCode
-type      CheckModules
-type      CheckRule
-type      McpDevLogger
-type      Severity
+[api]      class     McpDevError
+[api]      const     NODE_CONSOLE_PLATFORM
+[api]      const     stoneMcpTools
+[api]      function  formatReport
+[api]      function  generateLlmsFullTxt
+[api]      function  generateLlmsTxt
+[api]      function  searchKnowledge
+[api]      interface BootForCheckOptions
+[api]      interface BuildReportOptions
+[api]      interface McpDevCommandOptions
+[api]      interface McpDevOptions
+[api]      interface ReportToolsOptions
+[api]      interface RunCheckOptions
+[spi]      const     CHECK_SCHEMA_VERSION
+[spi]      interface AppContext
+[spi]      interface BestPractice
+[spi]      interface BootFailure
+[spi]      interface CheckReport
+[spi]      interface CheckSnapshot
+[spi]      interface Concept
+[spi]      interface Finding
+[spi]      interface Gap
+[spi]      interface IArgv
+[spi]      interface KnowledgeBase
+[spi]      interface McpToolDef
+[spi]      interface ModuleInfo
+[spi]      interface Pitfall
+[spi]      type      CheckModules
+[spi]      type      Severity
+[internal] class     CheckCommand
+[internal] class     McpCommand
+[internal] const     APP_CONTEXT_FILE
+[internal] const     CHECK_ENTRY_FILE
+[internal] const     CHECK_OUTCOME_FILE
+[internal] const     CHECK_TOOL_NAME
+[internal] const     checkCommandOptions
+[internal] const     DEFAULT_MCP_INSTRUCTIONS
+[internal] const     DEFAULT_MCP_SERVER_NAME
+[internal] const     DEFAULT_MCP_SERVER_VERSION
+[internal] const     knowledgeBase
+[internal] const     KNOWN_NESTED_KEYS
+[internal] const     KNOWN_ROUTE_OPTIONS
+[internal] const     KNOWN_STONE_KEYS
+[internal] const     mcpCommandOptions
+[internal] const     MODULE_ACTIVATIONS
+[internal] const     pitfalls
+[internal] function  bootForCheck
+[internal] function  buildMcpServer
+[internal] function  buildReport
+[internal] function  check
+[internal] function  checkEntrySource
+[internal] function  contextReader
+[internal] function  createCheckTool
+[internal] function  createIntrospectionTools
+[internal] function  createReportTools
+[internal] function  createStderrLogger
+[internal] function  createToolCallback
+[internal] function  describeApp
+[internal] function  didYouMean
+[internal] function  editDistance
+[internal] function  exitCodeOf
+[internal] function  failedReport
+[internal] function  getConcept
+[internal] function  hasMcpJson
+[internal] function  initMcpJson
+[internal] function  listRoutes
+[internal] function  mcpServerEntry
+[internal] function  mergeMcpJson
+[internal] function  moduleName
+[internal] function  publishAppContext
+[internal] function  readAppContext
+[internal] function  readProject
+[internal] function  renderPitfalls
+[internal] function  resolveSource
+[internal] function  resolveTools
+[internal] function  runCheck
+[internal] function  sanitize
+[internal] function  spawnBoot
+[internal] function  startMcpDevServer
+[internal] function  toToolContent
+[internal] interface CheckProject
+[internal] interface ContextReader
+[internal] interface McpJsonIo
+[internal] interface McpToolResult
+[internal] interface ModuleActivation
+[internal] interface PackageFacts
+[internal] interface RunCheckResult
+[internal] interface TestConfigFacts
+[internal] interface TsconfigFacts
+[internal] type      CheckExitCode
+[internal] type      CheckRule
+[internal] type      McpDevLogger

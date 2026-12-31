@@ -1,22 +1,22 @@
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-class     TencentScfAdapter
-class     TencentScfAdapterError
-class     TencentScfErrorHandler
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetTencentScfResponseResolverMiddleware
-const     TENCENT_SCF_PLATFORM
-const     TencentScf
-const     tencentScfAdapterBlueprint
-const     tencentScfAdapterResolver
-interface TencentScfAdapterBlueprint
-interface TencentScfAdapterContext
-interface TencentScfAdapterEntryConfig
-interface TencentScfErrorHandlerOptions
-interface TencentScfOptions
-type      RawResponse
-type      TencentScfAdapterResponseBuilder
-type      TencentScfContext
-type      TencentScfEvent
-type      TencentScfEventHandlerFunction
+[api]      class     RawResponseWrapper
+[api]      class     TencentScfAdapterError
+[api]      const     TENCENT_SCF_PLATFORM
+[api]      const     TencentScf
+[api]      const     tencentScfAdapterBlueprint
+[api]      interface TencentScfAdapterBlueprint
+[api]      interface TencentScfAdapterEntryConfig
+[api]      interface TencentScfErrorHandlerOptions
+[api]      interface TencentScfOptions
+[spi]      type      RawResponse
+[spi]      type      TencentScfContext
+[spi]      type      TencentScfEvent
+[internal] class     IncomingEventMiddleware
+[internal] class     TencentScfAdapter
+[internal] class     TencentScfErrorHandler
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetTencentScfResponseResolverMiddleware
+[internal] const     tencentScfAdapterResolver
+[internal] interface TencentScfAdapterContext
+[internal] type      TencentScfAdapterResponseBuilder
+[internal] type      TencentScfEventHandlerFunction

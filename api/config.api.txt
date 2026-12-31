@@ -1,10 +1,10 @@
-class     Config
-class     Proxiable
-function  cloneValue
-function  deepMerge
-function  getPath
-function  hasPath
-function  isObjectLike
-function  isPlainObject
-function  setPath
-function  toSegments
+[api]      class     Config
+[api]      function  cloneValue
+[api]      function  deepMerge
+[api]      function  getPath
+[api]      function  hasPath
+[api]      function  setPath
+[spi]      class     Proxiable
+[spi]      function  isObjectLike
+[spi]      function  isPlainObject
+[internal] function  toSegments

@@ -191,6 +191,7 @@
     "reference/api": "API",
     "reference/cli": "CLI",
     "reference/config": "Configuration",
-    "reference/glossary": "Glossary"
+    "reference/glossary": "Glossary",
+    "reference/stability": "Stability policy"
   }
 }

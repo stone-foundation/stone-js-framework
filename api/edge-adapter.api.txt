@@ -1,9 +1,9 @@
-function  buildFetchHandler
-function  serveBun
-function  serveCloudflare
-function  serveDeno
-function  serveFetch
-function  serveNetlify
-function  serveVercel
-interface EdgeAppOptions
-type      FetchHandler
+[api]      function  serveBun
+[api]      function  serveCloudflare
+[api]      function  serveDeno
+[api]      function  serveFetch
+[api]      function  serveNetlify
+[api]      function  serveVercel
+[api]      interface EdgeAppOptions
+[spi]      type      FetchHandler
+[internal] function  buildFetchHandler

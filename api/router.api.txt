@@ -1,179 +1,180 @@
-class     CallableDispatcher
-class     ClassDispatcher
-class     ComponentDispatcher
-class     CompositeRoutingEventHandler
-class     KeyRouter
-class     KeyRoutingError
-class     KeyRoutingEventHandler
-class     KeyRoutingServiceProvider
-class     RedirectDispatcher
-class     Route
-class     RouteCollection
-class     RouteEvent
-class     RouteMapper
-class     RouteMethodNotAllowedError
-class     RouteNotFoundError
-class     Router
-class     RouterCommand
-class     RouterError
-class     RouterErrorHandler
-class     RouterEventHandler
-class     RouterServiceProvider
-const     Any
-const     browserNavigator
-const     buildDomainPattern
-const     buildSegmentPattern
-const     Controller
-const     DEFAULT_KEY_SOURCE
-const     Delete
-const     DELETE
-const     domainRegex
-const     EventHandler
-const     Fallback
-const     Get
-const     GET
-const     getDomainConstraints
-const     getSegmentsConstraints
-const     GROUP_KEY
-const     HEAD
-const     HTTP_METHODS
-const     isMetaComponentModule
-const     KEY_ROUTING_KEY
-const     KeyHandler
-const     KeyRouting
-const     keyRoutingBlueprint
-const     Match
-const     MATCH_KEY
-const     MAX_URI_LENGTH
-const     metaKeyRoutingBlueprintMiddleware
-const     metaRouterBlueprintMiddleware
-const     NAVIGATION_EVENT
-const     NODE_CONSOLE_PLATFORM
-const     OnKey
-const     Options
-const     OPTIONS
-const     Patch
-const     PATCH
-const     pathRegex
-const     Post
-const     POST
-const     Put
-const     PUT
-const     routerBlueprint
-const     routerCommandOptions
-const     Routing
-const     ROUTING_KEY
-const     SetKeyRoutingEventHandlerMiddleware
-const     SetRouterCommandsMiddleware
-const     toNonCapturingSource
-const     uriConstraints
-const     uriRegex
-function  collectKeyHandlers
-function  createKeyDecorator
-function  defaultExtractor
-function  defineKeyHandler
-function  defineKeyRoute
-function  defineRoute
-function  defineRouteHandler
-function  defineRoutes
-function  GuardedRouteOptionsMiddleware
-function  hostMatcher
-function  methodMatcher
-function  protocolMatcher
-function  RouteDefinitionsMiddleware
-function  SetRouterEventHandlerMiddleware
-function  uriMatcher
-interface AnyOptions
-interface CompositeRoutingEventHandlerOptions
-interface ControllerOptions
-interface DeleteOptions
-interface DependencyResolver
-interface DispatcherContext
-interface EventHandlerOptions
-interface FallbackOptions
-interface GenerateOptions
-interface GetOptions
-interface GuardedRouteOption
-interface HeadContext
-interface HTMLLinkDescriptor
-interface HTMLMetaDescriptor
-interface HTMLScriptDescriptor
-interface HTMLStyleDescriptor
-interface IArgv
-interface ICommandHandler
-interface IComponentEventHandler
-interface IDispatcher
-interface IEventEmitter
-interface IEventHandler
-interface IIncomingEvent
-interface KeyHandlerDefinition
-interface KeyHandlerMeta
-interface KeyMethodHandler
-interface KeyRouteDefinition
-interface KeyRoutingAppConfig
-interface KeyRoutingBlueprint
-interface KeyRoutingConfig
-interface KeyRoutingEventHandlerOptions
-interface KeyRoutingModuleConfig
-interface KeyRoutingOptions
-interface MatcherOptions
-interface MatchOptions
-interface MetaCommandHandler
-interface MetaComponentEventHandler
-interface MetaEventHandler
-interface NavigateOptions
-interface NavigationContext
-interface OptionsOptions
-interface PageRouteDefinition
-interface PatchOptions
-interface PostOptions
-interface PutOptions
-interface RegexPatternOptions
-interface RouteDefinition
-interface RouteMapperOptions
-interface RouteOptions
-interface RouterAppConfig
-interface RouterBlueprint
-interface RouterCommandOptions
-interface RouterConfig
-interface RouterErrorHandlerOptions
-interface RouterEventHandlerOptions
-interface RouterOptions
-interface RouterServiceProviderOptions
-interface RouteSegmentConstraint
-interface RoutingOptions
-interface StoneIncomingEvent
-type      BindingResolver
-type      CommandHandlerClass
-type      ComponentEventHandlerClass
-type      ComponentEventHandlerType
-type      DecoratorGroupRouteDefinition
-type      DecoratorPageRouteDefinition
-type      DecoratorRouteDefinition
-type      DispatchClass
-type      DispatcherType
-type      EventHandlerClass
-type      EventHandlerType
-type      FactoryComponentEventHandler
-type      FactoryEventHandler
-type      FunctionalEventHandler
-type      FunctionalPageRouteDefinition
-type      FunctionalRouteDefinition
-type      FunctionalRouteGroupDefinition
-type      HttpMethod
-type      IBoundInstance
-type      IBoundModel
-type      IDispatchers
-type      IMatcher
-type      IOutgoingResponse
-type      KeyHandlerFn
-type      KeyRouteHandler
-type      KeyRoutingExtractor
-type      LazyComponentEventHandler
-type      LazyComponentEventHandlerClass
-type      LazyFactoryComponentEventHandler
-type      MixedEventHandler
-type      ProtocolPolicy
-type      RouteDefinitionRedirect
-type      RouteParams
-type      RouterNavigator
+[api]      class     KeyRoutingError
+[api]      class     Route
+[api]      class     RouteEvent
+[api]      class     RouteMethodNotAllowedError
+[api]      class     RouteNotFoundError
+[api]      class     Router
+[api]      class     RouterError
+[api]      const     Any
+[api]      const     Controller
+[api]      const     Delete
+[api]      const     DELETE
+[api]      const     EventHandler
+[api]      const     Fallback
+[api]      const     Get
+[api]      const     GET
+[api]      const     HEAD
+[api]      const     KeyHandler
+[api]      const     KeyRouting
+[api]      const     keyRoutingBlueprint
+[api]      const     Match
+[api]      const     NODE_CONSOLE_PLATFORM
+[api]      const     OnKey
+[api]      const     Options
+[api]      const     OPTIONS
+[api]      const     Patch
+[api]      const     PATCH
+[api]      const     Post
+[api]      const     POST
+[api]      const     Put
+[api]      const     PUT
+[api]      const     routerBlueprint
+[api]      const     Routing
+[api]      function  createKeyDecorator
+[api]      function  defineKeyHandler
+[api]      function  defineKeyRoute
+[api]      function  defineRoute
+[api]      function  defineRouteHandler
+[api]      function  defineRoutes
+[api]      interface AnyOptions
+[api]      interface CompositeRoutingEventHandlerOptions
+[api]      interface ControllerOptions
+[api]      interface DeleteOptions
+[api]      interface DependencyResolver
+[api]      interface EventHandlerOptions
+[api]      interface FallbackOptions
+[api]      interface GenerateOptions
+[api]      interface GetOptions
+[api]      interface HeadContext
+[api]      interface ICommandHandler
+[api]      interface IEventHandler
+[api]      interface IIncomingEvent
+[api]      interface KeyRoutingAppConfig
+[api]      interface KeyRoutingBlueprint
+[api]      interface KeyRoutingConfig
+[api]      interface KeyRoutingEventHandlerOptions
+[api]      interface KeyRoutingModuleConfig
+[api]      interface KeyRoutingOptions
+[api]      interface MatcherOptions
+[api]      interface MatchOptions
+[api]      interface NavigateOptions
+[api]      interface OptionsOptions
+[api]      interface PatchOptions
+[api]      interface PostOptions
+[api]      interface PutOptions
+[api]      interface RegexPatternOptions
+[api]      interface RouteMapperOptions
+[api]      interface RouteOptions
+[api]      interface RouterAppConfig
+[api]      interface RouterBlueprint
+[api]      interface RouterCommandOptions
+[api]      interface RouterConfig
+[api]      interface RouterErrorHandlerOptions
+[api]      interface RouterEventHandlerOptions
+[api]      interface RouterOptions
+[api]      interface RouterServiceProviderOptions
+[api]      interface RoutingOptions
+[api]      type      BindingResolver
+[api]      type      FactoryEventHandler
+[api]      type      FunctionalEventHandler
+[api]      type      RouterNavigator
+[spi]      class     KeyRouter
+[spi]      class     RouteCollection
+[spi]      const     KEY_ROUTING_KEY
+[spi]      const     NAVIGATION_EVENT
+[spi]      function  collectKeyHandlers
+[spi]      interface DispatcherContext
+[spi]      interface GuardedRouteOption
+[spi]      interface HTMLLinkDescriptor
+[spi]      interface HTMLMetaDescriptor
+[spi]      interface HTMLScriptDescriptor
+[spi]      interface HTMLStyleDescriptor
+[spi]      interface IArgv
+[spi]      interface IComponentEventHandler
+[spi]      interface IDispatcher
+[spi]      interface IEventEmitter
+[spi]      interface KeyHandlerDefinition
+[spi]      interface KeyHandlerMeta
+[spi]      interface KeyMethodHandler
+[spi]      interface KeyRouteDefinition
+[spi]      interface MetaComponentEventHandler
+[spi]      interface MetaEventHandler
+[spi]      interface NavigationContext
+[spi]      interface PageRouteDefinition
+[spi]      interface RouteDefinition
+[spi]      interface StoneIncomingEvent
+[spi]      type      ComponentEventHandlerClass
+[spi]      type      ComponentEventHandlerType
+[spi]      type      DecoratorGroupRouteDefinition
+[spi]      type      DecoratorPageRouteDefinition
+[spi]      type      DecoratorRouteDefinition
+[spi]      type      DispatchClass
+[spi]      type      DispatcherType
+[spi]      type      EventHandlerClass
+[spi]      type      EventHandlerType
+[spi]      type      FactoryComponentEventHandler
+[spi]      type      FunctionalPageRouteDefinition
+[spi]      type      FunctionalRouteDefinition
+[spi]      type      FunctionalRouteGroupDefinition
+[spi]      type      HttpMethod
+[spi]      type      IBoundModel
+[spi]      type      IDispatchers
+[spi]      type      IMatcher
+[spi]      type      KeyHandlerFn
+[spi]      type      KeyRouteHandler
+[spi]      type      KeyRoutingExtractor
+[spi]      type      LazyComponentEventHandler
+[spi]      type      MixedEventHandler
+[spi]      type      OmitKnown
+[spi]      type      ProtocolPolicy
+[spi]      type      RouteDefinitionRedirect
+[spi]      type      RouteParams
+[internal] class     CallableDispatcher
+[internal] class     ClassDispatcher
+[internal] class     ComponentDispatcher
+[internal] class     CompositeRoutingEventHandler
+[internal] class     KeyRoutingEventHandler
+[internal] class     KeyRoutingServiceProvider
+[internal] class     RedirectDispatcher
+[internal] class     RouteMapper
+[internal] class     RouterCommand
+[internal] class     RouterErrorHandler
+[internal] class     RouterEventHandler
+[internal] class     RouterServiceProvider
+[internal] const     browserNavigator
+[internal] const     buildDomainPattern
+[internal] const     buildSegmentPattern
+[internal] const     DEFAULT_KEY_SOURCE
+[internal] const     domainRegex
+[internal] const     getDomainConstraints
+[internal] const     getSegmentsConstraints
+[internal] const     GROUP_KEY
+[internal] const     HTTP_METHODS
+[internal] const     isMetaComponentModule
+[internal] const     MATCH_KEY
+[internal] const     MAX_URI_LENGTH
+[internal] const     metaKeyRoutingBlueprintMiddleware
+[internal] const     metaRouterBlueprintMiddleware
+[internal] const     pathRegex
+[internal] const     routerCommandOptions
+[internal] const     ROUTING_KEY
+[internal] const     SetKeyRoutingEventHandlerMiddleware
+[internal] const     SetRouterCommandsMiddleware
+[internal] const     toNonCapturingSource
+[internal] const     uriConstraints
+[internal] const     uriRegex
+[internal] function  defaultExtractor
+[internal] function  GuardedRouteOptionsMiddleware
+[internal] function  hostMatcher
+[internal] function  methodMatcher
+[internal] function  protocolMatcher
+[internal] function  RouteDefinitionsMiddleware
+[internal] function  SetRouterEventHandlerMiddleware
+[internal] function  uriMatcher
+[internal] interface MetaCommandHandler
+[internal] interface RouteSegmentConstraint
+[internal] type      CommandHandlerClass
+[internal] type      IBoundInstance
+[internal] type      IOutgoingResponse
+[internal] type      LazyComponentEventHandlerClass
+[internal] type      LazyFactoryComponentEventHandler

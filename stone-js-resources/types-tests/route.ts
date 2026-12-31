@@ -1,4 +1,4 @@
-import { defineRoute, defineRoutes, Get, Post, Routing, type RouteDefinition } from '@stone-js/router'
+import { Controller, defineRoute, defineRoutes, Get, Post, Routing, type RouteDefinition } from '@stone-js/router'
 import { ApiResource, defineResource, Resource, Returns, type RouteResource } from '@stone-js/resources'
 
 /**
@@ -68,3 +68,12 @@ export const childNumber: RouteDefinition = { path: '/api', children: [{ path: '
 // Every other key stays what it was: a module that is not installed here, and the application's own.
 export const otherModule: RouteDefinition = { path: '/tasks', handler, rateLimit: 'anything goes without its module', contract: false }
 export const ownKeys: RouteDefinition = { path: '/tasks', handler, tenant: 'acme', audit: { level: 2 } }
+
+// The declarative form is checked like the imperative one: a decorator takes the same keys, and a
+// value the route type refuses is refused in `@Get`, `@Post` and `@Controller` as well.
+// @ts-expect-error a number is not a resource, in a method decorator
+export const badOnMethod = Get('/notes', { resource: 42 })
+// @ts-expect-error and in another verb's
+export const badOnPost = Post('/notes', { resource: true })
+// @ts-expect-error and on the controller that groups the routes
+export const badOnController = Controller('/notes', { resource: 42 })

@@ -1,57 +1,57 @@
-class     HeadManager
-const     STONE_HEAD_ATTR
-const     STONE_SNAPSHOT_ID
-function  applyElementAttributes
-function  applyHeadToDocument
-function  applyHeadToHtml
-function  applyJsonLd
-function  applyLink
-function  applyMeta
-function  applyScript
-function  applyStyle
-function  composeProviders
-function  createHead
-function  createServerLoaderContext
-function  defineHead
-function  defineServerLoader
-function  defineViewProvider
-function  escapeHtml
-function  escapeSnapshotJson
-function  isServerLoader
-function  isViewProvider
-function  parseSnapshot
-function  renderSnapshotScript
-function  replacePlaceholder
-function  runServerLoader
-function  sanitizeAttrName
-function  serializeAttributes
-function  serializeHead
-function  serializeSnapshot
-interface HeadContext
-interface HeadEntry
-interface IView
-interface LinkDescriptor
-interface LoadOutcome
-interface MetaDescriptor
-interface MetaView
-interface MetaViewProvider
-interface OpenGraphOptions
-interface PrerenderContract
-interface PrerenderResult
-interface PrerenderTarget
-interface RobotsOptions
-interface ScriptDescriptor
-interface ServerLoaderContext
-interface ServerLoaderDescriptor
-interface ServerLoaderOptions
-interface StreamRenderOptions
-interface StyleDescriptor
-interface TwitterOptions
-interface ViewEngine
-interface ViewProviderOptions
-interface ViewRenderContext
-interface ViewRoot
-type      Laziable
-type      LoadStatus
-type      RenderingMode
-type      ServerLoaderPolicy
+[api]      class     HeadManager
+[api]      function  applyElementAttributes
+[api]      function  applyHeadToDocument
+[api]      function  applyHeadToHtml
+[api]      function  composeProviders
+[api]      function  createHead
+[api]      function  createServerLoaderContext
+[api]      function  defineHead
+[api]      function  defineServerLoader
+[api]      function  defineViewProvider
+[api]      function  escapeHtml
+[api]      function  isViewProvider
+[api]      function  parseSnapshot
+[api]      function  renderSnapshotScript
+[api]      function  runServerLoader
+[api]      function  serializeHead
+[api]      function  serializeSnapshot
+[api]      interface HeadContext
+[api]      interface IView
+[api]      interface MetaView
+[api]      interface OpenGraphOptions
+[api]      interface PrerenderContract
+[api]      interface PrerenderResult
+[api]      interface PrerenderTarget
+[api]      interface RobotsOptions
+[api]      interface ServerLoaderContext
+[api]      interface ServerLoaderOptions
+[api]      interface StreamRenderOptions
+[api]      interface TwitterOptions
+[api]      interface ViewEngine
+[api]      interface ViewProviderOptions
+[api]      interface ViewRenderContext
+[api]      type      Laziable
+[api]      type      RenderingMode
+[spi]      const     STONE_HEAD_ATTR
+[spi]      function  applyJsonLd
+[spi]      function  applyLink
+[spi]      function  applyScript
+[spi]      function  applyStyle
+[spi]      function  isServerLoader
+[spi]      interface LinkDescriptor
+[spi]      interface LoadOutcome
+[spi]      interface MetaDescriptor
+[spi]      interface MetaViewProvider
+[spi]      interface ScriptDescriptor
+[spi]      interface ServerLoaderDescriptor
+[spi]      interface StyleDescriptor
+[spi]      interface ViewRoot
+[spi]      type      LoadStatus
+[spi]      type      ServerLoaderPolicy
+[internal] const     STONE_SNAPSHOT_ID
+[internal] function  applyMeta
+[internal] function  escapeSnapshotJson
+[internal] function  replacePlaceholder
+[internal] function  sanitizeAttrName
+[internal] function  serializeAttributes
+[internal] interface HeadEntry

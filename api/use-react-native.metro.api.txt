@@ -1,0 +1,6 @@
+[api]      function  withStone
+[api]      function  writeManifest
+[api]      interface WithStoneOptions
+[api]      interface WriteManifestOptions
+[spi]      interface ManifestResult
+[spi]      interface MetroConfigLike

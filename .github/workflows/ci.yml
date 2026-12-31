@@ -49,10 +49,16 @@ jobs:
         run: pnpm run check:exports
       # 50 of the 51 published packages re-export a `utils` or `declarations` module wholesale, so a
       # helper added on a Tuesday is public API on Friday's release. The surface is checked in under
-      # `api/`, and this fails when the build no longer matches it: adding or removing a public export
-      # becomes a reviewed line in a pull request instead of a side effect.
+      # `api/` with a tier on every name (api, spi, internal), one file per entry point and per subpath
+      # of `exports`, and this fails when the build no longer matches it: adding, removing or moving a
+      # name between tiers becomes a reviewed line in a pull request instead of a side effect.
       - name: Check the public API surface
         run: pnpm run api:check
+      # The repository scripts have their own tests: the one that decides the tiers (a change to the
+      # rule cannot quietly re-sort the whole surface) and the one that reaches every starter and
+      # agent-bench manifest with the version (a manifest it forgets ships a stale `@stone-js/*` range).
+      - name: Test the repository scripts
+        run: pnpm run test:scripts
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -119,10 +125,6 @@ jobs:
           name: dist
       - name: Test (with coverage)
         run: pnpm run test:ci
-      # The release tooling (version sync across the starters and the agent-bench tasks) is code too:
-      # a manifest it forgets to reach ships with a stale `@stone-js/*` range.
-      - name: Test the repository scripts
-        run: pnpm run test:scripts
       # The lab applications are what the packages look like once assembled: a real SPA, a real SSR
       # app, a real API, each booted through the kernel. They were outside the gate, so a test file
       # that stopped compiling lived there unnoticed until someone ran it by hand. Four seconds, for

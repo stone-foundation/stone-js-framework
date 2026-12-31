@@ -1,13 +1,13 @@
 import { Match } from './Match'
 import { DELETE } from '../constants'
-import { DecoratorRouteDefinition } from '../declarations'
+import { DecoratorRouteDefinition, OmitKnown } from '../declarations'
 
 /**
  * Options for the `Delete` decorator, extending route definition options.
  *
  * Excludes the `methods` property from `DecoratorRouteDefinition` as it is predefined.
  */
-export interface DeleteOptions extends Omit<DecoratorRouteDefinition, 'methods'> {}
+export interface DeleteOptions extends OmitKnown<DecoratorRouteDefinition, 'methods'> {}
 
 /**
  * A method decorator for defining HTTP DELETE routes.

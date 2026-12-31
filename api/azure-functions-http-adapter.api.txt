@@ -1,26 +1,26 @@
-class     AzureFunctionsHttpAdapter
-class     AzureFunctionsHttpAdapterError
-class     AzureFunctionsHttpErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-class     ServerResponseMiddleware
-const     AZURE_FUNCTIONS_HTTP_PLATFORM
-const     AzureFunctionsHttp
-const     azureFunctionsHttpAdapterBlueprint
-const     azureFunctionsHttpAdapterResolver
-const     IP_HEADERS
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     MetaServerResponseMiddleware
-const     SetAzureFunctionsHttpResponseResolverMiddleware
-interface AzureFunctionsHttpAdapterBlueprint
-interface AzureFunctionsHttpAdapterConfig
-interface AzureFunctionsHttpAdapterEntryConfig
-interface AzureFunctionsHttpOptions
-interface AzureFunctionsHttpRawResponseOptions
-interface AzureHttpRequest
-interface AzureHttpResponseInit
-type      AzureFunctionsHttpAdapterContext
-type      AzureFunctionsHttpAdapterResponseBuilder
-type      AzureFunctionsHttpEventHandlerFunction
-type      AzureFunctionsHttpExecutionContext
+[api]      class     AzureFunctionsHttpAdapterError
+[api]      class     RawResponseWrapper
+[api]      class     ServerResponseMiddleware
+[api]      const     AzureFunctionsHttp
+[api]      const     azureFunctionsHttpAdapterBlueprint
+[api]      interface AzureFunctionsHttpAdapterBlueprint
+[api]      interface AzureFunctionsHttpAdapterConfig
+[api]      interface AzureFunctionsHttpAdapterEntryConfig
+[api]      interface AzureFunctionsHttpOptions
+[api]      interface AzureFunctionsHttpRawResponseOptions
+[spi]      interface AzureHttpRequest
+[spi]      interface AzureHttpResponseInit
+[spi]      type      AzureFunctionsHttpAdapterContext
+[spi]      type      AzureFunctionsHttpAdapterResponseBuilder
+[spi]      type      AzureFunctionsHttpExecutionContext
+[internal] class     AzureFunctionsHttpAdapter
+[internal] class     AzureFunctionsHttpErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     AZURE_FUNCTIONS_HTTP_PLATFORM
+[internal] const     azureFunctionsHttpAdapterResolver
+[internal] const     IP_HEADERS
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaServerResponseMiddleware
+[internal] const     SetAzureFunctionsHttpResponseResolverMiddleware
+[internal] type      AzureFunctionsHttpEventHandlerFunction

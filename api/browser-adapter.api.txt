@@ -1,24 +1,24 @@
-class     BrowserAdapter
-class     BrowserAdapterError
-class     BrowserErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     Browser
-const     BROWSER_PLATFORM
-const     browserAdapterBlueprint
-const     browserAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     NAVIGATION_EVENT
-const     SetBrowserResponseResolverMiddleware
-interface BrowserAdapterBlueprint
-interface BrowserAdapterConfig
-interface BrowserAdapterEntryConfig
-interface BrowserErrorHandlerOptions
-interface BrowserOptions
-interface RawBrowserResponseOptions
-type      BrowserAdapterContext
-type      BrowserAdapterResponseBuilder
-type      BrowserContext
-type      BrowserEvent
-type      BrowserResponse
+[api]      class     BrowserAdapter
+[api]      class     BrowserAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     Browser
+[api]      const     BROWSER_PLATFORM
+[api]      const     browserAdapterBlueprint
+[api]      interface BrowserAdapterBlueprint
+[api]      interface BrowserAdapterConfig
+[api]      interface BrowserAdapterEntryConfig
+[api]      interface BrowserErrorHandlerOptions
+[api]      interface BrowserOptions
+[api]      interface RawBrowserResponseOptions
+[spi]      type      BrowserAdapterContext
+[spi]      type      BrowserAdapterResponseBuilder
+[spi]      type      BrowserContext
+[spi]      type      BrowserEvent
+[spi]      type      BrowserResponse
+[internal] class     BrowserErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     browserAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     NAVIGATION_EVENT
+[internal] const     SetBrowserResponseResolverMiddleware

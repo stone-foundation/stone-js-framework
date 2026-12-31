@@ -1,4 +1,4 @@
-import { hash, defaultKey, singleFlight, resolveDecoratorKey, resolveModuleDefault } from '../src/utils'
+import { hash, defaultKey, singleFlight, resolveDecoratorKey } from '../src/utils'
 
 describe('cache utils', () => {
   it('hash is deterministic and 8 hex chars (it is not what keys are made of)', () => {
@@ -18,11 +18,6 @@ describe('cache utils', () => {
     expect(resolveDecoratorKey((a: number) => `k:${a}`, {}, 'm', [7])).toBe('k:7')
     expect(resolveDecoratorKey(undefined, { constructor: { name: 'Svc' } }, 'm', [1])).toMatch(/^Svc\.m:/)
     expect(resolveDecoratorKey(undefined, undefined, 'm', [1])).toMatch(/^Cache\.m:/)
-  })
-
-  it('resolveModuleDefault returns .default or the module itself', () => {
-    expect(resolveModuleDefault({ default: 'X' })).toBe('X')
-    expect(resolveModuleDefault('Y')).toBe('Y')
   })
 
   it('singleFlight shares the in-flight promise then clears it', async () => {

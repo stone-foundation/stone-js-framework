@@ -1,0 +1,17 @@
+[api]      const     default
+[api]      function  i18nCliPlugin
+[api]      interface I18nCliPluginOptions
+[internal] const     DEFAULT_I18N_DIR
+[internal] const     DEFAULT_I18N_DIRNAME
+[internal] const     DEFAULT_I18N_EXTENSIONS
+[internal] const     DEFAULT_I18N_ROOT
+[internal] const     GENERATED_MODULE
+[internal] const     NEVER_SCANNED
+[internal] function  collectTranslationFiles
+[internal] function  findTranslationDirs
+[internal] function  generateI18nModule
+[internal] function  localeOf
+[internal] function  resolveTranslationFiles
+[internal] function  scanTranslationFiles
+[internal] function  toImportSpecifier
+[internal] function  toSafeJsStringLiteral

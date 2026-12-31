@@ -1,0 +1,3 @@
+[api]      function  shouldPopStone
+[api]      function  StoneNativeStack
+[api]      interface StoneNativeStackOptions
