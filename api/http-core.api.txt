@@ -20,6 +20,7 @@ class     RequestLimitsMiddleware
 class     RouteResponseMiddleware
 class     StaticFileMiddleware
 class     UnauthorizedError
+class     UploadLimitError
 const     badRequestHttpResponse
 const     CONNECT
 const     Cors
@@ -150,8 +151,10 @@ function  isIpTrusted
 function  isMultipart
 function  isTextualContentType
 function  isValidHostname
+function  limitRefusalNotice
 function  normalizeWebRequest
 function  readRawBody
+function  refusalNotice
 function  resolveIp
 function  resolveUploadLimits
 function  streamFile
@@ -171,9 +174,11 @@ interface HttpJsonConfig
 interface IncomingHttpEventOptions
 interface IOutgoingHttpResponse
 interface IRoute
+interface LimitRefusal
 interface NormalizedWebRequest
 interface OutgoingHttpResponseOptions
 interface RedirectResponseOptions
+interface RefusalNotice
 interface WebRequestLike
 type      AdapterContextType
 type      DeclaredResponseType
@@ -182,3 +187,4 @@ type      HttpMethod
 type      IIncomingHttpEvent
 type      NegotiationResult
 type      StreamFileOptions
+type      UploadLimitName

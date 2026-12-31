@@ -13,7 +13,7 @@ import { rm } from 'node:fs/promises'
 import { createWriteStream, type WriteStream } from 'node:fs'
 import { IncomingHttpHeaders, IncomingMessage, OutgoingMessage } from 'node:http'
 import { StreamFileOptions } from './declarations'
-import { HttpError } from './errors/HttpError'
+import { UploadLimitError, UploadLimitName } from './errors/UploadLimitError'
 import { NotFoundError } from './errors/NotFoundError'
 import { BadRequestError } from './errors/BadRequestError'
 import { OutgoingHttpResponse } from './OutgoingHttpResponse'
@@ -370,7 +370,7 @@ export function resolveUploadLimits (limits: Record<string, unknown> = {}): Reco
  * @param options - The options for file upload limits.
  * @returns A promise that resolves with the uploaded files and fields.
  * @throws {SetupError} When a configured limit cannot be read.
- * @throws {HttpError} `413` when the request goes beyond a limit.
+ * @throws {UploadLimitError} `413` when the request goes beyond a limit, naming the limit it went beyond.
  */
 export async function getFilesUploads (
   event: IncomingMessage | { headers: IncomingHttpHeaders, body: unknown },
@@ -410,7 +410,8 @@ export async function getFilesUploads (
       if (event instanceof IncomingMessage) { event.unpipe(busboy) }
       void cleanup().finally(() => reject(error))
     }
-    const tooLarge = (message: string): void => fail(new HttpError(message, 413))
+    // The limit that was crossed travels with the error: the adapter tells the application which key to raise.
+    const tooLarge = (limit: UploadLimitName, message: string): void => fail(new UploadLimitError(message, limit, limits[limit]))
 
     busboy
       .on('field', (fieldname, value, info) => {
@@ -418,7 +419,7 @@ export async function getFilesUploads (
         // field was silently truncated. (A multipart field name is never cut: `fieldNameSize` bounds
         // the names of urlencoded forms only.)
         if (info.valueTruncated) {
-          tooLarge(`Form field "${fieldname}" exceeds the allowed size limit.`)
+          tooLarge('fieldSize', `Form field "${fieldname}" exceeds the allowed size limit.`)
         } else {
           result.fields[fieldname] = value
         }
@@ -445,13 +446,13 @@ export async function getFilesUploads (
         file.pipe(writeStream)
 
         // Busboy emits `limit` on the file stream when `fileSize` is exceeded: reject loudly.
-        file.on('limit', () => tooLarge(`Uploaded file "${filename}" exceeds the allowed size limit.`))
+        file.on('limit', () => tooLarge('fileSize', `Uploaded file "${filename}" exceeds the allowed size limit.`))
         file.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
         writeStream.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
       })
-      .on('filesLimit', () => tooLarge('Too many files uploaded.'))
-      .on('fieldsLimit', () => tooLarge('Too many form fields.'))
-      .on('partsLimit', () => tooLarge('Too many multipart parts.'))
+      .on('filesLimit', () => tooLarge('files', 'Too many files uploaded.'))
+      .on('fieldsLimit', () => tooLarge('fields', 'Too many form fields.'))
+      .on('partsLimit', () => tooLarge('parts', 'Too many multipart parts.'))
       .on('error', (error: any) => fail(new FilesystemError(error.message, { cause: error })))
       .on('close', () => {
         Promise
