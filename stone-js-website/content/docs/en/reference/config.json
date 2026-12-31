@@ -165,7 +165,7 @@
         [
           "stone.http.body.limit",
           "string",
-          "The largest request body an HTTP adapter reads, as a size such as <code>'1mb'</code>. Defaults to <code>100kb</code>. A larger body is answered <code>413 Payload Too Large</code> on the Node, AWS Lambda and Tencent SCF HTTP adapters; not every HTTP adapter reads this key, and the adapter pages say which do (<link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link>, <link to=\"/docs/adapters/tencent-scf\">Tencent SCF</link>). Set it in a configuration step (a <code>@Configuration</code> class or <code>defineConfig</code>), which runs after the blueprints merge: the same value in the <code>@StoneApp</code> options is overridden by the adapter's default when <code>@NodeHttp</code> is declared above <code>@StoneApp</code>."
+          "The largest request body an HTTP adapter reads, as a size such as <code>'1mb'</code>. Defaults to <code>100kb</code>. A larger body is answered <code>413 Payload Too Large</code> on the Node, AWS Lambda and Tencent SCF HTTP adapters; not every HTTP adapter reads this key, and the adapter pages say which do (<link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link>, <link to=\"/docs/adapters/tencent-scf\">Tencent SCF</link>). Set it in a configuration step (a <code>@Configuration</code> class or <code>defineConfig</code>), which runs after the blueprints merge: the same value in the <code>@StoneApp</code> options is overridden by the adapter's default when <code>@NodeHttp</code> is declared above <code>@StoneApp</code>. A refusal by the limit is explained in the log, at the <code>info</code> level: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>."
         ],
         [
           "stone.http.cors",
@@ -200,7 +200,7 @@
         [
           "stone.http.limits.maxHeaders / maxCookies",
           "number",
-          "Caps on the number of request headers (default <code>100</code>) and of cookies (default <code>50</code>). <code>0</code> disables a check. Only <code>RequestLimitsMiddleware</code>, from <code>@stone-js/http-core</code>, enforces them, and no blueprint registers it: add it to <code>stone.kernel.middleware</code> yourself, as in the example below. A request over a limit is answered <code>431 Request Header Fields Too Large</code>."
+          "Caps on the number of request headers (default <code>100</code>) and of cookies (default <code>50</code>). <code>0</code> disables a check. <code>RequestLimitsMiddleware</code>, from <code>@stone-js/http-core</code>, enforces them, and the HTTP blueprint every HTTP adapter starts from registers it: setting the keys is all it takes. A request over a limit is answered <code>431 Request Header Fields Too Large</code>, and a line at the <code>info</code> level names the key to raise. See <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>."
         ],
         [
           "stone.http.etag.function",
@@ -235,7 +235,7 @@
         [
           "stone.http.files.upload",
           "object",
-          "The options of the multipart parser: <code>limits.fileSize</code> in bytes (10 MiB by default), <code>limits.files</code>, <code>limits.fields</code>, and <code>prefix</code>, the start of the temporary file names (<code>file</code> by default, so <code>file-</code> followed by a unique id). Give limits as numbers: a size string such as <code>'1mb'</code> is not parsed. A request over a limit is refused. Uploads are read only when <code>MetaFilesEventMiddleware</code>, from <code>@stone-js/node-http-adapter</code>, is among the adapter's middleware: <code>@NodeHttp({ default: true, middleware: [MetaFilesEventMiddleware] })</code>."
+          "The options of the multipart parser: <code>limits</code>, and <code>prefix</code>, the start of the temporary file names (<code>file</code> by default, so <code>file-</code> followed by a unique id). The limits are <code>fileSize</code> (<code>'10mb'</code>), <code>fieldSize</code> (<code>'1mb'</code>), <code>fieldNameSize</code> (<code>100</code>), <code>files</code> (<code>20</code>), <code>fields</code> (<code>1000</code>) and <code>parts</code> (<code>1020</code>), each by its own key, <code>stone.http.files.upload.limits.fileSize</code> and so on. A size is a number of bytes or a string such as <code>'1mb'</code>, a count is a number, and a value that cannot be read stops the application at start. A request over a limit is refused with <code>413</code>, and a line at the <code>info</code> level names the key to raise: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>. Uploads are read only when <code>MetaFilesEventMiddleware</code>, from <code>@stone-js/node-http-adapter</code>, is among the adapter's middleware: <code>@NodeHttp({ default: true, middleware: [MetaFilesEventMiddleware] })</code>."
         ],
         [
           "stone.http.files.download",
