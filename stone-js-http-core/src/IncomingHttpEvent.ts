@@ -10,7 +10,7 @@ import { getPath, hasPath } from '@stone-js/config'
 import { HttpError } from './errors/HttpError'
 import { UploadedFile } from '@stone-js/filesystem'
 import { CookieCollection } from './cookies/CookieCollection'
-import { IncomingEvent, IncomingEventOptions, urlFingerprint } from '@stone-js/core'
+import { IncomingEvent, IncomingEventOptions, toBase64 } from '@stone-js/core'
 import { HttpMethods, IOutgoingHttpResponse, IRoute } from './declarations'
 
 /**
@@ -728,11 +728,15 @@ export class IncomingHttpEvent extends IncomingEvent {
    * @returns The generated fingerprint as a base64 string.
    */
   fingerprint (full?: boolean): string {
-    // Computed by the core, so a browser event and this one cannot disagree about what identifies
-    // the same page. They used to: this one dropped the query string while the browser kept it, so
-    // a server render of `/tasks?page=2` and its own hydration keyed on different strings. Bare
-    // `btoa` was also the wrong encoder: it throws outside latin1, so a path like `/東京` failed.
-    return urlFingerprint(this.method, this.url, full === true ? [this.userAgent ?? '', String(this.ip)] : [])
+    // The method and the path *with* the query string: `/tasks?page=2` and `/tasks?page=3` are two
+    // pages with two sets of data, while the origin is not part of it. A browser event builds the
+    // same string (`IncomingBrowserEvent.fingerprint`), and the two have to agree, because a server
+    // render stores its data under this key and the browser hydrating the same page looks it up under
+    // the other's. They did not once (this one dropped the query), and the page refetched silently on
+    // every URL that carried one. `@stone-js/testing` pins the two against each other. Bare `btoa`
+    // was also the wrong encoder: it throws outside latin1, so a path like `/東京` failed.
+    const extra = full === true ? [this.userAgent ?? '', String(this.ip)] : []
+    return toBase64([this.method, `${this.url.pathname}${this.url.search}`, ...extra].join('|'))
   }
 
   /**

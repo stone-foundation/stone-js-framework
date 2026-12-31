@@ -4,6 +4,7 @@ class     CookieCollection
 class     IncomingBrowserEvent
 class     OutgoingBrowserResponse
 class     RedirectBrowserResponse
+const     BrowserRequestAliasHook
 enum      CookieSameSite
 interface CookieOptions
 interface IncomingBrowserEventOptions

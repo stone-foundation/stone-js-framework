@@ -1,6 +1,6 @@
 import { BROWSER_PLATFORM, NAVIGATION_EVENT } from '../constants'
 import { browserAdapterResolver } from '../resolvers'
-import { CookieOptions } from '@stone-js/browser-core'
+import { BrowserRequestAliasHook, CookieOptions } from '@stone-js/browser-core'
 import { BrowserErrorHandler } from '../BrowserErrorHandler'
 import { metaAdapterBlueprintMiddleware } from '../middleware/BlueprintMiddleware'
 import { MetaIncomingEventMiddleware } from '../middleware/IncomingEventMiddleware'
@@ -61,6 +61,10 @@ export const browserAdapterBlueprint: BrowserAdapterBlueprint = {
       cookie: {
         options: {}
       }
+    },
+    // `request` is another name for the incoming event, bound here and not in the kernel.
+    lifecycleHooks: {
+      onEvent: [BrowserRequestAliasHook]
     },
     adapters: [
       {

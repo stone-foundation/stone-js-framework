@@ -2,7 +2,7 @@ import { Cookie } from './cookies/Cookie'
 import { HttpMethod, IRoute } from './declarations'
 import { BrowserError } from './errors/BrowserError'
 import { CookieCollection } from './cookies/CookieCollection'
-import { IncomingEvent, IncomingEventOptions, urlFingerprint } from '@stone-js/core'
+import { IncomingEvent, IncomingEventOptions, toBase64 } from '@stone-js/core'
 
 /**
  * IncomingBrowserEventOptions interface.
@@ -362,9 +362,10 @@ export class IncomingBrowserEvent extends IncomingEvent {
    * @returns The generated fingerprint as a base64 string.
    */
   fingerprint (): string {
-    // Computed by the core, so an HTTP event and this one cannot disagree about what identifies the
-    // same page. They used to: the two halves of a hydrated render then keyed on different strings.
-    return urlFingerprint(this.method, this.url)
+    // The method and the path *with* the query string, the same string `IncomingHttpEvent.fingerprint`
+    // builds: the two halves of a hydrated render key on it, and when they disagreed the page refetched
+    // what the server had already sent. `@stone-js/testing` pins the two against each other.
+    return toBase64([this.method, `${this.url.pathname}${this.url.search}`].join('|'))
   }
 
   /**
