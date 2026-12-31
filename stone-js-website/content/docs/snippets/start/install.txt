@@ -14,7 +14,8 @@ npm run dev      # local dev server, hot reload
 npm run build    # production build for your target
 npm run preview  # serve the production build
 === c06 ===
-app/            your domain: handlers, services, pages
+app/              your domain: handlers, services, pages
   Application.ts  the app manifest (adapters live here)
-assets/         styles and static files
-stone.config.mjs  build and rendering config
+tests/            your tests, run by stone test
+package.json
+tsconfig.json     TypeScript projects only

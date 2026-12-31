@@ -230,6 +230,10 @@
       "lang": "text"
     },
     {
+      "type": "p",
+      "text": "That is what the default starter, a service, writes (<code>Application.js</code> in a JavaScript project). The other starters add what they need: the React ones an <code>assets/</code> folder for styles and static files and a <code>public/</code> folder copied as it is into the build, and several a <code>stone.config.mjs</code> for the build and rendering options. None of them is required: without a <code>stone.config.mjs</code>, the defaults apply."
+    },
+    {
       "type": "callout",
       "kind": "note",
       "title": "Decorators, the modern way",
