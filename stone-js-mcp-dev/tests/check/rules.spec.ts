@@ -230,6 +230,49 @@ describe('what the rules find when the application cannot be assembled', () => {
     expect(Object.keys(snapshot.failure?.metadata ?? {})).toEqual(['docs', 'when', 'nested'])
   })
 
+  describe('when the metadata of the error cannot be written as JSON', () => {
+    const failing = async (metadata: unknown): Promise<CheckSnapshot> =>
+      await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw Object.assign(new Error('boom'), { metadata }) } })
+
+    it('still answers, and keeps the entries that can be written, when one refers to itself', async () => {
+      const looped: Record<string, unknown> = { kind: 'loop' }
+      looped.self = looped
+
+      const snapshot = await failing({ docs: '/docs/x', where: 'stone.x', cause: looped, nested: { keep: [1, 2] } })
+
+      expect(snapshot.complete).toBe(false)
+      expect(snapshot.failure).toEqual({ name: 'Error', message: 'boom', metadata: { docs: '/docs/x', where: 'stone.x', nested: { keep: [1, 2] } } })
+      expect(check(snapshot, bare)[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', docs: '/docs/x', where: 'stone.x' })
+    })
+
+    it('still answers when the metadata is itself the thing that refers to itself', async () => {
+      const metadata: Record<string, unknown> = { docs: '/docs/y' }
+      metadata.metadata = metadata
+
+      expect((await failing(metadata)).failure?.metadata).toEqual({ docs: '/docs/y' })
+    })
+
+    it('still answers, and keeps the other entries, when one is a BigInt', async () => {
+      const snapshot = await failing({ docs: '/docs/z', where: 'stone.z', size: 10n })
+
+      expect(snapshot.failure?.metadata).toEqual({ docs: '/docs/z', where: 'stone.z' })
+    })
+
+    it('still answers, and keeps the other entries, when reading one throws', async () => {
+      const metadata = { docs: '/docs/g' }
+      Object.defineProperty(metadata, 'broken', { enumerable: true, get: () => { throw new Error('a getter that throws') } })
+
+      expect((await failing(metadata)).failure?.metadata).toEqual({ docs: '/docs/g' })
+    })
+
+    it('keeps nothing of metadata that has nothing JSON can hold, and still says it had some', async () => {
+      const looped: Record<string, unknown> = {}
+      looped.self = looped
+
+      expect((await failing({ looped, big: 1n, run: () => 1 })).failure?.metadata).toEqual({})
+    })
+  })
+
   it('does not start an adapter, however the application is declared', async () => {
     const listened: string[] = []
     const snapshot = await bootForCheck({

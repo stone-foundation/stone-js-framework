@@ -20,6 +20,38 @@ export interface BootForCheckOptions {
   configure?: (blueprint: IBlueprint) => void
 }
 
+/**
+ * What JSON holds of a value, as data: what it would be after being written to a file and read back.
+ *
+ * @param read - Reads the value, so that a getter that throws is caught like a value JSON cannot write.
+ * @returns The data, or `undefined` when JSON holds nothing of it (a function, `undefined`) or cannot
+ *   write it (a reference to itself, a BigInt, a getter that throws).
+ */
+function plain (read: () => unknown): unknown {
+  try {
+    const text = JSON.stringify(read())
+    return text === undefined ? undefined : JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The metadata of an error as plain data. When some of it cannot be written as JSON, the entries
+ * that can are kept, so that the `docs` and `where` an error names still reach the check: a
+ * snapshot is meant to answer, whatever the error it holds carries.
+ */
+function plainMetadata (metadata: object): Record<string, unknown> {
+  const whole = plain(() => metadata)
+  if (whole !== undefined) { return whole as Record<string, unknown> }
+
+  const kept = Object.keys(metadata)
+    .map((key) => [key, plain(() => (metadata as Record<string, unknown>)[key])] as const)
+    .filter(([, value]) => value !== undefined)
+
+  return Object.fromEntries(kept)
+}
+
 /** What an error says about itself, as plain data that survives being written to a file. */
 function describeFailure (error: unknown): BootFailure {
   const failure = error as { name?: unknown, message?: unknown, code?: unknown, metadata?: unknown }
@@ -29,7 +61,7 @@ function describeFailure (error: unknown): BootFailure {
     name: typeof failure.name === 'string' ? failure.name : 'Error',
     message: typeof failure.message === 'string' ? failure.message : String(error),
     ...(typeof failure.code === 'string' ? { code: failure.code } : {}),
-    ...(typeof metadata === 'object' && metadata !== null ? { metadata: JSON.parse(JSON.stringify(metadata)) as Record<string, unknown> } : {})
+    ...(typeof metadata === 'object' && metadata !== null ? { metadata: plainMetadata(metadata) } : {})
   }
 }
 
