@@ -118,6 +118,40 @@ describe('the context file points at the skills the package ships', () => {
   it('has no skills section when there is nothing installed', () => {
     expect(blockFor(makeProject(), { skills: [] })).not.toContain('### Skills')
   })
+
+  /** The line the context file writes for a skill with this description. */
+  const lineFor = (description: string | undefined): string =>
+    blockFor(makeProject(), { skills: [{ name: 'x', description }] }).split('\n').find((candidate) => candidate.startsWith('- `x`')) as string
+
+  it.each([
+    ['takes what the description says to load it for', 'Explains things. Load when writing a test. More text.', '- `x`: load when writing a test.'],
+    ['takes it at the end of the text too', 'Explains things. Load when writing a test.', '- `x`: load when writing a test.'],
+    ['falls back to the first sentence when it never says when to load', 'Use when writing an app. Pair with the tools.', '- `x`: Use when writing an app.'],
+    ['keeps a sentence that has no final period as it is, and ends it', 'Load when writing a test', '- `x`: Load when writing a test.'],
+    ['joins a description written over several lines', 'Explains\n  things.\n  Load when\n  writing   a\ttest.\nMore.', '- `x`: load when writing a test.'],
+    ['takes a dash for a comma', 'Use when a thing \u2014 or another \u2013 happens. More.', '- `x`: Use when a thing, or another, happens.'],
+    ['says where to look when there is no description', undefined, '- `x`: see its SKILL.md.'],
+    ['cuts a long text at the last whole word, and says it was cut', `Use when ${'word '.repeat(60)}`, `- \`x\`: Use when ${'word '.repeat(41).trimEnd()}...`],
+    ['cuts a long text that is cut just after a space', `Use when ${'abcdefg '.repeat(30)}`, `- \`x\`: Use when ${'abcdefg '.repeat(25)}abcdefg...`],
+    ['cuts a long text with no space in it where it stands', 'a'.repeat(300), `- \`x\`: ${'a'.repeat(217)}...`]
+  ])('writes a skill that %s', (_label, description, expected) => {
+    expect(lineFor(description)).toBe(expected)
+  })
+
+  it.each([
+    ['spaces', `${' '.repeat(50_000)}x`],
+    ['dashes between spaces', 'a \u2014 '.repeat(50_000)],
+    ['spaces, tabs and new lines', `${'\t \n'.repeat(50_000)}x`],
+    ['a dash after a wall of spaces', `${' '.repeat(50_000)}\u2014`]
+  ])('reads a description made of %s in linear time', (_label, hostile) => {
+    const started = performance.now()
+    const text = plain(hostile)
+    const line = lineFor(`Load when ${hostile}`)
+
+    expect(performance.now() - started).toBeLessThan(2_000)
+    expect(text).not.toMatch(/\s{2}|[\u2013\u2014]/)
+    expect(line.length).toBeLessThan(260)
+  })
 })
 
 describe('the context file draws on the sources that cannot drift', () => {
@@ -257,5 +291,25 @@ describe('the assistants that share a file agree on what it says', () => {
 
     expect(readFileSync(join(root, 'CLAUDE.md'), 'utf-8')).toContain('- `extra-skill`: load when it does.')
     expect(shippedSkills(PACKAGE_SKILLS).length).toBeGreaterThan(0)
+  })
+})
+
+describe('plain writes text that came from outside as one line without dashes', () => {
+  it.each([
+    ['collapses every kind of whitespace to one space', 'a \t\n  b\u00a0\u00a0c', 'a b c'],
+    ['trims both ends', '  \n a  b \t', 'a b'],
+    ['turns a dash and the spaces around it into a comma', 'a \u2014 b', 'a, b'],
+    ['does the same for the shorter dash', 'a \u2013 b', 'a, b'],
+    ['turns a dash with no space around it into a comma and a space', 'a\u2014b', 'a, b'],
+    ['turns a dash after a space only', 'a \u2014b', 'a, b'],
+    ['turns a dash before a space only', 'a\u2014 b', 'a, b'],
+    ['turns every dash of a run', 'a \u2014 \u2013 b', 'a, , b'],
+    ['turns a dash at the start of the text', '\u2014 b', ', b'],
+    ['turns a dash at the end of the text', 'b \u2014', 'b,'],
+    ['sees a dash between non-breaking spaces', 'a\u00a0\u2014\u00a0b', 'a, b'],
+    ['leaves a hyphen alone', 'a - b \u002d\u002d c', 'a - b -- c'],
+    ['leaves an empty text empty', '', '']
+  ])('%s', (_label, text, expected) => {
+    expect(plain(text)).toBe(expected)
   })
 })
