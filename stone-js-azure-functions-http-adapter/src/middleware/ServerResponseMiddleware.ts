@@ -1,4 +1,5 @@
 import statuses from 'statuses'
+import { webResponseBody } from '@stone-js/http-core'
 import { NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { AzureFunctionsHttpAdapterError } from '../errors/AzureFunctionsHttpAdapterError'
 import { AzureFunctionsHttpAdapterContext, AzureFunctionsHttpAdapterResponseBuilder } from '../declarations'
@@ -7,8 +8,8 @@ import { AzureFunctionsHttpAdapterContext, AzureFunctionsHttpAdapterResponseBuil
  * Maps the Stone.js `OutgoingHttpResponse` onto the Web `Response` options.
  *
  * It lifts the status, headers and body, and emits every `Set-Cookie` as a separate value (never
- * folded). `HEAD` responses carry no body. Binary file responses are deferred to a later release;
- * JSON/text/bytes bodies (the overwhelming majority) are handled here.
+ * folded). `HEAD` responses carry no body. A file is sent as the stream of its file, and a stream
+ * as it is produced (see `webResponseBody`).
  */
 export class ServerResponseMiddleware {
   /**
@@ -41,23 +42,10 @@ export class ServerResponseMiddleware {
       .add('cookies', cookies)
 
     if (!context.incomingEvent.isMethod('HEAD')) {
-      rawResponseBuilder.add('body', this.normalizeBody(response.content))
+      rawResponseBuilder.add('body', webResponseBody(response))
     }
 
     return rawResponseBuilder
-  }
-
-  /**
-   * Coerces the prepared response content into a Web `BodyInit`.
-   *
-   * @param content - The prepared response content.
-   * @returns A body suitable for `new Response(...)`.
-   */
-  private normalizeBody (content: unknown): BodyInit | null {
-    if (content === undefined || content === null) { return null }
-    if (typeof content === 'string') { return content }
-    if (content instanceof Uint8Array || content instanceof ArrayBuffer) { return content as BodyInit }
-    return JSON.stringify(content)
   }
 }
 

@@ -32,10 +32,25 @@ export interface NormalizedHttpEvent {
 }
 
 /**
+ * Join the values of a repeated header into the one string a request header is read as.
+ *
+ * Repeated headers are joined by `, ` (RFC 9110), except `Cookie`, whose pairs are separated by
+ * `; ` (RFC 6265): joined by a comma, two `Cookie` headers become one cookie whose value contains
+ * the other.
+ *
+ * @param name - The header name.
+ * @param values - Every value the request carried for it.
+ * @returns The joined value.
+ */
+function joinHeaderValues (name: string, values: string[]): string {
+  return values.join(name.toLowerCase() === 'cookie' ? '; ' : ', ')
+}
+
+/**
  * Normalize headers to lower-cased keys, merging single and multi-value headers.
  *
  * @param event - The raw SCF event.
- * @returns Lower-cased headers with multi-value entries joined by `, `.
+ * @returns Lower-cased headers, repeated ones joined (by `, `, and by `; ` for `Cookie`).
  */
 export function normalizeHeaders (event: TencentScfHttpEvent): Record<string, string> {
   const out: Record<string, string> = {}
@@ -43,14 +58,16 @@ export function normalizeHeaders (event: TencentScfHttpEvent): Record<string, st
   const multi = event.multiValueHeaders
   if (multi !== null && multi !== undefined) {
     for (const [name, values] of Object.entries(multi)) {
-      if (Array.isArray(values)) { out[name.toLowerCase()] = values.join(', ') }
+      if (Array.isArray(values) && values.length > 0) { out[name.toLowerCase()] = joinHeaderValues(name, values) }
     }
   }
 
   const single = event.headers
   if (single !== null && single !== undefined) {
     for (const [name, value] of Object.entries(single)) {
-      if (value !== undefined) { out[name.toLowerCase()] = value }
+      // `headers` holds only the last value of a repeated header: it fills in what `multiValueHeaders`
+      // does not carry, and never replaces what it does.
+      if (value !== undefined && !(name.toLowerCase() in out)) { out[name.toLowerCase()] = value }
     }
   }
 

@@ -17,6 +17,8 @@
  * argument rather than a constant: a copy per platform to change one list is how three files drift.
  */
 
+import { BodyLimitError } from '../errors/BodyLimitError'
+
 /**
  * The part of a Web request this needs.
  *
@@ -31,7 +33,7 @@ export interface WebRequestLike {
   method: string
   /** The request headers. */
   headers: { get: (name: string) => string | null, forEach: (fn: (value: string, key: string) => void) => void }
-  /** Whether there is a body at all. */
+  /** Whether there is a body at all, and its stream when the runtime exposes one. */
   body?: unknown
   /** The body, as bytes. */
   arrayBuffer: () => Promise<ArrayBuffer>
@@ -123,18 +125,87 @@ export function isTextualContentType (contentType: string | undefined): boolean 
 }
 
 /**
+ * What a runtime's body stream offers, when it is one: a reader that hands the body over by chunks.
+ */
+interface ChunkedBody {
+  getReader: () => {
+    read: () => Promise<{ done: boolean, value?: Uint8Array }>
+    cancel: () => Promise<void>
+  }
+}
+
+/**
+ * The bytes of a body, read by chunks, giving up as soon as they are more than `limit`.
+ *
+ * A body that does not say how long it is (chunked) could be endless: counting while reading is what
+ * keeps a request from filling the memory before the limit is looked at.
+ *
+ * @param body - The body stream.
+ * @param limit - The most bytes accepted.
+ * @returns The bytes.
+ * @throws {BodyLimitError} When the body is longer than `limit`; the stream is cancelled.
+ */
+async function readChunks (body: ChunkedBody, limit: number): Promise<Uint8Array> {
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let length = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) { break }
+
+    // A chunk that carries no bytes counts for none.
+    if (value === undefined) { continue }
+
+    length += value.byteLength
+
+    if (length > limit) {
+      await reader.cancel()
+      throw new BodyLimitError(limit)
+    }
+
+    chunks.push(value)
+  }
+
+  const bytes = new Uint8Array(length)
+  let offset = 0
+
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+
+  return bytes
+}
+
+/**
  * The body, read once: text for a textual content type, bytes otherwise.
  *
  * Once, because a Web request body is single-shot: reading it twice throws, and an adapter that read
  * it to sniff a type would leave nothing for the handler.
  *
+ * With a `limit`, a body longer than it is refused: by its `content-length` before a byte is read,
+ * and otherwise as soon as the bytes read are more than the limit.
+ *
  * @param request - The Web request.
+ * @param limit - The most bytes accepted, `stone.http.body.limit`. Unlimited when omitted.
  * @returns The raw body, or nothing when there is none.
+ * @throws {BodyLimitError} When the body is longer than `limit`.
  */
-export async function readRawBody (request: WebRequestLike): Promise<string | Uint8Array | undefined> {
+export async function readRawBody (request: WebRequestLike, limit?: number): Promise<string | Uint8Array | undefined> {
   if (request.body === null || request.body === undefined) { return undefined }
 
-  const buffer = new Uint8Array(await request.arrayBuffer())
+  if (limit !== undefined && Number(request.headers.get('content-length')) > limit) {
+    throw new BodyLimitError(limit)
+  }
+
+  const chunked = limit !== undefined && typeof (request.body as Partial<ChunkedBody>).getReader === 'function'
+  const buffer = chunked
+    ? await readChunks(request.body as ChunkedBody, limit)
+    : new Uint8Array(await request.arrayBuffer())
+
+  if (limit !== undefined && buffer.byteLength > limit) { throw new BodyLimitError(limit) }
 
   if (buffer.byteLength === 0) { return undefined }
 
@@ -148,11 +219,14 @@ export async function readRawBody (request: WebRequestLike): Promise<string | Ui
  *
  * @param request - The Web request.
  * @param ipHeaders - The headers this platform's edge writes the client address into.
+ * @param bodyLimit - The most body bytes accepted, `stone.http.body.limit`. Unlimited when omitted.
  * @returns The normalized request.
+ * @throws {BodyLimitError} When the body is longer than `bodyLimit`.
  */
 export async function normalizeWebRequest (
   request: WebRequestLike,
-  ipHeaders: readonly string[] = DEFAULT_IP_HEADERS
+  ipHeaders: readonly string[] = DEFAULT_IP_HEADERS,
+  bodyLimit?: number
 ): Promise<NormalizedWebRequest> {
   const url = new URL(request.url)
   const headers = headersToRecord(request.headers)
@@ -165,6 +239,6 @@ export async function normalizeWebRequest (
     rawQueryString: url.search.startsWith('?') ? url.search.slice(1) : url.search,
     cookies: cookieHeader.length > 0 ? cookieHeader.split(/; */) : [],
     ip: resolveIp(headers, ipHeaders),
-    rawBody: await readRawBody(request)
+    rawBody: await readRawBody(request, bodyLimit)
   }
 }

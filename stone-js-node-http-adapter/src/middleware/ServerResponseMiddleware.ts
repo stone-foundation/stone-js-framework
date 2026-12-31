@@ -1,7 +1,7 @@
 import statuses from 'statuses'
 import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
-import { BinaryFileResponse, streamFile, StreamFileOptions } from '@stone-js/http-core'
+import { BinaryFileResponse, isStreamContent, streamFile, StreamFileOptions } from '@stone-js/http-core'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
 
 /**
@@ -51,6 +51,9 @@ export class ServerResponseMiddleware {
         const options = this.blueprint.get<StreamFileOptions>('stone.http.files.download', {} as any)
         rawResponseBuilder
           .add('streamFile', async () => await streamFile(context.rawEvent, context.rawResponse, file, options))
+      } else if (isStreamContent(context.outgoingResponse.content)) {
+        // Piped as it is produced: a stream used to be written as JSON, which is its fields, not its data.
+        rawResponseBuilder.add('stream', context.outgoingResponse.content)
       } else {
         rawResponseBuilder
           .add('body', context.outgoingResponse.content)

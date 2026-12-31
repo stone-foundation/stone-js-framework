@@ -15,6 +15,8 @@ import {
   IncomingEventOptions
 } from '@stone-js/core'
 import process, { argv } from 'node:process'
+import { dirname, join } from 'node:path'
+import { readFileSync, realpathSync } from 'node:fs'
 import { hideBin } from 'yargs/helpers'
 import yargs, { BuilderCallback } from 'yargs'
 import { CommandOptions } from './decorators/Command'
@@ -23,9 +25,35 @@ import { NodeCliAdapterError } from './errors/NodeCliAdapterError'
 import { COMMAND_NOT_FOUND_CODE, EXIT_COMMAND_NOT_FOUND, EXIT_FAILURE, EXIT_SUCCESS } from './constants'
 
 /**
- * Fallback CLI version shown by `--version` when the app does not provide `stone.adapter.version`.
+ * What `--version` shows when the app gives no `stone.adapter.version` and no `package.json`
+ * with a version is found above the script that started the process.
  */
-const DEFAULT_VERSION = '0.8.0'
+const UNKNOWN_VERSION = 'unknown'
+
+/**
+ * The version of the package that runs: the `version` of the nearest `package.json` above the
+ * entry script (symlinks such as `node_modules/.bin/<name>` are followed to the real file).
+ *
+ * @returns The version, or `unknown` when it cannot be read.
+ */
+function resolveEntryVersion (): string {
+  try {
+    let directory = dirname(realpathSync(argv[1] ?? ''))
+
+    while (true) {
+      try {
+        const { version } = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as { version?: unknown }
+        if (typeof version === 'string' && version !== '') { return version }
+      } catch { /* No readable package.json here: keep going up. */ }
+
+      const parent = dirname(directory)
+      if (parent === directory) { return UNKNOWN_VERSION }
+      directory = parent
+    }
+  } catch {
+    return UNKNOWN_VERSION
+  }
+}
 
 /**
  * Node Cli Adapter for Stone.js.
@@ -106,7 +134,7 @@ NodeCliAdapterContext
   public async run<ExecutionResultType = RawResponse>(): Promise<ExecutionResultType> {
     await this.onStart()
 
-    const version = this.blueprint.get<string>('stone.adapter.version', DEFAULT_VERSION)
+    const version = this.blueprint.get<string>('stone.adapter.version', resolveEntryVersion())
     const scriptName = this.blueprint.get<string>('stone.adapter.scriptName', 'stone')
     const executionContext = yargs(hideBin(argv)).help().version(version).scriptName(scriptName)
     const rawEvent = await this.registerAppCommands(executionContext).makeRawEvent(executionContext)

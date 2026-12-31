@@ -2,12 +2,14 @@ import vary from 'vary'
 import mime from 'mime/lite'
 import statuses from 'statuses'
 import contentTypeLib from 'content-type'
+import { Readable } from 'node:stream'
 import { createHash, Encoding } from 'node:crypto'
 import { HttpJsonConfig } from './options/HttpConfig'
 import { IncomingHttpEvent } from './IncomingHttpEvent'
 import { CookieCollection } from './cookies/CookieCollection'
 import { InternalServerError } from './errors/InternalServerError'
 import { HTTP_NOT_ACCEPTABLE, HTTP_NOT_MODIFIED } from './constants'
+import { isStreamContent } from './streamContent'
 import { HeadersType, IOutgoingHttpResponse, CookieOptions } from './declarations'
 import { IBlueprint, OutgoingResponse, OutgoingResponseOptions, IContainer, isFunction, isString } from '@stone-js/core'
 
@@ -16,6 +18,26 @@ import { IBlueprint, OutgoingResponse, OutgoingResponseOptions, IContainer, isFu
  */
 export interface OutgoingHttpResponseOptions extends OutgoingResponseOptions {
   headers?: HeadersType
+}
+
+/**
+ * Release a stream that is not going to be sent.
+ *
+ * A stream nobody reads keeps its source open (a file, a socket, a render in progress). A response to
+ * `HEAD`, or one whose status carries no body, drops its content, and a stream dropped without being
+ * released leaks what it holds.
+ *
+ * @param content - A response content, of which only a stream is released.
+ */
+function releaseStream (content: unknown): void {
+  if (!isStreamContent(content)) { return }
+
+  if (content instanceof Readable) {
+    content.destroy()
+  } else {
+    // Best effort: the stream is dropped either way, and a failure to cancel it is nobody's to handle.
+    content.cancel().catch(() => {})
+  }
 }
 
 /**
@@ -685,7 +707,8 @@ export class OutgoingHttpResponse extends OutgoingResponse implements IOutgoingH
     }
 
     if (!this.hasHeader('Content-Type')) {
-      if (Buffer.isBuffer(this.content)) {
+      if (Buffer.isBuffer(this.content) || isStreamContent(this.content)) {
+        // A stream is bytes whose type only its producer knows (a view sets `text/html`).
         this.setContentType('bin')
       } else if (typeof this.content === 'object' && this.content !== null) {
         this.setContentType('json')
@@ -724,8 +747,10 @@ export class OutgoingHttpResponse extends OutgoingResponse implements IOutgoingH
    */
   protected prepareContentHeaders (): this {
     if (this.is1xx() || this.isEmpty()) {
+      releaseStream(this.content)
       this.setContent(undefined).removeHeader(['Content-Type', 'Content-Length', 'Transfer-Encoding'])
     } else if (this.isResetContent()) {
+      releaseStream(this.content)
       this.setContent(undefined).setHeader('Content-Length', '0').removeHeader('Transfer-Encoding')
     } else {
       this.setContentHeaders()
@@ -739,6 +764,16 @@ export class OutgoingHttpResponse extends OutgoingResponse implements IOutgoingH
    * @returns The current instance of the response for chaining.
    */
   protected setContentHeaders (): this {
+    // A stream has no length to tell and nothing to hash without consuming it: the adapter sends it
+    // chunked, and the one thing left to do is not to hold a source open for a response with no body.
+    if (isStreamContent(this.content)) {
+      if (this.incomingEvent.isMethod('HEAD')) {
+        releaseStream(this.content)
+        this.setContent(undefined)
+      }
+      return this
+    }
+
     let length = 0
     const type = this.getHeader('Content-Type')
     const etagFn = this.blueprint?.get('stone.http.etag.function', this.defaultEtagFn.bind(this))
@@ -821,7 +856,8 @@ export class OutgoingHttpResponse extends OutgoingResponse implements IOutgoingH
       typeof content === 'object' &&
       content !== null &&
       !Buffer.isBuffer(content) &&
-      !ArrayBuffer.isView(content)
+      !ArrayBuffer.isView(content) &&
+      !isStreamContent(content)
     )
   }
 

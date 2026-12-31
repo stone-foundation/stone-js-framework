@@ -5,14 +5,26 @@ import { EdgeAppOptions, FetchHandler } from './declarations'
  * Returns a Web-standard fetch handler that boots the app lazily on the first request (so it works
  * as a module export). This is the generic target — Vercel Edge and any WinterCG host use it as-is.
  *
+ * The app is booted once and kept for the life of the instance. A start-up that fails is not kept:
+ * the requests waiting on it fail, and the next request boots the app again (a database that was
+ * not reachable on the first cold start should not fail every request until the instance is recycled).
+ *
  * @param options - The app to boot.
  * @returns A fetch handler.
  */
 export function serveFetch (options: EdgeAppOptions = {}): FetchHandler {
   let handler: Promise<FetchHandler> | undefined
+
+  const boot = async (): Promise<FetchHandler> => {
+    const booting = buildFetchHandler(options)
+    handler = booting
+    // Registered before the callers await `booting`, so a failed boot is forgotten before they see it.
+    void booting.catch(() => { handler = undefined })
+    return await booting
+  }
+
   return async (request: Request, executionContext?: Record<string, unknown>): Promise<Response> => {
-    handler = handler ?? buildFetchHandler(options)
-    return await (await handler)(request, executionContext)
+    return await (await (handler ?? boot()))(request, executionContext)
   }
 }
 

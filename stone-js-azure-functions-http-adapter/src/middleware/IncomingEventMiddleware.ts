@@ -1,6 +1,6 @@
 import { IP_HEADERS, AZURE_FUNCTIONS_HTTP_PLATFORM } from '../constants'
-import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { CookieCollection, normalizeWebRequest, NormalizedWebRequest } from '@stone-js/http-core'
+import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { BodyLimitError, CookieCollection, normalizeWebRequest, NormalizedWebRequest, resolveBodyLimit } from '@stone-js/http-core'
 import { AzureFunctionsHttpAdapterError } from '../errors/AzureFunctionsHttpAdapterError'
 import { AzureFunctionsHttpAdapterContext, AzureFunctionsHttpAdapterResponseBuilder } from '../declarations'
 
@@ -13,12 +13,14 @@ import { AzureFunctionsHttpAdapterContext, AzureFunctionsHttpAdapterResponseBuil
  * `body`.
  */
 export class IncomingEventMiddleware {
+  private readonly logger: ILogger
   private readonly blueprint: IBlueprint
 
   /**
-   * @param options - The auto-wired blueprint.
+   * @param options - The auto-wired blueprint and logger.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -36,7 +38,7 @@ export class IncomingEventMiddleware {
     }
 
     const request = context.rawEvent
-    const normalized = await normalizeWebRequest(request, IP_HEADERS)
+    const normalized = await this.normalize(request)
 
     context
       .incomingEventBuilder
@@ -53,6 +55,26 @@ export class IncomingEventMiddleware {
       .add('source', { rawEvent: request, platform: AZURE_FUNCTIONS_HTTP_PLATFORM, rawContext: context.executionContext })
 
     return await next(context)
+  }
+
+  /**
+   * Normalize the request, refusing a body beyond `stone.http.body.limit` (default `100kb`) with 413.
+   * The line that says how to raise the limit goes to the log, never to the client.
+   *
+   * @param request - The Web request.
+   * @returns The normalized request.
+   * @throws {BodyLimitError} When the body is larger than the limit.
+   * @throws {SetupError} When `stone.http.body.limit` is not a size.
+   */
+  private async normalize (request: Parameters<typeof normalizeWebRequest>[0]): Promise<NormalizedWebRequest> {
+    const limit = resolveBodyLimit(this.blueprint.get<{ limit?: unknown }>('stone.http.body', {}))
+
+    try {
+      return await normalizeWebRequest(request, IP_HEADERS, limit)
+    } catch (error) {
+      if (error instanceof BodyLimitError) { this.logger.info(error.notice) }
+      throw error
+    }
   }
 
   /**

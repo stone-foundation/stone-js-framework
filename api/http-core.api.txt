@@ -1,5 +1,6 @@
 class     BadRequestError
 class     BinaryFileResponse
+class     BodyLimitError
 class     CompressionMiddleware
 class     Cookie
 class     CookieCollection
@@ -150,15 +151,18 @@ function  getType
 function  headersToRecord
 function  isIpTrusted
 function  isMultipart
+function  isStreamContent
 function  isTextualContentType
 function  isValidHostname
 function  limitRefusalNotice
 function  normalizeWebRequest
 function  readRawBody
 function  refusalNotice
+function  resolveBodyLimit
 function  resolveIp
 function  resolveUploadLimits
 function  streamFile
+function  webResponseBody
 interface BinaryFileResponseOptions
 interface CookieErrorOptions
 interface CookieOptions
@@ -187,5 +191,6 @@ type      HeadersType
 type      HttpMethod
 type      IIncomingHttpEvent
 type      NegotiationResult
+type      StreamContent
 type      StreamFileOptions
 type      UploadLimitName

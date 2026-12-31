@@ -2,9 +2,10 @@ import bytes from 'bytes'
 import typeIs from 'type-is'
 import { IncomingMessage } from 'node:http'
 import { getRawBody, normalizeHeaders } from '../event-normalizer'
-import { isMultipart, getCharset } from '@stone-js/http-core'
-import { IBlueprint, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { isMultipart, getCharset, limitRefusalNotice, refusalNotice } from '@stone-js/http-core'
+import { IBlueprint, ILogger, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { TencentScfHttpAdapterError } from '../errors/TencentScfHttpAdapterError'
+import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { TencentScfHttpAdapterContext, TencentScfHttpAdapterResponseBuilder, TencentScfHttpEvent } from '../declarations'
 
 /**
@@ -13,6 +14,7 @@ import { TencentScfHttpAdapterContext, TencentScfHttpAdapterResponseBuilder, Ten
  */
 const HTTP_BAD_REQUEST = 400
 const HTTP_PAYLOAD_TOO_LARGE = 413
+const HTTP_UNSUPPORTED_MEDIA_TYPE = 415
 
 /**
  * Represents the configuration options for parsing the request body.
@@ -32,6 +34,11 @@ interface HttpBodyOptions {
  */
 export class BodyEventMiddleware {
   /**
+   * The logger the refusals by a default limit are explained to.
+   */
+  private readonly logger: ILogger
+
+  /**
    * The blueprint for resolving configuration and dependencies.
    */
   private readonly blueprint: IBlueprint
@@ -39,9 +46,10 @@ export class BodyEventMiddleware {
   /**
    * Create a BodyEventMiddleware.
    *
-   * @param {blueprint} options - Options for creating the BodyEventMiddleware.
+   * @param options - The blueprint and the logger.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -59,7 +67,9 @@ export class BodyEventMiddleware {
       throw new TencentScfHttpAdapterError('The context is missing required components.')
     }
 
-    if (!isMultipart(this.toNodeMessage(context.rawEvent))) {
+    if (isMultipart(this.toNodeMessage(context.rawEvent))) {
+      this.assertMultipartIsParsed()
+    } else {
       const body = this.getBody(this.toNodeMessage(context.rawEvent), context.rawEvent)
       const method = this.extractSpoofedMethod(body)
 
@@ -73,6 +83,52 @@ export class BodyEventMiddleware {
     }
 
     return await next(context)
+  }
+
+  /**
+   * Refuse a multipart request that nothing is going to parse.
+   *
+   * Multipart parsing is opt-in, through `MetaFilesEventMiddleware`: a parsed file is written to disk
+   * and stays there until the application moves or deletes it, which is a decision for the application,
+   * not a default. This middleware leaves such a request alone, since it is not the one that parses it,
+   * and when nothing else did either the handler received no body and no file, and the client was
+   * answered `200`: an upload lost without a word. It is refused with `415` instead, and the error
+   * says how to turn the parser on. The application is told the same thing in the log, at the `info`
+   * level, with the address of the documentation.
+   *
+   * @throws {TencentScfHttpAdapterError} `415` when the request is multipart and no parser is going to read it.
+   */
+  private assertMultipartIsParsed (): void {
+    if (this.hasFilesParser()) { return }
+
+    this.logger.info(refusalNotice({
+      status: HTTP_UNSUPPORTED_MEDIA_TYPE,
+      reason: 'it is a multipart/form-data request and no middleware parses uploads',
+      advice: 'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/tencent-scf-http-adapter) to the adapter ' +
+        'middleware, and bound them with stone.http.files.upload.limits.'
+    }))
+
+    throw Object.assign(
+      new TencentScfHttpAdapterError(
+        'This function does not accept multipart/form-data: no middleware parses it, and the upload would be lost. ' +
+        'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/tencent-scf-http-adapter) to the adapter middleware, ' +
+        'for example @TencentScfHttp({ middleware: [MetaFilesEventMiddleware] }), and bound them with stone.http.files.upload.limits.',
+        { statusCode: HTTP_UNSUPPORTED_MEDIA_TYPE }
+      ),
+      { expose: true }
+    )
+  }
+
+  /**
+   * Whether a middleware that parses multipart requests is part of the adapter's chain.
+   *
+   * @returns True when `FilesEventMiddleware`, or a class that extends it, is registered.
+   */
+  private hasFilesParser (): boolean {
+    return this
+      .blueprint
+      .get<Array<MetaMiddleware<any, any>>>('stone.adapter.middleware', [])
+      .some(({ module }) => typeof module === 'function' && (module === FilesEventMiddleware || module.prototype instanceof FilesEventMiddleware))
   }
 
   /**
@@ -128,6 +184,14 @@ export class BodyEventMiddleware {
     const rawBuffer = this.getRawBuffer(rawEvent, encoding)
 
     if (rawBuffer.byteLength > limit) {
+      this.logger.info(limitRefusalNotice({
+        limit,
+        status: HTTP_PAYLOAD_TOO_LARGE,
+        unit: 'bytes',
+        key: 'stone.http.body.limit',
+        what: 'the body is too large'
+      }))
+
       throw new TencentScfHttpAdapterError('Body payload exceeds configured limit.', { statusCode: HTTP_PAYLOAD_TOO_LARGE })
     }
 

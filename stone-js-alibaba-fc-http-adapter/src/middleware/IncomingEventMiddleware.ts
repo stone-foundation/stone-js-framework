@@ -1,6 +1,6 @@
 import { ALIBABA_FC_HTTP_PLATFORM } from '../constants'
-import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { CookieCollection } from '@stone-js/http-core'
+import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { BodyLimitError, CookieCollection, resolveBodyLimit } from '@stone-js/http-core'
 import { AlibabaFcHttpAdapterError } from '../errors/AlibabaFcHttpAdapterError'
 import { normalizeRequest, NormalizedRequest } from '../request-normalizer'
 import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from '../declarations'
@@ -13,12 +13,14 @@ import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from
  * `metadata.rawBody`; JSON and URL-encoded bodies are additionally parsed into `body`.
  */
 export class IncomingEventMiddleware {
+  private readonly logger: ILogger
   private readonly blueprint: IBlueprint
 
   /**
-   * @param options - The auto-wired blueprint.
+   * @param options - The auto-wired blueprint and logger.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -36,6 +38,8 @@ export class IncomingEventMiddleware {
     }
 
     const request = context.rawEvent
+    this.assertBodyWithinLimit(request.body)
+
     const normalized = normalizeRequest(request)
 
     context
@@ -53,6 +57,25 @@ export class IncomingEventMiddleware {
       .add('source', { rawEvent: request, platform: ALIBABA_FC_HTTP_PLATFORM, rawContext: context.executionContext })
 
     return await next(context)
+  }
+
+  /**
+   * Refuse a body beyond `stone.http.body.limit` (default `100kb`) with 413. FC hands the body over
+   * already read, so its length is checked before anything is decoded or parsed. The line that says
+   * how to raise the limit goes to the log, never to the client.
+   *
+   * @param body - The body FC read.
+   * @throws {BodyLimitError} When the body is larger than the limit.
+   * @throws {SetupError} When `stone.http.body.limit` is not a size.
+   */
+  private assertBodyWithinLimit (body: Buffer | undefined): void {
+    const limit = resolveBodyLimit(this.blueprint.get<{ limit?: unknown }>('stone.http.body', {}))
+
+    if ((body?.byteLength ?? 0) > limit) {
+      const error = new BodyLimitError(limit)
+      this.logger.info(error.notice)
+      throw error
+    }
   }
 
   /**
