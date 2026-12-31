@@ -3,11 +3,11 @@ import { ErrorPage, IErrorPage, ReactIncomingEvent, ErrorPageRenderContext } fro
 
 @ErrorPage({ error: ['RouteNotFoundError', 'NotFoundError'] })
 export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
-  render ({ error, statusCode }: ErrorPageRenderContext<Error>) {
+  render ({ statusCode }: ErrorPageRenderContext<Error>) {
     return (
       <section className='error'>
         <h1>{statusCode}</h1>
-        <p>{error.message}</p>
+        <p>We could not find that page.</p>
         <a href='/'>Take me home</a>
       </section>
     )
@@ -17,10 +17,10 @@ export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
 import { defineErrorPage } from '@stone-js/use-react'
 
 const NotFoundPage = () => ({
-  render: ({ error, statusCode = 500 }) => (
+  render: ({ statusCode = 500 }) => (
     <section className='error'>
       <h1>{statusCode}</h1>
-      <p>{error.message}</p>
+      <p>We could not find that page.</p>
       <a href='/'>Take me home</a>
     </section>
   )
@@ -29,3 +29,29 @@ const NotFoundPage = () => ({
 // An error page is a factory unless you say it is a class (isClass: true).
 // One export per page: the build collects each export, not the contents of an array.
 export const notFoundPage = defineErrorPage(NotFoundPage, { error: ['RouteNotFoundError', 'NotFoundError'] })
+=== c03 compile ===
+import { ErrorPage, IErrorPage, ReactIncomingEvent, ErrorPageRenderContext } from '@stone-js/use-react'
+
+@ErrorPage({ error: 'TaskArchivedError' })
+export class ArchivedPage implements IErrorPage<ReactIncomingEvent> {
+  // The error first, then the event. The return is the page's data, and statusCode replaces
+  // the status the error would have given.
+  handle (error: Error) {
+    return { content: { name: error.name }, statusCode: 410 }
+  }
+
+  render ({ statusCode }: ErrorPageRenderContext<Error>) {
+    return <h1>{statusCode}: that task is archived</h1>
+  }
+}
+=== c04 compile ===
+import { defineErrorPage } from '@stone-js/use-react'
+
+const ArchivedPage = () => ({
+  // The error first, then the event. The return is the page's data, and statusCode replaces
+  // the status the error would have given.
+  handle: (error) => ({ content: { name: error.name }, statusCode: 410 }),
+  render: ({ statusCode = 410 }) => <h1>{statusCode}: that task is archived</h1>
+})
+
+export const archivedPage = defineErrorPage(ArchivedPage, { error: 'TaskArchivedError' })

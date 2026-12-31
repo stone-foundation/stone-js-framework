@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Mark a component with <code>@ErrorPage({ error })</code> (or register a <code>defineErrorPage</code>). When a matching error propagates, its <code>render</code> receives the error and a status code and returns the view."
+      "text": "Mark a class with <code>@ErrorPage({ error })</code>, or register a <code>defineErrorPage</code>. When a matching error propagates, its <code>render</code> receives the error and a status code and returns the view. <code>handle(error, event)</code> and <code>head(context)</code> are optional, as on a page."
     },
     {
       "type": "codetabs",
@@ -25,7 +25,11 @@
     },
     {
       "type": "p",
-      "text": "<code>error</code> is the <strong>name</strong> of the error, or a list of names, and it is compared as it is: a page declared for <code>RuntimeError</code> is not shown for an error named <code>RouteNotFoundError</code>, even though that one extends it. The two names above are the two ways a 404 comes about: <code>RouteNotFoundError</code> is what the router raises when no route matches, and <code>NotFoundError</code> (from <code>@stone-js/http-core</code>) is what a loader or a handler throws when the thing asked for does not exist. An error with no page of its own renders the framework's plain error page."
+      "text": "<code>error</code> is the <strong>name</strong> of the error, or a list of names, and it is compared as it is: a page declared for <code>RuntimeError</code> is not shown for an error named <code>RouteNotFoundError</code>, even though that one extends it. The two names above are the two ways a 404 comes about: <code>RouteNotFoundError</code> is what the router raises when no route matches, and <code>NotFoundError</code> (from <code>@stone-js/http-core</code>) is what a loader or a handler throws when the thing asked for does not exist."
+    },
+    {
+      "type": "p",
+      "text": "A page whose <code>error</code> is <code>'default'</code>, or that does not say, answers every error that has no page of its own by name. One family does not reach it: the router's own errors, <code>RouteNotFoundError</code> (404), <code>MethodNotAllowedError</code> (405) and <code>RouterError</code>, are answered by their own handler, so a <code>default</code> page does not catch them and a missing route renders the framework's plain page, titled <em>An error occured</em>, until you name <code>RouteNotFoundError</code> in a page of yours."
     },
     {
       "type": "h3",
@@ -34,7 +38,32 @@
     },
     {
       "type": "p",
-      "text": "An error page's <code>render</code> extends the page render context with the <code>error</code> and a <code>statusCode</code>, so it can show a tailored message and the status the response carries. The page does not choose that status, the error does: 404 for <code>RouteNotFoundError</code> and <code>NotFoundError</code>, 405 for <code>MethodNotAllowedError</code>, the <code>statusCode</code> an error declares on itself, and 500 for one that declares none. A custom page changes the body of the answer, never its status."
+      "text": "An error page's <code>render</code> extends the page render context with the <code>error</code> and a <code>statusCode</code>, so it can show the status the response carries. The status comes from the error: 404 for <code>RouteNotFoundError</code> and <code>NotFoundError</code>, 405 for <code>MethodNotAllowedError</code>, the <code>statusCode</code> an error declares on itself, and 500 for one that declares none. A page can still take that decision itself: what its <code>handle(error, event)</code> returns is the page's <code>data</code>, and a <code>statusCode</code> in that return replaces the status, exactly as on a page."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/errors/ArchivedPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h3",
+      "id": "what-the-browser-knows",
+      "text": "What the browser knows about the error"
+    },
+    {
+      "type": "p",
+      "text": "When the server renders an error page, the error travels to the browser in the page's snapshot, so the page can hydrate. The snapshot carries the error's <code>name</code> only. Its <code>message</code> is added when <code>stone.debug</code> is on, because a message can name a table, a host or a file. Choose what an error page says from the name or the status, as the examples do, and treat <code>error.message</code> as something to log, not to display: a page that prints it shows the raw message of a server error in the HTML, and the browser does not have it to hydrate with."
+    },
+    {
+      "type": "h3",
+      "id": "clients-that-want-json",
+      "text": "Clients that want JSON"
+    },
+    {
+      "type": "p",
+      "text": "An error page is for a client that asked for a page. A request that prefers JSON (an <code>Accept</code> header that ranks it first, or a JSON body, or an XMLHttpRequest when no <code>Accept</code> prefers HTML) gets the same status with <code>{ \"error\": \"...\" }</code> instead, <code>Content-Type: application/json</code> and <code>Vary: Accept</code>. The message is the error's own for a 4xx and <em>Internal Server Error</em> for a 5xx. No page is rendered for it, so one route can serve a browser and an API client."
     },
     {
       "type": "h2",
@@ -43,7 +72,7 @@
     },
     {
       "type": "p",
-      "text": "Some failures happen before the kernel even runs, at the adapter boundary. An <code>@AdapterErrorPage</code> handles those integration-level errors, so even a failure in the plumbing renders something human instead of a blank 500."
+      "text": "Some failures happen before the kernel is reached, at the adapter boundary. An <code>@AdapterErrorPage</code> (or <code>defineAdapterErrorPage</code>) handles those integration-level errors, so even a failure in the plumbing renders something human instead of a blank 500. Its <code>render</code> receives <code>{ error, statusCode, blueprint }</code>: there is no event, no container and no page data at that point, so it renders from the error and the Blueprint alone. The same JSON rule applies."
     },
     {
       "type": "callout",
