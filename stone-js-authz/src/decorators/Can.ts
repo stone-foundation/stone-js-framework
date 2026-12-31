@@ -37,7 +37,8 @@ export interface CanMetadata {
  * Like `@Protect`, `@Validate` and `@Returns`, the rule is recorded on the handler under this module's
  * own key, and it is enforced where the router runs: the middleware that reads it is registered on the
  * router's middleware (`stone.router.middleware`). An application with no router has nothing that reads
- * it. You may instead carry the rule on the route (`{ authz: { action: 'update', subject: 'Post' } }`).
+ * it, so one that declares `@Can` on its one handler does not start. You may instead carry the rule on
+ * the route (`{ authz: { action: 'update', subject: 'Post' } }`).
  *
  * Declaring the rule rather than wiring a guard is what makes it readable: `@stone-js/openapi`
  * publishes the endpoint as protected, and a policy can be inspected, tested and reused.

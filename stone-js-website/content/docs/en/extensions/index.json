@@ -139,7 +139,7 @@
     },
     {
       "type": "p",
-      "text": "A few route options mean something only when a module reads them: <code>auth</code>, <code>authz</code>, <code>validation</code>, <code>rateLimit</code> and <code>resource</code>, and the decorators that say the same on a handler (<code>@Protect</code>, <code>@Can</code>, <code>@Validate</code>, <code>@Throttle</code>, <code>@Returns</code>). A route that declares one while its module is off would run without it, and answer everybody. Stone.js does not let that happen quietly: the application stops at start, before any event, with an error that names the route, the option and the way to enable the module."
+      "text": "A few route options mean something only when a module reads them: <code>auth</code>, <code>authz</code>, <code>validation</code>, <code>rateLimit</code> and <code>resource</code>, and the decorators that say the same on a handler (<code>@Protect</code>, <code>@Can</code>, <code>@Validate</code>, <code>@Throttle</code>, <code>@Returns</code>). A route that declares one while its module is off would run without it, and answer everybody. Stone.js does not let that happen quietly: the application stops at start, before any event, with an error that names the route, the option and the way to enable the module. The same holds for an application with no router whose one handler carries one of the decorators: the module is enabled, but nothing dispatches to the handler by route, so it is refused with a message that says to enable the router."
     },
     {
       "type": "code",
