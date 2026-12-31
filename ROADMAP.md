@@ -38,7 +38,7 @@ Goal: complete the module catalogue and harden the developer experience with rea
 0.9.0 means one thing: **the public API surface stops moving until 1.0**, except for removals already marked as deprecated.
 
 - [ ] All intended breaking changes are done before this release (this is the last window), and each is one line, before and after, in [`MIGRATION-0.9.md`](./MIGRATION-0.9.md)
-- [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented ([`PILOT-FEEDBACK.md`](./PILOT-FEEDBACK.md): one verdict per entry; four are waiting for a decision: an atomic `reset` navigation (SJ-65), the `mcp-dev` browser stub (SJ-67), which adapter `default: true` selects (SJ-70), and whether the OpenAPI document is public by default (SJ-72))
+- [x] Pilot feedback on the public API is integrated, or explicitly declined and documented ([`PILOT-FEEDBACK.md`](./PILOT-FEEDBACK.md): one verdict per entry. The four that waited for a ruling are settled: the `mcp-dev` browser stub (SJ-67) and the OpenAPI document and its guards (SJ-72) are integrated, an explicit `default: true` winning over the runtime (SJ-70) is refused by design and documented, and an atomic `reset` navigation (SJ-65) is deferred after 1.0 because it is an additive option)
 - [x] A written stability policy ([`STABILITY.md`](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts), the three tiers every exported name is in (`api`, `spi`, `internal`), and how semver applies to it
 - [ ] Full review of every public export, with deprecations marked `@deprecated` and a replacement documented
 
