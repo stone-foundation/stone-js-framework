@@ -44,7 +44,7 @@
     "./check.schema.json": "./check.schema.json"
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",

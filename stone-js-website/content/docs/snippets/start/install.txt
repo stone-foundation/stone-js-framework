@@ -1,5 +1,5 @@
 === c01 ===
-node -v   # v20.11 or newer
+node -v   # v22.24.0 or newer
 === c02 ===
 npm create @stone-js@latest my-app
 cd my-app && npm run dev

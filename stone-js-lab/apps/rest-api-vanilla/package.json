@@ -5,7 +5,7 @@
   "description": "Lab app (vanilla JavaScript): the same REST API as lab-rest-api, derived from TypeScript — stage-3 decorators preserved, types stripped. Proof that Stone.js is a TS AND JS framework 1:1.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",

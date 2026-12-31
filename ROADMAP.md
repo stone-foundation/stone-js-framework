@@ -47,7 +47,7 @@ Goal: complete the module catalogue and harden the developer experience with rea
 A hardening period of a few weeks. Bug fixes only; every feature moves to post-1.0.
 
 - [ ] Documentation freeze and full review, including a migration guide from 0.8/0.9
-- [ ] Platform matrix validated with real deployments: Node 20/22/24, AWS Lambda, Azure Functions, GCP Cloud Functions, Alibaba FC, Tencent SCF, WinterCG edge runtimes, browser, CLI, React Native (Expo)
+- [ ] Platform matrix validated with real deployments: Node 22/24, AWS Lambda, Azure Functions, GCP Cloud Functions, Alibaba FC, Tencent SCF, WinterCG edge runtimes, browser, CLI, React Native (Expo)
 - [ ] `SECURITY.md` and a responsible disclosure process
 - [ ] Zero known dependency vulnerabilities, quality gate green
 

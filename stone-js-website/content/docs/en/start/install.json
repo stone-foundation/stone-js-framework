@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Node.js 20.11 or newer, which is what <code>@stone-js/cli</code> declares in its <code>engines</code>, and a package manager. Stone.js is ESM-only and ships modern JavaScript and TypeScript. Nothing else is required to start; adapters are added per context, not upfront."
+      "text": "Node.js 22.24.0 or newer, which is what every <code>@stone-js/*</code> package declares in its <code>engines</code>, and a package manager. Stone.js is ESM-only and ships modern JavaScript and TypeScript. Nothing else is required to start; adapters are added per context, not upfront."
     },
     {
       "type": "code",

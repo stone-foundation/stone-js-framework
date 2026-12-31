@@ -5,7 +5,7 @@
   "description": "Lab app: React SSR built with the imperative define* API. 1:1 counterpart of apps/ssr.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",
