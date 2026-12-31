@@ -1,3 +1,5 @@
+import type { RealtimeClientOptions } from './RealtimeClient'
+
 /** The wildcard channel that receives every broadcast (useful for logging/bridging). */
 export const ALL_CHANNELS = '*'
 
@@ -127,6 +129,23 @@ export interface RealtimeConfig {
   default?: string
   /** The connections to register. */
   connections?: ConnectionOptions[]
-  /** The client endpoint (WebSocket URL) used by the isomorphic client. */
+  /**
+   * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
+   *
+   * Read by the browser (or Node) client only; the server side never connects to it. It is not the
+   * address of Redis: that belongs to a connection, in `connections[].url`, `.client` or `.options`.
+   */
+  clientUrl?: string
+  /**
+   * The same endpoint as `clientUrl`, under the name it had before: a client URL, not a Redis URL.
+   * `clientUrl` wins when both are set.
+   *
+   * @deprecated Use `clientUrl`, which says which URL it is.
+   */
   url?: string
+  /**
+   * Whether the isomorphic client reconnects when it loses its connection, and how: see
+   * {@link RealtimeClientOptions.reconnect}. On by default; `false` turns it off.
+   */
+  reconnect?: RealtimeClientOptions['reconnect']
 }

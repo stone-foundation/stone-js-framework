@@ -299,6 +299,14 @@ export async function getFilesUploads (
  *
  * Only for node http server.
  *
+ * The file is the one the application, or the static file middleware, chose: `send` is given its
+ * absolute path, and that path is trusted whole. `send` refuses every path part that starts with a
+ * dot (`dotfiles: 'ignore'`) and checks the whole path it is given, so a file that lives under
+ * `/srv/.app/dist` or `.output/public` could never be sent: the dot of the folder it was deployed in
+ * was taken for a dotfile that a client asked for. The `dotfiles` option is therefore not passed on,
+ * and it is applied where a client chooses a path: `StaticFileMiddleware` reads it for the path of
+ * the request.
+ *
  * @param message - The incoming message.
  * @param response - The outgoing response.
  * @param fileResponse - The binary file response to be streamed.
@@ -312,7 +320,7 @@ export async function streamFile (
   options: StreamFileOptions
 ): Promise<void> {
   return await new Promise((resolve, reject) => {
-    const file = send(message, fileResponse.getEncodedPath(), options)
+    const file = send(message, fileResponse.getEncodedPath(), { ...options, dotfiles: 'allow' })
 
     response
       .on('finish', resolve)

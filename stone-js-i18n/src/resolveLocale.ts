@@ -49,10 +49,26 @@ function collectCandidates (event: LocaleAwareEvent, options: LocaleResolutionOp
     candidates.push(event.get?.<string | undefined>(options.query ?? 'lang', undefined))
   }
   if (options.cookie !== false) {
-    candidates.push(event.getCookie?.<string>(options.cookie ?? 'locale'))
+    candidates.push(cookieText(event.getCookie?.<unknown>(options.cookie ?? 'locale')))
   }
 
   return candidates
+}
+
+/**
+ * The text a cookie holds, when it holds one.
+ *
+ * An HTTP event answers `getCookie` with the `Cookie` it parsed, whose text is its `value`; an event
+ * built by hand may answer the text itself. A cookie can also hold more than text (a `$$j$$:` value is
+ * parsed into the JSON it carries), and such a cookie is no locale. It is left out like an unsupported
+ * one, because a locale is a preference and never a reason to fail a request.
+ *
+ * @param cookie - What `getCookie` answered.
+ * @returns The text, or `undefined`.
+ */
+function cookieText (cookie: unknown): string | undefined {
+  const value = typeof cookie === 'object' && cookie !== null && 'value' in cookie ? cookie.value : cookie
+  return typeof value === 'string' ? value : undefined
 }
 
 /**

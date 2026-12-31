@@ -3844,6 +3844,9 @@ importers:
       '@rollup/plugin-typescript':
         specifier: ^12.3.0
         version: 12.3.0(rollup@4.62.2)(tslib@2.8.1)(typescript@5.9.3)
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -4277,6 +4280,9 @@ importers:
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1
+      esbuild:
+        specifier: ^0.25.0 || ^0.27.0 || ^0.28.0
+        version: 0.25.12
     devDependencies:
       '@commitlint/cli':
         specifier: ^19.8.1

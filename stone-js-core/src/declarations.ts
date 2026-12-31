@@ -432,6 +432,12 @@ export interface IServiceProvider {
 
   /**
    * Boots the provider after registration. This method is used to initialize services that need to be started.
+   *
+   * It runs once per container, on the first event the container handles, and registration has
+   * already run by then. A server (Node HTTP, FaaS) builds one container per event, so it runs
+   * once per event there; a browser or a mobile app keeps one container for the whole visit, so
+   * it runs once for all the navigations. To run something once per cold start, use the `onStart`
+   * hook; to run something on every event, use the `onHandlingEvent` hook.
    */
   boot?: () => Promiseable<void>
 
@@ -953,11 +959,15 @@ export interface IConfiguration<TValues extends object = any> {
  *
  * Represents a function that configures the system based on the provided blueprint.
  *
+ * It is called for its effect and what it returns is ignored, so the return type accepts anything:
+ * the expression body `(blueprint) => blueprint.set(...)`, which returns the blueprint, is the
+ * shortest way to write it and is as valid as a block body. A promise is awaited.
+ *
  * @template TValues
  * @param blueprint - The blueprint to configure.
- * @returns A promise that resolves when the configuration is complete.
+ * @returns Anything, or a promise that resolves when the configuration is complete.
  */
-export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<void>
+export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<unknown>
 
 /**
  * MetaConfiguration Interface.

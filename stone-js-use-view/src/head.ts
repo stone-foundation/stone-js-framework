@@ -6,6 +6,7 @@
  * untrusted data cannot inject markup or break out of an attribute.
  */
 import { HeadContext, HeadEntry } from './declarations'
+import { isUnset, headAttributeValue } from './attributes'
 
 const ATTR_ESCAPE: Record<string, string> = {
   '&': '&amp;',
@@ -53,9 +54,9 @@ function serializeTag (tag: string, attrs: HeadEntry): string {
       continue
     }
     const name = sanitizeAttrName(rawName)
-    if (name.length === 0 || rawValue === undefined || rawValue === null || rawValue === false) { continue }
-    if (rawValue === true) { parts.push(name); continue }
-    parts.push(`${name}="${escapeHtml(String(rawValue))}"`)
+    const value = headAttributeValue(rawValue)
+    if (name.length === 0 || value === undefined) { continue }
+    parts.push(value === true ? name : `${name}="${escapeHtml(value)}"`)
   }
 
   const attrString = parts.length > 0 ? ` ${parts.join(' ')}` : ''
@@ -116,15 +117,18 @@ export function serializeHead (head: HeadContext): string {
  * Serialize a map of element attributes to a string (for `<html>` / `<body>`),
  * with names sanitized and values escaped.
  *
+ * An attribute whose value is `undefined` or `null` is left out (it is not written as the word
+ * `undefined`). Every other value, a number or a boolean included, is written as its string.
+ *
  * @param attributes - The attribute map.
  * @returns The serialized attribute string (leading space included when non-empty).
  */
-export function serializeAttributes (attributes: Record<string, string> | undefined): string {
+export function serializeAttributes (attributes: Record<string, string | null | undefined> | undefined): string {
   if (attributes === undefined) { return '' }
   const parts: string[] = []
   for (const [rawName, value] of Object.entries(attributes)) {
     const name = sanitizeAttrName(rawName)
-    if (name.length > 0) { parts.push(`${name}="${escapeHtml(String(value))}"`) }
+    if (name.length > 0 && !isUnset(value)) { parts.push(`${name}="${escapeHtml(String(value))}"`) }
   }
   return parts.length > 0 ? ` ${parts.join(' ')}` : ''
 }
