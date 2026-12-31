@@ -4,6 +4,10 @@ import { Readable } from 'node:stream'
 import { AddressInfo } from 'node:net'
 import { ServerResponseWrapper } from '../src/ServerResponseWrapper'
 
+/** `ReadableStream.from` exists in Node 22 but not yet in the type library the tests are checked against. */
+const readableStreamFrom = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
+  (ReadableStream as unknown as { from: (source: Iterable<Uint8Array>) => ReadableStream<Uint8Array> }).from(chunks)
+
 /**
  * A real HTTP server whose only handler answers with what the wrapper is told to send, so what is
  * tested is the bytes that reach a client and what becomes of the source when the client leaves.
@@ -35,7 +39,7 @@ function open (url: string): Promise<{ response: http.IncomingMessage, request: 
 
 describe('a response that streams', () => {
   it('sends a Web ReadableStream as it is produced', async () => {
-    const app = await serve(() => ReadableStream.from([new TextEncoder().encode('chunk one, '), new TextEncoder().encode('chunk two')]))
+    const app = await serve(() => readableStreamFrom([new TextEncoder().encode('chunk one, '), new TextEncoder().encode('chunk two')]))
 
     try {
       const { response } = await open(app.url)
