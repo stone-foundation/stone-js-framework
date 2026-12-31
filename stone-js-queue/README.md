@@ -41,6 +41,8 @@ import { Queue } from '@stone-js/queue'
 export class Application {}
 ```
 
+`@Queue()` with no argument enables the module with its defaults, an in-memory connection, exactly as registering `queueBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-connection via `stone.queue`:
 
 ```ts

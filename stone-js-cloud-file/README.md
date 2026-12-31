@@ -49,6 +49,8 @@ import { CloudFile } from '@stone-js/cloud-file'
 export class Application {}
 ```
 
+`@CloudFile()` with no argument enables the module with its default, the `local` disk, exactly as registering `cloudFileBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-disk via `stone.filesystem`:
 
 ```ts

@@ -41,6 +41,8 @@ import { Cache } from '@stone-js/cache'
 export class Application {}
 ```
 
+`@Cache()` with no argument enables the module with its defaults, an in-memory store, exactly as registering `cacheBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-store via `stone.cache`:
 
 ```ts

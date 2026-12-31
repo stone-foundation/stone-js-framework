@@ -4,20 +4,21 @@ import { queueBlueprint } from '../options/QueueBlueprint'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
 
 /**
- * Options for the `@Queue` decorator: a single connection's configuration (the `driver` is required).
+ * Options for the `@Queue` decorator: a single connection's configuration. Every field is optional:
+ * the `driver` defaults to `memory`, which needs nothing.
  */
-export interface QueueOptions extends Partial<ConnectionConfig> {
-  driver: ConnectionConfig['driver']
-}
+export interface QueueOptions extends Partial<ConnectionConfig> {}
 
 /**
  * Class decorator: enable the queue with a single connection, declaratively.
  *
- * `@Queue({ driver: 'memory' })` registers the {@link QueueServiceProvider} and sets that connection
- * as the default. For multiple connections or richer setups, configure `stone.queue` via
- * `@Configuration()` (or the imperative `queueBlueprint`) instead.
+ * `@Queue()` registers the {@link QueueServiceProvider} and nothing else: the queue works with its
+ * zero-configuration defaults (an in-memory connection), exactly as registering `queueBlueprint`
+ * does. `@Queue({ driver: 'redis', ... })` also sets that connection as the default; without a
+ * `driver` the connection is a `memory` one. For multiple connections or richer setups, configure
+ * `stone.queue` via `@Configuration()` (or the imperative `queueBlueprint`) instead.
  *
- * @param options - The connection configuration (driver required).
+ * @param options - The connection configuration, when the default in-memory one is not what you want.
  * @returns A class decorator.
  *
  * @example
@@ -29,13 +30,17 @@ export interface QueueOptions extends Partial<ConnectionConfig> {
  * export class Application {}
  * ```
  */
-export const Queue = <T extends ClassType = ClassType>(options: QueueOptions): ClassDecorator => {
+export const Queue = <T extends ClassType = ClassType>(options?: QueueOptions): ClassDecorator => {
   return classDecoratorLegacyWrapper<T>((target: T, context: ClassDecoratorContext<T>): undefined => {
     const blueprint = cloneValue(queueBlueprint)
-    const name = options.name ?? String(options.driver)
 
-    blueprint.stone.queue.default = name
-    blueprint.stone.queue.connections = [{ ...options, name }]
+    if (options !== undefined) {
+      const driver = options.driver ?? 'memory'
+      const name = options.name ?? String(driver)
+
+      blueprint.stone.queue.default = name
+      blueprint.stone.queue.connections = [{ ...options, driver, name }]
+    }
 
     addBlueprint(target, context, blueprint)
   })
