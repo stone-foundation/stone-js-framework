@@ -57,28 +57,28 @@
   "matrix": {
     "title": "{{tier}} {{kind}} · {{paradigm}}",
     "description": "Stone.js {{tier}} starter for {{what}}, {{paradigm}} paradigm.",
-    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} Build once and deploy the same domain to Node, serverless, the edge or the browser.",
+    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} It runs on Node as scaffolded; add an adapter to run the same domain somewhere else.",
     "tier": {
       "basic": {
         "name": "basic",
         "label": "Basic",
-        "summary": "the minimal skeleton: routing over HTTP, wired and ready to run, nothing to remove."
+        "summary": "the minimal skeleton: one application with a single handler or page, ready to run, nothing to remove."
       },
       "standard": {
         "name": "standard",
         "label": "Standard",
-        "summary": "a real starting point: routing, middleware and config in the idiomatic layout."
+        "summary": "a real starting point: routing, services and the start and stop hooks, in the idiomatic layout."
       },
       "full": {
         "name": "full",
         "label": "Full",
-        "summary": "the fullest scaffold: adds the filesystem, environment config and a CLI console alongside the HTTP server, with the testing setup in place."
+        "summary": "the fullest scaffold: routing with the filesystem and environment config, and an app folder organised in layers."
       }
     },
     "kind": {
       "react": {
         "label": "React",
-        "what": "a React app (SSR/SSG)"
+        "what": "a React app"
       },
       "service": {
         "label": "Service",
