@@ -569,6 +569,37 @@ describe('a default limit that refuses a request says where it comes from and ho
     ])
   })
 
+  it('explains the 413 of a file beyond the real default of 10mb, answers it as before and rejects nothing unhandled', async () => {
+    // The limit is crossed while the file is being written to disk, which only a body of more than
+    // 10 megabytes streamed to a real server does. Refused there, an upload used to leave a promise
+    // rejected with ERR_STREAM_DESTROYED that nobody waited for.
+    const unhandled: unknown[] = []
+    const record = (reason: unknown): void => { unhandled.push(reason) }
+    process.on('unhandledRejection', record)
+
+    try {
+      const app = await boot({ middleware: [MetaFilesEventMiddleware] })
+      const big = multipart({}, [{ field: 'doc', name: 'big.bin', content: 'x'.repeat(11 * 1024 * 1024) }])
+      const before = leftovers()
+
+      const reply = await send(app, big)
+      await new Promise((resolve) => setTimeout(resolve, 250))
+
+      expect(reply.status).toBe(413)
+      // The adapter writes no body for a refusal that is not marked to be exposed: the client learns no key.
+      expect(reply.text).toBe('')
+      expect(app.infos).toEqual([
+        'Request refused with 413: a file is too large (limit stone.http.files.upload.limits.fileSize: 10mb). ' +
+        "Raise the limit with blueprint.set('stone.http.files.upload.limits.fileSize', '20mb') in a configuration step. " +
+        `Documentation: ${DOCS}`
+      ])
+      expect(unhandled).toEqual([])
+      expect(leftovers()).toEqual(before)
+    } finally {
+      process.off('unhandledRejection', record)
+    }
+  })
+
   it('writes no 413 line for an upload that stays within its limits', async () => {
     const app = await boot({ middleware: [MetaFilesEventMiddleware], http: { files: { upload: { limits: { fileSize: '1kb' } } } } })
 

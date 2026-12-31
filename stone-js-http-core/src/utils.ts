@@ -4,7 +4,6 @@ import send from 'send'
 import Busboy from 'busboy'
 import typeIs from 'type-is'
 import { tmpdir } from 'node:os'
-import { once } from 'node:events'
 import contentType from 'content-type'
 import { randomUUID } from 'node:crypto'
 import { extname, join } from 'node:path'
@@ -388,6 +387,16 @@ export async function getFilesUploads (
     const busboy = Busboy({ headers: event.headers, ...options, limits })
     const result: { files: Record<string, UploadedFile[]>, fields: Record<string, string> } = { files: {}, fields: {} }
 
+    // The moment a stream is closed, however it got there. `once(stream, 'close')` is not that: it
+    // rejects as soon as the stream emits `error`, and a stream destroyed while a chunk is still being
+    // written does emit one (`ERR_STREAM_DESTROYED`), before it closes. That rejection belonged to nobody
+    // once the upload had failed, so it surfaced as an unhandled one after the client was answered, and
+    // the cleanup that awaited it stopped waiting before the stream had closed.
+    // The error of a stream is handled where the stream is listened to, below.
+    const closing = async (stream: WriteStream): Promise<void> => {
+      await new Promise<void>((resolve) => stream.once('close', () => resolve()))
+    }
+
     // Best-effort removal of every temp file already written, so a failed/aborted upload never
     // leaks files on disk (combined with the limits above, prevents disk exhaustion). A stream is
     // closed first: a file is created when its stream opens, which may be after the failure, and a
@@ -395,12 +404,12 @@ export async function getFilesUploads (
     const removeQuietly = async (path: string): Promise<void> => { await rm(path, { force: true }).catch(() => {}) }
     const closeStream = async (stream: WriteStream): Promise<void> => {
       if (stream.closed) { return }
-      const closed = once(stream, 'close')
+      const closed = closing(stream)
       stream.destroy()
       await closed
     }
     const cleanup = async (): Promise<void> => {
-      await Promise.all(writeStreams.map(async (stream) => await closeStream(stream).catch(() => {})))
+      await Promise.all(writeStreams.map(closeStream))
       await Promise.all(createdFiles.map(removeQuietly))
     }
     const fail = (error: Error): void => {
@@ -436,7 +445,7 @@ export async function getFilesUploads (
         createdFiles.push(filepath)
         writeStreams.push(writeStream)
 
-        const writePromise = once(writeStream, 'close').then(() => {
+        const writePromise = closing(writeStream).then(() => {
           // A file of a failed upload is removed: nothing is left to hand to the application.
           if (!failed) { result.files[fieldname].push(UploadedFile.createFile(filepath, filename, mimeType)) }
         })
