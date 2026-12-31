@@ -175,7 +175,9 @@ export class CommandRouterEventHandler<
       return command.match(event)
     } else {
       const task = event.getMetadataValue<string>('_task')
-      return options.name === task || options.alias === task || (Array.isArray(options.alias) && task !== undefined && options.alias.includes(task))
+      // An event with no task matches no name and no alias: `undefined === undefined` must not answer for it.
+      if (task === undefined) { return false }
+      return options.name === task || options.alias === task || (Array.isArray(options.alias) && options.alias.includes(task))
     }
   }
 }
