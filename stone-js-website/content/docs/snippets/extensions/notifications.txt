@@ -1,0 +1,233 @@
+=== c01 ===
+npm i @stone-js/notifications
+
+# optional, and each earns its keep:
+npm i @stone-js/queue      # deliver out of band rather than in the request
+npm i @stone-js/realtime   # reach the tab someone already has open
+npm i @stone-js/i18n       # write in the recipient's own language
+npm i nodemailer           # the SMTP channel
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Notifications } from '@stone-js/notifications'
+
+// Your own directory of people: it turns an id into someone who can be reached.
+const accounts = {
+  contactFor: async (id: string) => ({ id, email: `${id}@example.test`, locale: 'en' })
+}
+
+@Notifications({
+  default: ['smtp', 'in-app'],
+  channels: [
+    { name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>', transport: { host: 'smtp.example.test', port: 587 } },
+    { name: 'in-app', driver: 'in-app' }
+  ],
+  recipients: async (id: string) => await accounts.contactFor(id)
+})
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 skip: framework: TS2345 blueprint.set(key, value): argument not assignable to parameter of type 'string' when value holds an arrow function with an untyped parameter (recipients) ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { notificationsBlueprint } from '@stone-js/notifications'
+
+// Your own directory of people: it turns an id into someone who can be reached.
+const accounts = {
+  contactFor: async (id) => ({ id, email: `${id}@example.test`, locale: 'en' })
+}
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [notificationsBlueprint])
+
+// Then configure it, key by key: the notices and channels declared elsewhere join these lists
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.notifications.default', ['smtp', 'in-app'])
+  blueprint.add('stone.notifications.channels', [
+    { name: 'smtp', driver: 'smtp', from: 'App <no-reply@example.test>', transport: { host: 'smtp.example.test', port: 587 } },
+    { name: 'in-app', driver: 'in-app' }
+  ])
+  blueprint.set('stone.notifications.recipients', async (id) => await accounts.contactFor(id))
+})
+=== c04 compile ===
+import type { II18n } from '@stone-js/i18n'
+import { Notice, NoticeContext } from '@stone-js/notifications'
+
+interface GuardianInvited { guardianId: string, childHandle: string }
+
+@Notice({
+  name: 'guardianship.consent_needed',
+  on: 'identity.guardian.invited.v1',
+  channels: ['smtp', 'in-app']
+})
+export class ConsentNeeded {
+  private readonly i18n: II18n
+
+  constructor ({ i18n }: { i18n: II18n }) { this.i18n = i18n }
+
+  // Who learns about it. Required when the notice reacts to an event.
+  recipients (event: GuardianInvited): string { return event.guardianId }
+
+  // What it says, per channel. Asked once per recipient.
+  notify (event: GuardianInvited, { locale }: NoticeContext) {
+    return {
+      smtp: {
+        subject: this.i18n.t('consent.subject', { locale }),
+        body: this.i18n.t('consent.body', { locale, child: event.childHandle })
+      },
+      'in-app': { body: this.i18n.t('consent.short', { locale }) }
+    }
+  }
+}
+=== c05 compile ===
+import { defineConfig } from '@stone-js/core'
+import { defineNotice } from '@stone-js/notifications'
+
+// No decorator: the class is plain, and what it is declared to be lives on the blueprint
+class ConsentNeeded {
+  constructor ({ i18n }) { this.i18n = i18n }
+
+  recipients (event) { return event.guardianId }
+
+  notify (event, { locale }) {
+    return {
+      smtp: {
+        subject: this.i18n.t('consent.subject', { locale }),
+        body: this.i18n.t('consent.body', { locale, child: event.childHandle })
+      },
+      'in-app': { body: this.i18n.t('consent.short', { locale }) }
+    }
+  }
+}
+
+// Declared on the blueprint, since nothing is read off the class itself
+export const NoticesConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.notifications.notices', [
+    defineNotice(ConsentNeeded, {
+      name: 'guardianship.consent_needed',
+      on: 'identity.guardian.invited.v1',
+      channels: ['smtp', 'in-app']
+    })
+  ])
+})
+=== c06 ===
+identity emits  ->  identity.guardian.invited.v1  ->  the notice that named it
+                                                     renders, chooses its channels, delivers
+=== c07 compile ===
+import { Notifier } from '@stone-js/notifications'
+
+export class GuardianshipService {
+  private readonly notifier: Notifier
+
+  constructor ({ notifier }: { notifier: Notifier }) { this.notifier = notifier }
+
+  async invite (guardianId: string, child: string): Promise<void> {
+    await this.notifier.notify(guardianId, 'guardianship.consent_needed', { childHandle: child })
+  }
+}
+=== c08 skip: fragment: a member or statement shown outside its class or file ===
+await notifier.notify({ id: 'u1', email: 'a@example.test', locale: 'fr' }, 'welcome')
+await notifier.notify(['u1', 'u2'], 'edition.opened', { edition: 'Spring' })
+await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true })
+=== c09 compile ===
+import { Channel, DeliveryOutcome, NotificationChannel, Recipient, RenderedNotification } from '@stone-js/notifications'
+
+// The part of your provider's client this channel uses
+interface Twilio { messages: { create: (message: { to: string, body: string }) => Promise<unknown> } }
+
+@NotificationChannel('sms')
+export class TwilioChannel implements Channel {
+  readonly name = 'sms'
+
+  private readonly twilio: Twilio
+
+  constructor ({ twilio }: { twilio: Twilio }) { this.twilio = twilio }
+
+  async send (message: RenderedNotification, recipient: Recipient): Promise<DeliveryOutcome> {
+    if (recipient.phone === undefined) {
+      return { status: 'unreachable', retryable: false, reason: 'No phone number.' }
+    }
+    await this.twilio.messages.create({ to: recipient.phone, body: message.body })
+    return { status: 'sent' }
+  }
+}
+=== c10 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export class TwilioChannel {
+  constructor ({ twilio }) { this.twilio = twilio }
+
+  async send (message, recipient) {
+    if (recipient.phone === undefined) {
+      return { status: 'unreachable', retryable: false, reason: 'No phone number.' }
+    }
+    await this.twilio.messages.create({ to: recipient.phone, body: message.body })
+    return { status: 'sent' }
+  }
+}
+
+// The container builds the class, so it gets its dependencies as the decorated form does
+export const ChannelConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.notifications.channels', [
+    { name: 'sms', module: TwilioChannel, isClass: true }
+  ])
+})
+=== c12 ===
+notify()  ->  resolve the person, choose the channels, dispatch a job
+          ->  a worker delivers  ->  the provider, and the open tab
+=== c13 skip: fragment: a member or statement shown outside its class or file ===
+await notifier.notify(user, 'welcome', {}, { dedupe: `welcome:${user.id}` })
+=== c15 skip: fragment: a member or statement shown outside its class or file ===
+const previewed = await notifier.preview(guardian, 'guardianship.consent_needed', { childHandle: 'Lea' })
+// [{ recipient, channel: 'smtp', message: { subject, body, locale } }, ...]
+=== c16 skip: fragment: a member or statement shown outside its class or file ===
+await notifier.notify(user, 'trial.ending', {}, { delay: 86_400 })
+=== c17 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Notifications } from '@stone-js/notifications'
+
+@Notifications({
+  templates: {
+    'guardianship.consent_needed': {
+      subject: 'Your consent is needed',
+      body: 'Please confirm for {{ childHandle }}.'
+    }
+  }
+})
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c18 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const TemplatesConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.notifications.templates', {
+    'guardianship.consent_needed': {
+      subject: 'Your consent is needed',
+      body: 'Please confirm for {{ childHandle }}.'
+    }
+  })
+})
+=== c19 compile ===
+import { Listener } from '@stone-js/core'
+
+// What the announcement carries: an id, never an address
+interface Announcement {
+  template: string
+  notice?: string
+  channel: string
+  status: string
+  retryable?: boolean
+  reason?: string
+  recipientId?: string
+}
+
+@Listener({ event: 'notification.failed' })
+export class NotificationLedger {
+  handle (announcement: Announcement): void { /* ... write your own row */ }
+}
+=== c20 compile ===
+import { defineEventListener } from '@stone-js/core'
+
+export class NotificationLedger {
+  handle (announcement) { /* ... write your own row */ }
+}
+
+// The listener receives the payload as emitted, a plain object rather than an Event instance
+export const notificationLedger = defineEventListener(NotificationLedger, { event: 'notification.failed', isClass: true })

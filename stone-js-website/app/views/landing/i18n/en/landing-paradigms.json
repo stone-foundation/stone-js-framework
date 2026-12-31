@@ -1,0 +1,11 @@
+{
+  "eyebrow": "Two paradigms, one state",
+  "title": "Decorators<br/>or define*.<br/><accent>Your call.</accent>",
+  "lead": "Two ways to write the same state, both first-class and one to one, in JavaScript and TypeScript. You choose when you write the code, and the docs follow your choice.",
+  "compare": {
+    "declarative": "declarative · classes",
+    "imperative": "imperative · functions",
+    "badge": "1:1",
+    "note": "The same route, the same service. Switch style any time, file by file."
+  }
+}

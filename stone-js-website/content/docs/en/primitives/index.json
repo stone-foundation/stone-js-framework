@@ -1,0 +1,64 @@
+{
+  "head": {
+    "title": "Primitives",
+    "description": "The three libraries the kernel is built on: pipeline, service container and config. Small, focused, and usable on their own."
+  },
+  "eyebrow": "Primitives",
+  "title": "Primitives",
+  "lead": "The micro-kernel depends on exactly three packages, and nothing else. They are small, single-purpose libraries you can read in an afternoon, and they explain how the whole framework behaves, because everything above them is composed from them.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-three",
+      "text": "The three"
+    },
+    {
+      "type": "p",
+      "text": "You rarely import them directly in an app, the framework wires them for you, but knowing them demystifies the rest, and each is useful standalone."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Pipeline",
+          "path": "/docs/primitives/pipeline"
+        },
+        {
+          "title": "Service container",
+          "path": "/docs/primitives/service-container"
+        },
+        {
+          "title": "Config",
+          "path": "/docs/primitives/config"
+        }
+      ]
+    },
+    {
+      "type": "aphorism",
+      "text": "Three primitives, one kernel. Learn them and the framework stops being magic."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Where you meet them",
+      "body": "The pipeline runs the build phase and the middleware chain; the container is dependency injection; config is the Blueprint store. Everything else, adapters, extensions, the view dimension, is built on these three."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Middleware",
+          "path": "/docs/middleware"
+        },
+        {
+          "title": "The container",
+          "path": "/docs/di"
+        },
+        {
+          "title": "The Blueprint",
+          "path": "/docs/blueprint"
+        }
+      ]
+    }
+  ]
+}

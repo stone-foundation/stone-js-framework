@@ -1,19 +1,20 @@
-import { Routing } from '@stone-js/router'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
-import { NodeHttp } from '@stone-js/node-http-adapter'
 import { StoneApp, LogLevel } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
 
 /**
  * Application
  *
  * The multi-tenant app entry point.
  *
- * @Routing() enables the universal router; a route's `domain` constraint is what makes the
- * tenant part of matching (see ./TenantController).
- * @NodeHttp() serves it over HTTP; the same domain runs unchanged on any other adapter.
+ * @Routing() enables the universal router.
+ * @NodeHttp() serves it over HTTP and is the app's adapter (an app needs one).
+ * @StoneApp() is the application itself, it is required.
+ *
+ * The tenant is not found by routing. A guard turns the host into a tenant before any handler
+ * runs, see ./ResolveTenant.
  */
 @Routing()
-@NodeConsole()
 @NodeHttp({ default: true })
 @StoneApp({ name: 'MultiTenant', logger: { level: LogLevel.INFO } })
 export class Application {}

@@ -1,0 +1,41 @@
+=== c01 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext, PageRenderContext } from '@stone-js/use-react'
+
+interface Task { id: string, title: string }
+interface TaskService { list: () => Task[] }
+
+@Page('/tasks')
+export class TasksPage implements IPage<ReactIncomingEvent> {
+  private readonly tasks: TaskService
+  // Services arrive in the constructor, by alias, like any class.
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // Optional loader: receives the event, runs before render (server or client).
+  handle () {
+    return this.tasks.list()
+  }
+
+  // Optional document head for this page.
+  head (): HeadContext {
+    return { title: 'Tasks', description: 'Everything to do.' }
+  }
+
+  // Required: return the view.
+  render ({ data = [] }: PageRenderContext<Task[]>) {
+    return <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  }
+}
+=== c02 compile ===
+import { definePage } from '@stone-js/use-react'
+
+// A factory: it receives the bindings, destructured, and returns the page.
+const TasksPage = ({ tasks }) => ({
+  handle: () => tasks.list(),
+  head: () => ({ title: 'Tasks', description: 'Everything to do.' }),
+  render: ({ data = [] }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+})
+
+// A page is a factory unless you say it is a class (isClass: true).
+// One export per page: the build collects each export, not the contents of an array.
+// The blueprint is all the file exports: TasksPage itself does not need to be.
+export const tasksPage = definePage(TasksPage, { path: '/tasks' })

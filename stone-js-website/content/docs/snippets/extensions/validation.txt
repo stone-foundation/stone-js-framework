@@ -1,0 +1,224 @@
+=== c01 ===
+npm i @stone-js/validation
+=== c02 compile ===
+import { Validation } from '@stone-js/validation'
+import { StoneApp } from '@stone-js/core'
+
+@Validation()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { validationBlueprint } from '@stone-js/validation'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [validationBlueprint])
+=== c04 compile ===
+import { z } from 'zod'
+import { validate } from '@stone-js/validation'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+type NewTaskInput = z.infer<typeof NewTask>
+interface TaskService { add: (input: NewTaskInput) => unknown }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/', { middleware: [validate({ body: NewTask })] })
+  create (event: IncomingHttpEvent) {
+    return this.tasks.add(event.getBody() as NewTaskInput)   // reaches here only if body matched NewTask
+  }
+}
+=== c05 compile ===
+import { z } from 'zod'
+import { validateEvent } from '@stone-js/validation'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+const create = ({ tasks }) => (event) => {
+  const { body } = validateEvent(event, { body: NewTask })   // throws ValidationError on mismatch, answers what the schema parsed
+  return tasks.add(body)
+}
+=== c06 skip: fragment: a member or statement shown outside its class or file ===
+import { NewTask } from '../Tasks'
+
+const result = NewTask.safeParse(formValues)
+if (!result.success) setErrors(result.error.issues)
+=== c07 compile ===
+import { z } from 'zod'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+const CreateTaskSchema = z.object({ title: z.string().min(1).max(120) })
+
+type CreateTask = z.infer<typeof CreateTaskSchema>
+interface Task { id: string, title: string }
+interface TaskService { create: (task: CreateTask) => Task }
+
+@EventHandler()
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/tasks', { validation: CreateTaskSchema })   // one schema means the body
+  create (event: IncomingHttpEvent): Task {
+    // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
+    // how an application validates one thing and uses another.
+    const task = event.getMetadataValue<CreateTask>('validatedBody') as CreateTask
+    return this.tasks.create(task)
+  }
+}
+=== c09 compile ===
+import { z } from 'zod'
+import type { II18n } from '@stone-js/i18n'
+import { IValidationSchema, ValidationSchema } from '@stone-js/validation'
+
+@ValidationSchema('listQuery')
+export class ListQuerySchema implements IValidationSchema {
+  private readonly i18n: II18n
+
+  constructor ({ i18n }: { i18n: II18n }) { this.i18n = i18n }
+
+  rules () {
+    return { query: z.object({ page: z.coerce.number().default(1) }) }
+  }
+}
+
+// Anywhere: @Get('/tasks', { validation: 'listQuery' }) or @Validate('listQuery')
+=== c10 skip: fragment: a member or statement shown outside its class or file ===
+validate({
+  params: z.object({ id: z.string().uuid() }),
+  query: z.object({ page: z.coerce.number().default(1) }),
+  body: NewTask
+})
+=== c11 skip: fragment: a member or statement shown outside its class or file ===
+import { fromZod, fromStandard } from '@stone-js/validation'
+
+const NewTask = fromZod(zodSchema)          // wrap a Zod schema
+const Filter = fromStandard(anyStandard)    // wrap any Standard Schema
+=== c12 compile ===
+import { z } from 'zod'
+import { Validator } from '@stone-js/validation'
+
+const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+export class TaskParser {
+  private readonly validator: Validator
+
+  constructor ({ validator }: { validator: Validator }) { this.validator = validator }
+
+  parse (input: unknown) {
+    return this.validator.assert(NewTask, input)     // the parsed value, or throws ValidationError
+  }
+
+  check (input: unknown) {
+    return this.validator.validate(NewTask, input)   // { success: true, value } or { success: false, issues }
+  }
+}
+=== c13 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { z } from 'zod'
+import { defineRoutes } from '@stone-js/router'
+
+const CreateTaskSchema = z.object({ title: z.string().min(1).max(120) })
+
+const create = ({ tasks }) => (event) => {
+  // The parsed value, not the raw one: a schema coerces and strips, and re-reading the raw body is
+  // how an application validates one thing and uses another.
+  const task = event.getMetadataValue('validatedBody')
+  return tasks.create(task)
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true, validation: CreateTaskSchema }]   // one schema means the body
+])
+=== c14 compile ===
+import { z } from 'zod'
+import { Validate } from '@stone-js/validation'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+
+interface Task { id: string, title: string }
+interface TaskService { page: (page: number) => Task[] }
+
+@EventHandler('/')
+export class TasksController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  @Validate({ query: z.object({ page: z.coerce.number().default(1) }) })
+  list (event: IncomingHttpEvent): Task[] {
+    return this.tasks.page(event.getMetadataValue<{ page: number }>('validatedQuery')?.page ?? 1)
+  }
+}
+=== c15 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { z } from 'zod'
+import { defineRoutes } from '@stone-js/router'
+
+const list = ({ tasks }) => (event) =>
+  tasks.page(event.getMetadataValue('validatedQuery').page)
+
+export const routes = defineRoutes([
+  // a function handler says it on the route
+  [list, { path: '/', method: 'GET', isFactory: true, validation: { query: z.object({ page: z.coerce.number().default(1) }) } }]
+])
+=== c16 compile ===
+import { z } from 'zod'
+import { IncomingEvent } from '@stone-js/core'
+import { validateEvent } from '@stone-js/validation'
+
+interface TaskService { page: (page: number) => unknown[] }
+
+export class ListTasks {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  handle (event: IncomingEvent) {
+    const { page } = validateEvent(event, { page: z.coerce.number() }) as { page: number }   // event.get('page'), coerced
+    return this.tasks.page(page)
+  }
+}
+=== c17 compile ===
+import { z } from 'zod'
+import { defineConfig } from '@stone-js/core'
+
+export class ListQuerySchema {
+  constructor ({ i18n }) { this.i18n = i18n }
+
+  rules () {
+    return { query: z.object({ page: z.coerce.number().default(1) }) }
+  }
+}
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.validation.schemas', { listQuery: ListQuerySchema })   // registered by hand, resolved like any class
+})
+
+// Anywhere: [list, { path: '/tasks', method: 'GET', isFactory: true, validation: 'listQuery' }]
+=== c18 compile ===
+import { ErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+import type { ValidationError } from '@stone-js/validation'
+
+@ErrorHandler({ error: 'ValidationError' })
+export class ValidationErrorHandler {
+  handle (error: ValidationError) {
+    return jsonHttpResponse({ errors: error.toIssuesRecord() }, 422)   // { "body.title": ["..."] }
+  }
+}
+=== c19 compile ===
+import { defineErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+export const validationErrorHandler = defineErrorHandler(
+  (error) => jsonHttpResponse({ errors: error.toIssuesRecord() }, 422),   // { "body.title": ["..."] }
+  { error: 'ValidationError' }
+)

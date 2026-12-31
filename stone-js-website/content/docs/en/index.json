@@ -1,0 +1,100 @@
+{
+  "head": {
+    "title": "Why Stone.js",
+    "description": "A framework that is the context. Write your domain once; it runs on server, edge, browser and agents, and collapses into one at run time."
+  },
+  "eyebrow": "Start here",
+  "title": "Why Stone.js",
+  "lead": "Choosing a runtime first means wiring your logic to that choice: a server, an edge function, a frontend. The day the runtime changes, you rewrite. Stone.js inverts the order. You write the domain. The context comes to it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-claim",
+      "text": "The claim"
+    },
+    {
+      "type": "p",
+      "text": "An application is not an artefact you build for one place. It is an act: a domain, meeting a context, resolving into a response. Stone.js is the context. You keep the part that is yours, the <em>what</em>, and defer the part that is the platform's, the <em>where</em>, until the last responsible moment: run time."
+    },
+    {
+      "type": "aphorism",
+      "text": "Application = Domain × Context → Resolution",
+      "cite": "The Continuum Architecture"
+    },
+    {
+      "type": "p",
+      "text": "Two words carry this whole site, so let us pin them down before going further, in the plainest terms, with an everyday example."
+    },
+    {
+      "type": "define",
+      "term": "Domain",
+      "body": [
+        {
+          "type": "p",
+          "text": "What your app <em>means</em>: its data and its rules, independent of where it runs."
+        },
+        {
+          "type": "p",
+          "text": "<strong>Everyday example.</strong> In a to-do app, \"a task has a title and can be marked done\" is the domain. It is true whether the app runs on a server, on a phone, or nowhere at all yet. It is the part that is <em>yours</em>."
+        }
+      ]
+    },
+    {
+      "type": "define",
+      "term": "Context",
+      "body": [
+        {
+          "type": "p",
+          "text": "Everything your domain does <em>not</em> control: the runtime, the protocol, the shape of the input and output. The part the platform decides."
+        },
+        {
+          "type": "p",
+          "text": "<strong>Everyday example.</strong> The same to-do task might be created by an <code>HTTP POST</code> on a Node server, by a tap in a mobile app, or by an AI agent calling a tool. Different contexts, one domain. Stone.js supplies the context so you do not have to."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "the-same-domain-everywhere",
+      "text": "The same domain, everywhere"
+    },
+    {
+      "type": "p",
+      "text": "Keep an eye on this handler; it comes back a lot. Written once, it serves an HTTP API on Node; the exact same class ships to a Lambda, to a Cloudflare Worker, or becomes a tool an AI agent can call. Nothing below the domain leaks into it."
+    },
+    {
+      "type": "codegroup",
+      "files": [
+        {
+          "name": "TaskService.ts",
+          "decl": "c01",
+          "imp": "c02"
+        },
+        {
+          "name": "TaskController.ts",
+          "decl": "c03",
+          "imp": "c04"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Two ways to write it, declarative and imperative, at strict parity. Pick one with the switch in the header; every example on the site follows your choice."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "What you are about to unlearn",
+      "body": "The runtime is not a foundation you pour before building. It is a value, chosen late, that the framework resolves for you. Once you have felt that, picking a server before writing a line of logic will feel like guessing."
+    },
+    {
+      "type": "h2",
+      "id": "where-this-goes-next",
+      "text": "Where this goes next"
+    },
+    {
+      "type": "p",
+      "text": "Foundations is the architecture itself, the part that holds no matter where the code runs. Contexts follows a single domain as it collapses into backend, frontend, edge and agents. Build turns those ideas into real applications, one recipe at a time. Frontier is where the framework goes next."
+    }
+  ]
+}

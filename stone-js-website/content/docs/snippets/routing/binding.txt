@@ -1,0 +1,64 @@
+=== c01 compile ===
+import { Get, EventHandler, BindingResolver } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+// A resolver receives the param name, its raw value and the container.
+const findTask: BindingResolver = (_key, value, container) => container?.resolve<TaskService>('tasks').find(String(value))
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // Resolve the :id param into a Task before the handler runs.
+  @Get('/:id', { bindings: { id: findTask } })
+  show (event: IncomingHttpEvent) {
+    const task = event.getParam<Task>('id')   // already the resolved Task, not the raw id
+    return task
+  }
+}
+=== c02 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+class TaskController {
+  show (event) { return event.getParam('id') }
+}
+
+// A resolver receives the param name, its raw value and the container.
+const findTask = (_key, value, container) => container.resolve('tasks').find(value)
+
+export const routes = defineRoutes([
+  {
+    path: '/tasks/:id',
+    method: 'GET',
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }),
+    bindings: { id: findTask }
+  }
+])
+=== c03 compile ===
+import { BindingResolver } from '@stone-js/router'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+// A resolver receives the parameter's name, its raw value, and the container.
+export const bindTask: BindingResolver = (_key, value, container) => container?.resolve<TaskService>('tasks').find(String(value))
+
+// A task that does not exist: find() answers undefined, and a required parameter answers 404.
+// Then, in the route options:  bindings: { id: bindTask }
+=== c04 compile ===
+import { DependencyResolver } from '@stone-js/router'
+
+interface TaskService { find: (id: string) => unknown }
+
+// A class that always resolves the same way carries its own resolver.
+export class Task {
+  static resolveRouteBinding (_key: string, value: unknown, container?: DependencyResolver) {
+    return container?.resolve<TaskService>('tasks').find(String(value))   // no 'this' in here: it is called without the class
+  }
+}
+
+// Then, in the route options:  bindings: { id: Task }

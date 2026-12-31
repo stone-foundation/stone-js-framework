@@ -1,0 +1,216 @@
+{
+  "head": {
+    "title": "Azure Functions adapter",
+    "description": "Run your domain on Azure Functions v4 HTTP triggers, unchanged. Azure v4 is Web-standard (HttpRequest → HttpResponseInit), so the adapter maps it straight to an intention and back. A generic adapter handles the other triggers."
+  },
+  "eyebrow": "Adapters",
+  "title": "Azure Functions",
+  "lead": "Azure Functions v4 invokes an HTTP-triggered function with a Web-standard <code>HttpRequest</code> and expects an <code>HttpResponseInit</code> back. <code>@stone-js/azure-functions-http-adapter</code> maps that request to an intention, runs your kernel, and builds the response object the host writes, so your routes run on Azure Functions unchanged.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. Because Azure v4 is Web-standard, the request normalization is the same one the Fetch adapter uses; only the response differs (an <code>HttpResponseInit</code> object rather than a <code>Response</code>)."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the handler you register with <code>@azure/functions</code>. Build the app with <code>stoneApp({ modules: [...] })</code> and use a catch-all route so the universal router owns matching."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "src/functions/stone.ts"
+    },
+    {
+      "type": "h3",
+      "id": "request-bodies",
+      "text": "Request bodies"
+    },
+    {
+      "type": "p",
+      "text": "The adapter reads the request once and exposes the untouched text on <code>event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body). It parses two kinds of body into <code>event.body</code>: JSON (<code>application/json</code> or <code>+json</code>: an object or an array as it is, or <code>{ value }</code> when the JSON is a scalar, a number, a string, a boolean or <code>null</code>) and forms (<code>application/x-www-form-urlencoded</code>, a plain object of string fields). For any other body, text or binary, <code>event.body</code> is <code>{}</code> and the payload is on <code>event.metadata.rawBody</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A JSON body that does not parse is not an error here",
+      "body": "The Azure adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. The adapter applies no size limit of its own either: <code>stone.http.body.limit</code> is not read by this adapter."
+    },
+    {
+      "type": "h2",
+      "id": "generic-non-http-triggers",
+      "text": "Generic (non-HTTP) triggers"
+    },
+    {
+      "type": "p",
+      "text": "For triggers that are not HTTP, a Queue Storage or Service Bus message, an Event Grid or Event Hub event, a Timer or a Blob, use the generic <code>@stone-js/azure-functions-adapter</code> with <code>@AzureFunctions()</code>. The host invokes your function with a trigger input and an <code>InvocationContext</code>. When the input is an object (a JSON queue message, an Event Grid event, a timer), its properties are the event's metadata, so <code>event.get('order')</code> reads them and one handler can dispatch on the trigger. When it is not an object (a text message, a blob delivered as a <code>Buffer</code>), the metadata stays empty and the input is on <code>event.source.rawEvent</code>. The invocation context, <code>triggerMetadata</code> included, is on <code>event.source.rawContext</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c09",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Register the returned handler with the matching binding, e.g. <code>app.storageQueue(...)</code> or <code>app.serviceBusQueue(...)</code>:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c11",
+      "file": "src/functions/stone.ts"
+    },
+    {
+      "type": "h3",
+      "id": "what-your-handler-returns",
+      "text": "What your handler returns"
+    },
+    {
+      "type": "p",
+      "text": "When your handler returns an object, its properties are the response the Functions host receives, which is what an output binding (<code>return: output.storageQueue(...)</code>) takes. A handler that returns nothing answers with an empty response. A value that is not a plain object (a string, a number, an array) is not forwarded."
+    },
+    {
+      "type": "h3",
+      "id": "failures-and-retries",
+      "text": "Failures and retries"
+    },
+    {
+      "type": "p",
+      "text": "Azure treats a trigger invocation as failed only when the handler rejects, which is what triggers the trigger's retry and poison-queue policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, <code>onTerminate</code>) and then rejects with the original error, so the platform sees the failure instead of acknowledging the event."
+    },
+    {
+      "type": "p",
+      "text": "A failure before the handler runs fails the invocation the same way. The kernel is built for each event, so an <code>onInit</code> hook runs on every invocation, not only on a cold start: one that throws fails every invocation, the handler does not run, and <code>onTerminate</code> still does. A failure while the module starts, an <code>onStart</code> hook that throws, rejects <code>run()</code> itself, so the top-level <code>await</code> of your entry fails before any invocation."
+    },
+    {
+      "type": "p",
+      "text": "An app that reports its own failures can opt out with <code>stone.adapter.rethrowOnError = false</code>. The invocation then resolves with the error handler's response (<code>{ statusCode: 500 }</code> by default) instead of failing, and the error is still logged."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c12",
+      "imp": "c13",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set it in afterConfigure, and mind what it gives up",
+      "body": "The adapter in use is copied to <code>stone.adapter</code> after your <code>configure</code> step has run, so a plain <code>defineConfig((blueprint) =&gt; blueprint.set(...))</code> that sets this key has no effect. Use <code>afterConfigure</code> as above, or the decorator option. And with the opt-out on, a handler that throws does not fail the invocation: the host sees a success."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build the function output and deploy with the Azure Functions Core Tools or your IaC of choice. The per-invocation model matches the Continuum's per-event context exactly."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "which-adapter",
+      "text": "Which adapter"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Package",
+      "rows": [
+        {
+          "name": "@stone-js/azure-functions-http-adapter",
+          "type": "@AzureFunctionsHttp",
+          "desc": "HTTP-triggered functions (v4 HttpRequest → HttpResponseInit). Use with @Routing."
+        },
+        {
+          "name": "@stone-js/azure-functions-adapter",
+          "type": "@AzureFunctions",
+          "desc": "Generic non-HTTP triggers (Queue Storage, Service Bus, Event Grid, Timer, Blob). A failed invocation rejects."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "adapter-options",
+      "text": "Adapter options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "stone.adapter.rethrowOnError",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Generic adapter. Reject the invocation when the handler throws, so Azure applies the trigger retry and poison-queue policy. Set it on the adapter configuration: <code>rethrowOnError</code> in the <code>@AzureFunctions()</code> options, or <code>afterConfigure</code> for the imperative form."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Stack it to keep options open",
+      "body": "Add <code>@NodeHttp()</code> or <code>@Fetch()</code> alongside <code>@AzureFunctionsHttp()</code> and the same build runs locally on Node, on the edge, and on Azure Functions; the runtime that receives the request collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "Fetch adapter",
+          "path": "/docs/adapters/fetch"
+        },
+        {
+          "title": "GCP Cloud Functions adapter",
+          "path": "/docs/adapters/gcp-cloud-functions"
+        },
+        {
+          "title": "Superposition & collapse",
+          "path": "/docs/foundations/superposition"
+        }
+      ]
+    }
+  ]
+}

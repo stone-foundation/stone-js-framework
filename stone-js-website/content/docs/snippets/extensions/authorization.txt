@@ -1,0 +1,161 @@
+=== c01 ===
+npm i @stone-js/authz
+=== c02 compile ===
+import { Authz } from '@stone-js/authz'
+import { StoneApp } from '@stone-js/core'
+
+@Authz()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { authzBlueprint } from '@stone-js/authz'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])
+=== c04 compile ===
+import { defineAbility } from '@stone-js/authz'
+
+interface User { id: string, role: string }
+
+export const abilityFor = (user?: User) => defineAbility((can, cannot) => {
+  can('read', 'Task')                                              // RBAC: anyone reads
+  can('update', 'Task', ['title', 'done'], { ownerId: user?.id })  // ABAC + field-level: your own, these fields
+  if (user?.role === 'admin') can('manage', 'Task')                // 'manage' = every action
+  cannot('delete', 'Task', { locked: true })                       // an explicit exception
+})
+=== c05 compile ===
+import { authorize } from '@stone-js/authz'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Delete } from '@stone-js/router'
+
+interface TaskService { remove: (id: unknown) => void }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
+  remove (event: IncomingHttpEvent) { return this.tasks.remove(event.getParam('id')) }
+}
+=== c06 skip: framework: TS2769 defineRoutes types a route middleware as MixedPipe<IIncomingEvent, unknown>, so authorize(...) (FunctionalMiddleware<IncomingEvent, OutgoingResponse>) is not assignable (IncomingEvent is missing url, host, pathname, method), @stone-js/router ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { authorize } from '@stone-js/authz'
+
+class TaskController {
+  constructor ({ tasks }) { this.tasks = tasks }
+  remove (event) { return this.tasks.remove(event.getParam('id')) }
+}
+
+export const routes = defineRoutes([
+  { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'remove' }) }
+])
+=== c07 skip: framework: TS2345 subject('Task', task) is Task & ForcedSubject<'Task'>, not assignable to Authorizer.authorize's Subject (string | Record<PropertyKey, unknown>, index signature missing), @stone-js/authz ===
+update (event: IncomingHttpEvent) {
+  const task = this.tasks.find(event.getParam('id'))
+  // Check against a concrete instance (ABAC) with subject() typing.
+  this.authorizer.authorize(event.getUser(), 'update', subject('Task', task))
+  return this.tasks.update(task, event.getBody())
+}
+=== c08 compile ===
+import { Get, EventHandler } from '@stone-js/router'
+
+@EventHandler('/', { authz: 'policy.parent' })
+export class AdminController {
+  @Get('/name', { authz: 'platform.operate' })
+  name () { return 'name' }        // enforced: policy.parent, then platform.operate
+}
+=== c09 compile ===
+import { IPolicy, Policy } from '@stone-js/authz'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Router } from '@stone-js/router'
+
+interface Actor { id: string }
+interface Post { authorId: string }
+interface PostService { find: (id: unknown) => Promise<Post> }
+
+@Policy('post.update')
+export class PostPolicy implements IPolicy<IncomingHttpEvent> {
+  private readonly posts: PostService
+  private readonly router: Router<IncomingHttpEvent>
+
+  constructor ({ posts, router }: { posts: PostService, router: Router<IncomingHttpEvent> }) {   // resolved, like any service
+    this.posts = posts
+    this.router = router
+  }
+
+  async authorize (event: IncomingHttpEvent): Promise<boolean> {
+    const post = await this.posts.find(await this.router.findParam(event, 'id'))
+    return post.authorId === event.getUser<Actor>()?.id
+  }
+}
+
+// and on a route: @Put('/posts/:id', { authz: 'post.update' })
+=== c10 compile ===
+import { MongoAbility } from '@stone-js/authz'
+
+interface Task { id: string, title: string }
+
+export function TaskRow ({ ability, task, remove }: { ability: MongoAbility, task: Task, remove: () => void }) {
+  return (
+    <>
+      {ability.can('delete', task) && <button onClick={remove}>Delete</button>}
+      <input disabled={ability.cannot('update', task, 'title')} />
+    </>
+  )
+}
+=== c11 skip: framework: TS2322 AbilityResolver is (user: unknown) => AppAbility and is not generic, so a resolver typed on your own user is not assignable under strict function types, @stone-js/authz ===
+import { Authz } from '@stone-js/authz'
+import { StoneApp } from '@stone-js/core'
+import { abilityFor } from './abilities'
+
+@Authz({ resolveAbility: abilityFor })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c12 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { authzBlueprint } from '@stone-js/authz'
+import { abilityFor } from './abilities'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authzBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.authz.resolveAbility', abilityFor)
+})
+=== c13 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+const name = () => 'name'
+
+export const routes = defineRoutes([{
+  path: '/',
+  authz: 'policy.parent',
+  children: [
+    // enforced: policy.parent, then platform.operate
+    { path: '/name', method: 'GET', authz: 'platform.operate', handler: defineEventHandler(name) }
+  ]
+}])
+=== c14 skip: framework: TS2339 definePolicy types the event as the agnostic IncomingEvent, which has no getUser (an HTTP event does), @stone-js/authz ===
+import { defineConfig } from '@stone-js/core'
+import { definePolicy } from '@stone-js/authz'
+
+export const postPolicy = definePolicy(({ posts, router }) => async (event) => {   // resolved, like any service
+  const post = await posts.find(await router.findParam(event, 'id'))
+  return post.authorId === event.getUser()?.id
+})
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.authz.policies', { 'post.update': postPolicy })   // registered by hand
+})
+
+// and on a route: [update, { path: '/posts/:id', method: 'PUT', isFactory: true, authz: 'post.update' }]
+=== c15 compile ===
+import { defineAbility } from '@stone-js/authz'
+
+export const abilityFor = (user) => defineAbility((can, cannot) => {
+  can('read', 'Task')                                              // RBAC: anyone reads
+  can('update', 'Task', ['title', 'done'], { ownerId: user?.id })  // ABAC + field-level: your own, these fields
+  if (user?.role === 'admin') can('manage', 'Task')                // 'manage' = every action
+  cannot('delete', 'Task', { locked: true })                       // an explicit exception
+})

@@ -1,0 +1,178 @@
+=== c01 skip: fragment: a member or statement shown outside its class or file ===
+// read, with a default
+const level = config.get('stone.logger.level', 'info')
+=== c02 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  // Pages, layouts and error pages are found here, and nowhere else.
+  input: { views: 'app/{pages,layouts}/**/*.tsx' }
+})
+=== c03 compile ===
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint } from '@stone-js/core'
+import { RequestLimitsMiddleware } from '@stone-js/http-core'
+
+@Configuration()
+export class HttpConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint
+      .set('stone.http.cookie.secret', getString('COOKIE_SECRET'))
+      .set('stone.http.cookie.options', { httpOnly: true, sameSite: 'lax', path: '/' })
+      .set('stone.http.proxies.trustedIp', ['10.0.0.0/8'])
+      .set('stone.http.hosts.trusted', ['tasks.example.com', /\.tasks\.example\.com$/])
+      .set('stone.http.limits.maxHeaders', 60)
+      .add('stone.kernel.middleware', { module: RequestLimitsMiddleware, isClass: true })
+  }
+}
+=== c04 compile ===
+import { getString } from '@stone-js/env'
+import { defineConfig } from '@stone-js/core'
+import { RequestLimitsMiddleware } from '@stone-js/http-core'
+
+export const HttpConfiguration = defineConfig((blueprint) => {
+  blueprint
+    .set('stone.http.cookie.secret', getString('COOKIE_SECRET'))
+    .set('stone.http.cookie.options', { httpOnly: true, sameSite: 'lax', path: '/' })
+    .set('stone.http.proxies.trustedIp', ['10.0.0.0/8'])
+    .set('stone.http.hosts.trusted', ['tasks.example.com', /\.tasks\.example\.com$/])
+    .set('stone.http.limits.maxHeaders', 60)
+    .add('stone.kernel.middleware', { module: RequestLimitsMiddleware, isClass: true })
+})
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { Cors } from '@stone-js/http-core'
+
+@Cors({
+  origin: ['https://app.example.com'],
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['X-Total'],
+  credentials: true,
+  maxAge: 600,
+  preflightStop: true
+})
+@NodeHttp({ default: true })
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c06 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { corsBlueprint } from '@stone-js/http-core'
+
+export const Application = defineStoneApp(
+  {
+    name: 'tasks',
+    http: {
+      cors: {
+        origin: ['https://app.example.com'],
+        methods: ['GET', 'POST'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        exposedHeaders: ['X-Total'],
+        credentials: true,
+        maxAge: 600,
+        preflightStop: true
+      }
+    }
+  },
+  [routerBlueprint, nodeHttpAdapterBlueprint, corsBlueprint]
+)
+=== c07 ===
+curl -i -X OPTIONS http://localhost:8080/tasks \
+  -H 'Origin: https://app.example.com' \
+  -H 'Access-Control-Request-Method: POST'
+=== c08 ===
+HTTP/1.1 204 No Content
+access-control-allow-credentials: true
+access-control-allow-headers: Content-Type,Authorization
+access-control-allow-methods: GET,POST
+access-control-allow-origin: https://app.example.com
+access-control-expose-headers: X-Total
+access-control-max-age: 600
+content-length: 0
+vary: Origin
+=== c09 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+
+@Browser()
+@UseReact({ rootElementId: 'app', ignorePlatforms: ['aws_lambda_http'] })
+@Routing()
+@StoneApp({ name: 'tasks-ui' })
+export class Application {}
+=== c10 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+
+export const Application = defineStoneApp(
+  {
+    name: 'tasks-ui',
+    useReact: { rootElementId: 'app', ignorePlatforms: ['aws_lambda_http'] }
+  },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint]
+)
+=== c11 compile ===
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { LogLevel, StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+// Plain Node middleware: it sees the raw request, before Stone.js builds the event
+const health = (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
+  if (req.url !== '/healthz') return next()
+  res.end('ok')
+}
+
+@NodeHttp({ default: true, printUrls: true, serverMiddleware: [health] })
+@Routing()
+@StoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c12 compile ===
+import { LogLevel, defineConfig, defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+// Plain Node middleware: it sees the raw request, before Stone.js builds the event
+const health = (req, res, next) => {
+  if (req.url !== '/healthz') return next()
+  res.end('ok')
+}
+
+export const Application = defineStoneApp(
+  { name: 'tasks', logger: { level: LogLevel.INFO } },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)
+
+// The adapter in use is copied to stone.adapter after configure: set its keys in afterConfigure
+export const NodeConfiguration = defineConfig({
+  afterConfigure (blueprint) {
+    blueprint.set('stone.adapter.printUrls', true)
+    blueprint.set('stone.adapter.serverMiddleware', [health])
+  }
+})
+=== c13 compile ===
+import { LogLevel, StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@NodeHttp({ default: true })
+@Routing()
+@StoneApp({ name: 'tasks', logger: { level: LogLevel.DEBUG } })
+export class Application {}
+=== c14 compile ===
+import { LogLevel, defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const Application = defineStoneApp(
+  { name: 'tasks', logger: { level: LogLevel.DEBUG } },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)

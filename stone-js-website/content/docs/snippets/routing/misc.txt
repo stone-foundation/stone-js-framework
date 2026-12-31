@@ -1,0 +1,34 @@
+=== c01 compile ===
+import { Any, EventHandler } from '@stone-js/router'
+import { IncomingHttpEvent, notFoundHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/')
+export class Fallback {
+  // A catch-all path, flagged as the fallback: it is tried after every other route.
+  @Any('/:rest*', { fallback: true })
+  notFound (event: IncomingHttpEvent) {
+    return notFoundHttpResponse({ error: 'not_found', path: event.pathname })
+  }
+}
+=== c02 compile ===
+import { useRoute } from '@stone-js/use-react'
+
+export function Nav () {
+  const route = useRoute()
+  const isActive = route?.getOption<string>('name') === 'tasks.list'
+  return <li className={isActive ? 'active' : undefined}>Tasks</li>
+}
+=== c03 compile ===
+import { defineRoutes } from '@stone-js/router'
+import { notFoundHttpResponse } from '@stone-js/http-core'
+
+const notFound = (event) => notFoundHttpResponse({ error: 'not_found', path: event.pathname })
+
+export const routes = defineRoutes([
+  // A catch-all path, flagged as the fallback: it is tried after every other route.
+  [notFound, {
+    path: '/:rest*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    fallback: true
+  }]
+])

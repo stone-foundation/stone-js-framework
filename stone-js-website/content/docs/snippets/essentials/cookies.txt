@@ -1,0 +1,48 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/session')
+export class SessionController {
+  @Get('/')
+  show (event: IncomingHttpEvent) {
+    const theme = event.cookies.getValue<string>('theme', 'light')   // name, default
+    const seen = event.cookies.has('seen')
+    return { theme, seen }
+  }
+}
+=== c02 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { CookieSameSite, jsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/session')
+export class SessionController {
+  @Post('/theme')
+  update () {
+    const response = jsonHttpResponse({ ok: true })
+    response.setCookie('theme', 'dark', {
+      maxAge: 60 * 60 * 24 * 365,   // one year, in seconds
+      httpOnly: true,
+      secure: true,
+      sameSite: CookieSameSite.Lax
+    })
+    return response
+  }
+}
+=== c03 compile ===
+import { CookieSameSite } from '@stone-js/http-core'
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class CookieConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+  }
+}
+=== c04 compile ===
+import { CookieSameSite } from '@stone-js/http-core'
+import { defineConfig } from '@stone-js/core'
+
+export const CookieConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.cookie.options', { path: '/', httpOnly: true, sameSite: CookieSameSite.Strict })
+})

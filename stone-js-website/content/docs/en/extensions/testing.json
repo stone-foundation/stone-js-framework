@@ -1,0 +1,312 @@
+{
+  "head": {
+    "title": "Testing",
+    "description": "Boot the real application in memory and dispatch real events through the kernel. Test behaviour, not mocks."
+  },
+  "eyebrow": "Extensions",
+  "title": "Testing",
+  "lead": "A test is only worth its resemblance to production. <code>@stone-js/testing</code> boots the actual application in memory and sends it real intentions through the same kernel production uses, so you assert on behaviour a caller would see, not on the shape of your mocks.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The package itself knows about no platform: the main entry imports neither an HTTP package nor a browser one. The event factories sit behind subpaths, so a native application, a CLI one or a worker installs nothing it does not use."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Entry",
+      "rows": [
+        {
+          "name": "@stone-js/testing",
+          "type": "always",
+          "desc": "createTestApp, the client, container substitutions, and makeIncomingEvent for a platform-agnostic cause."
+        },
+        {
+          "name": "@stone-js/testing/http",
+          "type": "needs @stone-js/http-core",
+          "desc": "makeIncomingHttpEvent, for an application served over HTTP."
+        },
+        {
+          "name": "@stone-js/testing/browser",
+          "type": "needs @stone-js/browser-core",
+          "desc": "makeIncomingBrowserEvent, for a browser or a React Native application."
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "slot": "docs:extensions/testing"
+    },
+    {
+      "type": "h2",
+      "id": "behaviour-over-mocks",
+      "text": "Behaviour over mocks"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Tests built from mocks verify that your code calls your mocks. They pass while the system is broken and break while it is fine. A test that drives the real boundary verifies what actually happens."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "<code>createTestApp</code> boots your real app on an in-memory adapter and returns a client. <code>app.send(makeIncomingHttpEvent(...))</code> dispatches an event through the full kernel, and you assert on the returned response. No HTTP, no network, full fidelity."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "tests/tasks.test.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A list you maintain is a list that drifts",
+      "body": "Listing modules by hand is still possible, and useful when a test deliberately runs a slice of the application. It is not the default because a forgotten handler answers 404 in a way that reads as a routing bug, and a forgotten <code>@Configuration</code> makes a whole suite validate behaviour production does not have."
+    },
+    {
+      "type": "h3",
+      "id": "frontend-apps-answer-with-a-page",
+      "text": "Frontend apps answer with a page"
+    },
+    {
+      "type": "p",
+      "text": "A rendered page is an HTML string, so it is asserted like any other response. There is no assertion library here on purpose: query that HTML with whatever you already use (happy-dom, jsdom, Testing Library)."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "tests/home.test.ts"
+    },
+    {
+      "type": "h3",
+      "id": "substituting-a-dependency",
+      "text": "Substituting a dependency"
+    },
+    {
+      "type": "p",
+      "text": "A fake repository, a fixed clock, a provider made to fail: <code>bindings</code> substitutes container registrations after your own, in the container the kernel builds for each event, so the code under test resolves the fake exactly as it resolves the real one."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "tests/expiry.test.ts"
+    },
+    {
+      "type": "h3",
+      "id": "one-config-file-tests-included",
+      "text": "One config file, tests included"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone test</code> runs your suite with Vitest, configured from <code>stone.config.mjs</code> like the build is. It does two things a bare runner cannot: it loads <code>.env.test</code> <em>before</em> the runner starts, so a value read at module load sees it, and it hands the test process the same file set the build uses, so a suite cannot boot a different application than the one that ships."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "h3",
+      "id": "keeping-your-own-runner-config",
+      "text": "Keeping your own runner config"
+    },
+    {
+      "type": "p",
+      "text": "A monorepo with one shared Vitest config, or a project that runs unit tests straight from Vitest, does not go through <code>stone test</code> and needs two things from it."
+    },
+    {
+      "type": "p",
+      "text": "The first is the decorators. Stone.js decorators are TC39 2023-11 while your <code>tsconfig.json</code> says <code>experimentalDecorators: true</code> for the type checker; esbuild reads the same file, honours the flag, and emits the <em>legacy</em> form, so the first decorated class a test imports fails to boot. The second is the discovery. <code>createTestApp()</code> imports the files of <code>app/</code> while the test runs, and Vitest leaves the packages of <code>node_modules</code> to Node, whose own <code>import()</code> cannot read a decorated <code>.ts</code> file. Without <code>server.deps.inline</code> the first <code>createTestApp()</code> fails with <code>SyntaxError: Invalid or unexpected token</code>, or with <code>Unknown file extension \".ts\"</code> on Node 20."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "vitest.config.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The same values stone test writes",
+      "body": "<code>decoratorSemantics</code> is exactly what the generated config carries, published so a project imports it instead of copying two flags that must stay right. Its entry point pulls nothing else in, which matters for a file loaded before everything else. Everything besides those two options keeps coming from your own <code>tsconfig.json</code>, so JSX, target and paths behave as they do everywhere. The <code>server.deps.inline</code> line is the other value the generated config carries. A <code>server</code> key of your own under <code>vitest</code> in <code>stone.config.mjs</code> replaces it whole, so keep <code>deps: { inline: ['@stone-js/'] }</code> in it."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Vite 6 or 7, not 8",
+      "body": "The <code>esbuild</code> option is read by Vite 6 and 7. Vite 8 compiles with oxc instead and ignores it, so the run fails with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code> whatever <code>decoratorSemantics</code> says, and <code>stone test</code> writes the same option, so it fails the same way. A plain install of Vitest can resolve Vite 8: pin <code>vite</code> to 6 or 7 in your <code>devDependencies</code>."
+    },
+    {
+      "type": "p",
+      "text": "It buys the decorators and the discovery, and nothing more: <code>.env.test</code> loaded before the runner starts and the build's own file set are what <code>stone test</code> adds on top, so an integration suite is still better off going through it."
+    },
+    {
+      "type": "aphorism",
+      "text": "Boot the real app. Send a real intention. Assert on the real response."
+    },
+    {
+      "type": "h3",
+      "id": "the-harness-api",
+      "text": "The harness API"
+    },
+    {
+      "type": "props",
+      "nameHeader": "API",
+      "rows": [
+        {
+          "name": "createTestApp(options?)",
+          "type": "(opts) => Promise<TestClient>",
+          "desc": "Boot the app in memory, discovering modules from app/** unless options.modules names them."
+        },
+        {
+          "name": "options.appDir / pattern",
+          "type": "string",
+          "desc": "Where to discover from, for a non-standard layout."
+        },
+        {
+          "name": "options.envFile",
+          "type": "string | false",
+          "desc": "Env file to load before booting. Defaults to .env.test; a missing file is not an error."
+        },
+        {
+          "name": "options.bindings",
+          "type": "Record<string, unknown>",
+          "desc": "Container substitutions by alias, bound after the app's own registrations."
+        },
+        {
+          "name": "app.send(event)",
+          "type": "(event) => Promise<Response>",
+          "desc": "Dispatch an event through the full kernel."
+        },
+        {
+          "name": "options.blueprint",
+          "type": "Partial<StoneBlueprint>",
+          "desc": "Configuration to force, merged after the app's own modules so it wins. The counterpart of bindings: one replaces a service, the other replaces a value."
+        },
+        {
+          "name": "options.platform",
+          "type": "string",
+          "desc": "The context to run as, when an app stacks several. A browser or native renderer registers itself against it."
+        },
+        {
+          "name": "makeIncomingHttpEvent(opts)",
+          "type": "(opts) => event",
+          "desc": "From /http. Build a real HTTP event: { method, url, body, headers, ip }. The query string of the url is the query of the event."
+        },
+        {
+          "name": "makeIncomingBrowserEvent(opts)",
+          "type": "(opts) => event",
+          "desc": "From /browser. Build the event a browser or native app receives: { url, metadata }. Keeps your own scheme, so myapp://tasks/42 reaches the route a phone reaches."
+        },
+        {
+          "name": "response.statusCode",
+          "type": "number",
+          "desc": "The response status."
+        },
+        {
+          "name": "response.json()",
+          "type": "<T>() => T",
+          "desc": "The body as data: parsed when the payload is a JSON string."
+        },
+        {
+          "name": "response.html() / text()",
+          "type": "() => string",
+          "desc": "The body as text: a rendered page, or what the handler of a command returned. What a command prints through <code>commandOutput</code> is not part of the response."
+        },
+        {
+          "name": "makeIncomingEvent(metadata)",
+          "type": "(metadata) => event",
+          "desc": "Build a generic event whose metadata is what you pass: the raw cause an adapter keeps, such as a command (<code>_task</code> and its arguments) or a message from a bus (<code>detail-type</code>, <code>detail</code>)."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "every-context-one-harness",
+      "text": "Every context, one harness"
+    },
+    {
+      "type": "p",
+      "text": "Because the harness dispatches intentions through the kernel, the same test covers the behaviour whether the app will finally run on Node, on the edge, or as agent tools. You test the domain once; the contexts do not change what it does."
+    },
+    {
+      "type": "p",
+      "text": "HTTP is not the only cause. <code>makeIncomingHttpEvent</code> builds an HTTP intention; <code>makeIncomingEvent</code> builds a generic one, whose argument becomes the metadata of the event: what an adapter keeps of the raw cause. The same <code>app.send()</code> then exercises a CLI command or a message from a bus, no server and no argv parsing required. An agent tool call is an HTTP request to the MCP endpoint, so it is sent as one: <code>makeIncomingHttpEvent</code> with a <code>POST</code> to <code>/mcp</code>."
+    },
+    {
+      "type": "p",
+      "text": "Build the event the adapter would. The CLI adapter keeps the name of the command under <code>_task</code>, and the other keys are its arguments. A command is matched on <code>_task</code>, by its name or its alias, so that is the key to set: a <code>name</code> is only one more argument."
+    },
+    {
+      "type": "p",
+      "text": "The response of a command is what its <code>handle</code> returned: <code>text()</code> is <code>undefined</code> for a command that only prints, because what goes through <code>commandOutput</code> is written to the console, not returned. Assert on what the command does instead: the example below swaps the service it calls for a fake that records its arguments, and checks that the <code>days</code> of the event reached it."
+    },
+    {
+      "type": "p",
+      "text": "An application that <em>renders</em> needs its own: a browser and a phone receive an <code>IncomingBrowserEvent</code>, and the React renderer keys its hydration snapshot on that event's identity. Name the platform, send the event that platform delivers, and a native application is tested exactly like a web one."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "tests/TaskScreen.spec.ts"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "tests/prune.test.ts"
+    },
+    {
+      "type": "p",
+      "text": "A message from a bus is routed by a key that its adapter reads from the raw event. The listener of the <link to=\"/docs/extensions/event-bus\">Event Bus</link> page keys on <code>detail-type</code>, the property EventBridge puts the event name in, and hands its handler the <code>detail</code> as the payload:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c12",
+      "file": "tests/orders.test.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The rule, not the aspiration",
+      "body": "Across the framework, every fixed bug earns a behavioural test, and each module carries its own suite behind a coverage gate. The harness you use is the harness the framework uses on itself."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Event Bus",
+          "path": "/docs/extensions/event-bus"
+        },
+        {
+          "title": "Event handlers",
+          "path": "/docs/essentials/event-handlers"
+        },
+        {
+          "title": "Error handling",
+          "path": "/docs/essentials/errors"
+        },
+        {
+          "title": "Routing",
+          "path": "/docs/routing"
+        }
+      ]
+    }
+  ]
+}

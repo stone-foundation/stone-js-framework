@@ -40,7 +40,7 @@
       {
         "value": "multi-tenant",
         "title": "Multi-tenant (subdomain routing)",
-        "description": "Capture the tenant from the subdomain and scope every request to it, with the universal router.",
+        "description": "Resolve the tenant from the host once, in a guard, and scope every request to it: an unknown host is a 404 and a query string cannot pick the tenant.",
         "tags": [
           "routing",
           "multi-tenant",
@@ -74,7 +74,7 @@
       {
         "value": "agent-superpowers",
         "title": "Agent superpowers (MCP dev)",
-        "description": "Give your coding agent superpowers with `stone mcp` (@stone-js/mcp-dev): serve the framework's knowledge and this app's own structure as tools.",
+        "description": "A tasks API with both MCP modules: `stone mcp` (@stone-js/mcp-dev) gives your coding agent the framework's knowledge and this app's structure, and @stone-js/mcp exposes its routes to an agent as tools.",
         "tags": [
           "mcp",
           "mcp-dev",
@@ -104,6 +104,18 @@
           "uploads"
         ],
         "path": "signed-url-uploads"
+      },
+      {
+        "value": "spec-driven",
+        "title": "Spec-driven development",
+        "description": "Write the spec first: numbered acceptance criteria, a schema, acceptance tests on the real kernel, a committed OpenAPI contract and a traceability check, with rules for your coding agent.",
+        "tags": [
+          "spec-driven",
+          "testing",
+          "openapi",
+          "agents"
+        ],
+        "path": "spec-driven"
       }
     ]
   },
@@ -129,6 +141,7 @@
     "openapi-contract",
     "realtime-chat",
     "signed-url-uploads",
+    "spec-driven",
     "stateless-auth"
   ],
   "publishConfig": {

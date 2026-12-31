@@ -1,0 +1,68 @@
+{
+  "head": {
+    "title": "Terminating & response middleware",
+    "description": "Do work after the response is ready: shape it, add headers, or run cleanup, all on the way out of the pipe."
+  },
+  "eyebrow": "Middleware",
+  "title": "Terminating & response middleware",
+  "lead": "Because a middleware wraps <code>next</code>, it owns both sides of the request: before, on the way in, and after, on the way out. The way out is where you shape the response, add headers, and run work that should happen once the outcome is known.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "acting-on-the-response",
+      "text": "Acting on the response"
+    },
+    {
+      "type": "p",
+      "text": "Await <code>next(event)</code> to get the response the handler (and inner middleware) produced, then modify or wrap it before returning. This is how envelopes, timing headers and response-wide transforms are done, in one place, for many routes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c01",
+      "file": "app/middleware/SecurityHeaders.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "The way in guards the request. The way out finishes the response."
+    },
+    {
+      "type": "h2",
+      "id": "cleanup-after-the-response",
+      "text": "Cleanup after the response"
+    },
+    {
+      "type": "p",
+      "text": "Work that must run whether or not the handler threw belongs in a <code>finally</code> around <code>next</code>: close a span, release a lease, record a metric. It runs on success and on error alike."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c02",
+      "file": "app/middleware/Trace.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Heavy after-work in serverless",
+      "body": "On serverless and edge runtimes the response may be sent before the function fully unwinds. For genuinely fire-and-forget work (analytics, webhooks), prefer an event and a listener over blocking the response path; keep the pipe's way-out fast."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Registering middleware",
+          "path": "/docs/middleware/registering"
+        },
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Events & listeners",
+          "path": "/docs/essentials/events"
+        }
+      ]
+    }
+  ]
+}

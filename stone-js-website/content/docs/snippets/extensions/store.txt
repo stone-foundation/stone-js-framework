@@ -1,0 +1,154 @@
+=== c01 ===
+npm i @stone-js/store
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Store, defineStore } from '@stone-js/store'
+
+@Store({ stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })] })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
+
+// Enable the module on the manifest, then hand it the stores
+export const Application = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' } })
+  ])
+})
+=== c04 compile ===
+import { FeatureStore, StateStore } from '@stone-js/store'
+
+interface Competition { id: string, name: string }
+interface CompetitionClient { list: () => Promise<Competition[]> }
+
+interface CompetitionState {
+  list: Competition[]
+  selected?: Competition
+}
+
+@FeatureStore('competition')
+export class CompetitionStore extends StateStore<CompetitionState> {
+  private readonly client: CompetitionClient
+
+  constructor ({ competitionClient }: { competitionClient: CompetitionClient }) {
+    super({ list: [] })
+    this.client = competitionClient
+  }
+
+  async load (): Promise<void> {
+    this.setState({ list: await this.client.list() })
+  }
+
+  choose (id: string): void {
+    this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
+  }
+}
+=== c05 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, StateStore, storeBlueprint } from '@stone-js/store'
+
+// The same class, without the decorator
+class CompetitionStore extends StateStore {
+  constructor ({ competitionClient }) {
+    super({ list: [] })
+    this.client = competitionClient
+  }
+
+  async load () {
+    this.setState({ list: await this.client.list() })
+  }
+
+  choose (id) {
+    this.setState((state) => ({ selected: state.list.find((c) => c.id === id) }))
+  }
+}
+
+// The module is enabled once per application, as above
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+// Registered imperatively: neither paradigm can do what the other cannot.
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' })
+  ])
+})
+=== c06 compile ===
+import type { IStore } from '@stone-js/store'
+import { useContainer } from '@stone-js/use-react'
+
+interface Tasks { items: Array<{ id: string, title: string }>, filter: string }
+
+export function TaskList () {
+  const store = useContainer().make<IStore<Tasks>>('store.tasks')
+  const items = store.select((state) => state.items)
+
+  return <ul>{items.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
+}
+=== c07 compile ===
+import type { IStore } from '@stone-js/store'
+
+interface Task { id: string, title: string }
+interface Tasks { items: Task[], filter: string }
+
+export class TaskService {
+  private readonly tasks: IStore<Tasks>
+
+  // Anywhere the container reaches: a handler, a service, a page.
+  constructor ({ 'store.tasks': tasks }: { 'store.tasks': IStore<Tasks> }) {
+    this.tasks = tasks
+  }
+
+  addTask (task: Task): void {
+    this.tasks.setState((state) => ({ items: [...state.items, task] }))
+  }
+}
+=== c09 compile ===
+import { defineConfig } from '@stone-js/core'
+import { defineStore, StateStore } from '@stone-js/store'
+import { CompetitionStore } from './competition/CompetitionStore'
+
+export const AppConfig = defineConfig((blueprint) => {
+  // One list: the class store above and the factory store side by side.
+  blueprint.set('stone.store.stores', [
+    defineStore(CompetitionStore, { name: 'competition' }),
+    defineStore(
+      (container) => StateStore.create({ scores: container.make('feed').initial() }),
+      { name: 'live', isFactory: true }
+    )
+  ])
+})
+=== c10 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Store, defineStore } from '@stone-js/store'
+
+@Store({
+  stores: [defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })]
+})
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c11 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { defineStore, storeBlueprint } from '@stone-js/store'
+
+export const App = defineStoneApp({ name: 'app' }, [storeBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.store.stores', [
+    defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })
+  ])
+})
+=== c12 skip: fragment: a member or statement shown outside its class or file ===
+const tasks = container.make('store.tasks')
+tasks.setState({ filter: 'done' })
+
+// Default: every resolution is a new store, built from the declared state.
+container.make('store.tasks') === tasks                     // false
+container.make('store.tasks').getState().filter             // 'all'
+
+// With perRequest: false: the same store, for the rest of the event.
+container.make('store.tasks') === tasks                     // true
+container.make('store.tasks').getState().filter             // 'done'

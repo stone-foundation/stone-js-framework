@@ -1,0 +1,128 @@
+{
+  "head": {
+    "title": "Internals",
+    "description": "How the pieces fit at runtime: from a raw cause to a response, through the adapter, the build phase, the kernel and the container."
+  },
+  "eyebrow": "Frontier",
+  "title": "Internals",
+  "lead": "You can use Stone.js without any of this, but seeing how a request actually flows makes the rest obvious. There are two timelines: setup, which runs once, and the per-event path, which runs for every cause. Both are pipelines over the same three primitives.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "setup-once",
+      "text": "Setup, once"
+    },
+    {
+      "type": "p",
+      "text": "At startup the CLI has already discovered your modules and their metadata. The <code>BlueprintBuilder</code> runs a pipeline of blueprint middleware that reads that metadata (and your <code>define*</code> modules) and composes the Blueprint. It is then frozen. The long-lived adapter is created and starts listening."
+    },
+    {
+      "type": "aphorism",
+      "text": "Setup is a pipeline over the manifest. It runs once, and freezes."
+    },
+    {
+      "type": "h2",
+      "id": "the-collapse-at-run-time",
+      "text": "The collapse, at run time"
+    },
+    {
+      "type": "p",
+      "text": "Between setup and the first event sits one decision: which context. When <code>StoneFactory.run()</code> executes, it resolves a single adapter from the stack. The one whose alias matches the current platform, else the one marked <code>default</code>, else the only one present. That resolution is the contextual collapse, and it happens when the app runs, never at build or deploy. The same artifact, started on Node, collapses to the Node adapter; started on Lambda, to the Lambda one."
+    },
+    {
+      "type": "aphorism",
+      "text": "Deploy places the artifact. Running is what chooses the context."
+    },
+    {
+      "type": "h2",
+      "id": "per-event",
+      "text": "Per event"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Step",
+      "rows": [
+        {
+          "name": "1. Capture",
+          "type": "adapter",
+          "desc": "The adapter receives the platform’s raw cause."
+        },
+        {
+          "name": "2. Normalise",
+          "type": "adapter",
+          "desc": "It builds an IncomingEvent, the intention."
+        },
+        {
+          "name": "3. Scope",
+          "type": "kernel",
+          "desc": "The kernel creates a fresh container and resolves handlers/services into it."
+        },
+        {
+          "name": "4. Pipeline",
+          "type": "kernel",
+          "desc": "The event flows through the middleware pipeline to the resolved handler."
+        },
+        {
+          "name": "5. Handle",
+          "type": "domain",
+          "desc": "Your handler runs and returns a value (or throws)."
+        },
+        {
+          "name": "6. Resolve",
+          "type": "kernel",
+          "desc": "The result (or a mapped error) becomes a response."
+        },
+        {
+          "name": "7. Emit",
+          "type": "adapter",
+          "desc": "The adapter turns the response into a native effect; the container is discarded."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "where-the-primitives-show-through",
+      "text": "Where the primitives show through"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Pipeline</strong>: both the build phase (step over the manifest) and the middleware chain (step over the event).",
+        "<strong>Container</strong>: the per-event scope created at step 3 and discarded at step 7.",
+        "<strong>Config</strong>: the frozen Blueprint every step reads."
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "resolution-details",
+      "text": "Resolution details"
+    },
+    {
+      "type": "p",
+      "text": "Handlers and services are resolved by alias, not by type reflection, because Stone.js uses TC39 metadata, not reflect-metadata. A constructor receives one object of resolved bindings and destructures the names it wants. Singletons are cached in the current container, so they live for one event."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Two timelines, one idea",
+      "body": "Setup and the per-event path look different but are the same shape: a value sent through ordered steps. Once you see the pipeline in both, the framework has no more secrets, only compositions of three small primitives."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Primitives",
+          "path": "/docs/primitives"
+        },
+        {
+          "title": "Lifecycle & the kernel",
+          "path": "/docs/foundations/lifecycle"
+        },
+        {
+          "title": "The build & targets",
+          "path": "/docs/blueprint/build"
+        }
+      ]
+    }
+  ]
+}

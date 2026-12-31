@@ -1,3 +1,4 @@
+import { ValidationFailureBody } from './schemas'
 import { ValidationError } from '@stone-js/validation'
 import { ErrorHandler, IErrorHandler, Promiseable } from '@stone-js/core'
 import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-core'
@@ -5,14 +6,18 @@ import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-cor
 /**
  * ValidationErrorHandler
  *
- * Maps a failed schema (the 422 the contract advertises) to an HTTP 422 with field-keyed issues.
+ * Answers a failed schema with the 422 the contract advertises: a message and the issues keyed by
+ * field (`body.title`). The validation module throws a `ValidationError` and says nothing about HTTP,
+ * so the status is this application's decision, and it is stated here once.
  */
 @ErrorHandler({ error: ['ValidationError'] })
 export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> {
   handle (error: ValidationError, _event: IncomingHttpEvent): Promiseable<unknown> {
-    return {
-      statusCode: HTTP_UNPROCESSABLE_ENTITY,
-      content: { message: 'The given data failed validation.', errors: error.toIssuesRecord() }
+    const content: ValidationFailureBody = {
+      message: 'The given data failed validation.',
+      errors: error.toIssuesRecord()
     }
+
+    return { statusCode: HTTP_UNPROCESSABLE_ENTITY, content }
   }
 }

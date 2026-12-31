@@ -1,0 +1,115 @@
+=== c01 ===
+npm i @stone-js/realtime
+npm i ioredis   # only for the Redis (multi-node) fan-out
+npm i ws        # only for the Node client (the browser uses the global WebSocket)
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Realtime } from '@stone-js/realtime'
+
+@Realtime({ driver: 'redis', options: { host: 'localhost', port: 6379 }, prefix: 'rt' })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c03 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { realtimeBlueprint } from '@stone-js/realtime'
+
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [realtimeBlueprint])
+
+// Then configure it
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.realtime', {
+    default: 'redis',
+    connections: [
+      { name: 'redis', driver: 'redis', options: { host: 'localhost', port: 6379 }, prefix: 'rt' }
+    ]
+  })
+})
+=== c04 compile ===
+import { Broadcaster } from '@stone-js/realtime'
+
+export class OrderService {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }          // the default broadcaster
+
+  async ship (order: { id: string }): Promise<void> {
+    // every subscriber of the channel receives it, on this node or across the Redis fleet
+    await this.realtime.to(`order:${order.id}`).emit('shipped', { at: Date.now() })
+  }
+}
+=== c05 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { Broadcaster, RealtimeGateway, OnConnect, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
+
+@RealtimeGateway()
+export class Chat {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+
+  @OnConnect()    onConnect (_: unknown, event: IncomingEvent) { const connection = connectionOf(event) /* greet, authorize… */ }
+  @OnDisconnect() onLeave (_: unknown, event: IncomingEvent)   { /* clean up presence… */ }
+
+  @OnEvent('room:1', 'message')
+  async onMessage (payload: unknown, event: IncomingEvent) {
+    await this.realtime.to('room:1').emit('message', payload)
+  }
+}
+=== c06 compile ===
+import { Broadcaster } from '@stone-js/realtime'
+
+export class Room {
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }
+  async who (channel: string) {
+    return await this.realtime.members(channel)   // [{ connectionId, info }]
+  }
+}
+=== c07 skip: a file of the reader's own project (render is not shown) ===
+import { RealtimeClient } from '@stone-js/realtime'
+
+const realtime = RealtimeClient.create({ url: 'wss://api.example.com/ws' })
+
+realtime.on('room:1', (message) => render(message.payload))
+await realtime.to('room:1').emit('message', { text: 'hi' })
+=== c08 compile ===
+import { defineConfig, defineService, defineStoneApp } from '@stone-js/core'
+import { defineKeyRoute, keyRoutingBlueprint } from '@stone-js/router'
+import { CONNECT, DISCONNECT, eventKey, connectionOf, realtimeBlueprint } from '@stone-js/realtime'
+
+// The manifest lists the key router next to realtime (the decorator adds it for you)
+export const App = defineStoneApp({ name: 'app' }, [realtimeBlueprint, keyRoutingBlueprint])
+
+export class Chat {
+  constructor ({ realtime }) { this.realtime = realtime }
+
+  onConnect (_, event) { const connection = connectionOf(event) /* greet, authorize… */ }
+  onLeave (_, event)   { /* clean up presence… */ }
+
+  async onMessage (payload, event) {
+    await this.realtime.to('room:1').emit('message', payload)
+  }
+}
+
+// A gateway is a service, built by the container.
+export const ChatService = defineService(Chat, { isClass: true, alias: 'chat' })
+
+// One key route per method, on the same class.
+export const GatewayConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.keyRouting.definitions', [
+    defineKeyRoute(CONNECT, Chat, { isClass: true, action: 'onConnect' }),
+    defineKeyRoute(DISCONNECT, Chat, { isClass: true, action: 'onLeave' }),
+    defineKeyRoute(eventKey('room:1', 'message'), Chat, { isClass: true, action: 'onMessage' })
+  ])
+})
+=== c09 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { realtimeClientBlueprint } from '@stone-js/realtime'
+
+export const App = defineStoneApp({ name: 'web' }, [realtimeClientBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.realtime.clientUrl', 'wss://api.example.com/ws')
+})

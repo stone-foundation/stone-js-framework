@@ -1,0 +1,104 @@
+=== c01 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+// global: true puts the class on the kernel pipeline, which every event goes through.
+@Middleware({ global: true })
+export class EnsureJson {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    // A request that carries a body must say it is JSON.
+    if (!event.isMethodSafe() && event.contentType !== 'application/json') {
+      throw new HttpError('JSON required', 415)     // short-circuit: never calls next
+    }
+    return next(event)
+  }
+}
+=== c02 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+// Functional: the simplest form. defineMiddleware registers it on the kernel pipeline.
+export const ensureJson = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    if (!event.isMethodSafe() && event.contentType !== 'application/json') throw new HttpError('JSON required', 415)
+    return next(event)
+  }
+)
+=== c03 compile ===
+import { FunctionalMiddleware } from '@stone-js/core'
+import { HttpError, IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+declare function overLimit (event: IncomingHttpEvent, perMinute: number): boolean   // your own check
+
+export const rateLimit = (perMinute: number): FunctionalMiddleware<IncomingHttpEvent, OutgoingHttpResponse> =>
+  (event, next) => {
+    if (overLimit(event, perMinute)) throw new HttpError('Too many requests', 429)
+    return next(event)
+  }
+=== c04 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ global: true })
+export class Envelope {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const response = await next(event)
+    response
+      .setContent({ data: response.originalContent, meta: { at: Date.now() } })
+      .setContentType('json')
+      .removeHeader(['content-length', 'etag'])     // they described the old body
+    return response
+  }
+}
+=== c05 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { rateLimit } from './middleware/rateLimit'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Post('/', { middleware: [rateLimit(60)] })
+  create (event: IncomingHttpEvent) { /* at most 60 a minute */ }
+}
+=== c06 compile ===
+import { defineRoutes } from '@stone-js/router'
+import { rateLimit } from './middleware/rateLimit'
+
+const createTask = (event) => { /* at most 60 a minute */ }
+
+export const routes = defineRoutes([
+  [createTask, { path: '/tasks', method: 'POST', middleware: [rateLimit(60)] }]
+])
+=== c07 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const envelope = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    const response = await next(event)
+    response
+      .setContent({ data: response.originalContent, meta: { at: Date.now() } })
+      .setContentType('json')
+      .removeHeader(['content-length', 'etag'])       // they described the old body
+    return response
+  }
+)
+=== c08 compile ===
+import { HttpError } from '@stone-js/http-core'
+
+// Your own check.
+const overLimit = (event, perMinute) => false
+
+// A function that takes the options and returns the pipe itself.
+export const rateLimit = (perMinute) => (event, next) => {
+  if (overLimit(event, perMinute)) throw new HttpError('Too many requests', 429)
+  return next(event)
+}

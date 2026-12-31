@@ -1,0 +1,24 @@
+=== c01 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Browser()    // resolve in the browser (hydration, client nav)
+@NodeHttp()   // ...and on the server (first paint)
+@UseReact()
+@Routing()
+@StoneApp()
+export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks-ui' },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint, nodeHttpAdapterBlueprint]
+)

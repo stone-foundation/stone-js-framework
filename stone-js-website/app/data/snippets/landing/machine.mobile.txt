@@ -1,0 +1,17 @@
+import { View, Text } from 'react-native'
+import { Page } from '@stone-js/use-react-native'
+
+@Page('/tasks')
+export class TasksScreen {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  handle () { return this.tasks.list() }
+
+  render ({ data }) {
+    return (
+      <View>
+        {data.map((t) => <Text key={t.id}>{t.title}</Text>)}
+      </View>
+    )
+  }
+}

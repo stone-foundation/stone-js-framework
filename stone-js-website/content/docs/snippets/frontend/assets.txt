@@ -1,0 +1,12 @@
+=== c01 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  input: { mainCSS: '/assets/css/index.css' }   // auto-linked
+})
+=== c02 skip: a file of the reader's own project (@img/logo.svg is not shown, an asset the bundler resolves through the @img alias) ===
+import mark from '@img/logo.svg'      // resolves to assets/images/logo.svg
+
+export function Logo () {
+  return <img src={mark} alt='Tasks' width={32} height={32} />
+}

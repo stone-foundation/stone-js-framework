@@ -9,6 +9,8 @@ import {
   LogLevel,
   IContainer,
   IBlueprint,
+  IncomingEvent,
+  OutgoingResponse,
   defineConfig,
   AdapterConfig,
   defineStoneApp,
@@ -19,6 +21,7 @@ import {
   AdapterHookListenerContext
 } from '@stone-js/core'
 import { getString } from '@stone-js/env'
+import { headerNames } from './helpers/headers'
 import { routerBlueprint } from '@stone-js/router'
 import { PipelineHookContext } from '@stone-js/pipeline'
 import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
@@ -217,7 +220,7 @@ export const onKernelMiddlewareProcessed = defineHookListener((
   console.log('Middleware count:', pipes.length)
   console.log('Middleware name:', pipe.name)
   console.log('Incoming Source name', passable.source.platform)
-}, { name: 'onTerminate' })
+}, { name: 'onKernelMiddlewareProcessed' })
 
 /**
  * Run before executing each event handler
@@ -244,9 +247,9 @@ export const onExecutingErrorHandler = defineHookListener(({ error }: { error: a
  *
  * @param container - The container
  */
-export const onPreparingResponse = defineHookListener(({ response }: { response: OutgoingHttpResponse }): void => {
+export const onPreparingResponse = defineHookListener(({ response }: { response: OutgoingResponse }): void => {
   console.log('Preparing response...')
-  console.log('Response headers', response.headers)
+  console.log('Response header names', headerNames(response))
 }, { name: 'onPreparingResponse' })
 
 /**
@@ -254,22 +257,25 @@ export const onPreparingResponse = defineHookListener(({ response }: { response:
  *
  * @param container - The container
  */
-export const onResponsePrepared = defineHookListener(({ response }: { response: OutgoingHttpResponse }): void => {
+export const onResponsePrepared = defineHookListener(({ response }: { response: OutgoingResponse }): void => {
   console.log('Response prepared...')
-  console.log('Response headers', response.headers)
+  console.log('Response header names', headerNames(response))
 }, { name: 'onResponsePrepared' })
 
 /**
  * Run after handling each event
  *
+ * It prints header names, never header values: `Authorization` and `Cookie` carry credentials, and a
+ * log is read by far more people than a request.
+ *
  * @param context - The pipeline context
  */
 export const onEventHandled = defineHookListener((
-  { event, response }: { event: IncomingHttpEvent, response: OutgoingHttpResponse }
+  { event, response }: { event: IncomingEvent, response: OutgoingResponse }
 ): void => {
   console.log('Event handled...')
-  console.log('Event headers', event.headers)
-  console.log('Response headers', response.headers)
+  console.log('Event header names', headerNames(event))
+  console.log('Response header names', headerNames(response))
 }, { name: 'onEventHandled' })
 
 /**

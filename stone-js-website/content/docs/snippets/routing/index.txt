@@ -1,0 +1,69 @@
+=== c01 ===
+npm i @stone-js/router
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@Routing()                     // the router becomes the app's event handler
+@NodeHttp({ default: true })   // an adapter to run it on
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint]
+)
+=== c04 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface NewTask { title: string }
+interface TaskService { list: () => Task[], add: (input: NewTask) => Task }
+
+@EventHandler('/tasks')                 // a controller: a base path + its routes
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')                             // GET /tasks
+  list (event: IncomingHttpEvent) { return this.tasks.list() }
+
+  @Post('/', { name: 'tasks.create' })  // POST /tasks, a named route
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<NewTask>({ title: 'Untitled' })) }
+}
+=== c05 skip: framework: TS2769 a factory handler destructuring the container, ({ tasks }) =>, is not assignable to FactoryEventHandler (resolver?: DependencyResolver | IContainer, so undefined is not assignable to { tasks }) in @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+// A factory handler per route: the container hands it the services it asks for.
+const listTasks = ({ tasks }) => () => tasks.list()
+const createTask = ({ tasks }) => (event) => tasks.add(event.getBody({ title: 'Untitled' }))
+
+export const routes = defineRoutes([
+  [listTasks,  { isFactory: true, path: '/tasks', method: 'GET' }],
+  [createTask, { isFactory: true, path: '/tasks', method: 'POST', name: 'tasks.create' }]
+])
+=== c06 ===
+app/
+  Application.ts     the application, no JSX
+  pages/
+    HomePage.tsx     views, loaded on demand
+=== c07 ===
+$ stone build
+✖ App-level configuration must live in a .ts file, not a .tsx file.
+Lazy views are on (detected from router usage). The following .tsx file(s) contain app-level decorators (e.g. @StoneApp, @Browser, @UseReact):
+  app/Application.tsx
+Move the app-level configuration to a .ts file so it is eagerly loaded.
+You can also set lazy: false in your configuration to disable lazy views entirely.
+=== c08 ===
+$ stone build
+✔ React application built successfully
+
+# The build check looks for decorators, so it does not see this file.
+# The failure is in the browser console, where the application never starts:
+[Stone.js] Failed to start the application. [IntegrationError], Message: "No adapter resolver provided. Ensure that a valid adapter resolver is configured under "stone.adapter.resolver" in the blueprint configuration."

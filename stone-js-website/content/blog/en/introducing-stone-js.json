@@ -1,0 +1,269 @@
+{
+  "lead": "You write a feature once. Then it has to answer an HTTP request, a Lambda invocation, an edge function, a command in a terminal, a call from an AI agent. Each one arrives in a different shape, so the feature gets rewritten, wrapped, or welded to whichever came first. Stone.js starts from another idea: an application is not an object, a thing bound to one place. It is an <strong>act</strong>.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "The platform leaks into the logic"
+    },
+    {
+      "type": "p",
+      "text": "Moving a service to another runtime is rarely a deploy. The request object, the handler signature, the process model and the way a response leaves are threaded through the code that was supposed to be about your product. The runtime you pick on day one becomes the runtime you keep, because leaving it means touching the logic."
+    },
+    {
+      "type": "h2",
+      "text": "An application is an act"
+    },
+    {
+      "type": "p",
+      "text": "An act has a shape: <code>Application = Domain × Context → Resolution</code>. The <strong>domain</strong> is what your software means: its rules and its use cases, the part that would still be true on any platform. The <strong>context</strong> is everything the domain does not control: the runtime, the protocol, the shape of the input and the way a response leaves. The <strong>resolution</strong> is what comes out when the two meet, once per event."
+    },
+    {
+      "type": "p",
+      "text": "Stone.js takes a precise position: it <em>is</em> the context. You write the domain once, and the framework applies the context to it when the application runs, not the other way around."
+    },
+    {
+      "type": "diagram",
+      "layout": "hub",
+      "height": 430,
+      "caption": "Write the domain once. At run time one context applies to it, and one resolution is produced for each event.",
+      "nodes": [
+        {
+          "label": "Your domain",
+          "sub": "written once",
+          "kind": "core"
+        },
+        {
+          "label": "HTTP",
+          "sub": "node-http-adapter",
+          "kind": "context"
+        },
+        {
+          "label": "Serverless",
+          "sub": "aws-lambda-http-adapter",
+          "kind": "context"
+        },
+        {
+          "label": "Edge",
+          "sub": "fetch-adapter",
+          "kind": "context"
+        },
+        {
+          "label": "CLI",
+          "sub": "node-cli-adapter",
+          "kind": "context"
+        },
+        {
+          "label": "Agents",
+          "sub": "mcp",
+          "kind": "context"
+        },
+        {
+          "label": "Browser",
+          "sub": "browser-adapter",
+          "kind": "context"
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Four dimensions, four parts"
+    },
+    {
+      "type": "p",
+      "text": "The act unfolds in four dimensions, and each has one incarnation in the framework."
+    },
+    {
+      "type": "diagram",
+      "layout": "flow",
+      "height": 200,
+      "caption": "Setup runs once, before any event. Then, for each event: an adapter turns a platform cause into an intention, the kernel applies a fresh container and your domain to it, and your code resolves it.",
+      "nodes": [
+        {
+          "label": "Setup",
+          "sub": "Blueprint",
+          "kind": "store"
+        },
+        {
+          "label": "Integration",
+          "sub": "Adapters",
+          "kind": "context"
+        },
+        {
+          "label": "Initialization",
+          "sub": "Kernel",
+          "kind": "context"
+        },
+        {
+          "label": "Functional",
+          "sub": "Your code",
+          "kind": "domain"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Setup</strong> is the Blueprint: one manifest, a tree of <code>stone.*</code> keys, built once before any event, from decorators or from <code>define*</code> helpers.",
+        "<strong>Integration</strong> is the adapters, one package per platform. An adapter captures a raw cause (a request, an invocation, a command), normalises it into an intention, and turns the response back into the platform's native effect.",
+        "<strong>Initialization</strong> is the kernel. For each event it applies a fresh container and your domain to the intention, through middleware, hooks and error handlers.",
+        "<strong>Functional</strong> is your code: handlers and services, with no imposed structure."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The kernel is designed to know no platform: whatever is shaped like HTTP, a CLI or a browser lives in an adapter. It rests on three small primitives (a pipeline, a service container and the Blueprint store), and everything else, the router, validation, the adapters, grafts on through the Blueprint."
+    },
+    {
+      "type": "h2",
+      "text": "One example, written once"
+    },
+    {
+      "type": "p",
+      "text": "A small domain: pricing an order. The service is the domain, and it names no platform."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/QuoteService.ts"
+    },
+    {
+      "type": "p",
+      "text": "The handler is the thin part. It reads an intention from the event and calls the domain; the container hands it the service by its alias."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/QuoteHandler.ts"
+    },
+    {
+      "type": "p",
+      "text": "The manifest is where the context is chosen. Here it is a Node HTTP server:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Scaffold a service starter, replace its <code>app/</code> folder and its sample test with these three files, and run it:"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "That is a complete HTTP API, and the service knows nothing about it. The route says it answers a POST; <code>QuoteService</code> does not know what a POST is. There is no <code>req</code>, no <code>res</code>, no <code>listen()</code>. The adapter in the manifest is the only line that knows this is a server."
+    },
+    {
+      "type": "h2",
+      "text": "The context collapses at run time"
+    },
+    {
+      "type": "p",
+      "text": "Now the same domain on AWS Lambda. Install the adapter and add one line to the manifest. The service and the handler do not change."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Both adapters now sit in the manifest, and nothing is chosen yet. When the app starts, Stone.js settles on exactly one: the contextual collapse. The adapter marked <code>default</code> wins, unless another one recognises its own platform. The Lambda adapters do: they make themselves the default when <code>AWS_LAMBDA_FUNCTION_NAME</code> is set. So you build once. On your laptop the artifact is a Node server; inside Lambda the same file exports a Lambda handler, and the same quote comes back from both. Keep <code>@AwsLambdaHttp()</code> below <code>@NodeHttp({ default: true })</code>, as above: when two adapters both claim the run, the one registered first wins, and decorators apply from the bottom up."
+    },
+    {
+      "type": "p",
+      "text": "That is what \"your app exists in every runtime, until you run it\" means when it is mechanical rather than marketing. A runtime that does not exist yet arrives as an adapter someone writes, not as a release you wait for."
+    },
+    {
+      "type": "h3",
+      "text": "An agent is a context too"
+    },
+    {
+      "type": "p",
+      "text": "An AI agent is one more caller. With <code>@stone-js/mcp</code>, a route becomes a tool when you say so, and a tool call is dispatched to that route as a real request, so whatever guards the route guards the tool. Two lines, and neither is in the service:"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/QuoteHandler.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "The app now serves a <code>/mcp</code> endpoint where an agent can list the tool and call <code>price-quote</code>, and gets the same total back."
+    },
+    {
+      "type": "h2",
+      "text": "Two ways to write it"
+    },
+    {
+      "type": "p",
+      "text": "Stone.js is for JavaScript and TypeScript alike: the example above is typed, the one below is plain JavaScript. Everything so far is declarative. The imperative style writes the same Blueprint with <code>define*</code> helpers and no decorators. The service class only loses its decorator; the rest of the application becomes this:"
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "app/Application.js",
+      "lang": "js"
+    },
+    {
+      "type": "p",
+      "text": "Any module can also take three shapes: a class, a factory (a function that receives the container and returns the object, as the route handler above does), or a plain function that needs nothing injected. The decorators are the standard TC39 ones, with no <code>reflect-metadata</code>. Read more in <link to=\"/docs/foundations/paradigms\">the two paradigms</link> and <link to=\"/docs/foundations/forms\">the three forms</link>."
+    },
+    {
+      "type": "h2",
+      "text": "What ships today"
+    },
+    {
+      "type": "p",
+      "text": "More than fifty packages under <code>@stone-js/*</code>, released together at one version. Everything is published and tested, and the full catalogue is on the <link to=\"/ecosystem\">ecosystem page</link>."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Adapters</strong>: Node (HTTP, WebSocket, CLI), AWS Lambda (generic, HTTP, API Gateway WebSocket), Google Cloud Functions, Azure Functions, Alibaba Cloud Function Compute, Tencent Cloud SCF, any Web-standard fetch runtime (with helpers for Cloudflare, Deno, Bun, Vercel and Netlify), the browser, and React Native.",
+        "<strong>Frontend</strong>: React with SSR, SSG and CSR, on a view layer that is not tied to React, and native screens on the same router.",
+        "<strong>Modules</strong>: router, validation, authentication and authorization, API resources, OpenAPI, realtime, events, queue, cache, cloud files, i18n, notifications, rate limit, store, telemetry and MCP, plus a testing package that boots the real app in memory.",
+        "<strong>Tooling</strong>: a CLI (<code>stone dev</code>, <code>build</code>, <code>preview</code>, <code>test</code>), the scaffolder behind <code>npm create @stone-js</code>, and a dev-time MCP server that teaches your coding agent the framework and your app."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Noowow, a large product, is built entirely with Stone.js: backend, web frontend and mobile."
+    },
+    {
+      "type": "h2",
+      "text": "What this does not do"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>It cannot make your code portable for you.</strong> The framework keeps the platform out of the way; it cannot stop a handler from reaching for a raw platform object. Do that, and that handler is tied to that platform by your own choice.",
+        "<strong>It keeps nothing between events.</strong> The container is rebuilt for every event, and even a service registered as a singleton starts from nothing on the next one. That is why <code>QuoteService</code> holds no state. Whatever must outlive a request belongs in a database or another store you choose.",
+        "<strong>The example trusts its input.</strong> A line whose <code>unitCents</code> is a string produces nonsense. <code>@stone-js/validation</code> enforces a schema at the boundary: see <link to=\"/blog/isomorphic-validation\">one schema, validated on the backend and the form</link>.",
+        "<strong>It is pre-1.0.</strong> Stone.js is at 0.8: published and tested, but the API is not frozen. The <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/ROADMAP.md\">public roadmap</a> puts the freeze at 0.9.0, ahead of 1.0, and lists what remains: checking every adapter against real deployments, and full parity between the two writing styles in every module."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Where to go next"
+    },
+    {
+      "type": "p",
+      "text": "Start with <link to=\"/docs/start/install\">Install &amp; create</link> and <link to=\"/docs/start/first-domain\">Your first domain</link>. The idea behind all of it is in <link to=\"/docs/foundations/continuum\">The Continuum</link> and <link to=\"/docs/foundations/superposition\">Superposition &amp; collapse</link>. To see one codebase on several runtimes, read <link to=\"/blog/one-domain-three-runtimes\">One domain, three runtimes</link>, or pick a ready-made project from the <link to=\"/starters\">starters</link>."
+    },
+    {
+      "type": "p",
+      "text": "Write the domain. The context is Stone.js's job."
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "head": {
+    "title": "Route definitions",
+    "description": "Bind handlers to HTTP verbs and paths with method decorators or defineRoutes: the full set of ways to declare a route."
+  },
+  "eyebrow": "Routing",
+  "title": "Route definitions",
+  "lead": "A route definition ties a method and a path to a handler. Stone.js gives you a decorator per HTTP verb, a controller decorator for grouping, and an imperative equivalent for each, all producing the same route table.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "verb-decorators",
+      "text": "Verb decorators"
+    },
+    {
+      "type": "p",
+      "text": "Inside a controller (a class marked with <code>@EventHandler(basePath)</code>), each method binds to a verb and a sub-path. Paths combine: the controller's base path plus the method's path."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-available-decorators",
+      "text": "The available decorators"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Decorator",
+      "rows": [
+        {
+          "name": "@Get",
+          "type": "(path, options?)",
+          "desc": "Bind a GET route."
+        },
+        {
+          "name": "@Post",
+          "type": "(path, options?)",
+          "desc": "Bind a POST route."
+        },
+        {
+          "name": "@Put",
+          "type": "(path, options?)",
+          "desc": "Bind a PUT route."
+        },
+        {
+          "name": "@Patch",
+          "type": "(path, options?)",
+          "desc": "Bind a PATCH route."
+        },
+        {
+          "name": "@Delete",
+          "type": "(path, options?)",
+          "desc": "Bind a DELETE route."
+        },
+        {
+          "name": "@Options",
+          "type": "(path, options?)",
+          "desc": "Bind an OPTIONS route."
+        },
+        {
+          "name": "@Any",
+          "type": "(path, options?)",
+          "desc": "Match every HTTP method."
+        },
+        {
+          "name": "@Match",
+          "type": "(path, options?)",
+          "desc": "Match a specific set of methods, listed in options.methods."
+        },
+        {
+          "name": "@EventHandler",
+          "type": "(basePath, options?)",
+          "desc": "Mark a class as a controller with a shared base path."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "route-options",
+      "text": "Route options"
+    },
+    {
+      "type": "p",
+      "text": "Every verb decorator (and every entry of <code>defineRoutes</code>) accepts the same option object. The most common are below; later pages cover the rest in context."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "A stable name for URL generation and links."
+        },
+        {
+          "name": "path",
+          "type": "string | string[]",
+          "required": true,
+          "desc": "The path pattern (imperative form; the decorator takes it as its first argument)."
+        },
+        {
+          "name": "method / methods",
+          "type": "HttpMethod | HttpMethod[]",
+          "desc": "The verb(s) matched."
+        },
+        {
+          "name": "middleware",
+          "type": "MixedPipe[]",
+          "desc": "Middleware run on the way to this handler."
+        },
+        {
+          "name": "rules",
+          "type": "Record<string, RegExp | string>",
+          "desc": "Constraints on path parameters."
+        },
+        {
+          "name": "bindings",
+          "type": "Record<string, BindingResolver | IBoundModel | string>",
+          "desc": "Resolve a path parameter into a model. A function (key, value, container) => model; a class with a static resolveRouteBinding; or a string naming a service, 'alias' (its resolveRouteBinding method) or 'alias@method'."
+        },
+        {
+          "name": "defaults",
+          "type": "Record<string, unknown>",
+          "desc": "Default values for optional parameters."
+        },
+        {
+          "name": "isClass / isFactory",
+          "type": "boolean",
+          "desc": "The kind of the handler module (imperative form). A class needs isClass, a factory needs isFactory, a function needs neither."
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "desc": "The method to call on a class handler (imperative form). 'handle' when omitted."
+        },
+        {
+          "name": "handler",
+          "type": "MetaEventHandler",
+          "desc": "The handler of a definition object (imperative form): defineEventHandler(module, options). A pair has no handler option, its first element is the module."
+        },
+        {
+          "name": "redirect",
+          "type": "string | object",
+          "desc": "Redirect instead of handling."
+        },
+        {
+          "name": "prefix",
+          "type": "string | false",
+          "desc": "This route's relation to the router's global prefix: unset inherits it, false escapes it, a string replaces it. Per-route wins, like strict."
+        },
+        {
+          "name": "response",
+          "type": "{ type?, status?, headers? }",
+          "desc": "What the route answers with. The handler returns the payload; the framework builds the response."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "declaring-what-a-route-answers-with",
+      "text": "Declaring what a route answers with"
+    },
+    {
+      "type": "p",
+      "text": "A route already says what it is: its path, its verb, what it accepts, whether it is protected. <code>response</code> is the other half of that sentence, so the handler can stay about the domain and there is one place to read when you want to know what an endpoint returns."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/TasksController.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "type",
+          "type": "'json' | 'jsonp' | 'html' | 'text' | 'file' | 'redirect' | 'no-content'",
+          "default": "'json'",
+          "desc": "What kind of answer it is."
+        },
+        {
+          "name": "status",
+          "type": "number",
+          "default": "200",
+          "desc": "The status a successful answer carries. 302 for a redirect, 204 for no content."
+        },
+        {
+          "name": "headers",
+          "type": "Record<string, string>",
+          "desc": "Headers to send with it."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A method decorator still wins",
+      "body": "<code>@JsonHttpResponse(201)</code> produces the response itself, so when a handler has already answered, the route option steps aside: the more specific statement is the one that holds. The two forms are a choice, not a conflict. The published contract reads the same declaration, so a route answering <code>201</code> is documented as answering <code>201</code> without saying it twice."
+    },
+    {
+      "type": "h2",
+      "id": "two-shapes-of-a-route-three-forms-of-a-handler",
+      "text": "Two shapes of a route, three forms of a handler"
+    },
+    {
+      "type": "p",
+      "text": "Declaratively, a route is a method under a verb decorator, so the handler is a class. Imperatively, a handler can be a class, a factory or a plain function, and each entry of <code>defineRoutes</code> comes in one of two shapes. A <strong>pair</strong>, <code>[module, options]</code>, is the short one: its first element is the handler module itself, and the options are the route definition plus the kind of the module. A <strong>definition object</strong> carries a <code>handler</code>, which is <code>defineEventHandler(module, options)</code>, as in the imperative tab of the first listing. It is the shape a <link to=\"/docs/routing/groups\">group</link> needs, because its children are definitions too, and the one to use for a class, since the types of <code>defineRoutes</code> accept a class only there."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Handler module",
+      "rows": [
+        {
+          "name": "function",
+          "type": "(event) => response",
+          "desc": "A plain function: it receives the event and nothing else, and needs no flag. [listTasks, { path: '/tasks', method: 'GET' }]"
+        },
+        {
+          "name": "factory",
+          "type": "(container) => (event) => response",
+          "desc": "Receives the container, returns the handler. Needs isFactory: true. [makeListTasks, { path: '/tasks', method: 'GET', isFactory: true }]"
+        },
+        {
+          "name": "class",
+          "type": "new (container) => object",
+          "desc": "Built by the container, so its constructor receives it. Needs isClass: true, and action names the method to call ('handle' when omitted). As a definition object: { path: '/tasks', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) }."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "The kind of the module is never inferred",
+      "body": "<code>defineRoutes</code> does not look at what the module is, and nothing fails at boot when the flag is missing. A class without <code>isClass: true</code> answers <code>500</code> at the first request. A factory without <code>isFactory: true</code> is called as if it were the handler, and answers an empty <code>200</code>. The result of <code>defineEventHandler</code> is not a module: as the first element of a pair it answers <code>500</code> as well, it belongs in the <code>handler</code> of a definition object. Pick the form that fits; the route table is identical."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Groups & prefixes",
+          "path": "/docs/routing/groups"
+        },
+        {
+          "title": "Event handlers",
+          "path": "/docs/foundations/forms"
+        }
+      ]
+    }
+  ]
+}

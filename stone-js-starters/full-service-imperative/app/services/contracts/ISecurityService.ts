@@ -1,5 +1,5 @@
 import { IncomingHttpEvent } from '@stone-js/http-core'
-import { UserLogin, UserToken, UserModel, UserTokenPayload, UserRegister, UserChangePassword } from '../../models/User'
+import { User, UserLogin, UserToken, UserModel, UserTokenPayload, UserRegister, UserChangePassword } from '../../models/User'
 
 /**
  * Security Service contract
@@ -34,13 +34,16 @@ export interface ISecurityService {
   /**
    * Authenticates a user based on a token, IP, and user agent.
    *
+   * A session that a logout or a password change closed, or whose expiry has passed, refuses its
+   * token, however long the token is still valid.
+   *
    * @param token - The JWT token to verify.
    * @param ip - The IP address of the request.
    * @param userAgent - Optional user agent string.
-   * @returns The authenticated user.
-   * @throws UnauthorizedError if token or session info is invalid.
+   * @returns The authenticated user, without its password hash.
+   * @throws UnauthorizedError if token or session info is invalid, or the session is closed or expired.
    */
-  authenticate: (token: string, ip: string, userAgent?: string) => Promise<UserModel>
+  authenticate: (token: string, ip: string, userAgent?: string) => Promise<User>
 
   /**
    * Hashes a plaintext password using bcrypt.
@@ -79,19 +82,23 @@ export interface ISecurityService {
   verifyToken: (token: string) => UserTokenPayload
 
   /**
-   * Registers a new user.
+   * Registers a new user from a name, an email and a password, and nothing else: each must be a
+   * non-empty string, and the id, the avatar and the dates are never taken from the request.
    *
    * @param payload - The user registration data.
-   * @throws BadRequestError if the email is already in use.
+   * @throws BadRequestError if a field is missing or is not a non-empty string, or the email is in use.
    */
   register: (payload: UserRegister) => Promise<void>
 
   /**
-   * Changes the password of a user.
+   * Changes the password of a user. The new password is hashed before it is stored, and every other
+   * open session of the user is closed: the session of the request stays open.
    *
-   * @param user - The user whose password is being changed.
-   * @param password - The old and new passwords.
-   * @throws UnauthorizedError if validation fails.
+   * @param actor - The signed-in user whose password is being changed.
+   * @param payload - The current and the new password.
+   * @param token - The token of the request: its session is the one that stays open.
+   * @throws UnauthorizedError if the current password is wrong.
+   * @throws BadRequestError if there is no new password.
    */
-  changePassword: (user?: UserModel, password?: UserChangePassword) => Promise<void>
+  changePassword: (actor: User | undefined, payload: UserChangePassword | undefined, token: string) => Promise<void>
 }

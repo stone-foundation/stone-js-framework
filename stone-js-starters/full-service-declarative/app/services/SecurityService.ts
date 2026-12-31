@@ -5,7 +5,8 @@ import { UserRepository } from '../repositories/UserRepository'
 import { BadCredentialsError } from '../errors/CredentialsError'
 import { IBlueprint, isEmpty, isNotEmpty, Service } from '@stone-js/core'
 import { BadRequestError, IncomingHttpEvent, UnauthorizedError } from '@stone-js/http-core'
-import { UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
+import { User, toUser, UserLogin, UserToken, UserRegister, UserChangePassword, UserModel, UserTokenPayload } from '../models/User'
+import { isFilled } from '../helpers/input'
 
 /**
  * Security Service Options
@@ -96,14 +97,23 @@ export class SecurityService {
   /**
    * Authenticate a user
    *
+   * The token alone is not enough: it is signed and stays valid until it expires, so the session it
+   * names is read again. A session that a logout or a password change closed, or whose expiry has
+   * passed, refuses the token.
+   *
    * @param token - The token to authenticate
-   * @returns The authenticated user
+   * @returns The authenticated user, without its password hash
   */
-  async authenticate (token: string, ip: string, userAgent?: string): Promise<UserModel> {
+  async authenticate (token: string, ip: string, userAgent?: string): Promise<User> {
     const payload = this.verifyToken(token)
     const user = await this.userRepository.findById(payload.user.id)
+    const session = await this.sessionService.getById(payload.session.id)
 
-    if (payload.session.ip !== ip) {
+    if (isEmpty(session) || isNotEmpty(session.closedAt)) {
+      throw new UnauthorizedError('Session closed')
+    } else if (session.expiresAt <= Date.now()) {
+      throw new UnauthorizedError('Session expired')
+    } else if (payload.session.ip !== ip) {
       throw new UnauthorizedError('Invalid IP address')
     } else if (payload.session.userAgent !== userAgent) {
       throw new UnauthorizedError('Invalid user agent')
@@ -113,7 +123,7 @@ export class SecurityService {
 
     await this.sessionService.updateLastActivity(payload.session)
 
-    return user
+    return toUser(user)
   }
 
   /**
@@ -134,6 +144,7 @@ export class SecurityService {
    * @returns `true` if the password matches, otherwise `false`.
    */
   async comparePassword (password: string, hashedPassword?: string | null): Promise<boolean> {
+    if (typeof password !== 'string') return false
     return await bcrypt.compare(password, hashedPassword ?? '')
   }
 
@@ -150,14 +161,12 @@ export class SecurityService {
       isEmpty(session) ||
       session?.ip !== ip ||
       isNotEmpty(session.closedAt) ||
+      session.expiresAt <= Date.now() ||
       session?.userAgent !== userAgent
     ) {
-      session = await this.sessionService.createForUser(user, ip, userAgent)
+      session = await this.sessionService.createForUser(user, ip, this.sessionLifetime(), userAgent)
     } else {
-      session = await this.sessionService.extend(
-        session,
-        this.blueprint.get<number>('security.jwt.expiresIn', 3600)
-      )
+      session = await this.sessionService.extend(session, this.sessionLifetime())
     }
 
     return jwt.sign(
@@ -171,6 +180,18 @@ export class SecurityService {
       this.blueprint.get<string>('security.secret', 'secret'),
       this.blueprint.get<jwt.SignOptions>('security.jwt')
     )
+  }
+
+  /**
+   * How long a session lasts, in milliseconds.
+   *
+   * It is the lifetime of the token, `security.jwt.expiresIn`, which is in seconds: a token and the
+   * session it names end together.
+   *
+   * @returns The lifetime in milliseconds.
+   */
+  private sessionLifetime (): number {
+    return this.blueprint.get<number>('security.jwt.expiresIn', 3600) * 1000
   }
 
   /**
@@ -193,20 +214,29 @@ export class SecurityService {
   /**
    * Register a user
    *
-   * @param user - The user to register
+   * The route is public, so it takes three fields and nothing else: a name, an email and a password,
+   * each a non-empty string. The id, the avatar and the dates are never taken from the request.
+   *
+   * @param payload - The user to register
+   * @throws BadRequestError if a field is missing or is not a non-empty string, or the email is taken
   */
   async register (payload: UserRegister): Promise<void> {
-    const user = await this.userRepository.findBy({ email: payload.email })
+    const { name, email, password }: Partial<UserRegister> = payload ?? {}
 
-    if (isNotEmpty(user)) {
-      throw new BadRequestError(`The user with email ${payload.email} already exists`)
+    if (!isFilled(name) || !isFilled(email) || !isFilled(password)) {
+      throw new BadRequestError('A name, an email and a password are required')
     }
 
-    const password = await this.hashPassword(payload.password)
+    const user = await this.userRepository.findBy({ email })
+
+    if (isNotEmpty(user)) {
+      throw new BadRequestError(`The user with email ${email} already exists`)
+    }
 
     await this.userRepository.create({
-      ...payload,
-      password,
+      name,
+      email,
+      password: await this.hashPassword(password),
       updatedAt: Date.now(),
       createdAt: Date.now()
     })
@@ -215,18 +245,36 @@ export class SecurityService {
   /**
    * Change the user password
    *
-   * @param user - The user to change the password
-   * @param password - The password to change
+   * The current password must be right, and the new one is hashed before it is stored, exactly as
+   * `register` does: the database never holds a password as it was typed. Every other open session
+   * of the user is closed, so that whoever held the old password is signed out; the session that made
+   * the change stays open and the caller stays signed in.
+   *
+   * @param actor - The signed-in user who changes their password
+   * @param payload - The current password and the new one
+   * @param token - The token of the request: its session is the one that stays open
   */
-  async changePassword (user?: UserModel, password?: UserChangePassword): Promise<void> {
-    if (isEmpty(user)) {
+  async changePassword (actor: User | undefined, payload: UserChangePassword | undefined, token: string): Promise<void> {
+    if (isEmpty(actor)) {
       throw new UnauthorizedError('User not found')
     }
 
-    if (isEmpty(password) || !(await this.comparePassword(password.password, user.password))) {
+    const { session } = this.verifyToken(token)
+
+    const user = await this.userRepository.findById(actor.id)
+
+    if (isEmpty(user) || isEmpty(payload) || !(await this.comparePassword(payload.password, user.password))) {
       throw new UnauthorizedError('Invalid user password')
     }
 
-    await this.userRepository.update(user.id, { password: password.newPassword })
+    if (typeof payload.newPassword !== 'string' || payload.newPassword === '') {
+      throw new BadRequestError('The new password is required')
+    }
+
+    await this.userRepository.update(user.id, {
+      password: await this.hashPassword(payload.newPassword),
+      updatedAt: Date.now()
+    })
+    await this.sessionService.closeOthers(session)
   }
 }

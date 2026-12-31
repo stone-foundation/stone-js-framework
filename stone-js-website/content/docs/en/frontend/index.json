@@ -1,0 +1,130 @@
+{
+  "head": {
+    "title": "Frontend overview",
+    "description": "The view dimension: React pages and layouts on one universal kernel, rendered CSR, SSR or SSG. This site is built with it."
+  },
+  "eyebrow": "Frontend",
+  "title": "Frontend",
+  "lead": "The frontend is another context, not another framework. The same kernel, routing and dependency injection you use on the server now produce views. <code>@stone-js/use-react</code> is the React incarnation of the view dimension, and this documentation site is built with it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-and-enable-react",
+      "text": "Install and enable React"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Add the React view engine and a browser adapter to the manifest. Everything in this section assumes these are in place; where you render (CSR, SSR, SSG) is a separate choice covered on the rendering page."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "A page is a route that resolves into a view. Same kernel, same routing, a different kind of result."
+    },
+    {
+      "type": "h2",
+      "id": "where-the-files-go",
+      "text": "Where the files go"
+    },
+    {
+      "type": "p",
+      "text": "A frontend project splits by what a file is, and the extension says it: declarations and domain code live in files without JSX, and views live in <code>.tsx</code>. In a JavaScript project the split is <code>.js</code> and <code>.jsx</code>. This is the idiomatic layout, and the one the standard and full starters ship."
+    },
+    {
+      "type": "table",
+      "head": [
+        "File",
+        "Holds",
+        "Loaded"
+      ],
+      "rows": [
+        [
+          "<code>app/Application.ts</code>",
+          "The application: its declaration, adapters, view engine, configuration and providers.",
+          "At startup"
+        ],
+        [
+          "Any other <code>.ts</code> file",
+          "Your domain: services and handlers.",
+          "At startup"
+        ],
+        [
+          "<code>.tsx</code> files (<code>app/pages/</code>, <code>app/layouts/</code>)",
+          "Views: pages, layouts and error pages, with the components they share.",
+          "On demand, when lazy views are on"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The directory names are yours to choose: the build finds views by what they declare, anywhere under <code>app/</code>. What matters is the extension: lazy views split <code>.tsx</code> files into chunks, so the application declaration has to sit in a file that is not one. When it does not, the build stops or the application fails to start, depending on how it was declared (<a href=\"https://github.com/stone-foundation/stone-js-framework/issues/125\">#125</a>). The routing section has <link to=\"/docs/routing#growing-a-single-file-app\">the details and what you see</link>, and <link to=\"/docs/reference/config\">the configuration reference</link> shows how to bound where views are searched."
+    },
+    {
+      "type": "h2",
+      "id": "what-the-section-covers",
+      "text": "What the section covers"
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "title": "Layouts",
+          "path": "/docs/frontend/layouts"
+        },
+        {
+          "title": "Components & links",
+          "path": "/docs/frontend/components"
+        },
+        {
+          "title": "Navigation",
+          "path": "/docs/frontend/navigation"
+        },
+        {
+          "title": "Data fetching",
+          "path": "/docs/frontend/data"
+        },
+        {
+          "title": "Head & metadata",
+          "path": "/docs/frontend/head"
+        },
+        {
+          "title": "Error pages",
+          "path": "/docs/frontend/error-pages"
+        },
+        {
+          "title": "Assets",
+          "path": "/docs/frontend/assets"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "title": "use-view",
+          "path": "/docs/frontend/use-view"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The Contexts overview complements this",
+      "body": "The <link to=\"/docs/contexts/frontend\">Frontend context</link> page frames the frontend within the Continuum; this section is the implementation manual. Read the context page for the why, these pages for the how."
+    }
+  ]
+}

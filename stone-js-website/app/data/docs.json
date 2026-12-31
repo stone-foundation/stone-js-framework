@@ -1,0 +1,588 @@
+{
+  "sections": [
+    {
+      "id": "start-here",
+      "items": [
+        {
+          "id": "index",
+          "path": "/docs"
+        },
+        {
+          "id": "start/install",
+          "path": "/docs/start/install"
+        },
+        {
+          "id": "start/first-domain",
+          "path": "/docs/start/first-domain"
+        },
+        {
+          "id": "start/collapse",
+          "path": "/docs/start/collapse"
+        },
+        {
+          "id": "start/anatomy",
+          "path": "/docs/start/anatomy"
+        },
+        {
+          "id": "start/troubleshooting",
+          "path": "/docs/start/troubleshooting"
+        }
+      ]
+    },
+    {
+      "id": "foundations",
+      "items": [
+        {
+          "id": "foundations/continuum",
+          "path": "/docs/foundations/continuum"
+        },
+        {
+          "id": "foundations/domain-context",
+          "path": "/docs/foundations/domain-context"
+        },
+        {
+          "id": "foundations/uncertainty",
+          "path": "/docs/foundations/uncertainty"
+        },
+        {
+          "id": "foundations/superposition",
+          "path": "/docs/foundations/superposition"
+        },
+        {
+          "id": "foundations/ephemeral-context",
+          "path": "/docs/foundations/ephemeral-context"
+        },
+        {
+          "id": "foundations/blueprint",
+          "path": "/docs/foundations/blueprint"
+        },
+        {
+          "id": "foundations/build-phase",
+          "path": "/docs/foundations/build-phase"
+        },
+        {
+          "id": "foundations/lifecycle",
+          "path": "/docs/foundations/lifecycle"
+        },
+        {
+          "id": "foundations/middleware",
+          "path": "/docs/foundations/middleware"
+        },
+        {
+          "id": "foundations/container",
+          "path": "/docs/foundations/container"
+        },
+        {
+          "id": "foundations/providers",
+          "path": "/docs/foundations/providers"
+        },
+        {
+          "id": "foundations/adapters",
+          "path": "/docs/foundations/adapters"
+        },
+        {
+          "id": "foundations/paradigms",
+          "path": "/docs/foundations/paradigms"
+        },
+        {
+          "id": "foundations/forms",
+          "path": "/docs/foundations/forms"
+        }
+      ]
+    },
+    {
+      "id": "essentials",
+      "items": [
+        {
+          "id": "essentials/application",
+          "path": "/docs/essentials/application"
+        },
+        {
+          "id": "essentials/event-handlers",
+          "path": "/docs/essentials/event-handlers"
+        },
+        {
+          "id": "essentials/incoming-event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "id": "essentials/outgoing-response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "id": "essentials/cookies",
+          "path": "/docs/essentials/cookies"
+        },
+        {
+          "id": "essentials/filesystem",
+          "path": "/docs/essentials/filesystem"
+        },
+        {
+          "id": "essentials/configuration",
+          "path": "/docs/essentials/configuration"
+        },
+        {
+          "id": "essentials/environment",
+          "path": "/docs/essentials/environment"
+        },
+        {
+          "id": "essentials/events",
+          "path": "/docs/essentials/events"
+        },
+        {
+          "id": "essentials/errors",
+          "path": "/docs/essentials/errors"
+        },
+        {
+          "id": "essentials/logging",
+          "path": "/docs/essentials/logging"
+        },
+        {
+          "id": "essentials/hooks",
+          "path": "/docs/essentials/hooks"
+        }
+      ]
+    },
+    {
+      "id": "dependency-injection",
+      "items": [
+        {
+          "id": "di/index",
+          "path": "/docs/di"
+        },
+        {
+          "id": "di/services",
+          "path": "/docs/di/services"
+        },
+        {
+          "id": "di/providers",
+          "path": "/docs/di/providers"
+        }
+      ]
+    },
+    {
+      "id": "blueprint-build",
+      "items": [
+        {
+          "id": "blueprint/index",
+          "path": "/docs/blueprint"
+        },
+        {
+          "id": "blueprint/middleware",
+          "path": "/docs/blueprint/middleware"
+        },
+        {
+          "id": "blueprint/meta-modules",
+          "path": "/docs/blueprint/meta-modules"
+        },
+        {
+          "id": "blueprint/build",
+          "path": "/docs/blueprint/build"
+        }
+      ]
+    },
+    {
+      "id": "middleware",
+      "items": [
+        {
+          "id": "middleware/index",
+          "path": "/docs/middleware"
+        },
+        {
+          "id": "middleware/defining",
+          "path": "/docs/middleware/defining"
+        },
+        {
+          "id": "middleware/registering",
+          "path": "/docs/middleware/registering"
+        },
+        {
+          "id": "middleware/terminating",
+          "path": "/docs/middleware/terminating"
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "items": [
+        {
+          "id": "frontend/index",
+          "path": "/docs/frontend"
+        },
+        {
+          "id": "frontend/pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "id": "frontend/layouts",
+          "path": "/docs/frontend/layouts"
+        },
+        {
+          "id": "frontend/components",
+          "path": "/docs/frontend/components"
+        },
+        {
+          "id": "frontend/navigation",
+          "path": "/docs/frontend/navigation"
+        },
+        {
+          "id": "frontend/data",
+          "path": "/docs/frontend/data"
+        },
+        {
+          "id": "frontend/head",
+          "path": "/docs/frontend/head"
+        },
+        {
+          "id": "frontend/error-pages",
+          "path": "/docs/frontend/error-pages"
+        },
+        {
+          "id": "frontend/assets",
+          "path": "/docs/frontend/assets"
+        },
+        {
+          "id": "frontend/rendering",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "id": "frontend/native",
+          "path": "/docs/frontend/native"
+        },
+        {
+          "id": "frontend/use-view",
+          "path": "/docs/frontend/use-view"
+        }
+      ]
+    },
+    {
+      "id": "contexts",
+      "items": [
+        {
+          "id": "contexts/backend",
+          "path": "/docs/contexts/backend"
+        },
+        {
+          "id": "contexts/frontend",
+          "path": "/docs/contexts/frontend"
+        },
+        {
+          "id": "contexts/edge",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "id": "contexts/agents",
+          "path": "/docs/contexts/agents"
+        },
+        {
+          "id": "contexts/mobile",
+          "path": "/docs/contexts/mobile"
+        }
+      ]
+    },
+    {
+      "id": "adapters",
+      "items": [
+        {
+          "id": "adapters/index",
+          "path": "/docs/adapters"
+        },
+        {
+          "id": "adapters/node-http",
+          "path": "/docs/adapters/node-http"
+        },
+        {
+          "id": "adapters/node-ws",
+          "path": "/docs/adapters/node-ws"
+        },
+        {
+          "id": "adapters/node-cli",
+          "path": "/docs/adapters/node-cli"
+        },
+        {
+          "id": "adapters/fetch",
+          "path": "/docs/adapters/fetch"
+        },
+        {
+          "id": "adapters/aws-lambda",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "id": "adapters/aws-apigw-ws",
+          "path": "/docs/adapters/aws-apigw-ws"
+        },
+        {
+          "id": "adapters/gcp-cloud-functions",
+          "path": "/docs/adapters/gcp-cloud-functions"
+        },
+        {
+          "id": "adapters/azure-functions",
+          "path": "/docs/adapters/azure-functions"
+        },
+        {
+          "id": "adapters/alibaba-fc",
+          "path": "/docs/adapters/alibaba-fc"
+        },
+        {
+          "id": "adapters/tencent-scf",
+          "path": "/docs/adapters/tencent-scf"
+        },
+        {
+          "id": "adapters/browser",
+          "path": "/docs/adapters/browser"
+        },
+        {
+          "id": "adapters/mobile",
+          "path": "/docs/adapters/mobile"
+        }
+      ]
+    },
+    {
+      "id": "extensions",
+      "items": [
+        {
+          "id": "extensions/index",
+          "path": "/docs/extensions"
+        },
+        {
+          "id": "extensions/validation",
+          "path": "/docs/extensions/validation"
+        },
+        {
+          "id": "extensions/auth",
+          "path": "/docs/extensions/auth"
+        },
+        {
+          "id": "extensions/authorization",
+          "path": "/docs/extensions/authorization"
+        },
+        {
+          "id": "extensions/resources",
+          "path": "/docs/extensions/resources"
+        },
+        {
+          "id": "extensions/i18n",
+          "path": "/docs/extensions/i18n"
+        },
+        {
+          "id": "extensions/cloud-file",
+          "path": "/docs/extensions/cloud-file"
+        },
+        {
+          "id": "extensions/cache",
+          "path": "/docs/extensions/cache"
+        },
+        {
+          "id": "extensions/rate-limit",
+          "path": "/docs/extensions/rate-limit"
+        },
+        {
+          "id": "extensions/notifications",
+          "path": "/docs/extensions/notifications"
+        },
+        {
+          "id": "extensions/queue",
+          "path": "/docs/extensions/queue"
+        },
+        {
+          "id": "extensions/realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "id": "extensions/event-bus",
+          "path": "/docs/extensions/event-bus"
+        },
+        {
+          "id": "extensions/config-source",
+          "path": "/docs/extensions/config-source"
+        },
+        {
+          "id": "extensions/openapi",
+          "path": "/docs/extensions/openapi"
+        },
+        {
+          "id": "extensions/store",
+          "path": "/docs/extensions/store"
+        },
+        {
+          "id": "extensions/testing",
+          "path": "/docs/extensions/testing"
+        },
+        {
+          "id": "extensions/mcp-server",
+          "path": "/docs/extensions/mcp-server"
+        },
+        {
+          "id": "extensions/mcp",
+          "path": "/docs/extensions/mcp"
+        },
+        {
+          "id": "extensions/telemetry",
+          "path": "/docs/extensions/telemetry"
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "items": [
+        {
+          "id": "routing/index",
+          "path": "/docs/routing"
+        },
+        {
+          "id": "routing/definitions",
+          "path": "/docs/routing/definitions"
+        },
+        {
+          "id": "routing/parameters",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "id": "routing/query-body",
+          "path": "/docs/routing/query-body"
+        },
+        {
+          "id": "routing/binding",
+          "path": "/docs/routing/binding"
+        },
+        {
+          "id": "routing/groups",
+          "path": "/docs/routing/groups"
+        },
+        {
+          "id": "routing/names",
+          "path": "/docs/routing/names"
+        },
+        {
+          "id": "routing/middleware",
+          "path": "/docs/routing/middleware"
+        },
+        {
+          "id": "routing/redirects",
+          "path": "/docs/routing/redirects"
+        },
+        {
+          "id": "routing/matching",
+          "path": "/docs/routing/matching"
+        },
+        {
+          "id": "routing/key-routing",
+          "path": "/docs/routing/key-routing"
+        },
+        {
+          "id": "routing/misc",
+          "path": "/docs/routing/misc"
+        }
+      ]
+    },
+    {
+      "id": "extending-stone-js",
+      "items": [
+        {
+          "id": "extending/index",
+          "path": "/docs/extending"
+        },
+        {
+          "id": "extending/adapter",
+          "path": "/docs/extending/adapter"
+        },
+        {
+          "id": "extending/package",
+          "path": "/docs/extending/package"
+        },
+        {
+          "id": "extending/decorator",
+          "path": "/docs/extending/decorator"
+        },
+        {
+          "id": "extending/commands",
+          "path": "/docs/extending/commands"
+        },
+        {
+          "id": "extending/cli-plugins",
+          "path": "/docs/extending/cli-plugins"
+        }
+      ]
+    },
+    {
+      "id": "primitives",
+      "items": [
+        {
+          "id": "primitives/index",
+          "path": "/docs/primitives"
+        },
+        {
+          "id": "primitives/pipeline",
+          "path": "/docs/primitives/pipeline"
+        },
+        {
+          "id": "primitives/service-container",
+          "path": "/docs/primitives/service-container"
+        },
+        {
+          "id": "primitives/config",
+          "path": "/docs/primitives/config"
+        }
+      ]
+    },
+    {
+      "id": "frontier",
+      "items": [
+        {
+          "id": "frontier/universal",
+          "path": "/docs/frontier/universal"
+        },
+        {
+          "id": "frontier/agent-native",
+          "path": "/docs/frontier/agent-native"
+        },
+        {
+          "id": "frontier/spec-driven",
+          "path": "/docs/frontier/spec-driven"
+        },
+        {
+          "id": "frontier/performance",
+          "path": "/docs/frontier/performance"
+        },
+        {
+          "id": "frontier/security",
+          "path": "/docs/frontier/security"
+        },
+        {
+          "id": "frontier/internals",
+          "path": "/docs/frontier/internals"
+        }
+      ]
+    },
+    {
+      "id": "ecosystem",
+      "items": [
+        {
+          "id": "ecosystem/index",
+          "path": "/docs/ecosystem"
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "items": [
+        {
+          "id": "reference/api",
+          "path": "/docs/reference/api"
+        },
+        {
+          "id": "reference/cli",
+          "path": "/docs/reference/cli"
+        },
+        {
+          "id": "reference/config",
+          "path": "/docs/reference/config"
+        },
+        {
+          "id": "reference/glossary",
+          "path": "/docs/reference/glossary"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "head": {
+    "title": "Registering middleware",
+    "description": "Attach middleware globally, per route, or per group; control order with priority; alias it; and opt routes out."
+  },
+  "eyebrow": "Middleware",
+  "title": "Registering middleware",
+  "lead": "The same pipe can run for the whole app, for one group, or for a single route. Where you attach it decides its scope; a couple of options decide its order and let routes opt out.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "scopes",
+      "text": "Scopes"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Scope",
+      "rows": [
+        {
+          "name": "Global",
+          "type": "kernel",
+          "desc": "Runs for every event. Mark the middleware global, or add it with defineMiddleware: both land on stone.kernel.middleware."
+        },
+        {
+          "name": "Group",
+          "type": "controller / children",
+          "desc": "In a controller's or group's middleware array; runs for its routes."
+        },
+        {
+          "name": "Route",
+          "type": "per route",
+          "desc": "In a route's middleware array; runs for that route only."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/middleware/RequestId.ts"
+    },
+    {
+      "type": "h3",
+      "id": "per-route-and-per-group",
+      "text": "Per route and per group"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c07",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "order-priority-and-opting-out",
+      "text": "Order, priority and opting out"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Order</strong>: global first, then group, then route; within a list, top to bottom.",
+        "<strong>Priority</strong>: give a middleware a <code>priority</code> to move it earlier or later among its peers.",
+        "<strong>Alias</strong>: register a middleware under an <code>alias</code> and refer to it by name where that reads better.",
+        "<strong>Opt out</strong>: a route can drop an inherited middleware with <code>excludeMiddleware</code>, <strong>by reference</strong>: it names the very function (or class) that was attached."
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c08",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A factory call builds a new function each time",
+      "body": "<code>requireAuth()</code> returns a new guard on every call, so <code>excludeMiddleware: [requireAuth]</code> names the factory, not the guard the group holds, and drops nothing: the route stays guarded, silently. Keep the instance in a constant and name it in both places, as above."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "layer",
+          "type": "'app' | 'kernel' | 'router'",
+          "default": "'app'",
+          "desc": "Which pipeline it belongs to. Kernel and router run for events, and only the router layer runs with a route matched. The default, 'app', does not run on events: set global or layer: 'kernel'."
+        },
+        {
+          "name": "global",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Register as kernel-wide middleware, the pipeline every event goes through. The same thing as layer: kernel."
+        },
+        {
+          "name": "priority",
+          "type": "number",
+          "desc": "Execution order among peers (lower runs earlier)."
+        },
+        {
+          "name": "alias",
+          "type": "string | string[]",
+          "desc": "Name(s) to reference the middleware by."
+        },
+        {
+          "name": "params",
+          "type": "unknown[]",
+          "desc": "Arguments passed to the middleware."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Guards before transforms",
+      "body": "Order matters: authenticate before you authorize, authorize before you validate, validate before the handler. Priority is the lever when the default order is not enough."
+    },
+    {
+      "type": "h2",
+      "id": "when-the-middleware-needs-the-route",
+      "text": "When the middleware needs the route"
+    },
+    {
+      "type": "p",
+      "text": "Kernel middleware runs before a route has been matched, so it cannot read one. A middleware whose whole job is to read what a route declares, a permission, a resource, a contract, needs the layer that runs after matching:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c09",
+      "file": "app/middleware/readsTheRoute.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Both ways say the same things",
+      "body": "A module is activated by its decorator or by its blueprint, and neither one can do something the other cannot. <code>layer</code> is what makes that true for the router layer: it used to be reachable from a blueprint only, so a route-aware middleware could not be declared where it was written."
+    },
+    {
+      "type": "h2",
+      "id": "two-layers-kernel-and-adapter",
+      "text": "Two layers: kernel and adapter"
+    },
+    {
+      "type": "p",
+      "text": "Almost all middleware is <strong>kernel middleware</strong>: it runs on the normalised <code>IncomingEvent</code>, inside the per-event container, everything on this page so far. There is also a rarer <strong>adapter middleware</strong> that runs at the integration edge, on the platform's raw cause and response, before the kernel builds the event."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c06",
+      "file": "app/middleware/rawTiming.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Reach for kernel middleware first",
+      "body": "If your middleware reads the event or resolves services, it is kernel middleware, the default. Adapter middleware only makes sense for concerns that must touch the platform's raw request or response before normalisation; most apps never need it."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Route middleware",
+          "path": "/docs/routing/middleware"
+        },
+        {
+          "title": "Terminating middleware",
+          "path": "/docs/middleware/terminating"
+        },
+        {
+          "title": "Adapters",
+          "path": "/docs/foundations/adapters"
+        }
+      ]
+    }
+  ]
+}

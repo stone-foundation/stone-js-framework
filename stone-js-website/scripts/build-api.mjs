@@ -1,7 +1,7 @@
 /**
  * Generates the consolidated TypeDoc API reference for every @stone-js/* library
  * package into the built site at `dist/api`, so it ships and deploys alongside
- * the SSG output (never committed). Run after `stone build`, before Pagefind.
+ * the SSG output (never committed). Run after `stone build --ssg`.
  *
  * One TypeDoc run over all packages: shared assets, cross-package links, one nav.
  * Type-checking is skipped (skipErrorChecking) because resolving 28 packages

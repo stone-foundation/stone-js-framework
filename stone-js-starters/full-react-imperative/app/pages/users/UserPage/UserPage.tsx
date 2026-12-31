@@ -3,6 +3,7 @@ import { JSX, useState } from 'react'
 import { User } from '../../../models/User'
 import { UserCard } from '../../../components/UserCard/UserCard'
 import { IUserService } from '../../../services/contracts/IUserService'
+import { parseLimit } from '../../../helpers/query'
 import { IPage, definePage, ReactIncomingEvent, PageRenderContext } from '@stone-js/use-react'
 
 /**
@@ -23,7 +24,7 @@ export const UserPage = ({ userService }: { userService: IUserService }): IPage<
    * @returns The event data.
    */
   async handle (event: ReactIncomingEvent): Promise<User[]> {
-    return await userService.list(event.get<number>('limit', 10))
+    return await userService.list(parseLimit(event.query.get('limit')))
   },
 
   /**

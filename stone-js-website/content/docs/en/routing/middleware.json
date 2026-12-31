@@ -1,0 +1,162 @@
+{
+  "head": {
+    "title": "Route middleware",
+    "description": "Attach middleware per route or per group, in order, to guard and shape the path to a handler. Auth, authorization and validation are all middleware."
+  },
+  "eyebrow": "Routing",
+  "title": "Route middleware",
+  "lead": "Middleware is where a route states its guarantees in plain sight: who may call it, what the input must look like, what happens around it. Auth, authorization and validation from the Build section are all just middleware attached here.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "attaching-middleware",
+      "text": "Attaching middleware"
+    },
+    {
+      "type": "p",
+      "text": "Add a <code>middleware</code> array to a route, a controller, or a group. Group middleware runs for every route inside; route middleware runs in addition, after the group's, in the order listed."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "order-and-opting-out",
+      "text": "Order and opting out"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Order</strong>: group middleware first, then route middleware, top to bottom. Put guards before transforms (authenticate, then validate).",
+        "<strong>Opt out</strong>: a route in a guarded group can drop an inherited middleware with <code>excludeMiddleware</code>, <strong>by reference</strong>: it names the very function (or class) that was attached."
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c05",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A factory call builds a new function each time",
+      "body": "<code>requireAuth()</code> returns a new guard on every call, so <code>excludeMiddleware: [requireAuth]</code> names the factory, not the guard the group holds, and drops nothing: the route stays guarded, silently. Keep the instance in a constant and name it in both places, as above."
+    },
+    {
+      "type": "h2",
+      "id": "reading-a-parameter-in-a-route-middleware",
+      "text": "Reading a parameter in a route middleware"
+    },
+    {
+      "type": "p",
+      "text": "A route middleware runs with its route already resolved. The router hands the route the parameters of the request before the first route middleware runs, so the middleware reads them from the event like the handler does: <code>event.getParam('orgCode')</code>. <code>event.get('orgCode')</code> and <code>event.params.orgCode</code> answer the same value. Each request reads the parameters of its own URL."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/Organizations.ts"
+    },
+    {
+      "type": "p",
+      "text": "The value is what the URL carried, a string, or the declared default. When the route binds the parameter to a model (<link to=\"/docs/routing/binding\">Model binding</link>), a route middleware still reads the raw string: the model is resolved after the route middleware, just before the handler, so a guard can refuse a caller before any lookup is made."
+    },
+    {
+      "type": "h2",
+      "id": "reading-a-parameter-before-the-route-is-resolved",
+      "text": "Reading a parameter before the route is resolved"
+    },
+    {
+      "type": "p",
+      "text": "A kernel middleware runs before the router, so it has no route yet: <code>event.getRoute()</code> is <code>undefined</code> and so is <code>event.getParam('orgCode')</code>. A guard that needs <code>:orgCode</code> there asks the router, which matches the route without dispatching it. The same call works from any layer:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c08",
+      "file": "app/middleware/OrganizationGuard.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Method",
+      "rows": [
+        {
+          "name": "router.findParam(event, name, fallback?)",
+          "type": "Promise<T | undefined>",
+          "desc": "One parameter, from any layer: the value the URL carried, or the declared default. It looks up no model and stores nothing, so a bound parameter reads as its raw string. Answers the fallback when no route matches or the route has no such parameter: the 404 belongs to the router at dispatch, not to whoever peeked."
+        },
+        {
+          "name": "router.getBoundRoute(event)",
+          "type": "Promise<Route>",
+          "desc": "The bound route itself, models included. Resolving a model is a lookup, and the router resolves it again at dispatch, so the resolver runs twice. To read a parameter, use findParam. Throws RouteNotFoundError when nothing matches."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A peek, not a dispatch",
+      "body": "Nothing is emitted, nothing is stored on the route, and the router's own resolution later proceeds as if nobody had looked. The match is remembered per event, so a guard reading <code>orgCode</code> and a locale middleware reading <code>lang</code> pay for one match, not two. Named in the <code>find*</code> family on purpose: <code>findParam</code> takes an event and may match, where <code>getParam</code> reads the already-dispatched current route."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "In a kernel middleware, event.get() is not the route parameter",
+      "body": "Without a route, <code>event.get('orgCode')</code> falls through to the body and the query string. On <code>/orgs/acme?orgCode=other</code> it answers <code>other</code>, a value the caller chose. A policy or a validation that runs before the router reads the parameter with <code>findParam</code>, never with <code>get</code>."
+    },
+    {
+      "type": "h3",
+      "id": "a-layer-before-the-router-that-needs-the-model",
+      "text": "A layer before the router that needs the model"
+    },
+    {
+      "type": "p",
+      "text": "A policy or a validation that runs before the router reads a bound parameter as its raw value. The router resolves the model once, itself, after the route middleware, so a caller that a guard refuses costs no lookup, and the lookup is not made twice."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/middleware/policy.ts",
+      "lang": "js"
+    },
+    {
+      "type": "p",
+      "text": "If the layer needs the model to decide, it looks it up itself from the raw value (<code>await this.tasks.find(id)</code>), and the handler keeps receiving the model the router resolves. A parameter the URL did not carry, an optional one with no default, reads as <code>undefined</code>, or as the fallback you pass."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "What middleware is",
+      "body": "A middleware is a pipe: it receives the event and a <code>next</code>, does work on the way in, and can act on the response on the way out. Return early to short-circuit. The Middleware concept page covers the model in full; this page is about attaching it to routes."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Middleware & the pipeline",
+          "path": "/docs/foundations/middleware"
+        },
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Model binding",
+          "path": "/docs/routing/binding"
+        },
+        {
+          "title": "Auth & authorization",
+          "path": "/docs/extensions/auth"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

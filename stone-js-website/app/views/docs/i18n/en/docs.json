@@ -1,0 +1,40 @@
+{
+  "header": {
+    "crumb": "Docs",
+    "menu": "Open the menu",
+    "close": "Close the menu",
+    "more": "More",
+    "theme": "Toggle theme",
+    "themeShort": "Theme",
+    "github": "GitHub",
+    "search": "Search the docs"
+  },
+  "paradigm": {
+    "group": "Code paradigm",
+    "title": "Paradigm",
+    "declarative": "Decorators",
+    "imperative": "define*"
+  },
+  "sidebar": {
+    "label": "Documentation",
+    "soon": "soon"
+  },
+  "toc": {
+    "title": "On this page"
+  },
+  "breadcrumbs": {
+    "label": "Breadcrumb",
+    "home": "Docs"
+  },
+  "article": {
+    "markdown": {
+      "label": "Markdown",
+      "title": "This page as Markdown, for a tool or an assistant"
+    },
+    "pager": {
+      "label": "Page navigation",
+      "previous": "← Previous",
+      "next": "Next →"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "head": {
+    "title": "Cookies",
+    "description": "Read cookies from the event and set them on the response, with the security options that matter."
+  },
+  "eyebrow": "Essentials",
+  "title": "Cookies",
+  "lead": "Cookies are read from the incoming event and written on the outgoing response, both through a small, uniform API. As with everything else, your handler works with values, not with raw header strings.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "reading-cookies",
+      "text": "Reading cookies"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Session.ts"
+    },
+    {
+      "type": "h2",
+      "id": "setting-cookies",
+      "text": "Setting cookies"
+    },
+    {
+      "type": "p",
+      "text": "Set a cookie on a response, with the options a cookie should have in production: an expiry, <code>httpOnly</code>, <code>secure</code>, and a <code>sameSite</code> policy."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Session.ts"
+    },
+    {
+      "type": "h2",
+      "id": "cookie-options",
+      "text": "Cookie options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "maxAge",
+          "type": "number",
+          "desc": "Lifetime in seconds."
+        },
+        {
+          "name": "expires",
+          "type": "Date",
+          "desc": "Absolute expiry (alternative to maxAge)."
+        },
+        {
+          "name": "httpOnly",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Hide the cookie from client-side JavaScript."
+        },
+        {
+          "name": "secure",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Send only over HTTPS."
+        },
+        {
+          "name": "sameSite",
+          "type": "CookieSameSite",
+          "default": "not sent",
+          "desc": "Cross-site sending policy: CookieSameSite.Strict, .Lax or .None. Nothing is sent unless you set it, and the browser then applies its own default."
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "default": "not sent",
+          "desc": "The paths the cookie applies to. Nothing is sent unless you set it, and the browser then scopes the cookie to the path of the response."
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "desc": "The host the cookie is scoped to."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "options-for-every-cookie",
+      "text": "Options for every cookie"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone.http.cookie.options</code> holds defaults for every cookie of every response, in the same shape as the table above. Empty by default, which is why nothing is sent unless you ask for it."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/CookieConfiguration.ts"
+    },
+    {
+      "type": "p",
+      "text": "A default only fills in what a cookie does not give. With the setting above, a cookie set with <code>{ path: '/app', httpOnly: false }</code> keeps its own path and its own <code>httpOnly</code>, and takes <code>SameSite=Strict</code> from the default; the <code>sameSite: CookieSameSite.Lax</code> of the example above goes out as <code>Lax</code>. An option given as <code>undefined</code> counts as not given, and a cookie cleared with <code>maxAge: -1</code> stays cleared. Put in it what should hold for all your cookies unless one says otherwise."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Secure defaults for anything sensitive",
+      "body": "For session or auth cookies, set <code>httpOnly</code>, <code>secure</code> and a strict <code>sameSite</code>. Better still, prefer stateless tokens (see Auth) so there is no server-side session to protect at all."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Auth & authorization",
+          "path": "/docs/extensions/auth"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+=== c01 ===
+npm i @stone-js/node-cli-adapter
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+
+@NodeConsole()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
+
+export const App = defineStoneApp({ name: 'tasks' }, [nodeConsoleAdapterBlueprint])
+=== c04 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { Command, CommandOutput, ICommandHandler } from '@stone-js/node-cli-adapter'
+
+interface TaskService { prune: (days: number) => number }
+
+@Command({
+  name: 'tasks:prune',
+  alias: 'prune',
+  args: ['[days]'],
+  desc: 'Delete tasks done more than [days] ago (default 30).'
+})
+export class PruneCommand implements ICommandHandler<IncomingEvent> {
+  private readonly tasks: TaskService
+  private readonly commandOutput: CommandOutput
+
+  constructor ({ tasks, commandOutput }: { tasks: TaskService, commandOutput: CommandOutput }) {
+    this.tasks = tasks
+    this.commandOutput = commandOutput
+  }
+
+  handle (event: IncomingEvent): void {
+    const days = Number(event.get('days', 30))
+    this.commandOutput.info(`Pruned ${this.tasks.prune(days)} tasks`)
+  }
+}
+=== c05 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Property 'tasks' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const PruneCommand = ({ tasks, commandOutput }) => ({
+  handle: (event) => {
+    const days = Number(event.get('days', 30))
+    commandOutput.info(`Pruned ${tasks.prune(days)} tasks`)
+  }
+})
+
+// One export per command: an array of commands is not collected.
+export const pruneCommand = defineCommand(PruneCommand, {
+  name: 'tasks:prune',
+  alias: 'prune',
+  args: ['[days]'],
+  desc: 'Delete tasks done more than [days] ago (default 30).',
+  isFactory: true
+})
+=== c06 ===
+stone tasks:prune 14     # run it
+stone prune 14           # via its alias

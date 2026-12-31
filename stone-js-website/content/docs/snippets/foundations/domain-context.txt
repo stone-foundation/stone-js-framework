@@ -1,0 +1,71 @@
+=== c01 compile ===
+import { RuntimeError } from '@stone-js/core'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Get, Post, Delete, EventHandler } from '@stone-js/router'
+
+interface Task { id: string, title: string, done: boolean }
+interface TaskService {
+  list: (filter: { done?: boolean, limit: number }) => Task[]
+  find: (id: string) => Task | undefined
+  add: (title: string) => Task
+  remove: (id: string) => void
+}
+
+// Pure domain. Every value is an intention read off the event; nothing here
+// knows whether it arrived over HTTP, a CLI flag, or an agent tool call.
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list (event: IncomingHttpEvent): Task[] {
+    return this.tasks.list({
+      done: event.get<boolean>('done'),
+      limit: event.get<number>('limit', 50)
+    })
+  }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent): Task {
+    const task = this.tasks.find(event.getParam<string>('id', ''))
+    if (task === undefined) throw new RuntimeError('Task not found')
+    return task
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent): Task {
+    return this.tasks.add(event.get<string>('title', 'Untitled'))
+  }
+
+  @Delete('/:id')
+  remove (event: IncomingHttpEvent): void {
+    this.tasks.remove(event.getParam<string>('id', ''))
+  }
+}
+=== c02 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { RuntimeError } from '@stone-js/core'
+import { defineRoutes } from '@stone-js/router'
+
+// Pure domain, as functions. Same intentions, same ignorance of the platform.
+// A factory returns one handler function: one factory per route.
+const listTasks = ({ tasks }) => (event) => tasks.list({
+  done: event.get('done'),
+  limit: event.get('limit', 50)
+})
+
+const showTask = ({ tasks }) => (event) => {
+  const task = tasks.find(event.getParam('id', ''))
+  if (task === undefined) throw new RuntimeError('Task not found')
+  return task
+}
+
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title', 'Untitled'))
+const removeTask = ({ tasks }) => (event) => tasks.remove(event.getParam('id', ''))
+
+export const routes = defineRoutes([
+  [listTasks,  { path: '/tasks',     method: 'GET',    isFactory: true }],
+  [showTask,   { path: '/tasks/:id', method: 'GET',    isFactory: true }],
+  [createTask, { path: '/tasks',     method: 'POST',   isFactory: true }],
+  [removeTask, { path: '/tasks/:id', method: 'DELETE', isFactory: true }]
+])

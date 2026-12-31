@@ -1,0 +1,145 @@
+{
+  "head": {
+    "title": "AWS API Gateway WebSocket adapter",
+    "description": "Run your realtime app serverlessly on API Gateway WebSocket APIs: $connect/$disconnect/messages map onto @stone-js/realtime, with DynamoDB presence and Management API fan-out."
+  },
+  "eyebrow": "Adapters",
+  "title": "AWS API Gateway WebSocket",
+  "lead": "Realtime, serverless. An API Gateway WebSocket API invokes your function once per socket event, on whichever container is free: your code holds no socket between two events. So <code>@stone-js/aws-apigw-ws-adapter</code> maps <code>$connect</code>, <code>$disconnect</code> and messages onto <code>@stone-js/realtime</code>: presence lives in DynamoDB, your <code>@On*</code> gateways fire, and replies go out through the API Gateway Management API. The gateway API is the one of the Node <code>ws</code> adapter, and a gateway written <link to=\"/docs/adapters/aws-apigw-ws#gateways\">as below</link> runs on both unchanged: the context collapses the difference.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the adapter to the manifest, on top of <code>@stone-js/realtime</code>. The adapter is the default in a Lambda environment."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "use-the-serverless-broadcaster",
+      "text": "Use the serverless broadcaster"
+    },
+    {
+      "type": "p",
+      "text": "With no held socket, presence must be shared across invocations. Register the DynamoDB-backed broadcaster as the realtime default from a provider, and list that provider with the application's modules (next section): without it, the application keeps the in-process broadcaster, nothing is written to DynamoDB and nothing is posted to a client. The adapter finds the broadcaster through the realtime manager and points it at each event's management endpoint."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c08",
+      "file": "app/ApiGatewayWsRealtimeProvider.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the <code>(event, context)</code> Lambda handler; wire it to your API's routes (<code>$connect</code>, <code>$disconnect</code>, <code>$default</code>). Build the app with <code>stoneApp({ modules: [...] })</code>, listing the application, its gateways and the provider, and export what <code>run()</code> resolves to."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "index.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Every invocation initializes the application first",
+      "body": "The application is initialized once per invocation, before the adapter touches the store, whether the container is new or warm. The first event a container ever handles, a <code>$connect</code>, a subscription or a <code>$disconnect</code>, is recorded like any other. Nothing of the application is kept for the next invocation: what survives is what the store holds, in DynamoDB. An application that cannot initialize, a realtime driver that does not exist for example, fails the invocation, where API Gateway and the function's error metrics can see it, instead of acknowledging an event nothing was done with."
+    },
+    {
+      "type": "h2",
+      "id": "gateways",
+      "text": "Gateways"
+    },
+    {
+      "type": "p",
+      "text": "The same gateway API as everywhere else, one method per event:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c11",
+      "file": "app/Chat.ts"
+    },
+    {
+      "type": "p",
+      "text": "Hold the manager, not the broadcaster. A gateway is built while the providers register, before yours has made <code>apigw-ws</code> the default, so a <code>realtime</code> injected into its constructor is the in-process broadcaster: the message stays in memory and no connection receives it. <code>realtimeManager.connection()</code>, read when the message is handled, is the serverless one. The same gateway runs on the Node <code>ws</code> adapter."
+    },
+    {
+      "type": "p",
+      "text": "<code>@RealtimeGateway()</code> is the realtime name of the key router's <code>@KeyHandler()</code>. Its imperative twin is a route per key, <code>defineKeyRoute</code>, on a class registered as a service, with the key router switched on by <code>keyRoutingBlueprint</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Presence is DynamoDB, replies are the Management API",
+      "body": "A single table keeps connections and channel memberships across invocations. A <code>broadcast</code> reads the channel's members and posts to each connection via <code>postToConnection</code>, at the endpoint of the event being handled (<code>https://&lt;domainName&gt;/&lt;stage&gt;</code>); a stale (410 Gone) connection is skipped. Both AWS SDKs are optional peers, imported lazily."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "nameHeader": "key",
+      "rows": [
+        {
+          "name": "DynamoDbConnectionStore.table",
+          "type": "stone_ws_connections",
+          "desc": "The DynamoDB table holding connections and channel memberships."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Same code, any transport",
+      "body": "Swap <code>@ApiGatewayWs()</code> for <code>@NodeWs()</code> and the identical gateways run on a long-lived Node <code>ws</code> server; the runtime that receives the socket collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        },
+        {
+          "title": "Node WebSocket adapter",
+          "path": "/docs/adapters/node-ws"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        }
+      ]
+    }
+  ]
+}

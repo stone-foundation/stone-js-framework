@@ -1,0 +1,16 @@
+=== c01 compile ===
+import { Pipeline, NextPipe } from '@stone-js/pipeline'
+
+type Next = NextPipe<number, number>
+
+const result = await Pipeline
+  .create<number, number>()
+  .send(1)
+  .through(
+    (n: number, next: Next) => next(n + 1),         // 2
+    (n: number, next: Next) => next(n * 10),        // 20
+    (n: number, next: Next) => n > 15 ? 15 : next(n) // clamps, may short-circuit
+  )
+  .then((n) => n)
+
+// result === 15

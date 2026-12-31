@@ -1,0 +1,25 @@
+=== c01 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { Fetch } from '@stone-js/fetch-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+// Three contexts, superposed on one domain. None is chosen here.
+@NodeHttp()
+@Fetch()
+@AwsLambdaHttp()
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, nodeHttpAdapterBlueprint, fetchAdapterBlueprint, awsLambdaHttpAdapterBlueprint]
+)

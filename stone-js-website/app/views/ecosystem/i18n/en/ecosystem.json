@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "title": "Modules",
+    "description": "The Stone.js ecosystem: a keystone kernel with adapters and extensions that plug in through blueprints. Browse every module and jump into its docs."
+  },
+  "hero": {
+    "eyebrow": "The ecosystem",
+    "title": "Modules",
+    "lede": "A keystone kernel with three dependencies; everything else, adapters and extensions, plugs in through blueprints, never the other way around. Deploy to any runtime, add only what you need. Every module links to its documentation."
+  },
+  "card": {
+    "more": "Read the docs →"
+  },
+  "tiers": {
+    "primitives": {
+      "title": "Primitives",
+      "blurb": "The three dependencies the kernel is built on. Nothing else."
+    },
+    "kernel": {
+      "title": "Kernel",
+      "blurb": "The platform-agnostic center. Knows nothing of HTTP, CLI or the browser."
+    },
+    "layers": {
+      "title": "Layers",
+      "blurb": "Cross-cutting capabilities, agnostic of the runtime."
+    },
+    "adapters": {
+      "title": "Adapters",
+      "blurb": "Integration. Each turns one platform cause into an intention, deploy anywhere."
+    },
+    "frontend": {
+      "title": "Frontend",
+      "blurb": "The view dimension."
+    },
+    "extensions": {
+      "title": "Extensions",
+      "blurb": "Opt-in capabilities that graft onto the kernel through blueprints. This is the toolbox."
+    },
+    "tooling": {
+      "title": "Tooling",
+      "blurb": "Build, scaffold, start."
+    }
+  },
+  "modules": {
+    "pipeline": "The chain of responsibility every event flows through.",
+    "service-container": "Dependency injection: the ephemeral, per-event container.",
+    "config": "The Blueprint store, addressed by dotted stone.* keys.",
+    "core": "Blueprint builder, kernel, lifecycle, hooks, error handling.",
+    "http-core": "The runtime-agnostic HTTP request/response model.",
+    "router": "Universal routing for server and browser, plus the light key-router.",
+    "env": "Typed, validated environment access.",
+    "filesystem": "File access abstracted from the platform.",
+    "browser-core": "The browser runtime primitives.",
+    "node-http-adapter": "Production HTTP server on Node.",
+    "node-cli-adapter": "Your handlers, invoked as CLI commands.",
+    "node-ws-adapter": "A ws server bridging sockets to realtime.",
+    "aws-lambda-adapter": "Generic AWS Lambda integration, beyond HTTP.",
+    "aws-apigw-ws-adapter": "Serverless realtime on API Gateway WebSockets.",
+    "gcp-cloud-functions-adapter": "Google Cloud Functions, HTTP and events.",
+    "azure-functions-adapter": "Azure Functions, HTTP and events.",
+    "alibaba-fc-adapter": "Alibaba Cloud Function Compute.",
+    "tencent-scf-adapter": "Tencent Cloud Serverless Cloud Functions.",
+    "fetch-adapter": "One Web-standard adapter: Cloudflare, Deno, Bun, Vercel, Netlify.",
+    "browser-adapter": "Run the app in the browser (SPA, hydration).",
+    "use-react": "React pages and layouts, CSR / SSR / SSG.",
+    "use-view": "The framework-agnostic view engine under use-react.",
+    "validation": "One schema, enforced on the API and the form.",
+    "auth": "Stateless JWT / OAuth, edge-native, no session.",
+    "authz": "Isomorphic RBAC + ABAC: one rule set, API and UI.",
+    "resources": "Deliberate projections from model to public shape.",
+    "i18n": "Isomorphic i18n: zero-config catalogs, per-request locale, native Intl, lazy by default.",
+    "cloud-file": "File storage over S3, GCS and Azure Blob, with signed URLs.",
+    "cache": "Memory and Redis caching with a single API.",
+    "rate-limit": "Budgets declared on the route, keyed on the subject rather than the address.",
+    "notifications": "One declaration reaches a person by email, push or an open tab, in their own language.",
+    "queue": "Dispatch now or later, process with a worker, retry with backoff.",
+    "realtime": "One Broadcaster API, backend and frontend: channels and presence.",
+    "event-bus": "Emit domain events to local and cloud targets; route them anywhere.",
+    "config-source": "Load config from env, files, SSM, Secrets Manager, HTTP and KMS.",
+    "openapi": "A public contract derived from your schemas.",
+    "testing": "Boot the real app in memory; dispatch real events.",
+    "mcp": "Your routes as tools an AI agent can call, through the chain that protects them.",
+    "mcp-dev": "Serve the framework knowledge + your app to a coding agent via `stone mcp`.",
+    "telemetry": "Observability: metrics, traces and structured logs behind one agnostic API.",
+    "cli": "Builds every project type; codegen into .stone/.",
+    "create": "npm create @stone-js: the scaffolder.",
+    "starters": "Templates for each context."
+  }
+}

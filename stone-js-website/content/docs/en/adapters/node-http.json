@@ -1,0 +1,249 @@
+{
+  "head": {
+    "title": "Node HTTP adapter",
+    "description": "Serve your domain as a production HTTP server on Node: install, enable, configure, and run."
+  },
+  "eyebrow": "Adapters",
+  "title": "Node HTTP",
+  "lead": "<code>@stone-js/node-http-adapter</code> serves your domain over HTTP on a Node process. It is the adapter most projects start with, and the one behind <code>stone dev</code> for backend apps.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. <code>default: true</code> marks it as the adapter to run when several are stacked and none is selected another way."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "default",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Run this adapter by default when several are stacked."
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "default": "http://localhost:8080 when none is declared",
+          "desc": "Where the server listens. When you declare none, it is http://localhost:8080 and HOST and PORT from the environment apply. A declared one always wins, even when it spells the default."
+        },
+        {
+          "name": "isSsl",
+          "type": "boolean",
+          "default": "from url and server",
+          "desc": "Whether the server speaks TLS. <code>true</code>: it is made with <code>https.createServer</code>, from the <code>key</code> and <code>cert</code> (or <code>pfx</code>) you put in <code>server</code>. <code>false</code>: plain HTTP, whatever <code>url</code> says. Left unset, an <code>https</code> url with that material in <code>server</code> serves TLS, and an <code>https</code> url alone does not: the server stays plain HTTP and warns once at start."
+        },
+        {
+          "name": "server",
+          "type": "object",
+          "default": "{}",
+          "desc": "Options for Node's <code>http.createServer</code> (or <code>https.createServer</code>), and the knobs that harden the server: <code>maxHeadersCount</code> (100), <code>headersTimeout</code> (60000), <code>requestTimeout</code> (300000), <code>keepAliveTimeout</code> (5000) and <code>maxRequestsPerSocket</code> (no limit). The size of a request body is not one of them, see below."
+        },
+        {
+          "name": "serverMiddleware",
+          "type": "Array<(req, res, next) => void>",
+          "default": "[]",
+          "desc": "Connect-style middleware that runs on the raw Node request and response, before Stone.js sees the request. It can answer by itself, a health check for instance, and the request then never reaches your routes."
+        },
+        {
+          "name": "printUrls",
+          "type": "boolean",
+          "desc": "Print the local URL when the server starts, and the network one when the server is bound to every interface. Left unset, the adapter prints nothing. The entry that <code>stone build</code> generates turns it on (<code>node dist/server.mjs</code> prints the addresses), and <code>stone dev</code> turns it on for the first launch of a session only, not for the restarts that follow an edit."
+        },
+        {
+          "name": "shutdownGracePeriod",
+          "type": "number",
+          "default": "10000",
+          "desc": "How long requests in flight have to finish on SIGINT/SIGTERM before the process exits anyway."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "These are the options of <code>@NodeHttp()</code>, and the keys <code>stone.adapter.url</code>, <code>stone.adapter.server</code> and so on once the adapter is selected."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A graceful shutdown that actually ends",
+      "body": "On <code>SIGINT</code> or <code>SIGTERM</code> the server stops accepting, runs your <code>onStop</code> hooks, and closes idle keep-alive connections at once, because a socket sitting idle has no request to wait for and would otherwise hold the process open forever. Requests in flight get the grace period, then the process exits regardless. That upper bound is what makes a rolling restart predictable: your orchestrator never has to hard-kill a container that promised to leave."
+    },
+    {
+      "type": "p",
+      "text": "It builds on <code>@stone-js/http-core</code>, so the request and response model, cookies, headers and file uploads are the runtime-agnostic ones documented in Essentials."
+    },
+    {
+      "type": "h3",
+      "id": "request-body-size",
+      "text": "Request body size"
+    },
+    {
+      "type": "p",
+      "text": "The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code> unless you change it. A larger body is answered <code>413 Payload Too Large</code> before your handler runs. Set the key in a configuration step."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/BodyLimitConfiguration.ts"
+    },
+    {
+      "type": "h2",
+      "id": "where-it-listens",
+      "text": "Where it listens"
+    },
+    {
+      "type": "p",
+      "text": "Three rules, in this order. A <code>url</code> you declared always wins, because an application that pinned one said what it meant. When you declare none, the address is <code>http://localhost:8080</code> and <code>HOST</code> and <code>PORT</code> from the environment are honoured, which is how Cloud Run, Heroku, Render, Fly, App Runner and Railway tell a process where to listen. And when the port comes from the environment without a <code>HOST</code>, the server binds <strong>every interface</strong> rather than loopback."
+    },
+    {
+      "type": "p",
+      "text": "The declaration is taken as written. An IPv6 address is written the way a URL writes it, in brackets (<code>http://[::1]:3000</code> for loopback, <code>http://[::]:3000</code> for every interface), and port <code>0</code> asks the system for any free port. <code>url: process.env.PUBLIC_URL</code> declares nothing when the variable is unset, so the platform stays in charge. <code>isSsl</code> decides when it is set. Otherwise an <code>https</code> url makes the server speak TLS when <code>server</code> holds a key and cert (or a pfx), and plain HTTP with one startup warning when it does not. With <code>printUrls</code> on, the startup banner prints where the server really answers (the real port, the real scheme, and <code>127.0.0.1</code> for a server bound to <code>0.0.0.0</code>). <code>printUrls: false</code> keeps the server silent, and <code>stone build --ssg</code> asks for the announcement itself, so a silent application can still be pre-rendered."
+    },
+    {
+      "type": "p",
+      "text": "This is the address of the Node HTTP server, the one that runs in production and in <code>stone build --ssg</code>. <code>stone dev</code> and <code>stone preview</code> for a React application start Vite's own servers, which you configure under <code>vite.server</code> and <code>vite.preview</code> in <code>stone.config.mjs</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Why the port implies the interface",
+      "body": "A platform that assigns the port is going to reach the process from outside its container, and loopback answers nobody there. Locally, where nothing assigns a port, the default stays loopback: <code>stone dev</code> does not put a development server on your network without being asked, and the startup banner prints the network address only when that address can actually answer."
+    },
+    {
+      "type": "h2",
+      "id": "static-files",
+      "text": "Static files"
+    },
+    {
+      "type": "p",
+      "text": "The adapter does not serve files itself. Files are served by <code>StaticFileMiddleware</code>, from <code>@stone-js/http-core</code>: it answers a request with the file at that path under one directory, and passes every other request on. A React SSR build registers it for you, so the client bundle, the stylesheet, <code>index.html</code> and what you put in <code>public/</code> are answered by the server itself. An application without a React SSR build serves no file until it registers that middleware."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "stone.http.files.rootDir",
+          "type": "string",
+          "default": "the build directory",
+          "desc": "The one directory files are served from. In an SSR build, the directory of the generated server entry, which is the build output (<code>dist/</code>)."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The generated entry sets that key from <code>import.meta.url</code> when the server starts, so it follows <code>dist/</code> wherever it is. Start the server from the project root, from <code>dist/</code> or from any other directory, or copy <code>dist/</code> into an image or onto another machine: the same files are served. The project around it is not: its <code>package.json</code>, your sources and a <code>.env</code> answer 404."
+    },
+    {
+      "type": "p",
+      "text": "Set the key yourself only when the files live somewhere else, a volume that holds the client build for instance. What you set wins over the build's value, and it replaces it: the server then serves that directory and no other, so that directory has to hold the client files too."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "app/StaticFilesConfiguration.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Outside a React SSR build, name the directory",
+      "body": "If you register <code>StaticFileMiddleware</code> (<code>MetaStaticFileMiddleware</code>) yourself and set no <code>stone.http.files.rootDir</code>, it falls back on the process's working directory: started from the project root, it serves the project, <code>package.json</code> included. That default belongs to <code>@stone-js/http-core</code>; the SSR build avoids it by setting the key, so in any other application set it explicitly."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build and run the Node output behind your process manager or container. Because the domain is untouched by this adapter, the same code can later move to the edge or a Lambda by swapping the adapter, not the app."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>dist/</code> is the whole deployable. Start it from the project root, from <code>dist/</code> or from any other directory, or copy it to another machine: it needs neither your sources nor a <code>node_modules</code> beside it, because the build bundles your dependencies into it."
+    },
+    {
+      "type": "p",
+      "text": "A minimal production container: multi-stage, and the runtime stage carries only <code>dist/</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "Dockerfile",
+      "lang": "docker"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The one exception: peer and optional dependencies",
+      "body": "What you list under <code>dependencies</code> is bundled. What your own <code>package.json</code> lists under <code>peerDependencies</code> or <code>optionalDependencies</code> is left out of a Node server build, and the server then stops at start with <code>Cannot find package</code> until it is installed. If your application declares either, add an install step for them to the runtime stage."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Stack it with the CLI",
+      "body": "Add <code>@NodeConsole()</code> alongside and the same domain answers CLI commands too, from one build. See the Node CLI adapter."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Backend context",
+          "path": "/docs/contexts/backend"
+        },
+        {
+          "title": "Assets",
+          "path": "/docs/frontend/assets"
+        },
+        {
+          "title": "Node CLI",
+          "path": "/docs/adapters/node-cli"
+        },
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        }
+      ]
+    }
+  ]
+}

@@ -1,18 +1,29 @@
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { publishedArticles } from '../app/blog/registry.mjs'
 
 /**
- * Generates dist/blog/feed.xml from the shared article registry, after the SSG
- * build. RSS gives the blog reach (readers, aggregators) beyond social shares.
+ * Generates dist/blog/feed.xml from the blog's own sources, after the SSG build: the facts in `app/data/blog.json`, the cards'
+ * words (title, excerpt, tags) and the feed's own title in the `blog` catalog. RSS gives the blog reach (readers,
+ * aggregators) beyond social shares.
  */
 const SITE = 'https://stonejs.dev'
+const LOCALE = 'en'
 const here = dirname(fileURLToPath(import.meta.url))
-const out = join(here, '..', 'dist', 'blog', 'feed.xml')
+const root = join(here, '..')
+const out = join(root, 'dist', 'blog', 'feed.xml')
+
+const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
+const data = read('app/data/blog.json')
+const catalog = read(`app/views/blog/i18n/${LOCALE}/blog.json`)
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const articles = publishedArticles('en')
+
+/** Published articles, newest first (the same day: by slug), with their words. */
+const articles = data.posts
+  .filter((post) => post.draft !== true)
+  .sort((a, b) => (a.date === b.date ? a.slug.localeCompare(b.slug) : a.date < b.date ? 1 : -1))
+  .map((post) => ({ ...post, ...catalog.posts[post.slug] }))
 
 const items = articles.map((a) => `
     <item>
@@ -27,11 +38,11 @@ const items = articles.map((a) => `
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Stone.js Blog</title>
+    <title>${esc(catalog.feed.title)}</title>
     <link>${SITE}/blog</link>
     <atom:link href="${SITE}/blog/feed.xml" rel="self" type="application/rss+xml" />
-    <description>Cloud-native architecture solutions with Stone.js: a diagram, the modules that solve it, and a ready starter.</description>
-    <language>en</language>${items}
+    <description>${esc(catalog.feed.description)}</description>
+    <language>${LOCALE}</language>${items}
   </channel>
 </rss>
 `
