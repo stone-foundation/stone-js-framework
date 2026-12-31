@@ -16,7 +16,7 @@ export const WALL_AVATARS = 12
 export const SPONSOR_EMAIL = 'sponsoring.stonejs@stone-foundation.org'
 
 /** The ways to help that cost nothing, each with the destination it leads to. */
-export const HELP_WAYS: readonly { id: string, href: string }[] = [
+export const HELP_WAYS: ReadonlyArray<{ id: string, href: string }> = [
   { id: 'feedback', href: LANDING_LINKS.discussions },
   { id: 'issues', href: LANDING_LINKS.issues },
   { id: 'contribute', href: LANDING_LINKS.contribute }

@@ -18,7 +18,7 @@ export interface SponsorContactProps {
   }
   help: {
     title: string
-    ways: readonly { id: string, title: string, text: string, href: string }[]
+    ways: ReadonlyArray<{ id: string, title: string, text: string, href: string }>
   }
 }
 

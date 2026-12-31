@@ -17,7 +17,7 @@ function read (version: string): { numbers: number[], preRelease: boolean } | un
 
 /** Whether a version comes before a milestone: a pre-release of the milestone (`1.0.0-rc.1`) comes before it. */
 function precedes (parsed: { numbers: number[], preRelease: boolean }, milestone: readonly number[]): boolean {
-  const difference = parsed.numbers[0] - milestone[0] || parsed.numbers[1] - milestone[1] || parsed.numbers[2] - milestone[2]
+  const difference = [0, 1, 2].map((index) => parsed.numbers[index] - milestone[index]).find((delta) => delta !== 0) ?? 0
   return difference < 0 || (difference === 0 && parsed.preRelease)
 }
 
@@ -38,7 +38,7 @@ export function stabilityOf (version: string): Stability {
 }
 
 /** Whether a catalog value gives one text per state: an object that holds the three. */
-export function isByStability (value: unknown): value is ByStability<unknown> {
+export function isByStability<T> (value: T | ByStability<T>): value is ByStability<T> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) &&
     ['unfrozen', 'frozen', 'stable'].every((state) => state in value)
 }
@@ -52,5 +52,5 @@ export function isByStability (value: unknown): value is ByStability<unknown> {
  * @returns What a visitor reads in that state.
  */
 export function choose<T> (value: T | ByStability<T>, state: Stability): T {
-  return isByStability(value) ? (value as ByStability<T>)[state] : value as T
+  return isByStability(value) ? value[state] : value
 }
