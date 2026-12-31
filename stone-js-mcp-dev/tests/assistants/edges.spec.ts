@@ -162,8 +162,8 @@ describe('skills in unusual shapes', () => {
     expect(result.text).toContain('references/new.md was edited here and was kept')
   })
 
-  it('does not read a socket or a pipe as a skill file', () => {
-    if (process.platform === 'win32') { return }
+  it('does not read a socket or a pipe as a skill file', (context) => {
+    context.skip(process.platform === 'win32', 'a named pipe is made with mkfifo, which Windows does not have')
     const source = demoSource()
     execFileSync('mkfifo', [join(source, 'demo/pipe')])
 
@@ -207,16 +207,16 @@ describe('the report when nothing can be installed, or nothing is written', () =
     expect(result.text).toContain('refused, a real run would write nothing')
   })
 
-  it('refuses a context file that is a pipe, which it must never open', () => {
-    if (process.platform === 'win32') { return }
+  it('refuses a context file that is a pipe, which it must never open', (context) => {
+    context.skip(process.platform === 'win32', 'a named pipe is made with mkfifo, which Windows does not have')
     const root = makeProject()
     execFileSync('mkfifo', [join(root, 'CLAUDE.md')])
 
     expect(run(root).text).toContain('CLAUDE.md is not a file')
   })
 
-  it('skips a skill whose destination is a pipe', () => {
-    if (process.platform === 'win32') { return }
+  it('skips a skill whose destination is a pipe', (context) => {
+    context.skip(process.platform === 'win32', 'a named pipe is made with mkfifo, which Windows does not have')
     const root = makeProject()
     mkdirSync(join(root, '.claude/skills'), { recursive: true })
     execFileSync('mkfifo', [join(root, '.claude/skills/demo')])
