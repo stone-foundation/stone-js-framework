@@ -5,7 +5,7 @@ import { IncomingEvent } from '../../src/events/IncomingEvent'
 import { defaultKernelResolver } from '../../src/resolvers'
 import { Configuration } from '../../src/decorators/Configuration'
 import { defineConfig, defineStoneApp } from '../../src/blueprint/BlueprintUtils'
-import { IBlueprint, IContainer, IncomingEvent as IncomingEventType } from '../../src/declarations'
+import { IBlueprint, IContainer } from '../../src/declarations'
 
 /**
  * A live configuration is applied for each incoming event, and what it writes belongs to that event.
@@ -37,7 +37,7 @@ const adapter = {
 
 /** What a platform adapter does for one event, against the Blueprint of the process. */
 async function oneEvent (blueprint: IBlueprint): Promise<{ container: IContainer, seen: unknown }> {
-  const kernel = defaultKernelResolver<IncomingEventType, any>(blueprint)
+  const kernel = defaultKernelResolver<RawEvent, any>(blueprint)
   const container: IContainer = (kernel as any).container
   await kernel.onInit()
   await kernel.onHandlingEvent()
@@ -173,7 +173,7 @@ describe('a live configuration works on the Blueprint of its own event', () => {
       const provider = {
         isFactory: true,
         module: (container: IContainer) => ({
-          register: () => { container.instance('greeting', blueprintOf(container).get('app.greeting')) }
+          register: () => { container.instance('greeting', blueprintOf(container).get('app.greeting', '')) }
         })
       }
       const modules = [
