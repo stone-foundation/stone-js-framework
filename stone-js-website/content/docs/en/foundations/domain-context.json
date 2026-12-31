@@ -52,6 +52,10 @@
     },
     {
       "type": "p",
+      "text": "A value read from a query string is text: <code>?done=true&amp;limit=2</code> gives <code>'true'</code> and <code>'2'</code>, never a boolean or a number, so the handler converts what it receives (a JSON body keeps its types). Nothing here knows <em>how</em> the text arrived, which is the point; it only knows what it means."
+    },
+    {
+      "type": "p",
       "text": "Nothing in that code names a server. Give it a Node adapter and it is a REST API; add the <code>@stone-js/mcp</code> module and the routes that say so become tools an agent can call, through the same chain that guards them. The domain did not change; the context did."
     },
     {
