@@ -160,29 +160,35 @@ const nextGroupName = (constraint: Partial<RouteSegmentConstraint> | undefined, 
  */
 export const buildDomainPattern = (constraint?: Partial<RouteSegmentConstraint>, name?: string): string | undefined => {
   if (constraint?.param === undefined) {
-    return constraint?.suffix === undefined ? undefined : literalHost(constraint.suffix)
+    return constraint?.suffix === undefined ? undefined : literal(constraint.suffix)
   }
   const group = capture(stringifyRegex(constraint.rule, DOMAIN_DEFAULT_RULE), name)
   return constraint.optional === true
-    ? `${group}?${literalHost(String(constraint.suffix))}`
-    : `${group}${literalHost(String(constraint.suffix))}`
+    ? `${group}?${literal(String(constraint.suffix))}`
+    : `${group}${literal(String(constraint.suffix))}`
 }
 
 /**
- * Turns the static part of a domain constraint into a regex source.
- *
- * A domain is a host name, not a pattern: every character is literal, so the dots of
- * `example.com` are dots. Left as regex syntax, `.` matched any character and
- * `admin.example.com` also matched `admin-example.com`, a host anyone can register.
- *
- * The port is not handled here: {@link withOptionalPort} lets a pattern hold on every port unless it
- * names one.
- *
- * @param suffix - The static text that follows the (optional) parameter.
- * @returns The regex source matching that text, character for character.
+ * The characters a regular expression gives a meaning to.
  */
-const literalHost = (suffix: string): string => {
-  return suffix.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+const REGEX_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g
+
+/**
+ * Turns literal text into a regex source that matches that text, character for character.
+ *
+ * Every character a regular expression gives a meaning to (`. * + ? ^ $ { } ( ) | [ ] \`) is escaped,
+ * so the dot of `v1.0` is a dot, `c++` is a valid pattern and `(x)` is not a group.
+ *
+ * A domain is a host name, not a pattern: the dots of `example.com` are dots. Left as regex syntax,
+ * `.` matched any character and `admin.example.com` also matched `admin-example.com`, a host anyone
+ * can register. The port is not handled here: {@link withOptionalPort} lets a pattern hold on every
+ * port unless it names one.
+ *
+ * @param text - The literal text.
+ * @returns The regex source matching that text.
+ */
+const literal = (text: string): string => {
+  return text.replace(REGEX_SPECIAL_CHARACTERS, '\\$&')
 }
 
 /**
@@ -199,22 +205,25 @@ export const buildSegmentPattern = (constraint?: Partial<RouteSegmentConstraint>
   if (constraint === undefined) {
     return '/'
   } else if (constraint.param === undefined) {
-    return `/${String(constraint.match)}`
+    // A static segment is text. Only the parameters are patterns.
+    return `/${literal(String(constraint.match))}`
   }
 
   const rule = stringifyRegex(constraint.rule, SEGMENT_DEFAULT_RULE)
   const repeated = `(?:${rule})(?:/(?:${rule}))*`
 
   if (constraint.prefix !== undefined) {
+    // The text in front of a parameter is text too.
+    const prefix = literal(String(constraint.prefix))
     switch (constraint.quantifier) {
       case '?':
-        return `/${String(constraint.prefix)}${capture(rule, name)}?`
+        return `/${prefix}${capture(rule, name)}?`
       case '+':
-        return `/${String(constraint.prefix)}${capture(repeated, name)}`
+        return `/${prefix}${capture(repeated, name)}`
       case '*':
-        return `/${String(constraint.prefix)}${capture(repeated, name)}?`
+        return `/${prefix}${capture(repeated, name)}?`
       default:
-        return `/${String(constraint.prefix)}${capture(rule, name)}`
+        return `/${prefix}${capture(rule, name)}`
     }
   } else {
     switch (constraint.quantifier) {
