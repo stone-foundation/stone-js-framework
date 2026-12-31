@@ -1,6 +1,7 @@
 import {
   HttpMethod,
   RouteParams,
+  OmitKnown,
   RouterOptions,
   IIncomingEvent,
   RouteDefinition,
@@ -80,7 +81,7 @@ export class Router<
    */
   group (
     path: string,
-    definition?: Omit<
+    definition?: OmitKnown<
     FunctionalRouteGroupDefinition<IncomingEventType, OutgoingResponseType>,
     'path'
     >

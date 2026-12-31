@@ -3,6 +3,10 @@ import { Readable } from 'node:stream'
 import { once } from 'node:events'
 import { RunningApp, send, serveHandler } from './helpers/serveApp'
 
+/** `ReadableStream.from` exists in Node 22 but not yet in the type library the tests are checked against. */
+const readableStreamFrom = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
+  (ReadableStream as unknown as { from: (source: Iterable<Uint8Array>) => ReadableStream<Uint8Array> }).from(chunks)
+
 /**
  * A reader of a streamed response: it hands each chunk to the test as it arrives, so the test can
  * tell a stream that is sent as it is produced from one that is held back and sent at the end.
@@ -25,7 +29,7 @@ describe('a handler that returns a stream', () => {
 
   it.each([
     ['a Node Readable', () => Readable.from([Buffer.from('chunk one, '), Buffer.from('chunk two')])],
-    ['a Web ReadableStream', () => ReadableStream.from([new TextEncoder().encode('chunk one, '), new TextEncoder().encode('chunk two')])]
+    ['a Web ReadableStream', () => readableStreamFrom([new TextEncoder().encode('chunk one, '), new TextEncoder().encode('chunk two')])]
   ])('sends the bytes of %s, not its fields written as JSON', async (_name, makeStream) => {
     app = await serveHandler(() => makeStream())
 
@@ -110,7 +114,7 @@ describe('a handler that returns a stream', () => {
 
     app = await serveHandler(() => source, {
       configure: (blueprint) => {
-        blueprint.set('stone.logger.resolver', () => ({ error: (message: string, context: any) => failures.push(`${message} ${String(context?.error?.message ?? '')}`), warn () {}, info () {}, debug () {}, trace () {} }))
+        blueprint.set<unknown>('stone.logger.resolver', () => ({ error: (message: string, context: any) => failures.push(`${message} ${String(context?.error?.message ?? '')}`), warn () {}, info () {}, debug () {}, trace () {} }))
       }
     })
 

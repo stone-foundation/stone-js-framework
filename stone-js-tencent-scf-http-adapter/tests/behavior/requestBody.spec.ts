@@ -40,7 +40,8 @@ async function call (rawEvent: Record<string, unknown>, options: { limit?: strin
   // What `@TencentScfHttp({ middleware: [MetaFilesEventMiddleware] })` writes: the adapter's blueprint, with the option merged in.
   const adapter = cloneValue(tencentScfHttpAdapterBlueprint)
   if (options.parseUploads === true) {
-    adapter.stone.adapters[0] = deepMerge(adapter.stone.adapters[0], { middleware: [MetaFilesEventMiddleware] }) as any
+    const adapters = adapter.stone.adapters as any[]
+    adapters[0] = deepMerge(adapters[0], { middleware: [MetaFilesEventMiddleware] })
   }
 
   const app = defineStoneApp(

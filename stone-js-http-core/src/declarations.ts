@@ -52,7 +52,7 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS'
 /**
  * Describes a route definition, including its URI, method, and parameters.
  */
-export interface IRoute {
+export interface IHttpRoute {
   uri: string
   method: HttpMethod
   params: Record<string, unknown>

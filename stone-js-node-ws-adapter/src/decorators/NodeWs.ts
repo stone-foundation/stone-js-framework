@@ -1,11 +1,11 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { nodeWsAdapterBlueprint, NodeWsAdapterAdapterConfig } from '../options/NodeWsAdapterBlueprint'
+import { nodeWsAdapterBlueprint, NodeWsAdapterEntryConfig } from '../options/NodeWsAdapterBlueprint'
 
 /**
  * Options for the `@NodeWs` decorator.
  */
-export interface NodeWsOptions extends Partial<NodeWsAdapterAdapterConfig> {}
+export interface NodeWsOptions extends Partial<NodeWsAdapterEntryConfig> {}
 
 /**
  * Class decorator: enable the Node.js WebSocket adapter for a Stone.js application.

@@ -1,31 +1,31 @@
-class     Pipeline
-class     PipelineError
-const     defineMiddleware
-const     isAliasPipe
-const     isClassLike
-const     isClassPipe
-const     isConstructor
-const     isFactoryPipe
-const     isFunction
-const     isFunctionPipe
-const     isString
-interface MetaPipe
-interface PipeCustomInstance
-interface PipeDefaultInstance
-interface PipelineHookContext
-interface PipelineOptions
-type      FactoryPipe
-type      FunctionalPipe
-type      HookName
-type      MixedPipe
-type      NextPipe
-type      PipeAlias
-type      PipeClass
-type      PipeExecutor
-type      PipeInstance
-type      PipelineHook
-type      PipelineHookListener
-type      PipeResolver
-type      PipeType
-type      Promiseable
-type      ReducerCallback
+[api]      class     Pipeline
+[api]      class     PipelineError
+[api]      const     definePipe
+[api]      const     isClassPipe
+[api]      const     isFunctionPipe
+[api]      interface PipelineHookContext
+[api]      interface PipelineOptions
+[api]      type      MixedPipe
+[api]      type      NextPipe
+[api]      type      Promiseable
+[spi]      const     isAliasPipe
+[spi]      const     isConstructor
+[spi]      const     isFactoryPipe
+[spi]      const     isFunction
+[spi]      const     isString
+[spi]      interface MetaPipe
+[spi]      interface PipeCustomInstance
+[spi]      interface PipeDefaultInstance
+[spi]      type      FactoryPipe
+[spi]      type      FunctionalPipe
+[spi]      type      PipeAlias
+[spi]      type      PipeClass
+[spi]      type      PipeExecutor
+[spi]      type      PipeInstance
+[spi]      type      PipelineHook
+[spi]      type      PipelineHookListener
+[spi]      type      PipelineHookName
+[spi]      type      PipeResolver
+[spi]      type      PipeType
+[internal] const     isClassLike
+[internal] type      ReducerCallback

@@ -60,7 +60,7 @@
           "desc": "Several routes, as a blueprint. An entry is a pair [module, options] or a definition object (equivalent of @EventHandler + verbs)."
         },
         {
-          "name": "defineEventHandler(mod, options?)",
+          "name": "defineRouteHandler(mod, options?)",
           "type": "handler",
           "desc": "The handler of a route definition object: the module, its kind (isClass or isFactory) and, for a class, the action to call."
         },
@@ -108,11 +108,6 @@
           "name": "defineLogger(mod, opts?)",
           "type": "logger",
           "desc": "The logger the application uses, as a class or a factory, with its <code>level</code>. It has no decorator."
-        },
-        {
-          "name": "defineStone",
-          "type": "service",
-          "desc": "Another name for <code>defineService</code>, as <code>@Stone</code> is for <code>@Service</code>."
         }
       ]
     },
@@ -129,7 +124,7 @@
     },
     {
       "type": "p",
-      "text": "<code>defineStoneApp</code> merges the blueprints of its list. <code>defineService</code>, <code>defineRoutes</code>, <code>defineMiddleware</code> and the other helpers return one, so they go in the list as they are, with no wrapper around them. <code>defineEventHandler</code> is the exception: it describes the handler of a route and goes inside a route definition."
+      "text": "<code>defineStoneApp</code> merges the blueprints of its list. <code>defineService</code>, <code>defineRoutes</code>, <code>defineMiddleware</code> and the other helpers return one, so they go in the list as they are, with no wrapper around them. <code>defineRouteHandler</code> is the exception: it describes the handler of a route and goes inside a route definition."
     },
     {
       "type": "callout",

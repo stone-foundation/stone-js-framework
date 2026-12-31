@@ -8,6 +8,13 @@ import { AlibabaFcHttpRequest } from './declarations'
  * a fourth copy of the same seven fields. What is FC-specific is how the shape gets filled: FC hands
  * the handler a plain object whose headers are a record of strings or arrays and whose body is
  * already a `Buffer`, so there is no Web `Request` here to normalise.
+ *
+ * Everything this file exports is plumbing of the adapter, in the `[internal]` tier of the surface
+ * (see `STABILITY.md`): it is reachable because the build exports every file of `src`, not because it
+ * is promised. `headersToRecord`, `resolveIp` and `readRawBody` share their names with
+ * `@stone-js/http-core`'s, and are not the same functions: theirs read a Web `Request`, these read FC's
+ * plain object and `Buffer`, so they cannot be shared without teaching `http-core` the shape of one
+ * platform. What is genuinely common is taken from `http-core` below.
  */
 export type NormalizedRequest = NormalizedWebRequest
 

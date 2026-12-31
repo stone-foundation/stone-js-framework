@@ -60,10 +60,10 @@ export class AboutPage {
 You can hydrate data with snapshots:
 
 ```ts
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { Snapshot } from '@stone-js/use-react'
 
-@Stone({ alias: 'userService' })
+@Service({ alias: 'userService' })
 export class UserService {
   @Snapshot()
   showProfile() {

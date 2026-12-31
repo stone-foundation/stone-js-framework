@@ -1,14 +1,14 @@
-class     BrowserError
-class     Cookie
-class     CookieCollection
-class     IncomingBrowserEvent
-class     OutgoingBrowserResponse
-class     RedirectBrowserResponse
-const     BrowserRequestAliasHook
-enum      CookieSameSite
-interface CookieOptions
-interface IncomingBrowserEventOptions
-interface IRoute
-interface OutgoingBrowserResponseOptions
-interface RedirectBrowserResponseOptions
-type      HttpMethod
+[api]      class     BrowserError
+[api]      class     Cookie
+[api]      class     CookieCollection
+[api]      class     IncomingBrowserEvent
+[api]      class     OutgoingBrowserResponse
+[api]      class     RedirectBrowserResponse
+[api]      enum      CookieSameSite
+[api]      interface CookieOptions
+[api]      interface IncomingBrowserEventOptions
+[api]      interface OutgoingBrowserResponseOptions
+[api]      interface RedirectBrowserResponseOptions
+[spi]      const     BrowserRequestAliasHook
+[spi]      interface IBrowserRoute
+[spi]      type      BrowserHttpMethod

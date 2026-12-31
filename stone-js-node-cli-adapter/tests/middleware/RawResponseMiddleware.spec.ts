@@ -1,6 +1,6 @@
 import { Mock } from 'vitest'
-import { NodeCliAdapterContext } from '../../src/declarations'
-import { NodeCliAdapterError } from '../../src/errors/NodeCliAdapterError'
+import { NodeConsoleAdapterContext } from '../../src/declarations'
+import { NodeConsoleAdapterError } from '../../src/errors/NodeConsoleAdapterError'
 import { RawResponseMiddleware } from '../../src/middleware/RawResponseMiddleware'
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
@@ -10,7 +10,7 @@ vi.mock('statuses')
 describe('RawResponseMiddleware', () => {
   let next: Mock
   let middleware: RawResponseMiddleware
-  let mockContext: NodeCliAdapterContext
+  let mockContext: NodeConsoleAdapterContext
 
   beforeEach(() => {
     middleware = new RawResponseMiddleware()
@@ -28,7 +28,7 @@ describe('RawResponseMiddleware', () => {
         exitCode: 0,
         statusCode: 0
       }
-    } as unknown as NodeCliAdapterContext
+    } as unknown as NodeConsoleAdapterContext
 
     next = vi.fn(() => mockContext.rawResponseBuilder)
   })
@@ -36,14 +36,14 @@ describe('RawResponseMiddleware', () => {
   it('should throw an error if context is missing required components', async () => {
     mockContext.outgoingResponse = undefined
 
-    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeCliAdapterError)
+    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeConsoleAdapterError)
 
     // @ts-expect-error
     mockContext.outgoingResponse = {}
     // @ts-expect-error
     mockContext.rawResponseBuilder = null
 
-    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeCliAdapterError)
+    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeConsoleAdapterError)
   })
 
   it('should add exitCode and status code to the response builder', async () => {

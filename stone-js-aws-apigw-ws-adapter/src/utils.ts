@@ -1,4 +1,4 @@
-import { WsFrame, ApiGatewayWsEvent } from './declarations'
+import { WsFrame, AwsApiGatewayWsEvent } from './declarations'
 
 /**
  * Parse a raw WebSocket body into a {@link WsFrame}, returning `undefined` on malformed JSON.
@@ -22,7 +22,7 @@ export function parseFrame (body: unknown): WsFrame | undefined {
  * @param event - The API Gateway WebSocket event.
  * @returns The endpoint, or `undefined` when the domain is absent.
  */
-export function managementEndpoint (event: ApiGatewayWsEvent): string | undefined {
+export function managementEndpoint (event: AwsApiGatewayWsEvent): string | undefined {
   const { domainName, stage } = event.requestContext
   if (typeof domainName !== 'string') { return undefined }
   return typeof stage === 'string' ? `https://${domainName}/${stage}` : `https://${domainName}`

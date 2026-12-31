@@ -273,3 +273,105 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.validation.engines', { zod: z })
   blueprint.set('stone.validation.schemas', { createUser: CreateUserSchema })
 })
+=== l01 compile ===
+import { z } from 'zod'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+import { IValidationSchema, ValidationSchema } from '@stone-js/validation'
+
+// The query every list of the application understands. Each field is bounded, named or finite.
+export const ListQuery = z.object({
+  cursor: z.string().max(200).optional(),                      // opaque: where the previous page stopped
+  limit: z.coerce.number().int().min(1).max(100).default(20),  // no client asks for the whole table
+  sort: z.enum(['createdAt', '-createdAt']).default('-createdAt')   // a name from this list, never a column
+})
+
+// A list with a filter of its own builds on it. The filter takes the values the route chose to support.
+export const TaskListQuery = ListQuery.extend({
+  sort: z.enum(['createdAt', '-createdAt', 'title', '-title']).default('-createdAt'),
+  status: z.enum(['open', 'done']).optional()
+})
+
+type Query = z.infer<typeof ListQuery>
+type TaskQuery = z.infer<typeof TaskListQuery>
+interface Page<T> { items: T[], next?: string }
+interface Note { id: string, text: string }
+interface Task { id: string, title: string }
+interface Library {
+  notes: (query: Query) => Page<Note>
+  tasks: (query: TaskQuery) => Page<Task>
+}
+
+@ValidationSchema('listQuery')
+export class ListQuerySchema implements IValidationSchema {
+  rules () { return { query: ListQuery } }
+}
+
+@ValidationSchema('taskListQuery')
+export class TaskListQuerySchema implements IValidationSchema {
+  rules () { return { query: TaskListQuery } }
+}
+
+@EventHandler('/')
+export class ListController {
+  private readonly library: Library
+
+  constructor ({ library }: { library: Library }) { this.library = library }
+
+  @Get('/notes', { validation: 'listQuery' })
+  notes (event: IncomingHttpEvent): Page<Note> {
+    // The parsed value: limit is a number, sort has a default, a field the schema does not name is gone.
+    return this.library.notes(event.getMetadataValue<Query>('validatedQuery') as Query)
+  }
+
+  @Get('/tasks', { validation: 'taskListQuery' })
+  tasks (event: IncomingHttpEvent): Page<Task> {
+    return this.library.tasks(event.getMetadataValue<TaskQuery>('validatedQuery') as TaskQuery)
+  }
+}
+=== l02 compile ===
+import { z } from 'zod'
+import { defineConfig } from '@stone-js/core'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const ListQuery = z.object({
+  cursor: z.string().max(200).optional(),                      // opaque: where the previous page stopped
+  limit: z.coerce.number().int().min(1).max(100).default(20),  // no client asks for the whole table
+  sort: z.enum(['createdAt', '-createdAt']).default('-createdAt')   // a name from this list, never a column
+})
+
+export const TaskListQuery = ListQuery.extend({
+  sort: z.enum(['createdAt', '-createdAt', 'title', '-title']).default('-createdAt'),
+  status: z.enum(['open', 'done']).optional()
+})
+
+class ListQuerySchema {
+  rules () { return { query: ListQuery } }
+}
+
+class TaskListQuerySchema {
+  rules () { return { query: TaskListQuery } }
+}
+
+class ListController {
+  constructor ({ library }) { this.library = library }
+
+  notes (event) {
+    return this.library.notes(event.getMetadataValue('validatedQuery'))   // the parsed value, never event.get(...)
+  }
+
+  tasks (event) {
+    return this.library.tasks(event.getMetadataValue('validatedQuery'))
+  }
+}
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.validation.schemas', { listQuery: ListQuerySchema, taskListQuery: TaskListQuerySchema })
+})
+
+export const routes = defineRoutes([
+  { path: '/notes', method: 'GET', validation: 'listQuery',
+    handler: defineEventHandler(ListController, { isClass: true, action: 'notes' }) },
+  { path: '/tasks', method: 'GET', validation: 'taskListQuery',
+    handler: defineEventHandler(ListController, { isClass: true, action: 'tasks' }) }
+])

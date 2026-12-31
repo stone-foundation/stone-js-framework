@@ -1,10 +1,11 @@
 import { Readable, PassThrough } from 'node:stream'
+import { HttpMethods } from '../src/declarations'
 import { IncomingHttpEvent } from '../src/IncomingHttpEvent'
 import { isStreamContent } from '../src/streamContent'
 import { OutgoingHttpResponse } from '../src/OutgoingHttpResponse'
 
 const eventFor = (method: string = 'GET'): IncomingHttpEvent => {
-  return IncomingHttpEvent.create({ url: new URL('http://localhost/'), method, source: {} as any, ip: '127.0.0.1' })
+  return IncomingHttpEvent.create({ url: new URL('http://localhost/'), method: method as HttpMethods, source: {} as any, ip: '127.0.0.1' })
 }
 
 describe('isStreamContent', () => {

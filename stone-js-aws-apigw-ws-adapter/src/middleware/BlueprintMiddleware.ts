@@ -8,7 +8,7 @@ import { ClassType, BlueprintContext, IBlueprint, OutgoingResponse, OutgoingResp
  * @param next - The next pipeline function.
  * @returns The updated blueprint.
  */
-export const SetApiGatewayWsResponseResolverMiddleware = async (
+export const SetAwsApiGatewayWsResponseResolverMiddleware = async (
   context: BlueprintContext<IBlueprint, ClassType>,
   next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promise<IBlueprint> => {
@@ -23,5 +23,5 @@ export const SetApiGatewayWsResponseResolverMiddleware = async (
  * Adapter blueprint middleware pipes, ordered by priority (lower runs first).
  */
 export const metaAdapterBlueprintMiddleware: Array<MetaMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>> = [
-  { module: SetApiGatewayWsResponseResolverMiddleware, priority: 6 }
+  { module: SetAwsApiGatewayWsResponseResolverMiddleware, priority: 6 }
 ]

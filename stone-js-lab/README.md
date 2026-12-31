@@ -85,7 +85,7 @@ The lab doubles as a **starter provider**: its `package.json` declares `stone.st
 can scaffold any of these apps as a starting point:
 
 ```bash
-stone init my-app --starters github:stone-foundation/stone-js-lab
+stone init my-app --from github:stone-foundation/stone-js-lab
 ```
 
 (The official minimal starters remain the default via `github:stone-foundation/stone-js-starters`.)

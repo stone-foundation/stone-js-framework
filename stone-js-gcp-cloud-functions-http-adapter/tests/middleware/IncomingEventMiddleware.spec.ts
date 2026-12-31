@@ -20,6 +20,8 @@ vi.mock('@stone-js/http-core', async (importOriginal) => ({
   getProtocol: vi.fn(),
   resolveRequestUrl: vi.fn(),
   isIpTrusted: vi.fn(),
+  // The real rule: it is a pure function, and what this middleware does with its answer is what is tested.
+  resolveHttpMethodOverride: (await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).resolveHttpMethodOverride,
   CookieCollection: {
     create: vi.fn()
   }

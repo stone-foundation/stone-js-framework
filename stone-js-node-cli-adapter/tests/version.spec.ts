@@ -11,7 +11,7 @@ class Exited extends Error {}
  * before the adapter (and yargs with it) is imported, and only its behavior changes per run.
  */
 const exit = vi.spyOn(process, 'exit').mockImplementation((() => { throw new Exited() }) as never)
-const { NodeCliAdapter } = await import('../src/NodeCliAdapter')
+const { NodeConsoleAdapter } = await import('../src/NodeConsoleAdapter')
 
 /** A blueprint that answers every question with its default, so `stone.adapter.version` is "not set". */
 const blueprint = (values: Record<string, unknown> = {}): IBlueprint => ({
@@ -31,7 +31,7 @@ async function versionPrintedBy (script: string, values: Record<string, unknown>
   const log = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { printed.push(String(line)) })
 
   try {
-    await NodeCliAdapter.create(blueprint(values)).run()
+    await NodeConsoleAdapter.create(blueprint(values)).run()
   } catch (error) {
     if (!(error instanceof Exited)) { throw error }
   } finally {

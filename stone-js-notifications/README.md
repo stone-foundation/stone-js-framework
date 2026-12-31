@@ -119,6 +119,11 @@ blueprint.set('stone.notifications.notices', [
 ])
 ```
 
+The module is a class by default. Say otherwise in the options, as every `define*` helper does: `isFactory: true`
+for a factory (it receives the container and returns the notice), `isClass: false` for an object that already
+answers `notify`. A boolean in third position, `defineNotice(module, options, false)`, still works and is
+deprecated.
+
 ### Nobody calls the notifier
 
 ```

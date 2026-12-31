@@ -1,39 +1,39 @@
-class     ContractChecker
-class     Resource
-class     ResourceContractError
-class     ResourceRouteMiddleware
-const     API_RESOURCE_KEY
-const     ApiResource
-const     MetaContractChecker
-const     MetaResourceRouteMiddleware
-const     Resources
-const     resourcesBlueprint
-const     Returns
-const     RETURNS_KEY
-function  applyFields
-function  contextFromEvent
-function  defineResource
-function  except
-function  only
-function  refuseUnregisteredResources
-function  stripUndefined
-interface ContractIssue
-interface ContractResult
-interface IContractChecker
-interface IResource
-interface ResourceContext
-interface ResourceContractErrorOptions
-interface ResourceDefinition
-interface ResourceDependencies
-interface ResourceEnvelope
-interface ResourceEnvelopeConfig
-interface ResourcesAppConfig
-interface ResourcesBlueprint
-interface ResourcesConfig
-interface ResourcesDecoratorOptions
-interface ReturnsMetadata
-type      ContractViolationPolicy
-type      ResourceOutput
-type      ResourceSchema
-type      ReturnsInput
-type      RouteResource
+[api]      class     Resource
+[api]      class     ResourceContractError
+[api]      const     ApiResource
+[api]      const     Resources
+[api]      const     resourcesBlueprint
+[api]      const     Returns
+[api]      function  defineResource
+[api]      interface IResource
+[api]      interface ResourceContext
+[api]      interface ResourceContractErrorOptions
+[api]      interface ResourceEnvelopeConfig
+[api]      interface ResourcesAppConfig
+[api]      interface ResourcesBlueprint
+[api]      interface ResourcesConfig
+[api]      interface ResourcesDecoratorOptions
+[api]      type      ResourceOutput
+[api]      type      ResourceSchema
+[spi]      interface ContractIssue
+[spi]      interface ContractResult
+[spi]      interface IContractChecker
+[spi]      interface ResourceDefinition
+[spi]      interface ResourceDependencies
+[spi]      interface ResourceEnvelope
+[spi]      type      ContractViolationPolicy
+[spi]      type      ReturnsInput
+[spi]      type      RouteResource
+[internal] class     ContractChecker
+[internal] class     ResourceRouteMiddleware
+[internal] const     API_RESOURCE_KEY
+[internal] const     MetaContractChecker
+[internal] const     MetaResourceRouteMiddleware
+[internal] const     RETURNS_KEY
+[internal] function  applyFields
+[internal] function  contextFromEvent
+[internal] function  except
+[internal] function  only
+[internal] function  refuseUnregisteredResources
+[internal] function  stripUndefined
+[internal] interface ReturnsMetadata

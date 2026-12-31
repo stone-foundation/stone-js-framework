@@ -35,6 +35,16 @@ Whether you're developing a backend microservice, a frontend SPA, a fullstack SS
 - Let any package participate in the build with an agnostic plugin system
 - Let any package own a build target outright, so a module decides how its applications are built
 
+## Scaffolding: `stone init`
+
+`stone init my-app` scaffolds a project from a starter. `--starter <id>` picks one starter and skips
+the question; `--from <link,link>` (short form `-s`) names the packages that declare starters
+(npm, git or a local path) instead of the official `@stone-js/starters` pack:
+
+```bash
+stone init my-app --from @stone-js/blog-starters --starter realtime-chat
+```
+
 ## Plugins: participate in the build
 
 The CLI is itself a Stone.js app, and it lets any package take part in the build and bundle
@@ -68,6 +78,11 @@ First-party `@stone-js/*` packages that advertise a `stone.cliPlugin` contract i
 `package.json` are auto-discovered from your direct dependencies, so they stay truly zero-config.
 Third-party plugins always go through `stone.config`, and every auto-discovered plugin is announced
 on each build. Opt out with `autoDiscoverPlugins: false`.
+
+A hook learns which command is running from `ctx.command`, always under the name the command is
+registered with: `serve` for `stone dev`, `build` for `stone prod`, `preview` for `stone p`. Compare
+against that one spelling, never against an alias. A word that matches no registered command (a
+script of your project) is passed through as typed.
 
 Full guide: [Participate in the build](https://stonejs.dev/docs/extending/cli-plugins).
 

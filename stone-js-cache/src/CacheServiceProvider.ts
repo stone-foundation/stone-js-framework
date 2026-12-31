@@ -3,7 +3,7 @@ import { CacheError } from './errors/CacheError'
 import { MemoryCacheStore } from './drivers/MemoryCacheStore'
 import { RedisCacheStore } from './drivers/RedisCacheStore'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { CacheConfig, CacheStore, StoreConfig, CacheStoreFactory } from './declarations'
+import { CacheConfig, CacheStore, CacheStoreConfig, CacheStoreFactory } from './declarations'
 
 /**
  * Built-in store factories, keyed by driver name. `memory` needs nothing; `redis` imports `ioredis`
@@ -62,7 +62,7 @@ export class CacheServiceProvider implements IServiceProvider {
    * @param store - The store configuration.
    * @throws {CacheError} When the store names an unknown driver and gives no `factory`.
    */
-  private registerStore (manager: CacheManager, store: StoreConfig): void {
+  private registerStore (manager: CacheManager, store: CacheStoreConfig): void {
     // A store the application builds itself, declared where the others are. The container is rebuilt
     // for every event, so a factory registered on the manager during one event is gone for the next.
     if (typeof store.factory === 'function') {

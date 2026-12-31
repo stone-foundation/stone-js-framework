@@ -1,34 +1,34 @@
-class     BodyEventMiddleware
-class     FilesEventMiddleware
-class     IncomingEventMiddleware
-class     NodeHttpAdapter
-class     NodeHttpAdapterError
-class     NodeHttpErrorHandler
-class     ServerResponseMiddleware
-class     ServerResponseWrapper
-const     metaAdapterBlueprintMiddleware
-const     MetaBodyEventMiddleware
-const     MetaFilesEventMiddleware
-const     MetaIncomingEventMiddleware
-const     MetaServerResponseMiddleware
-const     NODE_HTTP_PLATFORM
-const     NodeHttp
-const     nodeHttpAdapterBlueprint
-const     nodeHttpAdapterResolver
-const     SetNodeHttpDefaultAdapterMiddleware
-const     SetNodeHttpResponseResolverMiddleware
-function  resolveListenUrl
-function  resolveMethodOverride
-interface NodeHttpAdapterAdapterConfig
-interface NodeHttpAdapterBlueprint
-interface NodeHttpAdapterConfig
-interface NodeHttpAdapterContext
-interface NodeHttpErrorHandlerOptions
-interface NodeHttpOptions
-interface RawHttpResponseOptions
-type      NodeHttpAdapterResponseBuilder
-type      NodeHttpServer
-type      NodeHttpServerOptions
-type      NodeHttpsServerOptions
-type      NodeServerOptions
-type      ServerMiddleware
+[api]      class     BodyEventMiddleware
+[api]      class     FilesEventMiddleware
+[api]      class     NodeHttpAdapterError
+[api]      class     ServerResponseMiddleware
+[api]      const     MetaBodyEventMiddleware
+[api]      const     MetaFilesEventMiddleware
+[api]      const     NODE_HTTP_PLATFORM
+[api]      const     NodeHttp
+[api]      const     nodeHttpAdapterBlueprint
+[api]      interface NodeHttpAdapterBlueprint
+[api]      interface NodeHttpAdapterConfig
+[api]      interface NodeHttpAdapterContext
+[api]      interface NodeHttpAdapterEntryConfig
+[api]      interface NodeHttpErrorHandlerOptions
+[api]      interface NodeHttpOptions
+[api]      interface RawHttpResponseOptions
+[api]      type      NodeHttpServer
+[api]      type      NodeHttpServerOptions
+[api]      type      NodeHttpsServerOptions
+[api]      type      NodeServerOptions
+[spi]      class     ServerResponseWrapper
+[spi]      type      NodeHttpAdapterResponseBuilder
+[spi]      type      ServerMiddleware
+[internal] class     IncomingEventMiddleware
+[internal] class     NodeHttpAdapter
+[internal] class     NodeHttpErrorHandler
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaServerResponseMiddleware
+[internal] const     nodeHttpAdapterResolver
+[internal] const     SetNodeHttpDefaultAdapterMiddleware
+[internal] const     SetNodeHttpResponseResolverMiddleware
+[internal] function  resolveListenUrl
+[internal] function  resolveMethodOverride

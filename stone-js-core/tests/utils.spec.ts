@@ -12,11 +12,35 @@ import {
   isObjectLikeModule,
   isMetaFactoryModule,
   isClassConstructor,
-  isMetaFunctionModule
+  isMetaFunctionModule,
+  resolveModuleDefault
 } from '../src/utils'
 import { SetupError } from '../src/errors/SetupError'
 
 describe('utils', () => {
+  describe('resolveModuleDefault', () => {
+    it('unwraps the default export of an ES module namespace', () => {
+      expect(resolveModuleDefault({ default: 'x' })).toBe('x')
+    })
+
+    it('returns a CommonJS module as it is, which is what the dynamic import of one yields', () => {
+      const commonJs = { Redis: class {} }
+
+      expect(resolveModuleDefault(commonJs)).toBe(commonJs)
+    })
+
+    it('answers a module that was not found, rather than failing on it', () => {
+      expect(resolveModuleDefault(undefined)).toBeUndefined()
+      expect(resolveModuleDefault(null)).toBeNull()
+    })
+
+    it('unwraps what a real dynamic import returns, whichever the interop produced', async () => {
+      const namespace = await import('node:path').then(resolveModuleDefault)
+
+      expect(typeof namespace.join).toBe('function')
+    })
+  })
+
   describe('mergeBlueprints', () => {
     it('should merge multiple blueprint objects', () => {
       const blueprint1 = { stone: { version: '1.0.0' }, name: 'a' }

@@ -1,13 +1,13 @@
 import { NextMiddleware } from '@stone-js/core'
-import { NodeCliAdapterError } from '../../src/errors/NodeCliAdapterError'
+import { NodeConsoleAdapterError } from '../../src/errors/NodeConsoleAdapterError'
 import { IncomingEventMiddleware } from '../../src/middleware/IncomingEventMiddleware'
-import { NodeCliAdapterContext, NodeCliAdapterResponseBuilder } from '../../src/declarations'
+import { NodeConsoleAdapterContext, NodeConsoleAdapterResponseBuilder } from '../../src/declarations'
 import { NODE_CONSOLE_PLATFORM } from '../../src/constants'
 
 describe('IncomingEventMiddleware', () => {
   let middleware: IncomingEventMiddleware
-  let mockContext: NodeCliAdapterContext
-  let next: NextMiddleware<NodeCliAdapterContext, NodeCliAdapterResponseBuilder>
+  let mockContext: NodeConsoleAdapterContext
+  let next: NextMiddleware<NodeConsoleAdapterContext, NodeConsoleAdapterResponseBuilder>
 
   beforeEach(() => {
     middleware = new IncomingEventMiddleware()
@@ -22,7 +22,7 @@ describe('IncomingEventMiddleware', () => {
       incomingEventBuilder: {
         add: vi.fn().mockReturnThis()
       }
-    } as unknown as NodeCliAdapterContext
+    } as unknown as NodeConsoleAdapterContext
 
     next = vi.fn()
   })
@@ -31,14 +31,14 @@ describe('IncomingEventMiddleware', () => {
     // @ts-expect-error
     mockContext.rawEvent = null
 
-    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeCliAdapterError)
+    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeConsoleAdapterError)
 
     // @ts-expect-error
     mockContext.rawEvent = { foo: 'bar' } as any
     // @ts-expect-error
     mockContext.incomingEventBuilder = null
 
-    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeCliAdapterError)
+    await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeConsoleAdapterError)
   })
 
   it('should call next with the modified context', async () => {

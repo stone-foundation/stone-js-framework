@@ -472,7 +472,7 @@ describe('a function is never written as its source code', () => {
   it('does not warn for a value that is written: a string, a number, a URL', () => {
     vi.stubEnv('NODE_ENV', 'development')
 
-    serializeHead({ metas: [{ name: 'a', content: 'text' }, { name: 'b', content: 12 }, { name: 'c', content: new URL('https://stone.test/') }] })
+    serializeHead({ metas: [{ name: 'a', content: 'text' }, { name: 'b', content: 12 }, { name: 'c', content: new URL('https://stone.test/') }] as any })
 
     expect(warn).not.toHaveBeenCalled()
   })

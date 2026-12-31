@@ -1,4 +1,4 @@
-import { makeJob, backoffDelay, resolveModuleDefault } from '../src/utils'
+import { makeJob, backoffDelay } from '../src/utils'
 
 describe('queue utils', () => {
   it('makeJob applies defaults', () => {
@@ -26,10 +26,5 @@ describe('queue utils', () => {
   it('backoffDelay grows with attempts', () => {
     expect(backoffDelay({ backoff: 3, attempts: 0 } as any)).toBe(3)
     expect(backoffDelay({ backoff: 3, attempts: 2 } as any)).toBe(6)
-  })
-
-  it('resolveModuleDefault returns .default or the module itself', () => {
-    expect(resolveModuleDefault({ default: 'X' })).toBe('X')
-    expect(resolveModuleDefault('Y')).toBe('Y')
   })
 })

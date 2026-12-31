@@ -1,6 +1,6 @@
 import {
   SetConsoleCommandMiddleware,
-  SetNodeCliResponseResolverMiddleware,
+  SetNodeConsoleResponseResolverMiddleware,
   SetConsoleRouterEventHandlerMiddleware
 } from '../../src/middleware/BlueprintMiddleware'
 import { NODE_CONSOLE_PLATFORM } from '../../src/constants'
@@ -104,10 +104,10 @@ describe('Adapter Middleware', () => {
     })
   })
 
-  describe('SetNodeCliResponseResolverMiddleware', () => {
+  describe('SetNodeConsoleResponseResolverMiddleware', () => {
     it('should set skipMiddleware and responseResolver in CLI mode', async () => {
       const context = createContext(NODE_CONSOLE_PLATFORM)
-      const blueprint = await SetNodeCliResponseResolverMiddleware(context, next)
+      const blueprint = await SetNodeConsoleResponseResolverMiddleware(context, next)
       const result = context.blueprint.get('stone.kernel.responseResolver', () => {})()
 
       expect(next).toHaveBeenCalled()
@@ -119,7 +119,7 @@ describe('Adapter Middleware', () => {
 
     it('should do nothing if not in console platform', async () => {
       const context = createContext('other')
-      const blueprint = await SetNodeCliResponseResolverMiddleware(context, next)
+      const blueprint = await SetNodeConsoleResponseResolverMiddleware(context, next)
 
       expect(next).toHaveBeenCalled()
       expect(blueprint).toBe(context.blueprint)

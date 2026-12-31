@@ -59,16 +59,6 @@ export function defaultKey (scope: string, args: unknown[]): string {
 }
 
 /**
- * Resolve a module's default export across ESM/CJS interop (`mod.default` or the module itself).
- *
- * @param mod - The imported module namespace.
- * @returns The default export.
- */
-export function resolveModuleDefault<T = any> (mod: any): T {
-  return (mod?.default ?? mod) as T
-}
-
-/**
  * Resolve the cache key for a decorated method call: an explicit string, a function of the
  * arguments, or the derived `Class.method:<fingerprint(args)>` default.
  *

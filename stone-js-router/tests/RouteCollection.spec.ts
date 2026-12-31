@@ -1,7 +1,7 @@
 import { Route } from '../src/Route'
 import { RouteCollection } from '../src/RouteCollection'
 import { RouteNotFoundError } from '../src/errors/RouteNotFoundError'
-import { MethodNotAllowedError } from '../src/errors/MethodNotAllowedError'
+import { RouteMethodNotAllowedError } from '../src/errors/RouteMethodNotAllowedError'
 
 // Mock Route
 vi.mock('../src/Route', () => ({
@@ -108,7 +108,7 @@ describe('RouteCollection', () => {
     expect(response.statusCode).toBe(200)
   })
 
-  it('should throw MethodNotAllowedError when route matched but wrong method', () => {
+  it('should throw RouteMethodNotAllowedError when route matched but wrong method', () => {
     const route = Route.create({ path: '/method-check', method: 'POST' })
     route.matches = vi.fn(() => true)
 
@@ -116,7 +116,21 @@ describe('RouteCollection', () => {
 
     expect(() =>
       collection.match(mockEvent('GET', '/method-check'))
-    ).toThrow(MethodNotAllowedError)
+    ).toThrow(RouteMethodNotAllowedError)
+  })
+
+  it('names that error `MethodNotAllowedError`, the key a handler for a 405 is registered under', () => {
+    const route = Route.create({ path: '/method-check', method: 'POST' })
+    route.matches = vi.fn(() => true)
+
+    collection.add(route)
+
+    // The class carries the router's name; `name` stays what it always was, so an application's
+    // `@ErrorHandler({ error: 'MethodNotAllowedError' })` keeps answering the router's 405.
+    expect(() => collection.match(mockEvent('GET', '/method-check'))).toThrow(expect.objectContaining({
+      name: 'MethodNotAllowedError',
+      statusCode: 405
+    }))
   })
 
   it('should match named routes', () => {

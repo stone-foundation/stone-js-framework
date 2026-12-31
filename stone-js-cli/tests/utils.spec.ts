@@ -1,7 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import fsExtra from 'fs-extra'
-import * as crypto from 'crypto'
 import * as process from 'node:process'
 import { isSSR,
   isCSR,
@@ -13,7 +12,6 @@ import { isSSR,
   isReactApp,
   isLazyViews,
   shouldBuild,
-  getFileHash,
   defineBuilderConfig,
   isDeclarative,
   getEnvVariables,
@@ -25,7 +23,7 @@ import { isSSR,
   generatePublicEnvironmentsFile,
   declaresAppLevelDecorator, stripNonDeclarations, checkAppLevelDecoratorsInTsx } from '../src/utils'
 import Dotenv from 'dotenv'
-import { importModule } from '@stone-js/filesystem'
+import { importModule, getFileHash } from '@stone-js/filesystem'
 import { builder } from '../src/options/BuilderConfig'
 import { IBlueprint, IncomingEvent } from '@stone-js/core'
 
@@ -109,20 +107,6 @@ describe('utils: cliVersion', () => {
     // The banner's fallback: `stone init` has no project to read a version from, so the CLI's own
     // version (= the framework version, lockstep) is what the user must see.
     expect(cliVersion()).toMatch(/^\d+\.\d+\.\d+/)
-  })
-})
-
-describe('utils: getFileHash', () => {
-  it('should return the correct sha256 hash of a file', () => {
-    const filePath = path.join(TMP_DIR, 'file.js')
-    const content = 'console.log("Hello, Stone!");'
-    writeTempFile(filePath, content)
-
-    const hash = getFileHash(filePath)
-
-    const expected = crypto.createHash('sha256').update(content).digest('hex')
-
-    expect(hash).toBe(expected)
   })
 })
 

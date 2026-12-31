@@ -11,6 +11,27 @@ import { deepMerge, isObjectLike, isPlainObject } from '@stone-js/config'
 export { isConstructor, isFunction, isString } from '@stone-js/pipeline'
 
 /**
+ * Resolve a module's default export across ESM/CJS interop: `mod.default`, or the module itself.
+ *
+ * A dynamic `import()` of a CommonJS package yields its `module.exports` under `default` in some
+ * runtimes and as the namespace in others. The optional drivers (`ioredis`, `ws`, `js-yaml`) are
+ * loaded lazily by the module that needs them, and each reads the result through this, so the answer
+ * is the same in all of them. It lives here, once, because a copy per module was a public export in
+ * four packages.
+ *
+ * @param mod - The imported module namespace.
+ * @returns The default export, or the namespace when there is none.
+ *
+ * @example
+ * ```typescript
+ * const IORedis = await import('ioredis').then(resolveModuleDefault)
+ * ```
+ */
+export function resolveModuleDefault<T = any> (mod: any): T {
+  return (mod?.default ?? mod) as T
+}
+
+/**
  * Merges multiple blueprints into a single application blueprint.
  *
  * This function takes any number of blueprint objects and merges them into one,

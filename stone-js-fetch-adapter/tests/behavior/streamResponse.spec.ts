@@ -2,11 +2,15 @@ import { Readable } from 'node:stream'
 import { serveFetchApp } from './serveApp'
 import { createHttpResponse } from '@stone-js/http-core'
 
+/** `ReadableStream.from` exists in Node 22 but not yet in the type library the tests are checked against. */
+const readableStreamFrom = (chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> =>
+  (ReadableStream as unknown as { from: (source: Iterable<Uint8Array> | AsyncIterable<Uint8Array>) => ReadableStream<Uint8Array> }).from(chunks)
+
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text)
 
 describe('a handler that returns a stream', () => {
   it.each([
-    ['a Web ReadableStream', () => ReadableStream.from([encode('chunk one, '), encode('chunk two')])],
+    ['a Web ReadableStream', () => readableStreamFrom([encode('chunk one, '), encode('chunk two')])],
     ['a Node Readable', () => Readable.from([Buffer.from('chunk one, '), Buffer.from('chunk two')])]
   ])('sends the bytes of %s, not its fields written as JSON', async (_name, makeStream) => {
     const handle = await serveFetchApp(() => makeStream())
@@ -18,7 +22,7 @@ describe('a handler that returns a stream', () => {
   })
 
   it('keeps the type and the status the handler gave it', async () => {
-    const handle = await serveFetchApp(() => createHttpResponse(ReadableStream.from([encode('data: hello\n\n')]), 201, { 'Content-Type': 'text/event-stream' }))
+    const handle = await serveFetchApp(() => createHttpResponse(readableStreamFrom([encode('data: hello\n\n')]), 201, { 'Content-Type': 'text/event-stream' }))
     const response = await handle(new Request('https://example.test/'))
 
     expect(response.status).toBe(201)
@@ -36,7 +40,7 @@ describe('a handler that returns a stream', () => {
       yield encode('second\n')
     }
 
-    const handle = await serveFetchApp(() => ReadableStream.from(events()))
+    const handle = await serveFetchApp(() => readableStreamFrom(events()))
     const response = await handle(new Request('https://example.test/'))
     const reader = response.body!.getReader()
 

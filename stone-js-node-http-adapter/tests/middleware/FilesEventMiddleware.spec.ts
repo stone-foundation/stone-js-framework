@@ -1,6 +1,6 @@
 import { Mock } from 'vitest'
 import { NodeHttpAdapterContext } from '../../src/declarations'
-import { isMultipart, getFilesUploads } from '@stone-js/http-core'
+import { isMultipart, getFilesUploads, resolveHttpMethodOverride } from '@stone-js/http-core'
 import { NodeHttpAdapterError } from '../../src/errors/NodeHttpAdapterError'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
@@ -12,7 +12,10 @@ describe('FilesEventMiddleware', () => {
   let middleware: FilesEventMiddleware
   let mockContext: NodeHttpAdapterContext
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // The real rule: it is a pure function, and what this middleware does with its answer is what is tested.
+    vi.mocked(resolveHttpMethodOverride).mockImplementation((await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).resolveHttpMethodOverride)
+
     mockBlueprint = {
       get: vi.fn(() => ({}))
     }

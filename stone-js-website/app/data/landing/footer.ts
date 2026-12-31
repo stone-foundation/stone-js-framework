@@ -23,7 +23,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   },
   {
     id: 'community',
-    links: [link('github', 'github'), link('discord', 'discord'), link('discussions', 'discussions'), link('roadmap', 'roadmap')]
+    links: [link('github', 'github'), link('discord', 'discord'), link('discussions', 'discussions'), link('roadmap', 'roadmap'), link('stability', 'stability')]
   },
   {
     id: 'ideas',

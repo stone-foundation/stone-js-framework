@@ -1,5 +1,5 @@
 import { Cookie } from './cookies/Cookie'
-import { HttpMethod, IRoute } from './declarations'
+import { BrowserHttpMethod, IBrowserRoute } from './declarations'
 import { BrowserError } from './errors/BrowserError'
 import { CookieCollection } from './cookies/CookieCollection'
 import { IncomingEvent, IncomingEventOptions, toBase64 } from '@stone-js/core'
@@ -27,7 +27,7 @@ export class IncomingBrowserEvent extends IncomingEvent {
   /** The query parameters of the request. */
   public readonly query: URLSearchParams
   /** The HTTP method of the request. */
-  public readonly method: HttpMethod
+  public readonly method: BrowserHttpMethod
   /** The cookies included in the request. */
   public readonly cookies: CookieCollection
   /** The protocol used for the request (e.g., http or https). */
@@ -36,7 +36,7 @@ export class IncomingBrowserEvent extends IncomingEvent {
   public readonly queryString?: string
 
   protected userResolver?: () => unknown
-  protected routeResolver?: () => IRoute
+  protected routeResolver?: () => IBrowserRoute
 
   /**
    * Create an IncomingBrowserEvent.
@@ -294,7 +294,7 @@ export class IncomingBrowserEvent extends IncomingEvent {
    *
    * @returns The route resolver function.
    */
-  getRouteResolver (): () => IRoute | undefined {
+  getRouteResolver (): () => IBrowserRoute | undefined {
     return this.routeResolver ?? (() => undefined)
   }
 
@@ -304,7 +304,7 @@ export class IncomingBrowserEvent extends IncomingEvent {
    * @param resolver - The route resolver function.
    * @returns The current instance for method chaining.
    */
-  setRouteResolver<RouteType extends IRoute = IRoute>(resolver: () => RouteType): this {
+  setRouteResolver<RouteType extends IBrowserRoute = IBrowserRoute>(resolver: () => RouteType): this {
     this.routeResolver = resolver
     return this
   }
@@ -314,7 +314,7 @@ export class IncomingBrowserEvent extends IncomingEvent {
    *
    * @returns The route parameter or the route object.
    */
-  getRoute<RouteType extends IRoute = IRoute>(): RouteType | undefined {
+  getRoute<RouteType extends IBrowserRoute = IBrowserRoute>(): RouteType | undefined {
     return this.routeResolver?.() as (RouteType | undefined)
   }
 

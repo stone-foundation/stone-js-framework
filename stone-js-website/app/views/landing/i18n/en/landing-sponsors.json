@@ -12,6 +12,28 @@
     "backers": { "title": "Backers", "caption": "People who back the project" },
     "note": "The wall is empty today. The first names go here.",
     "become": "Become a sponsor",
-    "tiers": "See the tiers →"
+    "help": "Other ways to help"
+  },
+  "dialog": {
+    "title": "Sponsorship is not open online yet",
+    "close": "Close",
+    "lead": "Stone.js is open source under the MIT licence, built in the open by the Stone Foundation. We have not opened online sponsorship yet, and this changes the day we do.",
+    "sponsor": {
+      "title": "To sponsor now",
+      "text": "Write to us and we answer by email. Say who you are and what you would like to fund.",
+      "mail": "Write an email",
+      "copy": "Copy",
+      "copyLabel": "Copy the email address",
+      "copied": "Copied"
+    },
+    "mailSubject": "Sponsoring Stone.js",
+    "help": {
+      "title": "To help today, at no cost",
+      "ways": {
+        "feedback": { "title": "Tell us what you build", "text": "Share what worked and what did not in Discussions." },
+        "issues": { "title": "Report what breaks", "text": "A clear issue with a way to reproduce it is a gift." },
+        "contribute": { "title": "Send a fix", "text": "The contributing guide shows how to build, test and open a pull request." }
+      }
+    }
   }
 }

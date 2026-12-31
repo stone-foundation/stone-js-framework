@@ -581,6 +581,10 @@
         {
           "id": "reference/glossary",
           "path": "/docs/reference/glossary"
+        },
+        {
+          "id": "reference/stability",
+          "path": "/docs/reference/stability"
         }
       ]
     }

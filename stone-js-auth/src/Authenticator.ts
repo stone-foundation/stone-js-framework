@@ -6,7 +6,7 @@ import {
   importPKCS8,
   createRemoteJWKSet
 } from 'jose'
-import { AuthConfigError, AuthenticationError } from './errors/AuthErrors'
+import { AuthConfigurationError, AuthenticationError } from './errors/AuthErrors'
 import { AuthOptions, IAuthenticator, JwtClaims, SignOptions, VerifyOptions } from './declarations'
 
 /** A key usable by jose for verification: a symmetric secret, an imported key, or a JWKS resolver. */
@@ -71,7 +71,7 @@ export class Authenticator implements IAuthenticator {
       throw new AuthenticationError('A token is required.')
     }
 
-    // Resolve the key outside the try so a misconfiguration surfaces as an AuthConfigError,
+    // Resolve the key outside the try so a misconfiguration surfaces as an AuthConfigurationError,
     // never masked as an "invalid token".
     const key = await this.getVerificationKey()
 
@@ -110,7 +110,7 @@ export class Authenticator implements IAuthenticator {
    *
    * @param alg - The signing algorithm.
    * @returns The key.
-   * @throws {AuthConfigError} When no signing key is configured.
+   * @throws {AuthConfigurationError} When no signing key is configured.
    */
   private async getSigningKey (alg: string): Promise<Uint8Array | Awaited<ReturnType<typeof importPKCS8>>> {
     if (this.options.secret !== undefined) {
@@ -119,14 +119,14 @@ export class Authenticator implements IAuthenticator {
     if (this.options.privateKey !== undefined) {
       return await importPKCS8(this.options.privateKey, alg)
     }
-    throw new AuthConfigError('No signing key configured. Set `stone.auth.secret` or `stone.auth.privateKey`.')
+    throw new AuthConfigurationError('No signing key configured. Set `stone.auth.secret` or `stone.auth.privateKey`.')
   }
 
   /**
    * Resolve the verification key from configuration (remote JWKS wins, then secret, then key).
    *
    * @returns The verification key.
-   * @throws {AuthConfigError} When no verification strategy is configured.
+   * @throws {AuthConfigurationError} When no verification strategy is configured.
    */
   private async getVerificationKey (): Promise<VerificationKey> {
     if (this.options.jwksUri !== undefined) {
@@ -139,6 +139,6 @@ export class Authenticator implements IAuthenticator {
     if (this.options.publicKey !== undefined) {
       return await importSPKI(this.options.publicKey, this.options.algorithm ?? 'RS256')
     }
-    throw new AuthConfigError('No verification key configured. Set `stone.auth.secret`, `stone.auth.publicKey` or `stone.auth.jwksUri`.')
+    throw new AuthConfigurationError('No verification key configured. Set `stone.auth.secret`, `stone.auth.publicKey` or `stone.auth.jwksUri`.')
   }
 }

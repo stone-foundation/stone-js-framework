@@ -4,15 +4,15 @@ import { defineStoneApp } from '@stone-js/core'
 import { defineRoutes, routerBlueprint } from '@stone-js/router'
 import { errorStatusCode, httpCoreBlueprint } from '@stone-js/http-core'
 import { authzBlueprint } from '../../src/options/AuthzBlueprint'
-import { defineAbility, ForbiddenError } from '../../src/casl'
+import { defineAbility, AbilityForbiddenError } from '../../src/casl'
 
 /** What a handler does with the CASL ability it was given: refuse when the ability says no. */
 const deletePost = (): void => {
   const ability = defineAbility((can) => { can('read', 'Post') })
-  ForbiddenError.from(ability).throwUnlessCan('delete', 'Post')
+  AbilityForbiddenError.from(ability).throwUnlessCan('delete', 'Post')
 }
 
-describe('the ForbiddenError this package re-exports from CASL is a 403', () => {
+describe('the AbilityForbiddenError this package re-exports from CASL is a 403', () => {
   it('is answered with 403 by the HTTP error handler, as a JSON client and as a browser', async () => {
     const Application = defineStoneApp({ name: 'CaslForbidden' }, [httpCoreBlueprint, routerBlueprint, authzBlueprint])
     const Routes = defineRoutes([{ path: '/posts/1', method: 'DELETE', handler: deletePost }])
@@ -32,7 +32,9 @@ describe('the ForbiddenError this package re-exports from CASL is a 403', () => 
     let thrown: unknown
     try { deletePost() } catch (error) { thrown = error }
 
-    expect(thrown).toBeInstanceOf(ForbiddenError)
+    expect(thrown).toBeInstanceOf(AbilityForbiddenError)
+    // The HTTP error handlers tell the classes apart by `name`, which the export name does not change.
+    expect((thrown as Error).name).toBe('ForbiddenError')
     expect(errorStatusCode(thrown)).toBe(403)
   })
 })

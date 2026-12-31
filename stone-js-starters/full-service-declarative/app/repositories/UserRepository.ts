@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { users } from '../database/schema'
 import { UserModel } from '../models/User'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
@@ -14,11 +14,10 @@ export interface UserRepositoryOptions {
 /**
  * User Repository
  *
- * @Stone() is a decorator that marks a class as a Stone component.
- * @Stone() Think of it like a Bean in Spring or a Component in Angular.
+ * @Service() marks a class as a service and registers it in the container.
  * The alias is required to get benefits of destructuring Dependency Injection.
  */
-@Stone({ alias: 'userRepository' })
+@Service({ alias: 'userRepository' })
 export class UserRepository {
   private readonly database: LibSQLDatabase
 

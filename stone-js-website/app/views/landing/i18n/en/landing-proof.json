@@ -21,8 +21,16 @@
     },
     {
       "kicker": "Public roadmap",
-      "title": "Stable, and open about what is next",
-      "text": "Strict semantic versioning. The roadmap, the issues and the decisions stay public."
+      "title": {
+        "unfrozen": "Open about what is next",
+        "frozen": "Frozen, and open about what is next",
+        "stable": "Stable, and open about what is next"
+      },
+      "text": {
+        "unfrozen": "The API freezes with 0.9.0, and 1.0.0 will be the stable version. The roadmap, the issues and the decisions stay public.",
+        "frozen": "The API is frozen until 1.0.0: only fixes ship. The roadmap, the issues and the decisions stay public.",
+        "stable": "Strict semantic versioning. The roadmap, the issues and the decisions stay public."
+      }
     }
   ],
   "actions": {

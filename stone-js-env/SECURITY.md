@@ -5,14 +5,17 @@ This document outlines the process for reporting vulnerabilities and our commitm
 
 ## Supported Versions
 
-We actively maintain and patch the latest stable release of Stone.js and its core packages.
+We actively maintain and patch the latest release line of Stone.js and its packages.
 
-| Version   | Status                             |
-| --------- | ---------------------------------- |
-| `1.x`     | ✅ Actively maintained             |
-| `< 1.0.0` | ⚠️ Legacy, no guaranteed patches   |
+| Version   | Status                                                       |
+| --------- | ------------------------------------------------------------ |
+| `0.9.x`   | ✅ Actively maintained (patches only)                        |
+| `0.8.x`   | ⚠️ Security fixes until 1.0.0 is published, then unsupported |
+| `< 0.8.0` | ❌ Unsupported                                               |
 
-If you're using an older version and encounter a security issue, we encourage you to upgrade to the latest release.
+Once 1.0.0 is published, the latest `1.x` is the maintained line. Its public API is the one of `0.9.x`.
+
+If you are using an older version and encounter a security issue, we encourage you to upgrade to the latest release.
 
 ## Reporting a Vulnerability
 
@@ -20,7 +23,8 @@ If you discover a security vulnerability in Stone.js or any of its official pack
 
 ### How to report
 
-- Email: **security@stonejs.dev**
+- GitHub: **Security > Report a vulnerability** on the [Stone.js repository](https://github.com/stone-foundation/stone-js-framework/security/advisories/new) (private).
+- Email: **security.stonejs@stone-foundation.org**
 - Subject: `Security Issue: [Your short description]`
 - Include:
   - A detailed description of the vulnerability
@@ -53,7 +57,7 @@ We follow a **coordinated disclosure** policy:
 
 We deeply appreciate the responsible security researchers and users who help keep Stone.js secure.
 
-If you’d like to contribute to security audits, penetration testing, or analysis of Stone.js internals, feel free to reach out via [security@stonejs.dev](mailto:security@stonejs.dev).
+If you’d like to contribute to security audits, penetration testing, or analysis of Stone.js internals, feel free to reach out via [security.stonejs@stone-foundation.org](mailto:security.stonejs@stone-foundation.org).
 
 ## Thank You
 

@@ -1,37 +1,37 @@
-class     BodyEventMiddleware
-class     FilesEventMiddleware
-class     IncomingEventMiddleware
-class     RawHttpResponseWrapper
-class     ServerResponseMiddleware
-class     TencentScfHttpAdapter
-class     TencentScfHttpAdapterError
-class     TencentScfHttpErrorHandler
-const     metaAdapterBlueprintMiddleware
-const     MetaBodyEventMiddleware
-const     MetaFilesEventMiddleware
-const     MetaIncomingEventMiddleware
-const     MetaServerResponseMiddleware
-const     SetTencentScfHttpResponseResolverMiddleware
-const     TENCENT_SCF_HTTP_PLATFORM
-const     TencentScfHttp
-const     tencentScfHttpAdapterBlueprint
-const     tencentScfHttpAdapterResolver
-function  buildRawQueryString
-function  collectCookies
-function  getRawBody
-function  normalizeHeaders
-function  normalizeHttpEvent
-function  resolveSourceIp
-interface NormalizedHttpEvent
-interface RawHttpResponseOptions
-interface TencentScfHttpAdapterAdapterConfig
-interface TencentScfHttpAdapterBlueprint
-interface TencentScfHttpAdapterConfig
-interface TencentScfHttpAdapterContext
-interface TencentScfHttpErrorHandlerOptions
-interface TencentScfHttpEvent
-interface TencentScfHttpOptions
-type      RawHttpResponse
-type      TencentScfContext
-type      TencentScfEventHandlerFunction
-type      TencentScfHttpAdapterResponseBuilder
+[api]      class     BodyEventMiddleware
+[api]      class     FilesEventMiddleware
+[api]      class     ServerResponseMiddleware
+[api]      class     TencentScfHttpAdapterError
+[api]      const     MetaBodyEventMiddleware
+[api]      const     MetaFilesEventMiddleware
+[api]      const     TencentScfHttp
+[api]      const     tencentScfHttpAdapterBlueprint
+[api]      interface RawHttpResponseOptions
+[api]      interface TencentScfHttpAdapterBlueprint
+[api]      interface TencentScfHttpAdapterConfig
+[api]      interface TencentScfHttpAdapterEntryConfig
+[api]      interface TencentScfHttpErrorHandlerOptions
+[api]      interface TencentScfHttpOptions
+[spi]      class     RawHttpResponseWrapper
+[spi]      interface TencentScfHttpAdapterContext
+[spi]      interface TencentScfHttpEvent
+[spi]      type      RawHttpResponse
+[spi]      type      TencentScfContext
+[spi]      type      TencentScfHttpAdapterResponseBuilder
+[internal] class     IncomingEventMiddleware
+[internal] class     TencentScfHttpAdapter
+[internal] class     TencentScfHttpErrorHandler
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaServerResponseMiddleware
+[internal] const     SetTencentScfHttpResponseResolverMiddleware
+[internal] const     TENCENT_SCF_HTTP_PLATFORM
+[internal] const     tencentScfHttpAdapterResolver
+[internal] function  buildRawQueryString
+[internal] function  collectCookies
+[internal] function  getRawBody
+[internal] function  normalizeHeaders
+[internal] function  normalizeHttpEvent
+[internal] function  resolveSourceIp
+[internal] interface NormalizedHttpEvent
+[internal] type      TencentScfEventHandlerFunction

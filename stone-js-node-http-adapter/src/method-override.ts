@@ -1,26 +1,15 @@
 import { IBlueprint } from '@stone-js/core'
 import { IncomingMessage } from 'node:http'
+import { resolveHttpMethodOverride } from '@stone-js/http-core'
 
 /**
- * The only methods a request is allowed to be overridden TO. Overriding to GET/HEAD/etc. is never
- * permitted (it would let a form bypass safe-method assumptions).
- */
-const OVERRIDABLE_METHODS = new Set(['PUT', 'PATCH', 'DELETE'])
-
-/**
- * Resolve a safe HTTP method override for fullstack forms.
+ * Resolve a safe HTTP method override for fullstack forms, for a Node request.
  *
- * HTML forms can only send GET/POST, so frameworks let a POST declare its "real" method via a
- * hidden `$method$` field or the standard `X-HTTP-Method-Override` header. Accepting that override
- * UNCONDITIONALLY (as the code used to) is a security hole: any request could turn itself into a
- * DELETE and bypass method-based access/CSRF checks.
- *
- * This gates the override so it is only honoured when ALL hold:
- * - it is explicitly enabled (`stone.http.allowMethodOverride`, `false` by default: an opt-in), and
- * - the ORIGINAL method is `POST` (never upgrade a GET), and
- * - the target is a safe, whitelisted method (`PUT`/`PATCH`/`DELETE`).
- *
- * The standard `X-HTTP-Method-Override` header takes precedence over the `$method$` body field.
+ * The rule is `resolveHttpMethodOverride` of `@stone-js/http-core`, the one every HTTP adapter applies:
+ * only a `POST` is overridden, only to `PUT`, `PATCH` or `DELETE`, the `X-HTTP-Method-Override` header
+ * wins over the `$method$` field, and `stone.http.allowMethodOverride` can turn it off. This reads the
+ * three things the rule needs from a Node `IncomingMessage` and the blueprint, and nothing more: a
+ * copy of the rule here is what let the other adapters drift from it.
  *
  * @param blueprint - The application blueprint.
  * @param rawEvent - The incoming Node request.
@@ -32,15 +21,10 @@ export function resolveMethodOverride (
   rawEvent: IncomingMessage,
   bodyOverride?: unknown
 ): string | undefined {
-  if (!blueprint.get<boolean>('stone.http.allowMethodOverride', false)) { return undefined }
-  if (String(rawEvent.method ?? '').toUpperCase() !== 'POST') { return undefined }
-
-  const headerOverride = rawEvent.headers['x-http-method-override']
-  const candidate = String(
-    (Array.isArray(headerOverride) ? headerOverride[0] : headerOverride) ??
-    bodyOverride ??
-    ''
-  ).toUpperCase()
-
-  return OVERRIDABLE_METHODS.has(candidate) ? candidate : undefined
+  return resolveHttpMethodOverride({
+    allowed: blueprint.get<boolean>('stone.http.allowMethodOverride', false),
+    method: rawEvent.method,
+    headers: rawEvent.headers,
+    bodyOverride
+  })
 }

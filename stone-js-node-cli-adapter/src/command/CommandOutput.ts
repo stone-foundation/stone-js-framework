@@ -1,7 +1,12 @@
 import chalk from 'chalk'
 import ora, { Ora } from 'ora'
 import ProgressBar from 'progress'
-import { STONE_BRAND_COLOR } from '../constants'
+
+/**
+ * The Stone.js brand accent ("braise"/ember) used for informational console output, so the CLI's
+ * neutral messages carry the brand rather than a generic blue.
+ */
+const STONE_BRAND_COLOR = '#FF5A1F'
 
 /**
  * CommandOutputOptions

@@ -46,7 +46,7 @@
       "type": "codetabs",
       "decl": "c04",
       "imp": "c08",
-      "file": "app/ApiGatewayWsRealtimeProvider.ts"
+      "file": "app/AwsApiGatewayWsRealtimeProvider.ts"
     },
     {
       "type": "h3",
@@ -126,13 +126,13 @@
           "desc": "A document client of your own to reuse."
         },
         {
-          "name": "ApiGatewayWsBroadcaster.create({ store })",
+          "name": "AwsApiGatewayWsBroadcaster.create({ store })",
           "type": "ConnectionStore",
           "default": "DynamoDbConnectionStore.create()",
           "desc": "Where connections and memberships live."
         },
         {
-          "name": "ApiGatewayWsBroadcaster.create({ name })",
+          "name": "AwsApiGatewayWsBroadcaster.create({ name })",
           "type": "string",
           "default": "apigw-ws",
           "desc": "The name it is registered under on the realtime manager."
@@ -166,7 +166,7 @@
       "type": "callout",
       "kind": "future",
       "title": "Same code, any transport",
-      "body": "Swap <code>@ApiGatewayWs()</code> for <code>@NodeWs()</code> and the identical gateways run on a long-lived Node <code>ws</code> server; the runtime that receives the socket collapses the choice."
+      "body": "Swap <code>@AwsApiGatewayWs()</code> for <code>@NodeWs()</code> and the identical gateways run on a long-lived Node <code>ws</code> server; the runtime that receives the socket collapses the choice."
     },
     {
       "type": "seealso",

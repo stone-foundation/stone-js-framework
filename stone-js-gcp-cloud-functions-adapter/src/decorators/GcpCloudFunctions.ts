@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { gcpCloudFunctionsAdapterBlueprint, GcpCloudFunctionsAdapterAdapterConfig } from '../options/GcpCloudFunctionsAdapterBlueprint'
+import { gcpCloudFunctionsAdapterBlueprint, GcpCloudFunctionsAdapterEntryConfig } from '../options/GcpCloudFunctionsAdapterBlueprint'
 
 /**
  * Configuration options for the `GcpCloudFunctions` decorator.
  * These options extend the default GCP Cloud Functions adapter configuration.
  */
-export interface GcpCloudFunctionsOptions extends Partial<GcpCloudFunctionsAdapterAdapterConfig> {}
+export interface GcpCloudFunctionsOptions extends Partial<GcpCloudFunctionsAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the GCP Cloud Functions Adapter with a class.

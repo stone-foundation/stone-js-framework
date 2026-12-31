@@ -39,7 +39,7 @@ export class TaskController {
   remove (event: IncomingHttpEvent) { return this.tasks.remove(event.getParam('id')) }
 }
 === c06 skip: framework: TS2769 defineRoutes types a route middleware as MixedPipe<IIncomingEvent, unknown>, so authorize(...) (FunctionalMiddleware<IncomingEvent, OutgoingResponse>) is not assignable (IncomingEvent is missing url, host, pathname, method), @stone-js/router ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { authorize } from '@stone-js/authz'
 
 class TaskController {
@@ -49,7 +49,7 @@ class TaskController {
 
 export const routes = defineRoutes([
   { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')],
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'remove' }) }
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'remove' }) }
 ])
 === c07 skip: framework: TS2345 subject('Task', task) is Task & ForcedSubject<'Task'>, not assignable to Authorizer.authorize's Subject (string | Record<PropertyKey, unknown>, index signature missing), @stone-js/authz ===
 update (event: IncomingHttpEvent) {
@@ -124,7 +124,7 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.authz.resolveAbility', abilityFor)
 })
 === c13 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 const name = () => 'name'
 
@@ -133,7 +133,7 @@ export const routes = defineRoutes([{
   authz: 'policy.parent',
   children: [
     // enforced: policy.parent, then platform.operate
-    { path: '/name', method: 'GET', authz: 'platform.operate', handler: defineEventHandler(name) }
+    { path: '/name', method: 'GET', authz: 'platform.operate', handler: defineRouteHandler(name) }
   ]
 }])
 === c14 skip: framework: TS2339 definePolicy types the event as the agnostic IncomingEvent, which has no getUser (an HTTP event does), @stone-js/authz ===

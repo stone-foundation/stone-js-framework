@@ -1,6 +1,6 @@
 import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
-import { httpCoreBlueprint, jsonHttpResponse } from '@stone-js/http-core'
+import { httpCoreBlueprint, jsonHttpResponse, type OutgoingHttpResponse } from '@stone-js/http-core'
 import { Auth } from '../../src/decorators/Auth'
 import { authBlueprint } from '../../src/options/AuthBlueprint'
 import { Authenticator } from '../../src/Authenticator'
@@ -42,7 +42,7 @@ describe('a 401 says how to authenticate', () => {
   it('names the Bearer scheme when the caller sent nothing', async () => {
     const app = await boot()
 
-    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/me' }))
+    const response = await app.send<OutgoingHttpResponse>(makeIncomingHttpEvent({ method: 'GET', url: '/me' }))
 
     expect(response.statusCode).toBe(401)
     expect(response.getHeader('WWW-Authenticate')).toBe('Bearer')
@@ -51,7 +51,7 @@ describe('a 401 says how to authenticate', () => {
   it('names it when the caller sent a token that is not valid', async () => {
     const app = await boot()
 
-    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/me', headers: { Authorization: 'Bearer not.a.jwt' } }))
+    const response = await app.send<OutgoingHttpResponse>(makeIncomingHttpEvent({ method: 'GET', url: '/me', headers: { Authorization: 'Bearer not.a.jwt' } }))
 
     expect(response.statusCode).toBe(401)
     expect(response.getHeader('WWW-Authenticate')).toBe('Bearer')
@@ -61,7 +61,7 @@ describe('a 401 says how to authenticate', () => {
     const app = await boot()
     const token = await Authenticator.create({ secret: SECRET }).sign({ sub: 'u1' })
 
-    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/me', headers: { Authorization: `Bearer ${token}` } }))
+    const response = await app.send<OutgoingHttpResponse>(makeIncomingHttpEvent({ method: 'GET', url: '/me', headers: { Authorization: `Bearer ${token}` } }))
 
     expect(response.statusCode ?? 200).toBe(200)
     expect(response.getHeader('WWW-Authenticate')).toBeUndefined()

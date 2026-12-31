@@ -75,7 +75,7 @@
       "rows": [
         [
           "Event handler",
-          "<code>defineEventHandler</code>, route pairs",
+          "<code>defineRouteHandler</code>, route pairs",
           "yes",
           "yes",
           "yes"

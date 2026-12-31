@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
 import { posts, users } from '../database/schema'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { IPostRepository } from './contracts/IPostRepository'
 import { Post, PostCreateModel, PostModel } from '../models/Post'
 
@@ -127,4 +127,4 @@ export function factoryPostRepository ({ database }: PostRepositoryOptions): IPo
 /**
  * Post Repository
  */
-export const PostRepository = defineStone(factoryPostRepository, { isFactory: true, singleton: true, alias: 'postRepository' })
+export const PostRepository = defineService(factoryPostRepository, { isFactory: true, singleton: true, alias: 'postRepository' })

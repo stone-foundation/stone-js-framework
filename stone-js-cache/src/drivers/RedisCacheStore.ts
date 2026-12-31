@@ -1,4 +1,5 @@
-import { singleFlight, resolveModuleDefault } from '../utils'
+import { singleFlight } from '../utils'
+import { resolveModuleDefault } from '@stone-js/core'
 import { CacheError } from '../errors/CacheError'
 import { CacheStore, CacheSetOptions, RedisStoreOptions } from '../declarations'
 

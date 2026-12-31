@@ -1,6 +1,6 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { gcpCloudFunctionsHttpAdapterBlueprint, GcpCloudFunctionsHttpAdapterAdapterConfig } from '../options/GcpCloudFunctionsHttpAdapterBlueprint'
+import { gcpCloudFunctionsHttpAdapterBlueprint, GcpCloudFunctionsHttpAdapterEntryConfig } from '../options/GcpCloudFunctionsHttpAdapterBlueprint'
 
 /**
  * Interface for configuring the `GcpCloudFunctionsHttp` decorator.
@@ -8,7 +8,7 @@ import { gcpCloudFunctionsHttpAdapterBlueprint, GcpCloudFunctionsHttpAdapterAdap
  * This interface extends `GcpCloudFunctionsHttpAdapterConfig` and allows partial customization
  * of the GCP Cloud Functions HTTP adapter blueprint configuration.
  */
-export interface GcpCloudFunctionsHttpOptions extends Partial<GcpCloudFunctionsHttpAdapterAdapterConfig> {}
+export interface GcpCloudFunctionsHttpOptions extends Partial<GcpCloudFunctionsHttpAdapterEntryConfig> {}
 
 /**
  * A class decorator for registering a GCP Cloud Functions HTTP adapter in the Stone.js framework.

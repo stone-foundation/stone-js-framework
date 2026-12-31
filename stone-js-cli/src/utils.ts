@@ -3,7 +3,6 @@ import deepmerge from 'deepmerge'
 import process from 'node:process'
 import { glob, globSync } from 'glob'
 import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import DotenvExpand from 'dotenv-expand'
 import { ChildProcess } from 'node:child_process'
@@ -15,7 +14,7 @@ import { findClassDecoratorNames } from './source-scan'
 import { readSourceDeclarations, SourceDeclarations } from './class-scan'
 import { builder, BuilderConfig } from './options/BuilderConfig'
 import { IBlueprint, IncomingEvent, isNotEmpty } from '@stone-js/core'
-import { basePath, buildPath, importModule, appModuleFiles, DEFAULT_APP_MODULES_PATTERN } from '@stone-js/filesystem'
+import { basePath, buildPath, importModule, appModuleFiles, getFileHash, DEFAULT_APP_MODULES_PATTERN } from '@stone-js/filesystem'
 import { DotenvConfig, DotenvFiles, DotenvOptions } from './options/DotenvConfig'
 
 const { readJsonSync, pathExistsSync, outputJsonSync, outputFileSync } = fsExtra
@@ -45,17 +44,6 @@ export function cliVersion (): string {
   } catch {
     return ''
   }
-}
-
-/**
- * Get File Hash.
- * Creates a file hash for caching purposes.
- *
- * @param filename - The path to the file.
- * @returns The SHA-256 hash of the file content.
- */
-export function getFileHash (filename: string): string {
-  return createHash('sha256').update(readFileSync(filename)).digest('hex')
 }
 
 /**

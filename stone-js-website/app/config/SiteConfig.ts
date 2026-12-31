@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../version'
+import { stabilityOf } from '../lib/stability'
 import { Configuration, IBlueprint } from '@stone-js/core'
 
 /**
@@ -25,6 +26,8 @@ export class SiteConfig {
     })
     /** The published `@stone-js/*` version, synced from `@stone-js/core` at build (see scripts/sync-version.mjs). */
     blueprint.set('app.version', APP_VERSION)
+    /** Where the API stands at that version (`unfrozen`, `frozen`, `stable`): the one fact every sentence about stability is chosen by. */
+    blueprint.set('app.stability', stabilityOf(APP_VERSION))
   }
 }
 

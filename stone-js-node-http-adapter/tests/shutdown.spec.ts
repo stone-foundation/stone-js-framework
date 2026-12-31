@@ -19,7 +19,7 @@ describe('a server told to stop', () => {
       configure: (blueprint) => {
         blueprint.set('stone.adapter.shutdownGracePeriod', gracePeriod)
         blueprint.set('stone.lifecycleHooks.onStop', hooks)
-        blueprint.set('stone.logger.resolver', () => ({ error: (message: string, context: any) => failures.push(`${message} ${String(context?.error?.message ?? '')}`), warn () {}, info () {}, debug () {}, trace () {} }))
+        blueprint.set<unknown>('stone.logger.resolver', () => ({ error: (message: string, context: any) => failures.push(`${message} ${String(context?.error?.message ?? '')}`), warn () {}, info () {}, debug () {}, trace () {} }))
       }
     })
 

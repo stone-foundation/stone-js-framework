@@ -96,7 +96,7 @@ export interface ConnectionStore {
  * with the connection's options and the container the connection is built in, so it reaches the
  * application's own services there. A factory that needs only its options can ignore the container.
  */
-export type BroadcasterFactory = (config: ConnectionOptions, container: IContainer) => Broadcaster
+export type BroadcasterFactory = (config: RealtimeConnectionOptions, container: IContainer) => Broadcaster
 
 /** Built-in driver identifiers. `memory` and `redis` ship now; provider fan-out follows. */
 export type RealtimeDriver = 'memory' | 'redis' | (string & {})
@@ -104,7 +104,7 @@ export type RealtimeDriver = 'memory' | 'redis' | (string & {})
 /**
  * Options common to every realtime connection, plus the driver selector.
  */
-export interface ConnectionOptions {
+export interface RealtimeConnectionOptions {
   /** The connection name, used to resolve it via `realtimeManager.connection(name)`. */
   name: string
   /** Which driver backs this connection. Defaults to `memory`, and ignored when `factory` is given. */
@@ -123,7 +123,7 @@ export interface ConnectionOptions {
 /**
  * Options for the Redis broadcaster.
  */
-export interface RedisBroadcasterOptions extends ConnectionOptions {
+export interface RedisBroadcasterOptions extends RealtimeConnectionOptions {
   /** A Redis connection URL. */
   url?: string
   /** An existing `ioredis` client to reuse (a duplicate is made for the subscriber). */
@@ -139,7 +139,7 @@ export interface RealtimeConfig {
   /** The default connection name (resolved by `realtimeManager.connection()` / injected as `realtime`). */
   default?: string
   /** The connections to register. */
-  connections?: ConnectionOptions[]
+  connections?: RealtimeConnectionOptions[]
   /**
    * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
    *

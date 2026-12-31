@@ -63,9 +63,15 @@ export class NoticeRegistry {
       )
     }
 
-    const built = declaration.isClass === false || typeof module !== 'function'
-      ? module as NoticeInstance
-      : this.container?.resolve?.<NoticeInstance>(module as any, true)
+    let built: NoticeInstance | undefined
+
+    if (declaration.isFactory === true) {
+      built = (module as (container?: IContainer) => NoticeInstance)(this.container)
+    } else if (declaration.isClass === false || typeof module !== 'function') {
+      built = module as NoticeInstance
+    } else {
+      built = this.container?.resolve?.<NoticeInstance>(module as any, true)
+    }
 
     if (built === undefined || typeof built.notify !== 'function') {
       throw new NotificationConfigurationError(

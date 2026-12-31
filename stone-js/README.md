@@ -62,7 +62,7 @@ Depending on your choices, the tool can scaffold:
 * SPA or SSR rendering strategy
 * Basic, standard, or full application layout
 * Local development support with `stone serve`
-* Production-ready structure with `stone build` and `stone preview`
+* A structure you build with `stone build` and check with `stone preview`
 
 ## Learn More
 

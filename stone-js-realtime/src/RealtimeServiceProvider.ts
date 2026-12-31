@@ -3,7 +3,7 @@ import { RealtimeError } from './errors/RealtimeError'
 import { MemoryBroadcaster } from './drivers/MemoryBroadcaster'
 import { RedisBroadcaster } from './drivers/RedisBroadcaster'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { RealtimeConfig, Broadcaster, ConnectionOptions, BroadcasterFactory } from './declarations'
+import { RealtimeConfig, Broadcaster, RealtimeConnectionOptions, BroadcasterFactory } from './declarations'
 
 /**
  * Built-in broadcaster factories, keyed by driver name. `memory` needs nothing; `redis` imports
@@ -56,7 +56,7 @@ export class RealtimeServiceProvider implements IServiceProvider {
    * @param connection - The connection configuration.
    * @throws {RealtimeError} When the connection names an unknown driver and gives no `factory`.
    */
-  private registerConnection (manager: RealtimeManager, connection: ConnectionOptions): void {
+  private registerConnection (manager: RealtimeManager, connection: RealtimeConnectionOptions): void {
     // A connection the application builds itself, declared where the others are. The container is
     // rebuilt for every event, so a factory registered on the manager during one event is gone for
     // the next.

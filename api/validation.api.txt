@@ -1,52 +1,52 @@
-class     ValidateRouteMiddleware
-class     ValidationError
-class     ValidationServiceProvider
-class     Validator
-const     MetaValidateRouteMiddleware
-const     Validate
-const     VALIDATE_KEY
-const     Validation
-const     VALIDATION_SCHEMA_KEY
-const     validationBlueprint
-const     ValidationSchema
-function  defineValidationSchema
-function  fromStandard
-function  fromZod
-function  isNativeSchema
-function  isSchemaLike
-function  isStandardSchema
-function  isValidationSchema
-function  isValidationSchemaClass
-function  isZodLike
-function  metadataKeyFor
-function  readSource
-function  refuseUnregisteredSchemas
-function  resolveSchema
-function  rulesOf
-function  toValidationRules
-function  validate
-function  validateEvent
-interface IValidationSchema
-interface IValidator
-interface NativeSchema
-interface ReadableEvent
-interface StandardResult
-interface StandardSchemaV1
-interface ValidateMetadata
-interface ValidationAppConfig
-interface ValidationBlueprint
-interface ValidationConfig
-interface ValidationDecoratorOptions
-interface ValidationErrorOptions
-interface ValidationIssue
-interface ValidationOptions
-interface ZodLikeSchema
-type      RouteValidation
-type      RouteValidationInput
-type      SchemaInput
-type      ValidateInput
-type      ValidationResult
-type      ValidationRules
-type      ValidationSchemaClass
-type      ValidationSource
-type      ZodSafeParseResult
+[api]      class     ValidationError
+[api]      class     Validator
+[api]      const     Validate
+[api]      const     Validation
+[api]      const     validationBlueprint
+[api]      const     ValidationSchema
+[api]      function  defineValidationSchema
+[api]      function  fromStandard
+[api]      function  fromZod
+[api]      function  validate
+[api]      function  validateEvent
+[api]      interface IValidationSchema
+[api]      interface ValidationAppConfig
+[api]      interface ValidationBlueprint
+[api]      interface ValidationConfig
+[api]      interface ValidationDecoratorOptions
+[api]      interface ValidationErrorOptions
+[api]      interface ValidationOptions
+[spi]      interface IValidator
+[spi]      interface NativeSchema
+[spi]      interface ReadableEvent
+[spi]      interface StandardResult
+[spi]      interface StandardSchemaV1
+[spi]      interface ValidationIssue
+[spi]      interface ZodLikeSchema
+[spi]      type      RouteValidation
+[spi]      type      RouteValidationInput
+[spi]      type      SchemaInput
+[spi]      type      ValidateInput
+[spi]      type      ValidationResult
+[spi]      type      ValidationRules
+[spi]      type      ZodSafeParseResult
+[internal] class     ValidateRouteMiddleware
+[internal] class     ValidationServiceProvider
+[internal] const     MetaValidateRouteMiddleware
+[internal] const     VALIDATE_KEY
+[internal] const     VALIDATION_SCHEMA_KEY
+[internal] function  isNativeSchema
+[internal] function  isSchemaLike
+[internal] function  isStandardSchema
+[internal] function  isValidationSchema
+[internal] function  isValidationSchemaClass
+[internal] function  isZodLike
+[internal] function  metadataKeyFor
+[internal] function  readSource
+[internal] function  refuseUnregisteredSchemas
+[internal] function  resolveSchema
+[internal] function  rulesOf
+[internal] function  toValidationRules
+[internal] interface ValidateMetadata
+[internal] type      ValidationSchemaClass
+[internal] type      ValidationSource

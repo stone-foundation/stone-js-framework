@@ -14,7 +14,7 @@ export class TaskController {
   @Match('/health', { methods: ['GET', 'HEAD'] }) health () { /* specific methods */ }
 }
 === c02 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // The same TaskController, as a plain class: `action` names the method to call.
 class TaskController {
@@ -29,14 +29,14 @@ class TaskController {
 }
 
 export const routes = defineRoutes([
-  { path: '/tasks',     method: 'GET',    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
-  { path: '/tasks/:id', method: 'GET',    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) },
-  { path: '/tasks',     method: 'POST',   handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) },
-  { path: '/tasks/:id', method: 'PUT',    handler: defineEventHandler(TaskController, { isClass: true, action: 'replace' }) },
-  { path: '/tasks/:id', method: 'PATCH',  handler: defineEventHandler(TaskController, { isClass: true, action: 'update' }) },
-  { path: '/tasks/:id', method: 'DELETE', handler: defineEventHandler(TaskController, { isClass: true, action: 'remove' }) },
-  { path: '/tasks/search', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], handler: defineEventHandler(TaskController, { isClass: true, action: 'search' }) },
-  { path: '/tasks/health', methods: ['GET', 'HEAD'], handler: defineEventHandler(TaskController, { isClass: true, action: 'health' }) }
+  { path: '/tasks',     method: 'GET',    handler: defineRouteHandler(TaskController, { isClass: true, action: 'list' }) },
+  { path: '/tasks/:id', method: 'GET',    handler: defineRouteHandler(TaskController, { isClass: true, action: 'show' }) },
+  { path: '/tasks',     method: 'POST',   handler: defineRouteHandler(TaskController, { isClass: true, action: 'create' }) },
+  { path: '/tasks/:id', method: 'PUT',    handler: defineRouteHandler(TaskController, { isClass: true, action: 'replace' }) },
+  { path: '/tasks/:id', method: 'PATCH',  handler: defineRouteHandler(TaskController, { isClass: true, action: 'update' }) },
+  { path: '/tasks/:id', method: 'DELETE', handler: defineRouteHandler(TaskController, { isClass: true, action: 'remove' }) },
+  { path: '/tasks/search', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], handler: defineRouteHandler(TaskController, { isClass: true, action: 'search' }) },
+  { path: '/tasks/health', methods: ['GET', 'HEAD'], handler: defineRouteHandler(TaskController, { isClass: true, action: 'health' }) }
 ])
 === c03 compile ===
 import { EventHandler, Post, Delete } from '@stone-js/router'
@@ -79,7 +79,7 @@ export class TaskController {
   list () { /* GET /tasks */ }
 }
 === c06 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // A plain function: it receives the event and nothing else.
 const listTasks = () => []
@@ -92,5 +92,5 @@ class TaskController {
 // A route is a pair, [module, options], or a definition object with a handler.
 export const routes = defineRoutes([
   [listTasks, { path: '/tasks', method: 'GET' }],
-  { path: '/tasks/:id', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) }
+  { path: '/tasks/:id', method: 'GET', handler: defineRouteHandler(TaskController, { isClass: true, action: 'show' }) }
 ])

@@ -48,7 +48,7 @@ export type EventBusDriver = 'local' | 'memory' | 'eventbridge' | (string & {})
 /**
  * Options common to every connection, plus the driver selector.
  */
-export interface ConnectionOptions {
+export interface EventBusConnectionOptions {
   /** The connection name, used as a target and to resolve it. */
   name: string
   /** Which driver backs this connection. */
@@ -60,7 +60,7 @@ export interface ConnectionOptions {
 /**
  * Options for the EventBridge driver.
  */
-export interface EventBridgeOptions extends ConnectionOptions {
+export interface EventBridgeOptions extends EventBusConnectionOptions {
   /** The default EventBridge `Source` for emitted events. */
   source?: string
   /** The event bus name (defaults to `default`). */
@@ -74,7 +74,7 @@ export interface EventBridgeOptions extends ConnectionOptions {
 /**
  * A factory that builds an {@link EventBusConnection} from its options.
  */
-export type ConnectionFactory = (options: ConnectionOptions) => EventBusConnection
+export type EventBusConnectionFactory = (options: EventBusConnectionOptions) => EventBusConnection
 
 /**
  * The `stone.eventBus` configuration bucket (emit side).
@@ -87,5 +87,5 @@ export interface EventBusConfig {
   /** The default targets for `emit` when none are given. */
   targets?: string[]
   /** The connections to register. */
-  connections?: ConnectionOptions[]
+  connections?: EventBusConnectionOptions[]
 }

@@ -7,7 +7,7 @@ const NO_PROCESS_WIDE_MANAGER = 'The event bus is not kept process-wide: it is b
   "Ask the container for it instead, with `constructor ({ eventBus })` or `container.make('eventBus')`."
 
 /** A factory that lazily builds an {@link EventBusConnection}. */
-export type ConnectionThunk = () => EventBusConnection
+export type EventBusConnectionThunk = () => EventBusConnection
 
 /**
  * Multi-connection event bus.
@@ -21,7 +21,7 @@ export class EventBusManager implements IEventBus {
   private defaultConnection: string
   private defaultTargets: string[]
   private readonly connections = new Map<string, EventBusConnection>()
-  private readonly factories = new Map<string, ConnectionThunk>()
+  private readonly factories = new Map<string, EventBusConnectionThunk>()
 
   /**
    * Create an EventBusManager.
@@ -85,7 +85,7 @@ export class EventBusManager implements IEventBus {
    * @param factory - The connection factory.
    * @returns This manager for chaining.
    */
-  registerFactory (name: string, factory: ConnectionThunk): this {
+  registerFactory (name: string, factory: EventBusConnectionThunk): this {
     this.factories.set(name, factory)
     return this
   }

@@ -37,7 +37,7 @@ describe('IncomingEventMiddleware', () => {
   const build = async (request: AlibabaFcHttpRequest): Promise<any> => {
     const incomingEventBuilder = builderStub()
     const context: any = { rawEvent: request, executionContext: { env: 'test' }, incomingEventBuilder }
-    const mw = new IncomingEventMiddleware({ blueprint: blueprintStub() })
+    const mw = new IncomingEventMiddleware({ blueprint: blueprintStub(), logger: { info: vi.fn(), debug: vi.fn() } as any })
     await mw.handle(context, (async () => builderStub()) as any)
     return incomingEventBuilder.data
   }
@@ -85,7 +85,7 @@ describe('IncomingEventMiddleware', () => {
   })
 
   it('throws when the context is incomplete', async () => {
-    const mw = new IncomingEventMiddleware({ blueprint: blueprintStub() })
+    const mw = new IncomingEventMiddleware({ blueprint: blueprintStub(), logger: { info: vi.fn(), debug: vi.fn() } as any })
     await expect(mw.handle({} as any, (async () => builderStub()) as any)).rejects.toThrow(AlibabaFcHttpAdapterError)
   })
 })

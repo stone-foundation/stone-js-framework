@@ -155,3 +155,17 @@ it('routes a message to its handler', async () => {
   const res = await app.send(makeIncomingEvent({ 'detail-type': 'order.shipped', detail: { id: 7 } }))
   expect(res.json()).toEqual({ shipped: 7 })
 })
+=== c13 compile ===
+import { expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { useData } from '@stone-js/use-react'
+import { renderPage } from '@stone-js/use-react/testing'
+
+// One view, given the data a loader would have produced. No server, no HTML string to parse.
+const Welcome = () => <h1>{useData<{ message: string }>()?.message}</h1>
+
+it('greets with the message it is given', async () => {
+  await renderPage(<Welcome />, { data: { message: 'Hello' } })
+
+  expect(screen.getByRole('heading').textContent).toBe('Hello')
+})

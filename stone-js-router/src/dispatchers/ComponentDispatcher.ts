@@ -9,7 +9,7 @@ import {
   isObjectLikeModule
 } from '@stone-js/core'
 import {
-  IDispacher,
+  IDispatcher,
   IIncomingEvent,
   DispatcherContext,
   DependencyResolver,
@@ -26,7 +26,7 @@ import {
 export class ComponentDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-> implements IDispacher<IncomingEventType, OutgoingResponseType> {
+> implements IDispatcher<IncomingEventType, OutgoingResponseType> {
   /**
    * Create a new instance of ClassDispatcher
    *

@@ -1,14 +1,14 @@
-import { NodeCliAdapter } from './NodeCliAdapter'
+import { NodeConsoleAdapter } from './NodeConsoleAdapter'
 import { IBlueprint, AdapterResolver } from '@stone-js/core'
 
 /**
- * Adapter resolver for generic Node Cli adapter.
+ * Adapter resolver for generic Node Console adapter.
  *
- * Creates and configures an `NodeCliAdapter` for handling generic events in Node Cli.
+ * Creates and configures an `NodeConsoleAdapter` for handling generic events in Node Console.
  *
  * @param blueprint - The `IBlueprint` providing configuration and dependencies.
- * @returns An `NodeCliAdapter` instance.
+ * @returns An `NodeConsoleAdapter` instance.
  */
-export const nodeCliAdapterResolver: AdapterResolver = (blueprint: IBlueprint) => {
-  return NodeCliAdapter.create(blueprint)
+export const nodeConsoleAdapterResolver: AdapterResolver = (blueprint: IBlueprint) => {
+  return NodeConsoleAdapter.create(blueprint)
 }

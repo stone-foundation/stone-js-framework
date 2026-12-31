@@ -1,11 +1,11 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { azureFunctionsHttpAdapterBlueprint, AzureFunctionsHttpAdapterAdapterConfig } from '../options/AzureFunctionsHttpAdapterBlueprint'
+import { azureFunctionsHttpAdapterBlueprint, AzureFunctionsHttpAdapterEntryConfig } from '../options/AzureFunctionsHttpAdapterBlueprint'
 
 /**
  * Options for the `@AzureFunctionsHttp` decorator.
  */
-export interface AzureFunctionsHttpOptions extends Partial<AzureFunctionsHttpAdapterAdapterConfig> {}
+export interface AzureFunctionsHttpOptions extends Partial<AzureFunctionsHttpAdapterEntryConfig> {}
 
 /**
  * Class decorator registering the Azure Functions HTTP adapter on a Stone application.

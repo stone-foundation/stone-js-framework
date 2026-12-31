@@ -1,4 +1,4 @@
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { Comment, CommentInput } from '../models/Comment'
 import { ICommentService } from './contracts/ICommentService'
 import { ICommentClient } from '../clients/contracts/ICommentClient'
@@ -50,4 +50,4 @@ export const CommentService = ({ commentClient }: CommentServiceOptions): IComme
  * The alias is required to get benefits of desctructuring Dependency Injection.
  * And because the front-end class will be minified, we need to use alias to keep the class name.
 */
-export const CommentServiceBlueprint = defineStone(CommentService, { alias: 'commentService' })
+export const CommentServiceBlueprint = defineService(CommentService, { alias: 'commentService' })

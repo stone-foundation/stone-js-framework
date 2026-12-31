@@ -1,6 +1,6 @@
 import { SignJWT, exportPKCS8, exportSPKI, generateKeyPair } from 'jose'
 import { Authenticator } from '../src/Authenticator'
-import { AuthConfigError, AuthenticationError } from '../src/errors/AuthErrors'
+import { AuthConfigurationError, AuthenticationError } from '../src/errors/AuthErrors'
 
 const secret = 'a-very-long-test-secret-value-0123456789'
 
@@ -68,11 +68,11 @@ describe('Authenticator (asymmetric RS256)', () => {
 
 describe('Authenticator (misconfiguration)', () => {
   it('throws when no signing key is configured', async () => {
-    await expect(Authenticator.create({}).sign({ a: 1 })).rejects.toThrow(AuthConfigError)
+    await expect(Authenticator.create({}).sign({ a: 1 })).rejects.toThrow(AuthConfigurationError)
   })
 
   it('throws a config error when no verification key is configured', async () => {
     const token = await Authenticator.create({ secret }).sign({ a: 1 })
-    await expect(Authenticator.create({}).verify(token)).rejects.toThrow(AuthConfigError)
+    await expect(Authenticator.create({}).verify(token)).rejects.toThrow(AuthConfigurationError)
   })
 })

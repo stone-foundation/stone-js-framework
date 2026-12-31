@@ -16,7 +16,7 @@ const dump = (value: unknown): string => {
     if (seen.has(item)) { return '[circular]' }
     seen.add(item)
 
-    return item instanceof Error ? { name: item.name, message: item.message, stack: item.stack, ...item, cause: item.cause } : item
+    return item instanceof Error ? { ...item, name: item.name, message: item.message, stack: item.stack, cause: item.cause } : item
   })
 }
 

@@ -1,4 +1,4 @@
-import { internalUseReactBlueprint } from '../options/UseReactBlueprint'
+import { internalUseReactBlueprint } from '../options/InternalUseReactBlueprint'
 import { isFunctionModule, isNotEmpty, isObjectLikeModule, mergeBlueprints, stoneBlueprint, StoneBlueprint } from '@stone-js/core'
 import { FactoryPage, PageClass, PageType, ReactIncomingEvent, UseReactAppConfig } from '@stone-js/use-react-core'
 

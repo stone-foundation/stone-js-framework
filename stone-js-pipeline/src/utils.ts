@@ -7,7 +7,7 @@ import { MetaPipe, PipeType, PipeAlias, PipeClass, FactoryPipe, FunctionalPipe }
  * @param options - Additional options for the middleware.
  * @returns The metadata for the middleware.
  */
-export const defineMiddleware = <T = unknown, R = T, Args extends any[] = any[]>(
+export const definePipe = <T = unknown, R = T, Args extends any[] = any[]>(
   module: PipeType<T, R, Args>, options: Omit<MetaPipe<T, R, Args>, 'module'> = {}
 ): MetaPipe<T, R, Args> => {
   return { ...options, module }
@@ -92,7 +92,7 @@ export const isClassLike = (value: unknown): boolean => {
  * Check if the meta pipe is a class pipe.
  *
  * A class is recognised **with or without** the `isClass` marker, because `PipeType` names
- * `PipeClass` as one of the four shapes a pipe may take, and `defineMiddleware(SomeClass)` does not
+ * `PipeClass` as one of the four shapes a pipe may take, and `definePipe(SomeClass)` does not
  * add the marker either. Without this, a class arriving unmarked was treated as a function and
  * called: `TypeError: Class constructor cannot be invoked without 'new'`, at the first request, on
  * something the type accepted and the module's own helper produced.

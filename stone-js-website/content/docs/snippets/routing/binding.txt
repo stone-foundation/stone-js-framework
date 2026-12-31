@@ -21,7 +21,7 @@ export class TaskController {
   }
 }
 === c02 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 class TaskController {
   show (event) { return event.getParam('id') }
@@ -34,7 +34,7 @@ export const routes = defineRoutes([
   {
     path: '/tasks/:id',
     method: 'GET',
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }),
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'show' }),
     bindings: { id: findTask }
   }
 ])

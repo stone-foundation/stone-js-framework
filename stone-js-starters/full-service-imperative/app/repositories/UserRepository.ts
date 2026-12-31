@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { users } from '../database/schema'
 import { UserModel } from '../models/User'
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { IUserRepository } from './contracts/IUserRepository'
 
@@ -88,4 +88,4 @@ export function factoryUserRepository ({ database }: UserRepositoryOptions): IUs
 /**
  * User Repository
  */
-export const UserRepository = defineStone(factoryUserRepository, { isFactory: true, singleton: true, alias: 'userRepository' })
+export const UserRepository = defineService(factoryUserRepository, { isFactory: true, singleton: true, alias: 'userRepository' })

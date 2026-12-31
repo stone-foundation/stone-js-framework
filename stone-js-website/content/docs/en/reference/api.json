@@ -34,7 +34,7 @@
         ],
         [
           "@stone-js/router",
-          "@EventHandler, @Get/@Post/@Put/@Patch/@Delete, defineRoute, defineRoutes, defineEventHandler."
+          "@EventHandler, @Get/@Post/@Put/@Patch/@Delete, defineRoute, defineRoutes, defineRouteHandler."
         ],
         [
           "@stone-js/use-react",
@@ -70,7 +70,7 @@
         ],
         [
           "@stone-js/pipeline",
-          "Pipeline, defineMiddleware."
+          "Pipeline, definePipe."
         ],
         [
           "@stone-js/service-container",
@@ -126,7 +126,7 @@
         ],
         [
           "@stone-js/aws-apigw-ws-adapter",
-          "ApiGatewayWsBroadcaster, DynamoDbConnectionStore."
+          "AwsApiGatewayWsBroadcaster, DynamoDbConnectionStore."
         ],
         [
           "@stone-js/azure-functions-http-adapter",

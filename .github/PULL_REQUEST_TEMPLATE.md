@@ -18,5 +18,5 @@
 
 - [ ] Behavioural tests added or updated. Required for code changes; N/A for docs-only, README-only, or website-content changes
 - [ ] `pnpm --filter @stone-js/<pkg> test` and `pnpm --filter @stone-js/<pkg> lint` pass locally (N/A if no package code was touched)
-- [ ] Changeset added (`pnpm changeset`, bump `patch` during the 0.x beta). Required for anything published to npm, including package READMEs; N/A for the website, repo-root docs, or CI files
+- [ ] Changeset added (`pnpm changeset`, bump `patch` until 1.0.0). Required for anything published to npm, including package READMEs; N/A for the website, repo-root docs, or CI files
 - [ ] Docs updated (README and/or website page) if the public API changed

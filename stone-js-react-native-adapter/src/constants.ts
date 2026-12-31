@@ -5,7 +5,7 @@
  * an error handler or a service provider matches on to know it runs inside a native
  * application rather than a browser or a server.
  */
-export const REACT_NATIVE_PLATFORM = 'react-native'
+export const REACT_NATIVE_PLATFORM = 'react_native'
 
 /**
  * The scheme used by the synthetic base URL.

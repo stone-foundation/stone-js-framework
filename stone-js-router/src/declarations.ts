@@ -1,7 +1,7 @@
 import { Route } from './Route'
 import { MatcherOptions } from './matchers'
 import { MixedPipe, PipeType } from '@stone-js/pipeline'
-import { Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
+import { BindingKey, BindingValue, Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
 
 /**
  * The router has a pipeline of its own, `stone.router.middleware`, the one that runs with a route matched
@@ -39,16 +39,6 @@ export type IBoundModel = Function & { resolveRouteBinding: BindingResolver }
  * Represents a bound instance.
  */
 export type IBoundInstance = Record<string, (key: string, value: unknown) => Promiseable<unknown>>
-
-/**
- * Represents a valid key for dependency binding.
- */
-export type BindingKey = number | boolean | string | Function | object | symbol
-
-/**
- * Represents a valid value for dependency binding.
- */
-export type BindingValue = BindingKey
 
 /**
  * Represents an outgoing response.
@@ -179,15 +169,15 @@ export interface DispatcherContext<
 /**
  * Represents a class dispatcher.
  */
-export type DispacheClass<
+export type DispatchClass<
 IncomingEventType extends IIncomingEvent,
 OutgoingResponseType = unknown
-> = new (...args: any[]) => IDispacher<IncomingEventType, OutgoingResponseType>
+> = new (...args: any[]) => IDispatcher<IncomingEventType, OutgoingResponseType>
 
 /**
  * Defines the structure for route dispatchers.
  */
-export interface IDispacher<
+export interface IDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
 > {
@@ -203,12 +193,12 @@ export interface IDispacher<
 export type IDispatchers<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-> = Record<DispacherType, DispacheClass<IncomingEventType, OutgoingResponseType>>
+> = Record<DispatcherType, DispatchClass<IncomingEventType, OutgoingResponseType>>
 
 /**
  * Represents dispatcher types.
  */
-export type DispacherType = 'callable' | 'class' | 'component' | 'redirect'
+export type DispatcherType = 'callable' | 'class' | 'component' | 'redirect'
 
 /**
  * Represents an event handler class.
@@ -415,33 +405,41 @@ export interface DependencyResolver {
 }
 
 /**
- * `Omit` that keeps what a type names when the type also ends in an index signature.
+ * `Omit` that keeps the named members of a type that also has an index signature.
  *
- * `Omit<T, K>` is `Pick<T, Exclude<keyof T, K>>`, and the keys of a type with an index signature are
- * `string | number`, so there is nothing left to pick but the index signature: every named property
- * disappears from the result, and what it had to say about the type of `middleware` or `name` with it.
- * A route definition ends in an index signature (a module declares its own keys on a route), so the
- * options of a route decorator, derived with `Omit`, accepted any value under any name. This one
- * removes the keys it is given, keeps the others with their types, and keeps the index signature.
+ * `Omit<T, K>` is `Pick<T, Exclude<keyof T, K>>`, and `keyof` a type with an index signature is
+ * `string | number`: nothing is excluded, and `Pick` over that keeps only the signature. Every named
+ * member is lost and the result accepts any value under any name. A route definition ends in such a
+ * signature (it is what lets a module declare a key on a route without the router naming it), so the
+ * route types derived from it with `Omit` checked nothing. This removes the members named by `K`,
+ * keeps every other named member with its type and its optionality, and keeps the signature.
+ *
+ * @typeParam T - The type to take members from.
+ * @typeParam K - The names of the members to leave out.
  */
-export type OmitKnown<T, K extends PropertyKey> = {
-  [P in keyof T as string extends P ? P : number extends P ? P : P extends K ? never : P]: T[P]
-}
+export type OmitKnown<T, K extends PropertyKey> = { [P in keyof T as P extends K ? never : P]: T[P] }
 
 /**
  * Defines a route using a decorator.
+ *
+ * A decorator is written on a class or a method that does not say which event it will be given or
+ * what it will answer, so both types default to `any` here, unlike the other route types: a middleware
+ * written for `IncomingHttpEvent` and `OutgoingHttpResponse` is a middleware for the routes of a
+ * decorator, and a default that is narrower than what the middleware names would refuse it (a function
+ * is contravariant in its parameters, `next` included). Everything that does not depend on the event
+ * or on the response keeps its own type.
  */
 export type DecoratorRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
  * Defines a page route using a decorator.
  */
 export type DecoratorPageRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
@@ -464,8 +462,8 @@ export type FunctionalPageRouteDefinition<
  * Defines a decorator route group without fallback, alias, or methods.
  */
 export type DecoratorGroupRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<DecoratorRouteDefinition<IncomingEventType, OutgoingResponseType>, 'fallback' | 'alias' | 'methods'>
 
 /**
@@ -760,7 +758,7 @@ export interface IArgv {
  *
  * Represents the configuration options for a CLI command.
  */
-export interface CommandOptions {
+export interface RouterCommandOptions {
   name: string
   desc?: string
   args?: string | string[]
@@ -777,7 +775,7 @@ export type CommandHandlerClass<
 > = new (...args: any[]) => ICommandHandler<W, X>
 
 /**
- * Represents the CommandHandler function for the Node Cli Adapter.
+ * Represents the CommandHandler function for the Node Console Adapter.
  */
 export interface ICommandHandler<
   W extends IIncomingEvent = IIncomingEvent,
@@ -796,6 +794,6 @@ export interface MetaCommandHandler<
 > {
   isClass?: boolean
   isFactory?: boolean
-  options: CommandOptions
+  options: RouterCommandOptions
   module: CommandHandlerClass<W, X>
 }

@@ -1,38 +1,38 @@
-class     ApiGatewayManagementClient
-class     ApiGatewayWsAdapter
-class     ApiGatewayWsAdapterError
-class     ApiGatewayWsBroadcaster
-class     ApiGatewayWsErrorHandler
-class     DynamoDbConnectionStore
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     ApiGatewayWs
-const     apiGatewayWsAdapterBlueprint
-const     apiGatewayWsAdapterResolver
-const     AWS_APIGW_WS_PLATFORM
-const     CONNECT
-const     DISCONNECT
-const     MESSAGE
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetApiGatewayWsResponseResolverMiddleware
-function  managementEndpoint
-function  parseFrame
-interface ApiGatewayWsAdapterAdapterConfig
-interface ApiGatewayWsAdapterBlueprint
-interface ApiGatewayWsAdapterContext
-interface ApiGatewayWsBroadcasterOptions
-interface ApiGatewayWsErrorHandlerOptions
-interface ApiGatewayWsEvent
-interface ApiGatewayWsOptions
-interface ApiGatewayWsRequestContext
-interface DynamoDocumentClient
-interface DynamoStoreOptions
-interface ManagementClient
-interface ManagementClientOptions
-interface WsFrame
-type      ApiGatewayWsHandlerFunction
-type      ApiGatewayWsResponseBuilder
-type      LambdaContext
-type      ManagementClientFactory
-type      RawWsResponse
+[api]      class     AwsApiGatewayWsAdapterError
+[api]      class     AwsApiGatewayWsBroadcaster
+[api]      class     DynamoDbConnectionStore
+[api]      class     RawResponseWrapper
+[api]      const     AwsApiGatewayWs
+[api]      const     awsApiGatewayWsAdapterBlueprint
+[api]      interface AwsApiGatewayWsAdapterBlueprint
+[api]      interface AwsApiGatewayWsAdapterEntryConfig
+[api]      interface AwsApiGatewayWsBroadcasterOptions
+[api]      interface AwsApiGatewayWsErrorHandlerOptions
+[api]      interface AwsApiGatewayWsOptions
+[api]      interface DynamoStoreOptions
+[api]      interface ManagementClientOptions
+[api]      type      LambdaContext
+[spi]      interface AwsApiGatewayWsEvent
+[spi]      interface AwsApiGatewayWsRequestContext
+[spi]      interface DynamoDocumentClient
+[spi]      interface ManagementClient
+[spi]      type      ManagementClientFactory
+[spi]      type      RawWsResponse
+[internal] class     ApiGatewayManagementClient
+[internal] class     AwsApiGatewayWsAdapter
+[internal] class     AwsApiGatewayWsErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     APIGW_WS_CONNECT
+[internal] const     APIGW_WS_DISCONNECT
+[internal] const     APIGW_WS_MESSAGE
+[internal] const     AWS_APIGW_WS_PLATFORM
+[internal] const     awsApiGatewayWsAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetAwsApiGatewayWsResponseResolverMiddleware
+[internal] function  managementEndpoint
+[internal] function  parseFrame
+[internal] interface AwsApiGatewayWsAdapterContext
+[internal] interface WsFrame
+[internal] type      AwsApiGatewayWsHandlerFunction
+[internal] type      AwsApiGatewayWsResponseBuilder

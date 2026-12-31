@@ -1,4 +1,4 @@
-import { KeyRouterError } from './errors/KeyRouterError'
+import { KeyRoutingError } from './errors/KeyRoutingError'
 import { KeyRouteHandler, KeyHandlerFn } from './keyRouterDeclarations'
 
 /**
@@ -69,12 +69,12 @@ export class KeyRouter {
    *
    * @param key - The routing key.
    * @returns The normalized handler function.
-   * @throws {KeyRouterError} When no handler is registered.
+   * @throws {KeyRoutingError} When no handler is registered.
    */
   resolve (key: string): KeyHandlerFn {
     const handler = this.handlers.get(key)
     if (handler === undefined) {
-      throw new KeyRouterError(`No handler registered for key "${key}".`)
+      throw new KeyRoutingError(`No handler registered for key "${key}".`)
     }
     return handler
   }
@@ -85,7 +85,7 @@ export class KeyRouter {
    * @param key - The routing key.
    * @param args - The arguments to pass to the handler.
    * @returns The handler's result.
-   * @throws {KeyRouterError} When no handler is registered.
+   * @throws {KeyRoutingError} When no handler is registered.
    */
   async dispatch<R = unknown>(key: string, ...args: any[]): Promise<R> {
     return await this.resolve(key)(...args) as R
@@ -97,13 +97,13 @@ export class KeyRouter {
    * @param handler - The handler.
    * @param action - The method name for object handlers.
    * @returns A handler function.
-   * @throws {KeyRouterError} When an object handler lacks the action method.
+   * @throws {KeyRoutingError} When an object handler lacks the action method.
    */
   private normalize (handler: KeyRouteHandler, action: string): KeyHandlerFn {
     if (typeof handler === 'function') { return handler as KeyHandlerFn }
     const method = handler?.[action]
     if (typeof method !== 'function') {
-      throw new KeyRouterError(`Handler must be a function or expose a "${action}" method.`)
+      throw new KeyRoutingError(`Handler must be a function or expose a "${action}" method.`)
     }
     return method.bind(handler) as KeyHandlerFn
   }

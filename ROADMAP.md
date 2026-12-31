@@ -1,13 +1,13 @@
 # Stone.js Roadmap
 
-Stone.js is currently in **public beta (0.8.x)**. This document describes the path to a stable 1.0 release and the directions we are exploring beyond it.
+Stone.js is on the **0.x line**, on its way to 1.0. This document describes the path to the stable 1.0 release and the directions we are exploring beyond it.
 
 **How to read this roadmap:**
 
 - Milestones are defined by **exit criteria, not dates**. A milestone ships when its criteria are met.
 - The only public time window is for 1.0: we are **targeting early 2027**.
 - Every roadmap item is (or will become) a real GitHub issue, tracked on the public [Stone.js Roadmap project board](https://github.com/orgs/stone-foundation/projects/3).
-- All `@stone-js/*` packages are versioned together (lockstep). During the beta, fixes and new modules ship continuously as patch releases.
+- All `@stone-js/*` packages are versioned together (lockstep). Until the API freeze, fixes and new modules ship continuously as patch releases; after it, only fixes do, until 1.0.
 
 Want to influence this roadmap? Open a thread in [GitHub Discussions](https://github.com/stone-foundation/stone-js-framework/discussions) (Ideas / RFC), or pick up a [`good first issue`](https://github.com/stone-foundation/stone-js-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
@@ -15,7 +15,7 @@ Want to influence this roadmap? Open a thread in [GitHub Discussions](https://gi
 
 ## Route to 1.0
 
-### 0.8.x · Beta consolidation (in progress)
+### 0.8.x · Consolidation (in progress)
 
 Goal: complete the module catalogue and harden the developer experience with real-world feedback.
 
@@ -37,9 +37,9 @@ Goal: complete the module catalogue and harden the developer experience with rea
 
 0.9.0 means one thing: **the public API surface stops moving until 1.0**, except for removals already marked as deprecated.
 
-- [ ] All intended breaking changes are done before this release (this is the last window)
-- [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented
-- [ ] A written stability policy ([draft](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts) and how semver applies to it
+- [ ] All intended breaking changes are done before this release (this is the last window), and each is one line, before and after, in [`MIGRATION-0.9.md`](./MIGRATION-0.9.md)
+- [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented ([`PILOT-FEEDBACK.md`](./PILOT-FEEDBACK.md): one verdict per entry; four are waiting for a decision: an atomic `reset` navigation (SJ-65), the `mcp-dev` browser stub (SJ-67), which adapter `default: true` selects (SJ-70), and whether the OpenAPI document is public by default (SJ-72))
+- [x] A written stability policy ([`STABILITY.md`](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts), the three tiers every exported name is in (`api`, `spi`, `internal`), and how semver applies to it
 - [ ] Full review of every public export, with deprecations marked `@deprecated` and a replacement documented
 
 ### 1.0.0-rc · Release candidate
@@ -70,6 +70,7 @@ These are directions, not commitments, and they carry no dates. They live on the
 - **Observability**: OTLP and Prometheus exporters on top of `@stone-js/telemetry`
 - **Scheduling**: cron-style background scheduling module
 - **Agent-native, deepened**: richer dev-time tooling around `@stone-js/mcp-dev` and deeper patterns for agent-driven applications
+- **Named exports instead of wholesale re-exports**: the entry point of most packages re-exports whole modules (`export *`), which is why the `internal` tier of `api/` is reachable. Moving each package to named exports shrinks the public surface to what is promised; it is a build change per package, done after 1.0 and package by package
 
 ### Later
 
@@ -110,4 +111,4 @@ Building the framework is half the work. This track covers how Stone.js grows as
 
 ## History
 
-- **2026-07**: 0.8.x beta published: 45+ packages, cloud adapters for AWS, Azure, GCP, Alibaba, Tencent and edge runtimes, realtime, i18n, validation, auth, and the [stonejs.dev](https://stonejs.dev) documentation site.
+- **2026-07**: 0.8.x published: 45+ packages, cloud adapters for AWS, Azure, GCP, Alibaba, Tencent and edge runtimes, realtime, i18n, validation, auth, and the [stonejs.dev](https://stonejs.dev) documentation site.

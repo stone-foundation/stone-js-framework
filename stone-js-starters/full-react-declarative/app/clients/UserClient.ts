@@ -1,4 +1,4 @@
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { AxiosClient } from './AxiosClient'
 import { User, UserInput } from '../models/User'
 
@@ -12,7 +12,7 @@ export interface UserClientOptions {
 /**
  * User Client
  */
-@Stone({ alias: 'userClient' })
+@Service({ alias: 'userClient' })
 export class UserClient {
   private readonly path: string
   private readonly client: AxiosClient

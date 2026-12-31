@@ -150,9 +150,9 @@ export async function listTasks (): Promise<Task[]> {
 }
 === o03 compile ===
 import { defineBuilderConfig } from '@stone-js/cli'
-import { openapiCliPlugin } from '@stone-js/openapi/cli'
+import { openApiCliPlugin } from '@stone-js/openapi/cli'
 
 // The contract of a service you call, read when the build runs
 export default defineBuilderConfig({
-  plugins: [openapiCliPlugin({ source: 'https://partner.example.com/openapi.json' })]
+  plugins: [openApiCliPlugin({ source: 'https://partner.example.com/openapi.json' })]
 })

@@ -1,12 +1,12 @@
 import { MetaPipe, FunctionalPipe } from '../src/declarations'
-import { defineMiddleware, isClassLike, isClassPipe, isConstructor, isFactoryPipe, isFunction, isFunctionPipe, isString } from '../src/utils'
+import { definePipe, isClassLike, isClassPipe, isConstructor, isFactoryPipe, isFunction, isFunctionPipe, isString } from '../src/utils'
 
-describe('defineMiddleware', () => {
+describe('definePipe', () => {
   it('should define middleware with provided pipe and options', () => {
     const module: FunctionalPipe<number, string> = (value) => value.toString()
     const options: Omit<MetaPipe<number, string>, 'module'> = { isClass: true, priority: 1, params: [1] }
 
-    const result = defineMiddleware(module, options)
+    const result = definePipe(module, options)
 
     expect(result).toEqual({ ...options, module })
   })
@@ -14,7 +14,7 @@ describe('defineMiddleware', () => {
   it('should define middleware with pipe and no options', () => {
     const module: FunctionalPipe<number, string> = (value) => value.toString()
 
-    const result = defineMiddleware(module)
+    const result = definePipe(module)
 
     expect(result).toEqual({ module })
   })
@@ -88,14 +88,14 @@ describe('isFunctionPipe', () => {
 describe('a class handed over without a marker', () => {
   it('is recognised as a class, because the type says a pipe may be one', () => {
     // The failure this pins, reproduced on the published 0.8.18: `PipeType` names `PipeClass` as one
-    // of the four shapes a pipe may take, and `defineMiddleware(SomeClass)` adds no marker, yet an
+    // of the four shapes a pipe may take, and `definePipe(SomeClass)` adds no marker, yet an
     // unmarked class was treated as a function and called. It threw
     // `TypeError: Class constructor cannot be invoked without 'new'` at the first request, on
     // something the type accepted and this module's own helper produced.
     class BareMiddleware { handle (): void {} }
 
     expect(isClassPipe({ module: BareMiddleware })).toBe(true)
-    expect(isClassPipe(defineMiddleware(BareMiddleware as any))).toBe(true)
+    expect(isClassPipe(definePipe(BareMiddleware as any))).toBe(true)
     expect(isFunctionPipe({ module: BareMiddleware })).toBe(false)
   })
 

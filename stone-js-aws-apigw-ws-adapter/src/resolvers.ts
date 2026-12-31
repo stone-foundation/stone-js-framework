@@ -1,12 +1,12 @@
 import { AdapterResolver, IBlueprint } from '@stone-js/core'
-import { ApiGatewayWsAdapter } from './ApiGatewayWsAdapter'
+import { AwsApiGatewayWsAdapter } from './AwsApiGatewayWsAdapter'
 
 /**
  * Adapter resolver for the API Gateway WebSocket adapter.
  *
  * @param blueprint - The blueprint providing configuration and dependencies.
- * @returns An `ApiGatewayWsAdapter` instance.
+ * @returns An `AwsApiGatewayWsAdapter` instance.
  */
-export const apiGatewayWsAdapterResolver: AdapterResolver = (blueprint: IBlueprint) => {
-  return ApiGatewayWsAdapter.create(blueprint)
+export const awsApiGatewayWsAdapterResolver: AdapterResolver = (blueprint: IBlueprint) => {
+  return AwsApiGatewayWsAdapter.create(blueprint)
 }

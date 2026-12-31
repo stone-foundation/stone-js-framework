@@ -1,5 +1,5 @@
 import { KeyRouter } from '../src/KeyRouter'
-import { KeyRouterError } from '../src/errors/KeyRouterError'
+import { KeyRoutingError } from '../src/errors/KeyRoutingError'
 
 describe('KeyRouter', () => {
   it('registers and resolves a function handler', async () => {
@@ -33,11 +33,29 @@ describe('KeyRouter', () => {
   it('tryResolve returns undefined for an unknown key; resolve/dispatch throw', async () => {
     const router = KeyRouter.create()
     expect(router.tryResolve('nope')).toBeUndefined()
-    expect(() => router.resolve('nope')).toThrow(KeyRouterError)
-    await expect(router.dispatch('nope')).rejects.toThrow(KeyRouterError)
+    expect(() => router.resolve('nope')).toThrow(KeyRoutingError)
+    await expect(router.dispatch('nope')).rejects.toThrow(KeyRoutingError)
   })
 
   it('throws when an object handler lacks the action method', () => {
-    expect(() => KeyRouter.create().register('bad', {} as any)).toThrow(KeyRouterError)
+    expect(() => KeyRouter.create().register('bad', {} as any)).toThrow(KeyRoutingError)
+  })
+
+  /**
+   * `error.name` is the key an application registers an error handler under
+   * (`stone.adapter.errorHandlers.<name>`): one situation, one name.
+   */
+  it('fails with the one error the rest of the key routing fails with, by name', async () => {
+    const thrown = await KeyRouter.create().dispatch('nope').catch((error: Error) => error)
+
+    expect(thrown).toBeInstanceOf(KeyRoutingError)
+    expect((thrown as Error).name).toBe('KeyRoutingError')
+    expect((thrown as Error).message).toBe('No handler registered for key "nope".')
+  })
+
+  it('names the same error for a handler that is malformed', () => {
+    const attempt = (): void => { KeyRouter.create().register('bad', {} as any) }
+
+    expect(attempt).toThrow(expect.objectContaining({ name: 'KeyRoutingError', message: 'Handler must be a function or expose a "handle" method.' }))
   })
 })

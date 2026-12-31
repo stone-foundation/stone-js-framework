@@ -1,31 +1,31 @@
-class     AlibabaFcHttpAdapter
-class     AlibabaFcHttpAdapterError
-class     AlibabaFcHttpErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-class     ServerResponseMiddleware
-const     ALIBABA_FC_HTTP_PLATFORM
-const     AlibabaFcHttp
-const     alibabaFcHttpAdapterBlueprint
-const     alibabaFcHttpAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     MetaServerResponseMiddleware
-const     SetAlibabaFcHttpResponseResolverMiddleware
-function  headersToRecord
-function  normalizeRequest
-function  readRawBody
-function  resolveIp
-function  resolveUrl
-interface AlibabaFcHttpAdapterAdapterConfig
-interface AlibabaFcHttpAdapterBlueprint
-interface AlibabaFcHttpAdapterConfig
-interface AlibabaFcHttpAdapterContext
-interface AlibabaFcHttpOptions
-interface AlibabaFcHttpRawResponseOptions
-interface AlibabaFcHttpRequest
-interface AlibabaFcHttpResponse
-type      AlibabaFcHttpAdapterResponseBuilder
-type      AlibabaFcHttpEventHandlerFunction
-type      AlibabaFcHttpExecutionContext
-type      NormalizedRequest
+[api]      class     AlibabaFcHttpAdapterError
+[api]      class     RawResponseWrapper
+[api]      class     ServerResponseMiddleware
+[api]      const     AlibabaFcHttp
+[api]      const     alibabaFcHttpAdapterBlueprint
+[api]      interface AlibabaFcHttpAdapterBlueprint
+[api]      interface AlibabaFcHttpAdapterConfig
+[api]      interface AlibabaFcHttpAdapterEntryConfig
+[api]      interface AlibabaFcHttpOptions
+[api]      interface AlibabaFcHttpRawResponseOptions
+[spi]      interface AlibabaFcHttpAdapterContext
+[spi]      interface AlibabaFcHttpRequest
+[spi]      interface AlibabaFcHttpResponse
+[spi]      type      AlibabaFcHttpAdapterResponseBuilder
+[spi]      type      AlibabaFcHttpExecutionContext
+[internal] class     AlibabaFcHttpAdapter
+[internal] class     AlibabaFcHttpErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     ALIBABA_FC_HTTP_PLATFORM
+[internal] const     alibabaFcHttpAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaServerResponseMiddleware
+[internal] const     SetAlibabaFcHttpResponseResolverMiddleware
+[internal] function  headersToRecord
+[internal] function  normalizeRequest
+[internal] function  readRawBody
+[internal] function  resolveIp
+[internal] function  resolveUrl
+[internal] type      AlibabaFcHttpEventHandlerFunction
+[internal] type      NormalizedRequest

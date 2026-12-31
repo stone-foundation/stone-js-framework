@@ -9,18 +9,23 @@ import { NavigateOptions } from '@stone-js/router'
 import { LinkTarget, useLink } from '@stone-js/use-react-core'
 
 interface BaseProps extends AnchorHTMLAttributes<HTMLAnchorElement>, LinkTarget {
-  /** The older way of pointing a link: a path, or a named route with its parameters. */
+  /**
+   * A path, or a named route with its parameters.
+   *
+   * @deprecated Point the link at a route by `name` (with `params`, `query` and `hash`), or at a raw
+   * address with `href`. `to` says the same thing in a shape that is two things at once: a string is a
+   * raw path, an object is a named route.
+   */
   to?: string | NavigateOptions
   noRel?: boolean
   external?: boolean
   children: ReactNode
-  defaultNav?: boolean
   selectedClass?: string
   ariaCurrentValue?: 'time' | 'location' | 'page' | 'step' | 'date' | 'true' | 'false'
 }
 
 /**
- * What a link must point at: a route's name, a raw address, or the legacy `to`.
+ * What a link must point at: a route's name, a raw address, or the deprecated `to`.
  *
  * Written as a union so the compiler asks for one of the three, rather than letting a link render
  * with nothing to point at and warn about it at run time.
@@ -47,8 +52,8 @@ export type StoneLinkOptions =
  * `withDomain`. The generation itself is the router's, called through `useLink`, so a link and a
  * redirect built from the same name cannot disagree.
  *
- * `to` still works, and still accepts either a path or `NavigateOptions`. It is the older way of
- * saying the same thing, kept so nothing breaks; `name` is the one to write now.
+ * `to` still works, and still accepts either a path or `NavigateOptions`, but it is deprecated: it is
+ * the older way of saying the same thing, kept so nothing breaks. `name` is the one to write now.
  */
 export const StoneLink: FunctionComponent<StoneLinkOptions> = ({
   to,
@@ -67,7 +72,7 @@ export const StoneLink: FunctionComponent<StoneLinkOptions> = ({
   ...rest
 }) => {
   const isExternal = external === true
-  const target = legacyTarget({ name, href, params, query, hash, protocol, withDomain }, to)
+  const target = deprecatedTarget({ name, href, params, query, hash, protocol, withDomain }, to)
   const { href: path, isCurrent, navigate } = useLink(target)
   const shouldHandleNav = !isExternal && (isNotEmpty(target.name) || isNotEmpty(to))
   const selectedClassName = isCurrent ? selectedClass : undefined
@@ -128,10 +133,10 @@ export const StoneLink: FunctionComponent<StoneLinkOptions> = ({
  * second code path deciding what a link points at.
  *
  * @param target - What the explicit props said.
- * @param to - The legacy prop.
+ * @param to - The deprecated prop.
  * @returns The target to resolve.
  */
-function legacyTarget (target: LinkTarget, to?: string | NavigateOptions): LinkTarget {
+function deprecatedTarget (target: LinkTarget, to?: string | NavigateOptions): LinkTarget {
   if (isEmpty(to)) { return target }
   if (typeof to === 'string') { return { ...target, href: target.href ?? to } }
 

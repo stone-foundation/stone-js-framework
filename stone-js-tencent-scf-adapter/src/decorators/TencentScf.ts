@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { tencentScfAdapterBlueprint, TencentScfAdapterAdapterConfig } from '../options/TencentScfAdapterBlueprint'
+import { tencentScfAdapterBlueprint, TencentScfAdapterEntryConfig } from '../options/TencentScfAdapterBlueprint'
 
 /**
  * Configuration options for the `TencentScf` decorator.
  * These options extend the default Tencent SCF adapter configuration.
  */
-export interface TencentScfOptions extends Partial<TencentScfAdapterAdapterConfig> {}
+export interface TencentScfOptions extends Partial<TencentScfAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the Tencent SCF Adapter with a class.

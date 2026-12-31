@@ -17,9 +17,10 @@ Then, from `stone-js-website`:
 
 ```bash
 pnpm dev          # syncs the version label, then `stone dev`: server rendering with hot reload
-pnpm build        # syncs the version, `stone build --ssg`, then the 404 page, the API reference, the feed and the Markdown twins
-pnpm build:app    # the build alone, without pre-rendering
-pnpm preview      # `stone preview`: serves the production build
+pnpm build        # syncs the version, `stone build --ssg`, takes the server bundle out, then the 404 page, the API reference, the feed and the Markdown twins
+pnpm build:app    # the build alone, without pre-rendering and with its server bundle
+pnpm preview      # `stone preview`: serves the server build of `pnpm build:app` (the folder of `pnpm build` is static and has no server)
+pnpm verify:artifact   # fails when `dist/` holds a server module (`.mjs`) or a source map (`.map`): the deploy runs it
 pnpm check        # typecheck, layers, copy, catalogs, content, snippets, prompts
 pnpm test         # the tests of the generators (`scripts/*.test.mjs`)
 ```
@@ -29,6 +30,8 @@ pnpm test         # the tests of the generators (`scripts/*.test.mjs`)
 ## What the build does
 
 `stone.config.mjs` is almost empty on purpose. The rendering strategy is deduced from the adapters the application stacks (browser and Node HTTP, so server rendering), and `--ssg` in the `build` script turns it into a pre-rendering build. The pages with a fixed path are found by the build itself. The two page classes that serve many documents (`/docs/:section/:slug` and `/blog/:slug`) get their paths from `app/data/docs.json` and `app/data/blog.json`, so a page exists in one place only. A documentation page marked `soon` and a blog entry marked `draft` are not pre-rendered.
+
+`stone build --ssg` starts the site's own server to pre-render the pages, and its bundle (`server.mjs`, `assets/server-*.mjs`) stays in the output. A static host serves every file it is given, so `pnpm build` runs `scripts/prune-server-bundle.mjs` right after it, and the deploy runs `scripts/verify-artifact.mjs` before the upload: nothing of the server, and no source map, is ever published.
 
 `public/` is copied as it is to the build root: the `CNAME` of the custom domain, `.nojekyll`, the fonts, the icons, the social cards (`og/`) and the vendored DocSearch stylesheet.
 
@@ -56,6 +59,7 @@ An assistant repeats what it reads, so the site gives it something it can read a
 
 - **Search** is [Algolia DocSearch](https://docsearch.algolia.com). `SearchConfig` publishes the application id, the search-only key and the index name under `app.search`, and `app/components/docs/DocSearch.tsx` loads the runtime in the browser. Algolia's crawler fills the index from the deployed site: update its configuration when the URL structure changes.
 - **Analytics** is the Google tag. `AnalyticsService` loads it in the browser only and records the page views of the navigations inside the application. The measurement id is `app.analytics.ga` (`AnalyticsConfig`).
+- **What the site says about stability** follows the release that is out. `app.stability` (`SiteConfig`) is `unfrozen` before 0.9.0, `frozen` from 0.9.0 to 1.0.0 and `stable` from 1.0.0, worked out by `app/lib/stability.ts` from the version `sync:version` reads on npm. A catalog gives a passage that depends on it as `{ "unfrozen": ..., "frozen": ..., "stable": ... }` (the FAQ answer about production, the roadmap pillar, the announcement bar) and a view picks with `choose()`. `scripts/stability.test.mjs` fails on a passage that lacks a state, and on a text that says more than its state allows; `scripts/site.test.mjs` builds the site at 0.8.20, 0.9.0 and 1.0.0 and reads the page.
 - **API reference**: `scripts/build-api.mjs` runs one TypeDoc over every `@stone-js/*` library package that has a `src/` and a `typedoc.json` (50 at the time of writing, the script discovers them), writes the result into `dist/api` and the site serves it at `/api/`. It is never committed. Type checking is skipped during the generation, so cross-package resolution noise never blocks the build.
 - **Feed**: `scripts/build-feed.mjs` writes `dist/blog/feed.xml`.
 
@@ -65,7 +69,7 @@ English first. Adding a language is adding files and flipping `ready` in `Locale
 
 ## Deploy
 
-GitHub Pages, from `.github/workflows/deploy-website.yml`. On a push to `main` that touches the site, the core manifest (the version label) or the workflow, the workflow builds the framework packages with `pnpm run build:ci`, runs `pnpm --filter @stone-js/website run check`, then `pnpm --filter @stone-js/website run build`, and publishes `stone-js-website/dist`. The custom domain is in `public/CNAME`, so the base path is `/`.
+GitHub Pages, from `.github/workflows/deploy-website.yml`. On a push to `main` that touches the site, the core manifest (the version label) or the workflow, the workflow builds the framework packages with `pnpm run build:ci`, runs `pnpm --filter @stone-js/website run check`, then `pnpm --filter @stone-js/website run build`, checks with `verify:artifact` that `dist` holds no server bundle and no source map, and publishes `stone-js-website/dist`. The custom domain is in `public/CNAME`, so the base path is `/`.
 
 ## Design
 

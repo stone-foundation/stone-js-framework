@@ -1,7 +1,6 @@
 import chalk from 'chalk'
 import ora, { Ora } from 'ora'
 import ProgressBar from 'progress'
-import { STONE_BRAND_COLOR } from '../../src/constants'
 import { CommandOutput } from '../../src/command/CommandOutput'
 
 describe('CommandOutput', () => {
@@ -57,7 +56,7 @@ describe('CommandOutput', () => {
 
   it('should display info-colored text with info()', () => {
     commandOutput.info('Information', true)
-    expect(mockSmartConsole).toHaveBeenCalledWith(chalk.hex(STONE_BRAND_COLOR)('Information'))
+    expect(mockSmartConsole).toHaveBeenCalledWith(chalk.hex('#FF5A1F')('Information'))
     expect(mockSpinner.info).toHaveBeenCalled()
   })
 

@@ -1,12 +1,7 @@
-import { resolveModuleDefault, parseConfig, formatOf, setPath, transformLeaves } from '../src/utils'
+import { parseConfig, formatOf, setPath, transformLeaves } from '../src/utils'
 import { ConfigSourceError } from '../src/errors/ConfigSourceError'
 
 describe('utils', () => {
-  it('resolveModuleDefault unwraps a default export', () => {
-    expect(resolveModuleDefault({ default: 'x' })).toBe('x')
-    expect(resolveModuleDefault({ a: 1 })).toEqual({ a: 1 })
-  })
-
   it('formatOf infers yaml from the extension, else json', () => {
     expect(formatOf('a.yaml')).toBe('yaml')
     expect(formatOf('a.yml?ref=main')).toBe('yaml')

@@ -10,13 +10,13 @@ import { AdapterConfig, AppConfig, defaultKernelResolver, StoneBlueprint } from 
 /**
  * Configuration for the React Native adapter.
  */
-export interface ReactNativeAdapterAdapterConfig extends AdapterConfig {}
+export interface ReactNativeAdapterEntryConfig extends AdapterConfig {}
 
 /**
  * The application configuration this adapter contributes.
  */
 export interface ReactNativeAdapterConfig extends Partial<AppConfig> {
-  adapters: ReactNativeAdapterAdapterConfig[]
+  adapters: ReactNativeAdapterEntryConfig[]
   reactNative: {
     /**
      * The base URL an in-app path is resolved against. Defaults to `stone://app`.

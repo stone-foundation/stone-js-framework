@@ -11,7 +11,7 @@ import { HttpError } from './errors/HttpError'
 import { UploadedFile } from '@stone-js/filesystem'
 import { CookieCollection } from './cookies/CookieCollection'
 import { IncomingEvent, IncomingEventOptions, toBase64 } from '@stone-js/core'
-import { HttpMethods, IOutgoingHttpResponse, IRoute } from './declarations'
+import { HttpMethods, IOutgoingHttpResponse, IHttpRoute } from './declarations'
 
 /**
  * IncomingHttpEventOptions interface.
@@ -73,7 +73,7 @@ export class IncomingHttpEvent extends IncomingEvent {
   public readonly queryString?: string
 
   protected userResolver?: () => unknown
-  protected routeResolver?: () => IRoute
+  protected routeResolver?: () => IHttpRoute
 
   /**
    * Create an IncomingHttpEvent.
@@ -697,7 +697,7 @@ export class IncomingHttpEvent extends IncomingEvent {
    *
    * @returns The route resolver function.
    */
-  getRouteResolver (): () => IRoute | undefined {
+  getRouteResolver (): () => IHttpRoute | undefined {
     return this.routeResolver ?? (() => undefined)
   }
 
@@ -707,7 +707,7 @@ export class IncomingHttpEvent extends IncomingEvent {
    * @param resolver - The route resolver function.
    * @returns The current instance for method chaining.
    */
-  setRouteResolver<RouteType extends IRoute = IRoute>(resolver: () => RouteType): this {
+  setRouteResolver<RouteType extends IHttpRoute = IHttpRoute>(resolver: () => RouteType): this {
     this.routeResolver = resolver
     return this
   }
@@ -717,7 +717,7 @@ export class IncomingHttpEvent extends IncomingEvent {
    *
    * @returns The route parameter or the route object.
    */
-  getRoute<RouteType extends IRoute = IRoute>(): RouteType | undefined {
+  getRoute<RouteType extends IHttpRoute = IHttpRoute>(): RouteType | undefined {
     return this.routeResolver?.() as (RouteType | undefined)
   }
 
