@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { McpHandler } from '../src/McpHandler'
-import { IncomingHttpEvent } from '@stone-js/http-core'
+import { HttpMethods, IncomingHttpEvent } from '@stone-js/http-core'
 import { McpConfigurationError } from '../src/errors/McpError'
 
 const route = (options: Record<string, unknown>): any => ({
@@ -51,7 +51,7 @@ const handlerFor = (options: {
 const ask = async (handler: McpHandler, body: unknown): Promise<any> => {
   const response: any = await handler.handle(IncomingHttpEvent.create({
     url: new URL('http://api.test/mcp'),
-    method: 'POST',
+    method: HttpMethods.POST,
     source: { rawEvent: {}, platform: 'test' } as any,
     ip: '1.2.3.4',
     body: body as any
@@ -289,7 +289,9 @@ describe('the edges of a tool call', () => {
     const { Tool } = await import('../src/decorators/Tool')
 
     class NotesController {
-      @Tool({ name: 'from-handler', description: 'Handler said so.' })
+      // The framework's decorators carry the legacy call shape on purpose, and the checker reads this
+      // file as 2023-11, so the decorator is applied through `any`. Behaviour is the same at run time.
+      @(Tool({ name: 'from-handler', description: 'Handler said so.' }) as any)
       create (): object { return {} }
     }
 
@@ -311,8 +313,8 @@ describe('the edges of a tool call', () => {
 
     // `@Validate` in miniature, writing exactly what the real one writes, under the string key the
     // convention names. Reading it without importing the package is the whole point.
-    const Validate = (schema: unknown): MethodDecorator =>
-      methodDecoratorLegacyWrapper((_t: any, context: any) => {
+    const Validate = (schema: unknown): any =>
+      methodDecoratorLegacyWrapper((_t: any, context: any): undefined => {
         addMetadata(context, DECLARATION_KEYS.validation, { action: context.name, validation: schema })
       })
 

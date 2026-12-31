@@ -52,6 +52,14 @@ describe('openApiBlueprint', () => {
     expect(definitions[1].handler).toEqual({ module: OpenApiHandler, action: 'docs', isClass: true })
   })
 
+  it('keeps both routes out of the document they serve', async () => {
+    // They are how the document is served, not part of what it describes. `contract: false` is the
+    // opt-out every route has, so the derivation needs no special case for this module's own routes.
+    const definitions = (await runMiddleware({})).get('stone.router.definitions', [])
+
+    expect(definitions.map((definition: any) => definition.contract)).toEqual([false, false])
+  })
+
   it('honours configured paths', async () => {
     const blueprint = await runMiddleware({ specPath: '/v1/contract.json', docsPath: '/v1/explorer' })
     const paths = blueprint.get('stone.router.definitions', []).map((d: any) => d.path)

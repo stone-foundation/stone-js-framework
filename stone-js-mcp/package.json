@@ -51,11 +51,19 @@
     "prepare": "husky"
   },
   "peerDependencies": {
+    "@stone-js/auth": "workspace:*",
+    "@stone-js/authz": "workspace:*",
     "@stone-js/core": "workspace:*",
     "@stone-js/http-core": "workspace:*",
     "@stone-js/openapi": "workspace:*"
   },
   "peerDependenciesMeta": {
+    "@stone-js/auth": {
+      "optional": true
+    },
+    "@stone-js/authz": {
+      "optional": true
+    },
     "@stone-js/openapi": {
       "optional": true
     }

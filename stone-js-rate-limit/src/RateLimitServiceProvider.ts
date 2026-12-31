@@ -50,9 +50,11 @@ export class RateLimitServiceProvider implements IServiceProvider {
     // A limiter the application builds itself, declared where the others are. The alternative, which
     // this module used to suggest in the message below, was to register it on the manager from a
     // provider: that reads well and does not survive, because the container the provider runs in is
-    // rebuilt for every event.
+    // rebuilt for every event. The factory is given that container, built for this event like the
+    // manager that holds the limiter, so it reaches the application's own services (a client, a
+    // table) where the application registered them.
     if (typeof config.factory === 'function') {
-      manager.registerFactory(config.name, () => config.factory?.(config) as RateLimiter)
+      manager.registerFactory(config.name, () => config.factory?.(config, this.container) as RateLimiter)
       return
     }
 
@@ -67,6 +69,6 @@ export class RateLimitServiceProvider implements IServiceProvider {
       )
     }
 
-    manager.registerFactory(config.name, () => factory(config))
+    manager.registerFactory(config.name, () => factory(config, this.container))
   }
 }

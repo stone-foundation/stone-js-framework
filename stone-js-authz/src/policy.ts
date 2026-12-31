@@ -10,13 +10,21 @@ import { IncomingEvent } from '@stone-js/core'
  * ```ts
  * @Policy('post.update')
  * export class UpdatePostPolicy implements IPolicy {
- *   constructor ({ posts }: { posts: PostService }) { this.posts = posts }
+ *   constructor ({ posts, router }: { posts: PostService, router: Router }) {
+ *     this.posts = posts
+ *     this.router = router
+ *   }
+ *
  *   async authorize (event) {
- *     const post = await this.posts.find(event.get('id'))
+ *     const post = await this.posts.find(await this.router.findParam(event, 'id'))
  *     return post.authorId === event.getMetadataValue('auth')?.sub
  *   }
  * }
  * ```
+ *
+ * A policy runs as route middleware, before the router hands the event to the handler. To read a
+ * route parameter, ask the router: `findParam(event, 'id')` finds the route and answers from any
+ * layer, whether or not the router has dispatched the route yet.
  *
  * That is the case an ability alone cannot express: "may update **this** post" needs the post. An
  * ability answers what a role may do; a policy answers what this caller may do to this record.
@@ -57,16 +65,22 @@ export function isPolicy (value: unknown): value is IPolicy {
 /**
  * The imperative counterpart of a policy class: a plain function.
  *
- * It receives the same dependencies a class would get through its constructor.
+ * It receives the same dependencies a class would get through its constructor. Register what it
+ * builds where a policy registered by hand goes, `stone.authz.policies`: the container builds it
+ * like a class, from its services, the first time a request needs it.
  *
  * @param authorize - Decides whether the caller may proceed.
  * @returns A factory producing a policy.
  *
  * @example
  * ```typescript
- * export const updatePostPolicy = definePolicy(({ posts }) => async (event) => {
- *   const post = await posts.find(event.get('id'))
+ * export const updatePostPolicy = definePolicy(({ posts, router }) => async (event) => {
+ *   const post = await posts.find(await router.findParam(event, 'id'))
  *   return post.authorId === event.getMetadataValue('auth')?.sub
+ * })
+ *
+ * export const AppConfig = defineConfig((blueprint) => {
+ *   blueprint.add('stone.authz.policies', { 'post.update': updatePostPolicy })
  * })
  * ```
  */

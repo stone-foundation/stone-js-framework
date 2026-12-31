@@ -55,7 +55,7 @@ describe('AuthenticateMiddleware', () => {
 
     await mw.handle(event, (async () => 'ok') as any)
 
-    expect(resolveUser).toHaveBeenCalledWith({ sub: 'u9' })
+    expect(resolveUser).toHaveBeenCalledWith({ sub: 'u9' }, event)
     expect(event.getUser()).toEqual({ id: 'u9', provisioned: true })
   })
 

@@ -136,6 +136,28 @@ function hasSchema (value: any): boolean {
 }
 
 /**
+ * Whether a value is something to wait for rather than something to read.
+ *
+ * @param value - The value to test.
+ * @returns True when it is a promise, or anything shaped like one.
+ */
+function isPromiseLike (value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as PromiseLike<unknown> | undefined)?.then === 'function'
+}
+
+/**
+ * Let go of something that cannot be read, without leaving a rejection nobody is listening to.
+ *
+ * The derivation is synchronous, so a promise cannot be waited for here. Dropping one on the floor
+ * is not free: if it rejects later, nothing handles it, and an unhandled rejection ends the process.
+ *
+ * @param pending - What was set aside.
+ */
+function setAside (pending: PromiseLike<unknown>): void {
+  void Promise.resolve(pending).catch(() => {})
+}
+
+/**
  * Name a declaration in a way a person can act on.
  *
  * A route names a resource with a string, and a diagnostic that prints `[object Object]` for anything
@@ -207,7 +229,35 @@ export function readResource (
       return undefined
     }
 
+    // A promise is not a schema, and it must not be passed along as one: the converter takes any
+    // object it does not recognise for a JSON Schema already, a promise serialises as `{}`, and the
+    // document then announced a response with no shape at all, without a word. Better a gap that says
+    // so than a shape that claims anything goes.
+    if (isPromiseLike(schema)) {
+      setAside(schema)
+      registries.onSkipped?.({
+        route,
+        concern: 'resource',
+        reason: 'its schema() is asynchronous, and the contract is derived without waiting, so its ' +
+          'response is undocumented. Return the schema itself from schema(), or pass it to ' +
+          'defineResource as a value, to have it documented'
+      })
+      return undefined
+    }
+
     const fragments = typeof instance.fragments === 'function' ? instance.fragments({}) : undefined
+
+    // The same for the fragments, whose names are read from the keys: a promise has none, so the
+    // parameter that selects them silently went missing. The response is still documented.
+    if (isPromiseLike(fragments)) {
+      setAside(fragments)
+      registries.onSkipped?.({
+        route,
+        concern: 'resource',
+        reason: 'its fragments() is asynchronous, so the parameter that selects them is undocumented'
+      })
+      return { schema }
+    }
 
     return fragments === undefined ? { schema } : { schema, fragments }
   } catch (error: any) {
@@ -231,10 +281,20 @@ export function readResource (
  * that selects them rather than as different outcomes.
  *
  * @param read - The schema and fragments read from the resource.
+ * @param status - The success status.
+ * @param collection - Whether the route lists the resource rather than answering with one.
  * @returns The responses, keyed by status.
  */
-function responsesFrom (read: { schema: unknown }, status: number): Record<string | number, any> {
-  return { [status]: { description: 'The resource, as published by its schema.', schema: read.schema } }
+function responsesFrom (read: { schema: unknown }, status: number, collection: boolean): Record<string | number, any> {
+  return {
+    [status]: {
+      description: 'The resource, as published by its schema.',
+      schema: read.schema,
+      // What a resource answers for a list is the array of what it publishes for one: that is what
+      // `collection()` returns, and what the route middleware sends when a handler returns many models.
+      ...(collection ? { collection: true } : {})
+    }
+  }
 }
 
 /**
@@ -375,12 +435,15 @@ function fragmentParameter (fragments: Record<string, unknown> | undefined, name
  *
  * @param route - The route.
  * @param registries - How to resolve names.
+ * @param pathParameters - The parameters the route's path template declares.
+ * @param collection - Whether the route lists its resource, which makes its response an array.
  * @returns The operation.
  */
 export function operationFromRoute (
   route: RouteLike,
   registries: DerivationRegistries = {},
-  pathParameters: Array<Record<string, unknown>> = []
+  pathParameters: Array<Record<string, unknown>> = [],
+  collection: boolean = false
 ): OpenApiOperation {
   const explicit = route.getOption<OpenApiOperation>(CONTRACT_OPTION) ?? {}
   const request = readValidation(declaredOn(route, 'validation'), registries)
@@ -394,7 +457,7 @@ export function operationFromRoute (
   const derived: OpenApiOperation = {
     operationId: route.getOption<string>('name'),
     ...(request !== undefined ? { request } : {}),
-    ...(response !== undefined ? { responses: responsesFrom(response, successStatus(route)) } : {}),
+    ...(response !== undefined ? { responses: responsesFrom(response, successStatus(route), collection) } : {}),
     ...(pathParameters.length + fragments.length > 0 ? { parameters: [...pathParameters, ...fragments] } : {}),
     ...(protectedBy !== undefined ? { security: [{ [scheme]: [] }] } : {})
   }
@@ -409,20 +472,94 @@ export function operationFromRoute (
  * accepts and whether it is protected, so the document is a view of the routing table rather than a
  * second description of it. Nothing has to be restated, and nothing can drift.
  *
+ * What the router adds on its own is not the application's to document. It answers `HEAD` for every
+ * `GET` without anyone declaring it, and a contract listing those would give every `GET` a twin with
+ * the same `operationId`. A `HEAD` somebody did declare is a route like any other.
+ *
  * @param router - The router.
  * @param registries - How to resolve names.
  * @returns The routes, ready for `addRoutes`.
  */
 export function routesFromRouter (router: RouterLike, registries: DerivationRegistries = {}): OpenApiRoute[] {
-  return router
-    .getRoutes()
-    .getRoutes()
+  const served = router.getRoutes().getRoutes()
+  const itemPaths = new Set(served.filter(isGet).map((route) => shapeOf(route).join('/')))
+
+  return served
     .filter((route) => route.getOption(CONTRACT_OPTION) !== false) // an opt-out for internal endpoints
+    .filter((route) => route.getOption('isInternalHeader') !== true) // the router's own HEAD, not a declared one
     .flatMap((route) => {
       const template = templateOf(route)
-      const operation = operationFromRoute(route, registries, template.parameters)
-      return template.paths.map((path) => ({ path, method: route.method, openapi: operation }))
+      const operation = operationFromRoute(route, registries, template.parameters, listsItems(route, itemPaths))
+      return template.paths.map((path) => ({ path, method: route.method, openapi: operationOn(operation, path) }))
     })
+}
+
+/**
+ * The operation as it is on one path.
+ *
+ * A route with an optional segment is documented on two paths, and the shorter one does not carry the
+ * parameter that segment declares. A path parameter that is not in its path is a document a tool
+ * refuses, however right the other path looks.
+ *
+ * @param operation - The operation derived from the route.
+ * @param path - The path it is documented on.
+ * @returns The operation, without the path parameters the path does not have.
+ */
+function operationOn (operation: OpenApiOperation, path: string): OpenApiOperation {
+  const kept = (operation.parameters ?? []).filter(
+    (parameter) => parameter.in !== 'path' || path.includes(`{${String(parameter.name)}}`)
+  )
+
+  if (kept.length === (operation.parameters ?? []).length) { return operation }
+
+  const { parameters: _declared, ...rest } = operation
+
+  return kept.length > 0 ? { ...rest, parameters: kept } : rest
+}
+
+/** Whether a route answers `GET`. */
+function isGet (route: RouteLike): boolean {
+  return route.method.toUpperCase() === 'GET'
+}
+
+/** A route's declared segments. */
+function segmentsOf (route: RouteLike): string[] {
+  return (route.getOption<string>('path') ?? route.path).split('/').filter((segment) => segment.trim().length > 0)
+}
+
+/**
+ * A route's path as its shape: every parameter is the same segment, whatever it is called.
+ *
+ * `/tasks/:id` and `/tasks/{taskId}` are the same shape, which is what comparing two routes needs.
+ *
+ * @param route - The route.
+ * @returns The segments, with `:` standing for a parameter.
+ */
+function shapeOf (route: RouteLike): string[] {
+  return segmentsOf(route).map((segment) => paramOf(segment) === undefined ? segment : ':')
+}
+
+/**
+ * Whether a `GET` lists its resource.
+ *
+ * A route says what it exposes, and the router says how its paths nest, but nothing says whether a
+ * handler returns one model or many: that is decided at run time by what the handler returns. What is
+ * known is the shape of the API. A `GET` on `/tasks` next to a `GET` on `/tasks/:id` is the
+ * collection beside its items, and that is the case this recognises. It does not guess from a name:
+ * `/me` has no item below it and is one thing, so it stays one thing.
+ *
+ * A list the router gives no sign of is stated by the author (`collection: true` on its response).
+ *
+ * @param route - The route.
+ * @param itemPaths - The shape of every `GET` the router serves.
+ * @returns True when the route is the collection of an item route.
+ */
+function listsItems (route: RouteLike, itemPaths: Set<string>): boolean {
+  if (!isGet(route)) { return false }
+
+  const shape = shapeOf(route)
+
+  return shape.length > 0 && shape[shape.length - 1] !== ':' && itemPaths.has([...shape, ':'].join('/'))
 }
 
 /**
@@ -442,8 +579,7 @@ export function routesFromRouter (router: RouterLike, registries: DerivationRegi
  * @returns The path(s) to document, and the parameters the template requires.
  */
 export function templateOf (route: RouteLike): { paths: string[], parameters: Array<Record<string, unknown>> } {
-  const declared = route.getOption<string>('path') ?? route.path
-  const segments = declared.split('/').filter((segment) => segment.trim().length > 0)
+  const segments = segmentsOf(route)
   const parameters: Array<Record<string, unknown>> = []
   const kept: string[] = []
   const required: string[] = []

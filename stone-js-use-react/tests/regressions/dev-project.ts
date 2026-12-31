@@ -70,7 +70,14 @@ export const startDevProject = async (
     'stone.config.mjs': `export default {
       ${input === undefined ? '' : `input: { all: ${JSON.stringify(input)} },`}
       server: { printUrls: false },
-      vite: { server: { host: '127.0.0.1', port: ${port}, strictPort: true }, logLevel: 'silent' }
+      vite: {
+        server: { host: '127.0.0.1', port: ${port}, strictPort: true },
+        // The project's \`node_modules\` is this package's own, so Vite's default cache folder is shared by
+        // every project that runs at once (two test files, two processes): their dependency bundling
+        // renames the same folders and rejects after a project is removed. Each project keeps its own.
+        cacheDir: '.vite-cache',
+        logLevel: 'silent'
+      }
     }\n`,
     ...files
   }
