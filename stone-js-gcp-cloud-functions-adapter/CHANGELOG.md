@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- 2b6696d: fix(azure-functions-adapter, gcp-cloud-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter): a failed invocation fails, and what the handler returns reaches the platform
+
+  The four generic FaaS adapters shared two defects with the generic AWS Lambda adapter, and a test per adapter now shows each of them.
+
+  **A handler that threw was reported as a success.** Each adapter was meant to reject the invocation so that the platform applies its retry and dead-letter policy, but the core catches what an event handler throws and turns it into a response before the adapter's own rethrow is reached. The invocation resolved with `{ statusCode: 500 }`, which the platform counts as a success: the message or event was acknowledged, and nothing was retried or dead-lettered. Each adapter now handles the error as it always did (hooks, error handlers, logging, `onTerminate`) and then rejects with the original error, for a handler that throws and for a failure before the handler runs alike.
+
+  **What the handler returned never reached the platform** (Azure Functions, Tencent SCF and Alibaba FC). The response of the adapter was always empty, so an Azure function whose output binding takes the return value, and a function invoked directly on SCF or FC, got `{}`. When the handler returns a plain object, its properties are now the response. A handler that returns nothing still answers with an empty response, and a value that is not a plain object (a string, a number, an array) is still not forwarded. GCP Cloud Functions is not changed on this point: the Functions Framework does not use the return value of an event trigger, and forwarding it would only put the handler's data in a response body nobody reads.
+
+  What changes for an application:
+
+  - A handler that throws now fails the invocation. An application that relied on the swallowed error sets `rethrowOnError: false` and keeps the previous behavior: `@AzureFunctions({ rethrowOnError: false })` (or `@GcpCloudFunctions`, `@TencentScf`, `@AlibabaFc`), or `blueprint.set('stone.adapter.rethrowOnError', false)` in an `afterConfigure` hook. The option is part of the adapter configuration, so it is `stone.adapter.rethrowOnError`, not a key under another `stone`. It is now typed on each `<Platform>AdapterAdapterConfig` and documented in each README, whose "Failures and retries" section named the option without saying where it goes.
+  - A function that returns an object on Azure Functions, Tencent SCF or Alibaba FC now gets it back from the platform.
+
+  The new tests run a real application on the real adapter and kernel with events shaped like the platform's own (a Queue Storage message, a Pub/Sub CloudEvent, a Timer trigger) and compare what the platform would receive: a rejection or a value. Every snippet added to a README is exercised by a test too.
+
+- b87a7aa: docs(azure-functions-adapter, gcp-cloud-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter): the README "Usage" snippets now run, and the metadata statement says what is true
+
+  The "Usage" section of the four READMEs showed an application with no main event handler: a decorated class without a `handle` method, and `defineStoneApp({ name }, [blueprint])` without a handler function. Running either one throws `SetupError: No main event handler found`, so the first thing a reader copied did not start. Both forms now carry a handler (a `handle` method, a function), and the entry snippet builds the app the way the framework does, with `stoneApp({ modules: [Application] }).run()`, where it used to call `.run()` on `stoneApp` itself. On Tencent SCF and Alibaba FC the entry no longer writes `exports.x = await ...`, which is invalid in both module systems: the package is an ES module, so the entry is `export const main_handler = await ...` (SCF) or `export const handler = await ...` (FC).
+
+  The Introduction said the trigger payload "is exposed on the event metadata". That holds when the payload is an object: its properties are the metadata, and `event.get('order')` reads them. It does not hold when the payload is a string or a `Buffer`: the metadata stays `{}`. This is the usual case on Alibaba FC, which hands a Node.js event function its payload as a `Buffer`, and on Azure for a text message or a blob. The READMEs now say so, and where to read the payload instead: `event.source.rawEvent` (and `event.source.rawContext` for the invocation context). The GCP statement, which concerns a CloudEvent (always an object), was already true and is unchanged.
+
+  Nothing in the code changes. Each snippet is now exercised by a test that builds the application as the snippet builds it, on the real adapter and kernel with events shaped like the platform's own.
+
+- 7373abf: fix(gcp-cloud-functions-adapter): the handler `run()` returns is no longer taken for a callback-style function
+
+  The handler `run()` returns declared two parameters, `(rawEvent, executionContext)`. The Functions Framework reads the number of declared parameters to decide how it waits for a function: a function registered with `functions.cloudEvent(...)` that declares more than one is a callback-style function. The framework then passes it a callback as the second argument and sends the HTTP response only when that callback is called, which Stone never does. So `functions.cloudEvent('stone', await stoneApp({ modules: [Application] }).run())`, the line the README teaches, ran the handler and then never answered: the platform saw an invocation that did not end, and retried it or timed out, on every event.
+
+  The handler now declares one parameter, the event, and reads the optional second argument (the context a 1st-gen background function `(data, context)` receives) from the rest of its arguments. It is taken for a promise-style function and answers, and it still hands the application the invocation context when the platform passes one. Nothing changes for the user: the registration line is the same, and the exported types are unchanged.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [7798535]
+- Updated dependencies [bf98c36]
+- Updated dependencies [5370946]
+- Updated dependencies [941265e]
+- Updated dependencies [253cf8f]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/env@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

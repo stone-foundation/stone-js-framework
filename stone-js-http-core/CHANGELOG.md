@@ -1,5 +1,185 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- e7be925: fix(use-react): the built server no longer serves its own bundle
+
+  `stone build` writes the client and the server into the same `dist/` folder, and the built server serves that folder. So `/server.mjs`, the chunks it loads (`/assets/server-*.mjs`) and their source maps were downloadable from the application that runs them: the source of the routes, the validation and everything bundled with them, to anyone who asked.
+
+  The server build names its output and writes nothing else, so the generated server entry now tells the static file middleware not to serve those names. It adds them to `stone.http.files.ignore` instead of setting it: a static root the application chooses with `stone.http.files.rootDir` still wins (and the bundle is still not served if the root is the project), and an `ignore` list of its own adds to ours. The build layout is unchanged, so `node dist/server.mjs`, Dockerfiles and `stone preview dist/server.mjs` keep working.
+
+  In `@stone-js/http-core`, the static file middleware gains `stone.http.files.ignore`: paths or patterns (`*` within a path segment, `**` across segments), relative to the root unless absolute, compared case-insensitively against the file the request resolved to (so `/./server.mjs`, `/assets/../server.mjs` and `/SERVER.MJS` are the same file as `/server.mjs`). It also stops serving dotfiles (`.env`, `.git/`, `/.well-known/`), unless `stone.http.files.download.dotfiles` is `'allow'`. They were already refused by the response, but as a `500` that carried the headers of the file it refused (its name, its tag and its date). They are now a plain `404`.
+
+  If you deploy today: a request for `/server.mjs`, `/assets/server-*.mjs` or any of their `.map` files is now a `404`, and so is any path with a segment that starts with a dot. Nothing else changes: the page, its stylesheet and script, the rest of `dist/` and your routes are served as before. Known limit: `/.well-known/` was not served before either (the response refuses dotfiles by default); to serve it set `stone.http.files.download` to `{ dotfiles: 'allow' }`.
+
+  The new tests build a mixed application with the real `stone` binary, start the built server from the project root and from `dist/`, and request every file of `dist/` (the server's own, under other spellings of their paths, and the client's); the middleware's rules are tested on a real folder.
+
+- 91cfdeb: refactor(core): the kernel no longer knows a URL, and no longer names an event `request`
+
+  Two words of a platform were left in the kernel, which is meant to know none: `urlFingerprint(method, url)` took a `URL`, and the kernel bound every incoming event twice, as `event` and as `request`. A command, a queue message and a scheduled tick are events, not requests, and none of them has a URL.
+
+  - `urlFingerprint` is no longer exported by `@stone-js/core`. Its only two callers each build the same string themselves now, in `IncomingHttpEvent.fingerprint()` and `IncomingBrowserEvent.fingerprint()`: the method and the path with its query string, base64-encoded. The identity the generic `IncomingEvent.fingerprint()` builds is unchanged. The two platforms still cannot disagree about what identifies a page, which is what the shared function was for (a server render and its hydration keying on different strings made the page refetch what it had been sent): `@stone-js/testing` now builds a real HTTP event and a real browser event for the same page, for paths with a query string, accents and non-latin characters, and requires the two fingerprints to be equal.
+  - The kernel binds the incoming event as `event` and nothing else. `container.make('request')` still works exactly as before in the contexts where the word is true: `@stone-js/http-core` registers `HttpRequestAliasHook` on `onEvent` in `httpCoreBlueprint`, which every HTTP adapter starts from, and the browser and React Native adapters register `BrowserRequestAliasHook` (new in `@stone-js/browser-core`). It is the same object as `event`, bound before any hook or middleware the application adds. In a context that is neither (a command line, a queue worker) `request` is no longer bound, and an application that asked for it there was asking for a word that was never true.
+
+  `@stone-js/testing` gains a spec per case, on real applications booted through the full kernel: the alias in an HTTP application, ahead of the application's own `onEvent` hook, on every event and not the first; the alias in a browser application; and the absence of it where nothing registers it. Run against the previous kernel, the last one fails.
+
+- e7b723d: fix(http-core): junk around a bracketed IPv6 Host is refused, not discarded
+
+  `getHostname` looked for a bracketed IPv6 literal anywhere in the `Host` value and kept only what was inside the brackets. `Host: evil.com[::1]`, `Host: [::1]/x` and `Host: [::1]:abc` were therefore accepted and read as `[::1]`, while the same kind of junk around a name (`evil.com/path`) was refused. The literal must now be the whole value, with an optional numeric port, and anything else is a `BadRequestError` like every other malformed host.
+
+  `[::1]`, `[2001:db8::1]:8080` and a literal with surrounding spaces are read as before.
+
+- 159507e: fix(http-core): throwing an HTTP error from a server-rendered application answers its status, not 500
+
+  In an application that uses `@stone-js/use-react`, `throw new NotFoundError(...)` from a page or a handler answered `500`, with a custom error page or without one. The same was true of `BadRequestError`, `UnauthorizedError`, `ForbiddenError` and `MethodNotAllowedError`. An application without React answered `404`, `400`, `401`, `403` and `405`, as it should.
+
+  The HTTP error handler of this package tells these classes apart by their name. A server-rendered application replaces it, and the React error handler that takes its place reads the status off the error. These classes carried none, so every one of them was taken for an internal error. The status code of the response said the server had failed, while the page said the thing was not found. Robots, caches and monitoring read that status.
+
+  Each of the five classes now declares its own status, `400`, `401`, `403`, `404` and `405`, the way `HttpError` carries the one it is built with, `AuthorizationError` declares `403` and a rate limiter's error declares `429`. A handler that reads the status off the error, the React one included, answers what the default HTTP handler already did. The declaration is a `number`, so a subclass can still stand for another status. An error of your own that extends one of them under a name of its own, which the default HTTP handler could not match by name and answered `500`, now answers the status of its parent.
+
+  Nothing else changes. `InternalServerError`, `CookieError` and a plain `RuntimeError` are still `500`, an `HttpError` still answers the status it was built with, an error that declares its own status still answers it, and a page that sets its own status with `@PageStatus` still wins. This builds on the router change that gave `RouteNotFoundError` and `MethodNotAllowedError` of the router the same declaration.
+
+- 76e57d5: fix(http-core): a CORS policy keeps its defaults, and a preflight is answered as a preflight
+
+  Behaviour change: four things answered differently on a real preflight than the documentation, the starters and the `@Cors` decorator say. They share one cause, and measuring them on a real Node server showed it: the defaults of the policy lived in the HTTP blueprint, where a `set` replaces them and an adapter blueprint merges them again over what `@Cors` declared, and the answer to a preflight was the handler's own prepared response with a new status.
+
+  - **`allowedHeaders` given as a string was ignored.** `allowedHeaders: 'Content-Type, Authorization'` was not read, and the headers the browser asked for were echoed back instead. A string of comma-separated names and an array now answer the same (`Access-Control-Allow-Headers: Content-Type,Authorization`). Nothing configured, or an empty string, still echoes the request's headers.
+  - **`blueprint.set('stone.http.cors', { ... })` lost the defaults.** The form that the `CorsBlueprint` comment and the imperative starter recommend replaced the whole bucket, so a preflight carried `Access-Control-Max-Age: undefined`. The defaults now apply when the policy is read, to every key the application leaves out, however it wrote the policy: `maxAge` 86400, `successStatus` 204, no credentials, and `methods` left to `*`. `maxAge: null` sends no `Access-Control-Max-Age`, and no header is ever sent with the value `undefined` or `null`. The `cors` bucket is no longer part of `httpCoreBlueprint`, which is why `blueprint.get('stone.http.cors')` is now only what the application set.
+  - **`@Cors` below `@NodeHttp` lost `maxAge`, `preflightStop`, `credentials` and `successStatus`.** A decorator stack is merged bottom-up, and the adapter's blueprint, which spreads `httpCoreBlueprint`, put its own defaults on top of what `@Cors` had declared. With the defaults gone from the blueprint, the order of the two decorators no longer matters.
+  - **A preflight answered by `preflightStop` kept the handler's headers.** It carried the `Content-Type` and the `ETag` of a body it no longer had, and with a `successStatus` other than 204 the handler's body followed `Content-Length: 0` onto the wire, which a client reads as a protocol error. The answer is now the status and the CORS headers: no body, no `Content-Type`, no `ETag`, and no `Content-Length` on a 204 or a 304 (`Content-Length: 0` on any other status).
+
+  Where a policy set as one object used to answer `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE` for `methods` left out, it now answers `*`, as the same policy written key by key always did.
+
+  The new tests send a real `OPTIONS` request to a real Node HTTP server, booted through the kernel and the adapter, and read the exact headers back. Eighteen of them fail on the previous sources.
+
+- 06c8bca: fix(http-core): the default HTTP error handler leaves a non-HTTP event to its adapter
+
+  `HttpErrorHandler` is registered as the kernel's default error handler, and that handler is one for the whole application. An application that stacks contexts over one domain (an HTTP service and a console, with `@NodeHttp()` and `@NodeConsole()`) therefore handed the errors of a console command to a handler written for HTTP events. It called `event.preferredType(...)` on an event that has none and failed with `TypeError: event.preferredType is not a function`. The error the command had raised was gone: the adapter's error handler was asked about the `TypeError`, and the log showed two copies of it.
+
+  The handler now checks that the event is one it can answer. For any other event it throws the error it was given, unanswered and unlogged, which is exactly what the kernel does for an application with no default error handler: the error reaches the error handler of the adapter that raised the event, as it was raised. An HTTP event is handled as before.
+
+  Reproduced on the published 0.8.20 in an application with `@NodeHttp()` and `@NodeConsole()`: a command that throws `boom from the command` logged `boom from the command`, then `event.preferredType is not a function` twice. With this change it logs `boom from the command` once, the same as a console-only application. The new tests in `@stone-js/testing` boot an application that carries the real HTTP blueprint and send it an HTTP event (answered 404 as before) and events of another context (the adapter sees the error that was raised, and fails on it the same way for `NotFoundError`, which the HTTP handler knows by name).
+
+- 763250b: fix(http-core): an HTTP event reads its query from its url when no queryString was given
+
+  `IncomingHttpEvent` built `query` from the `queryString` option alone. An event created from a URL that carries a query (`url: new URL('http://localhost/?name=Ada')`) answered an empty `query`, while its `path`, its `uri` and its `url.search` all carried `?name=Ada`: the event disagreed with itself. Every adapter passes `queryString`, so a served request was never affected, but a hand-built event, which is what a test builds, silently lost its query: `event.get('name')` was `undefined` and `event.query` empty. The browser event already fell back on the URL for the same reason.
+
+  `query` is now read from the `queryString` when one was given, and from the query of the `url` otherwise. An explicit `queryString` still wins, even an empty one, so what an adapter passes is unchanged. The `queryString` property itself is left as it was given (`undefined` when it was not). The option and the README now say so.
+
+  `@stone-js/validation` had the same kind of trap on its side, for the route parameters. `readSource(event, 'params')` answered `event.params ?? event.get('params')`. An HTTP event's `params` are the route's, so they are `undefined` until a route is resolved, which is the case for `validate({ params })` used as a kernel middleware, and the reader then fell back on `event.get('params')`, which looks for a field **named** `params` in the body the caller sent. A body `{ "params": { "id": "7" } }` passed a `params` schema that the request, with no route parameters, should have failed. An event that has `params` but no route yet now has none (`{}`), so the schema refuses what is not there. An event that declares no `params` at all (a CLI argument set, a message) is still asked for an input of that name.
+
+  The new tests build the real HTTP event: a query read from a URL, with every accessor, with the hash left out and with an explicit `queryString` winning (also when empty or when it carries a leading `?`), and the `params` source of an event no route was resolved for, through `readSource`, `validateEvent` and `validate()` as a kernel middleware.
+
+- 262a188: fix(http): request limits are enforced, a multipart request is no longer dropped, and bad requests answer 4xx
+
+  Behaviour change: configured request limits now apply, a multipart request that nothing parses answers `415`, and three errors answer 4xx instead of `500`.
+
+  Four things were wrong with how an HTTP application received a request, and none of them said so.
+
+  `stone.http.limits` did nothing. `RequestLimitsMiddleware` existed and was documented, but no blueprint registered it, so `maxHeaders` and `maxCookies` were never read and a request with a hundred cookies answered `200`. The HTTP blueprint now registers it first in `stone.kernel.middleware`, which every HTTP adapter starts from, and a request beyond a limit answers `431`. The defaults of the blueprint now apply: 100 headers and 50 cookies, `0` to disable a check. An event that is not an HTTP one passes through untouched, so an application that also runs a console adapter is not affected.
+
+  A multipart request received by the Node HTTP adapter answered `200` with an empty body. Parsing it is opt-in through `MetaFilesEventMiddleware`, because a parsed file is written to a temporary file that stays on disk until the application moves or deletes it, and nothing removed it. The body middleware left the request alone and nothing else read it, so the upload was lost without a word. It is now refused with `415` and a message that names `MetaFilesEventMiddleware` and the limits to set. A request that something upstream has already read, an Express-style parser in `serverMiddleware` for instance, is left alone. Enabling the parser by default is not done in this change: it needs the temporary files cleaned up after the request first.
+
+  An upload limit written as a string, `fileSize: '1kb'`, was not read and lifted the limit: the value the application wrote was handed to the parser as it was, and the parser takes only numbers. The same went for a count written as a string, as an environment variable provides it. Sizes are now read as a number of bytes or as `'1kb'`, `'2mb'`, `'1.5gb'` (any case, units `b`, `kb`, `mb`, `gb`), counts as numbers or numeric strings, and a value that cannot be read stops the Node HTTP adapter at startup with an error that names the key, instead of running without the limit. The AWS Lambda, GCP and Tencent adapters read the same limits through the same function. A form field longer than `fieldSize` is now refused, where it used to be silently truncated, and the defaults of the upload limits are written in the blueprint (`stone.http.files.upload.limits`).
+
+  An untrusted host, a cookie whose signature does not verify, and an upload beyond a limit all answered `500`, which tells monitoring that the server failed when the client did something wrong. The Node HTTP adapter's error handler read the status only off the cause of an error. It now reads the status the error declares, the way `BadRequestError` does (declared by this change, as `statusCode = 400`), and `CookieError` carries an optional status that a forged signature sets to `400`. Answers: untrusted or invalid host `400`, forged cookie signature `400`, upload beyond a limit `413` (too many files, fields or parts included). Other cookie errors, such as signing with a weak secret, are still `500`.
+
+  Two smaller fixes in the upload parser. The options it was given, the blueprint's own object, were rewritten in place on every call. And once an upload had failed, a file that arrived later in the same request was still written to disk and never removed, as was a file whose stream had not finished opening when the failure was seen.
+
+  New exports: `resolveUploadLimits`, `MetaRequestLimitsMiddleware` and the `CookieErrorOptions` type.
+
+- 9aa2f86: fix(http): a Host header that is not a host answers 400, not 500
+
+  `Host: ex ample`, `Host: [`, `Host: a b:80`, an empty `Host` or `Host: evil.com/path` answered `500 Internal Server Error`. The request was refused for the right reason: `getHostname` of `@stone-js/http-core` already rejected them with a `BadRequestError`. The error reached the adapter's error handler without a status, so every one of them was taken for an internal error. No handler ran, and a client that sent something malformed was told the server had failed, which monitoring and retries read as an outage.
+
+  `BadRequestError` now declares `statusCode = 400`, the same way `HttpError` carries its own status. The error handlers of the Node HTTP and the Google Cloud Functions adapters read it (they only read `error.cause.status` before, which is what a body that cannot be parsed carries, and still do). The AWS Lambda, Tencent SCF, Alibaba FC, Azure Functions and Fetch handlers already read `error.statusCode`, so a `BadRequestError` answers 400 there too.
+
+  The Alibaba FC adapter put the `host` header into the URL as it came: `evil.com/path` became `evil.com`, `user@evil.com` kept its credentials, and `ex ample` threw a `TypeError`. It now applies the same check as the other HTTP adapters and refuses all of them with a 400.
+
+  A valid Host is untouched: a name or an IPv4 address with or without a port, an IPv6 literal such as `[::1]:8080`, any letter case.
+
+- 84eec7c: fix(http): the status an adapter reads off an error is one rule, in http-core
+
+  Every HTTP adapter's error handler carried its own copy of the statement that turns a failure into a status, and the copies had drifted: the Node HTTP and Google Cloud Functions handlers read only `error.cause.status` while the others also read `error.statusCode`. A rule copied seven times is a fix that has to be made seven times, and one copy is always forgotten.
+
+  The rule now lives once, in `errorStatusCode(error, fallback = 500)` of `@stone-js/http-core`, and the Node HTTP, Google Cloud Functions, AWS Lambda, Tencent SCF, Azure Functions, Alibaba FC and Fetch error handlers all call it. The order is `error.statusCode`, then `error.cause.statusCode`, then `error.cause.status`, then the fallback.
+
+  One answer changes, and only for a claim that was never a status an error can have. The helper believes an integer from 400 to 599 and skips anything else: a `statusCode` of `200` on a failure answered success, and a number outside 100 to 999 made the platform throw from inside the handler that exists to not throw. Such a place is now skipped and the next one is read, so an error that declares `200` and whose cause declares `413` answers 413, and a lone `200` answers 500. A typed error (`BadRequestError`, `HttpError`, an error from a body parser) keeps its status.
+
+- c5e895c: feat(http): a refusal by a default request limit says which key raises it, and where it is documented
+
+  The request limits are defaults (`stone.http.limits.maxHeaders` 100, `maxCookies` 50, `stone.http.files.upload.limits.*`, `stone.http.body.limit`, and multipart refused unless `MetaFilesEventMiddleware` is installed). A request they refuse used to be answered 431, 413 or 415 with a short message and nothing in the log that told the operator which setting to raise. Each refusal now writes one line at the `info` level: what was refused, the limit and its value, the exact key, how to raise it (`blueprint.set(...)`, with a value that is double the current one) and the address of the documentation (`https://stonejs.dev/docs/adapters/node-http#request-limits`). Nothing of the request (no header, no cookie, no value) is written, and a request that passes writes nothing. The default `stone.logger.level` is `error`, so these lines show once the application logs at `info`; the page says so.
+
+  Node refuses a request with more than `maxHeadersCount` headers (or headers beyond `maxHeaderSize`) itself, before Stone.js sees it. With the defaults that is the case an application meets first, so the Node adapter now logs it too, through a `clientError` listener that answers exactly the bytes Node answers by default (431, 413, 408 or 400, nothing when the socket is gone or a response has begun). This refusal exists from Node 22.24.0, the floor of the framework.
+
+  No default, status code or response body changes. `@stone-js/http-core` exports `UploadLimitError` (an `HttpError`, still named `HttpError` for the error handlers, which also says which upload limit was crossed), `refusalNotice` and `limitRefusalNotice`. `RequestLimitsMiddleware`, `BodyEventMiddleware` and `FilesEventMiddleware` now declare `logger` in their constructor argument: the kernel and the adapter already provide it, and a subclass with its own constructor passes it on to `super`.
+
+  Also fixed: an upload that crossed a limit while a file was being written left an unhandled promise rejection (`ERR_STREAM_DESTROYED`) behind, from the cleanup of `getFilesUploads`. The cleanup now waits for the stream to close, the temporary files are still removed and the answer is still 413.
+
+- 7e668b2: fix(http-core): an option given to `setCookie` beats the application-wide cookie default
+
+  Behaviour change: `stone.http.cookie.options`, the attributes applied to every cookie a response sets, was applied over each cookie when the response was prepared, so it overwrote the option a `setCookie` call had given. `response.setCookie('theme', 'dark', { httpOnly: false, path: '/app', maxAge: 60 })` under a default of `{ httpOnly: true, path: '/', maxAge: 3600 }` was sent as `Max-Age=3600; Path=/; HttpOnly`, and nothing said so. It also made `clearCookie` impossible under a default `maxAge`: the `maxAge: -1` that expires a cookie was replaced by the default, and the browser kept the cookie.
+
+  The default now fills in only what the call did not give (`{ ...default, ...call }`), cookie by cookie. An option the call set to `false` or `0` still wins, which is how a call turns a default off. An option left `undefined` counts as not given, so `{ secure: undefined }` cannot switch an application-wide `secure: true` off by accident. Applications that set no `stone.http.cookie.options`, and calls that give no option, are not affected.
+
+  The new tests prepare a real response the way the kernel does and read the `Set-Cookie` headers back, and send a real request to a real Node HTTP server and parse the headers it receives. Nine of them fail on the previous sources.
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- 2b3cb1b: fix(http-core): a static file is served when its directory has a dot in its path, and a request for a dotfile is refused as such
+
+  `send`, which streams the files, refuses every path part that starts with a dot (`dotfiles: 'ignore'`, its default) and checks the whole path it is given. `streamFile` gave it the absolute path of the file, so an application deployed under `/srv/.app/dist`, or built into `.output/public`, could not serve a single file: the dot of the folder it was deployed in was taken for a dotfile that a client had asked for, `send` reported a 404, and `streamFile` turned it into an `InternalServerError`. On the Node adapter the client was not even answered with that error: the error response is built on the response builder that still holds the file to stream, so it streams the same file again, fails again, and the request is never answered. The same failure hit `GET /.env`, which got an error instead of "not found".
+
+  The rule is now applied where a client chooses a path. `StaticFileMiddleware` reads the path of the request below `rootDir`: a part that starts with a dot (`/.env`, `/.git/config`, `/sub/.hidden`) is not served and the request goes on, as for a file that is not there (a 404 from the rest of the application). `streamFile` takes the absolute path of the file it is handed as trusted and no longer passes `dotfiles` to `send`, so the folder an application lives in does not matter.
+
+  Behaviour change: a file under a dotted directory is now served where it failed, `GET /.env` answers as a missing file instead of an error, and a file that an application hands to a response from a folder that starts with a dot is streamed. The `dotfiles` option of `stone.http.files.download`, which `send` already read, keeps its meaning for the request path and is now read by the middleware: `'ignore'` (the default) passes the request on, `'deny'` answers 403, `'allow'` serves the dotfile. An application that set `dotfiles: 'allow'` as a workaround for a dotted directory still serves dotfiles, as before, and can remove the option to refuse them. A dot folder such as `/.well-known` is refused by default, like any other (set `dotfiles: 'allow'` to serve it). Nothing public is added or removed.
+
+  The new tests use real directories, the real middleware, the real `streamFile` and `send` on a Node server on an ephemeral port, for five directory layouts (a plain one, `.app/dist`, `.output/public`, a dot folder in the middle of the path, several dot folders): the file and a file of a sub directory are served, the precompressed copy is served encoded, `/.env`, `/.git/config`, `/sub/.hidden`, `/.well-known/security.txt` and `/sub/../.env` are refused with a 404 (also when a compressed copy exists), `%2eenv` is not served, `dotfiles: 'allow'` and `'deny'` are honoured, and a file handed to a response from a dot folder is streamed. 48 of the 62 fail on the previous sources.
+
+- 06ceeb7: fix(http-core): a precompressed static file is served as the file that was asked for, encoded
+
+  Behaviour change: when a client accepts an encoding listed in `stone.http.files.defaultCompressionEncoding`, `StaticFileMiddleware` answers a request for `/app.js` with the compressed copy next to it (`app.js.gz`, `app.js.br`). The copy was sent as a file in its own right: the gzip one with no `Content-Encoding` and the type `application/gzip`, so a browser asking for a script received an archive, and the brotli one with `Content-Encoding: br` but the type `application/octet-stream`, because the type was read from `app.js.br`. The `.gzip` and `.brotli` copies had the same wrong type, and `.gz` is the only extension of the default key that never got a `Content-Encoding`.
+
+  A copy that is served for a request which named another file is now that file, encoded:
+
+  - `Content-Encoding` is the encoding the key gives for the copy's extension (`'.gz': 'gzip'`, and `'.zst': 'zstd'` if the application adds it).
+  - `Content-Type` and the filename in `Content-Disposition` are those of the file under the extension (`text/javascript` and `app.js` for `app.js.gz`).
+  - `Vary: Accept-Encoding` is added, because the same URL is now answered with different bytes to clients that accept different encodings.
+
+  A file asked for by its own name is not changed: `/archive.gz` is served as a gzip archive, with no `Content-Encoding`, whatever the client accepts. The fallback of the key, used when the blueprint has none, said `'.gz': 'gz'`; it now says `'gzip'`, which is also what `httpCoreBlueprint` always said.
+
+  What the key does is now written on its type: it maps the extension of a compressed copy to the encoding a client has to accept for that copy to be served, and the same name is the `Content-Encoding` sent.
+
+  The new tests serve a real directory through the kernel and the Node HTTP adapter, on an ephemeral port, and read the exact headers and the bytes back (decompressing them). Fourteen of them fail on the previous sources.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [7f4a492]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [f002aaf]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/filesystem@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

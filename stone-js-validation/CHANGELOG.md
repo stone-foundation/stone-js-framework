@@ -1,5 +1,170 @@
 # @stone-js/validation
 
+## 0.8.21
+
+### Patch Changes
+
+- 3e4bfb2: fix(router): an application that declares what no enabled module enforces refuses to start
+
+  Behaviour change (startup failure instead of a route that answers everyone).
+
+  A route that declares `auth`, `authz`, `validation`, `rateLimit` or `resource`, or whose handler carries `@Protect`, `@Can`, `@Validate`, `@Throttle` or `@Returns`, is read by a route middleware that only exists once the module that owns it is enabled. In an application that had not enabled the module, the declaration was ignored without a word. The application started, and the route behaved as if it declared nothing: a route marked `auth: true` answered anonymous callers, a route with a `rateLimit` budget served every request, a route with a `resource` returned the whole model, and a route with a `validation` schema accepted any input. The explicit guards (`requireAuth`, `requireScopes`, `authorize`) were not affected: they fail closed.
+
+  The router now carries a table of the options a module reads (`stone.router.guardedOptions`), and each module claims its own options from its blueprint (`stone.router.enforcedOptions`), whether it is enabled by its decorator or by its blueprint. A check at the end of the blueprint build compares the two against every route definition, the decorated ones, the imperative ones and the ones a module adds itself. A declaration that no enabled module claims stops the application with a `SetupError` that lists every such route (method and path), what it declares, and the package to enable, with its decorator and its blueprint.
+
+  An application that declares none of these options sees no difference. An application that enabled the module that owns an option sees the same behaviour as before. An option that is not in the table is the application's own and is never checked. An application that enforces one of the listed names some other way (a middleware of its own, a gateway in front of it) says so with `stone.router.enforcedOptions`, and a third-party module registers its own option under `stone.router.guardedOptions`.
+
+  Only an application that declared one of these options without enabling its module stops starting, which is the point: enable the module, or remove the declaration.
+
+- 763250b: fix(http-core): an HTTP event reads its query from its url when no queryString was given
+
+  `IncomingHttpEvent` built `query` from the `queryString` option alone. An event created from a URL that carries a query (`url: new URL('http://localhost/?name=Ada')`) answered an empty `query`, while its `path`, its `uri` and its `url.search` all carried `?name=Ada`: the event disagreed with itself. Every adapter passes `queryString`, so a served request was never affected, but a hand-built event, which is what a test builds, silently lost its query: `event.get('name')` was `undefined` and `event.query` empty. The browser event already fell back on the URL for the same reason.
+
+  `query` is now read from the `queryString` when one was given, and from the query of the `url` otherwise. An explicit `queryString` still wins, even an empty one, so what an adapter passes is unchanged. The `queryString` property itself is left as it was given (`undefined` when it was not). The option and the README now say so.
+
+  `@stone-js/validation` had the same kind of trap on its side, for the route parameters. `readSource(event, 'params')` answered `event.params ?? event.get('params')`. An HTTP event's `params` are the route's, so they are `undefined` until a route is resolved, which is the case for `validate({ params })` used as a kernel middleware, and the reader then fell back on `event.get('params')`, which looks for a field **named** `params` in the body the caller sent. A body `{ "params": { "id": "7" } }` passed a `params` schema that the request, with no route parameters, should have failed. An event that has `params` but no route yet now has none (`{}`), so the schema refuses what is not there. An event that declares no `params` at all (a CLI argument set, a message) is still asked for an input of that name.
+
+  The new tests build the real HTTP event: a query read from a URL, with every accessor, with the hash left out and with an explicit `queryString` winning (also when empty or when it carries a leading `?`), and the `params` source of an event no route was resolved for, through `readSource`, `validateEvent` and `validate()` as a kernel middleware.
+
+- 916f792: docs: the examples in the READMEs and in the JSDoc inject services the way the container does
+
+  A class the container builds receives the container, one object, and takes what it needs from it by name. The READMEs of cache, cloud-file, event-bus, queue, realtime, notifications, node-ws-adapter, aws-apigw-ws-adapter and use-react-native, and the JSDoc of `@JobHandler`, `@RealtimeGateway`, `@Policy`, `@HealthCheck`, `@ValidationSchema` and `@ApiResource`, wrote `constructor (private readonly cache) {}` instead. A parameter property binds the whole container to `this.cache`, so every method the example then called (`remember`, `put`, `emit`, `dispatch`, `to`, `notify`, `find`) was looked up in the container as a binding and failed with `Failed to resolve a binding with a key of type string with a value of 'remember' from the service container.` An assistant copies what a README shows, so the mistake was copied with it. The examples now read `constructor ({ cache }) { this.cache = cache }`, the form the starters, `@stone-js/i18n` and the documentation use.
+
+  Each corrected example was run in a real application booted with `createTestApp` (the injected service answers; the old form throws the error above), including a gateway reached through the key router, a job handler fed by the worker, and a notice, a channel and a notifier built from their own dependencies.
+
+  Four other examples did not work either, and are corrected:
+
+  - **event-bus**: `emit(..., { targets: ['local', 'cloud'] })` threw `No event-bus connection registered under "cloud"`. A target is the name of a connection, and `@EventBus({ driver: 'eventbridge' })` names its connection after its driver, so the target is `'eventbridge'`.
+  - **edge-adapter**: `serveCloudflare(Application)` booted an application with no handler and answered `500`. The helper takes its options: `serveCloudflare({ modules: [Application] })`.
+  - **notifications**: the notice examples passed `{ lng: locale }` to `i18n.t`. The one-off locale option of the translator is `locale` (`lng` only worked by falling through to the translation engine).
+  - **rate-limit**: `event.getUser()?.userId` does not compile on a typed event, because `getUser` is generic and defaults to `undefined`. The example now says `event.getUser<{ userId: string }>()`.
+
+  The `@ApiResource` and `Resource` examples also pass what the container hands them to `super(dependencies)`. Calling `super()` with nothing left the resource with its own contract checker, whatever `contractChecker` the application had bound.
+
+  No code changes.
+
+- 5771a10: docs: the examples inject services the way the container builds a class, and say what a handler decorator needs
+
+  The container builds a class by handing it itself, a proxy that resolves a service by the name it is asked for. The README examples of nine packages wrote `constructor (private readonly realtime) {}`, which keeps that proxy as `realtime`: the first call on it (`this.realtime.to(...)`, `this.queue.dispatch(...)`) threw a `ContainerError`. A class has to name what it needs by destructuring its first parameter, `constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }`, so the examples now do, in the READMEs and in the JSDoc of `@RealtimeGateway`, `@JobHandler`, `@ApiResource`, `@ValidationSchema`, `@Policy` and `@HealthCheck`. The `@stone-js/cache` example also defines the `compute` method it calls, and the `@stone-js/resources` example, which defined a resource from a function and threw `A resource schema must be runnable`, now defines it from a schema.
+
+  `@Validate`, `@Returns`, `@Protect`, `@Can` and `@Throttle` were documented as working in a single-handler application, a CLI command or the browser, without a router. They do not: each is read by a middleware registered on the router's middleware, so an application without a router has nothing that reads it, a body that breaks the schema reaches the handler, a hidden field leaves, a caller who is not authenticated or allowed reaches the handler, and a throttled handler is never throttled. The JSDoc and the README now say so. Nothing changes in how the code behaves.
+
+  Each README example is now read from disk by a behavior test of its package, compiled the way the build compiles it, and run on the real package.
+
+- 8ed63e4: feat(types): the module keys of a route are type-checked
+
+  A module declares what it needs on a route under its own key (`rateLimit`, `validation`, `resource`, `auth`, `authz`, `mcp`, `contract`), and the router carries it without reading it. To stay agnostic, the router's `RouteDefinition` ends in an index signature, so every one of those keys was accepted with any value. `rateLimit: { max: 5, window: 60 }` compiled although a rule requires `by`, and so did `rateLimit: { maxx: 'many', by: 42 }`. At run time the first is counted on the caller's address, which is the one thing `@stone-js/rate-limit` argues against, and `tsc` said nothing.
+
+  Each of the seven modules now adds its own key to `RouteDefinition` from its own package, with `declare module '@stone-js/router'`, using the type the module already accepts for the same declaration on a handler (`RateLimitInput`, `RouteValidation`, `RouteResource`, `ProtectInput`, `CanInput`, `McpInput`, `OpenApiOperation | false`). The router still names nobody. A route written as a definition is now checked: `defineRoute`, `defineRoutes`, the `definitions` of a router's configuration, and the `children` of a group.
+
+  What stays as it was:
+
+  - A key of a module that is not installed, and any key the application adds itself, is still accepted, because the index signature is still there.
+  - The options a route decorator takes (`@Post(path, options)`, `@Controller(path, options)`) are not checked yet. The router derives their type with `Omit`, which drops every named property of a type that ends in an index signature, and fixing that narrows the router's own types, so it is left for 0.9.0.
+  - Nothing is imported at run time. The augmentation is a declaration file, and the JavaScript each package ships is unchanged.
+
+  `@stone-js/router` is now an optional peer dependency of the seven packages, for types only. Install it, which every routed application already does, and the check applies. Without it nothing changes, with one exception: an application that sets `skipLibCheck` to `false` and has no router gets `TS2307` from the package's `routeDeclarations.d.ts`. Keep the router installed, or leave `skipLibCheck` on.
+
+  An application whose routes carry a value a module does not accept now sees it as a type error. Correct the value.
+
+  `@stone-js/resources` also accepts what its documentation and its middleware already accepted and its types did not: a resource class, `@Get('/', { resource: TaskResource })` and `@Returns(TaskResource)`. `RouteResource` and `ReturnsInput` take a class in addition to a resource and a name. Without this the new check would have refused the documented form. No exported name is added.
+
+  Two stale mentions are corrected along the way. `@stone-js/mcp` named the route key `openapi` in its README and comments, where the key it reads has been `contract` since the rename, and a comment in `@stone-js/rate-limit` showed a rule without `by`.
+
+  Each package now has type tests, run by `test:types` against the built declarations under `strict` and `exactOptionalPropertyTypes`, with the forms the documentation shows that must compile and the forms that must be refused.
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- 933d6e0: fix(validation): a failed validation answers 422, not 500
+
+  Behaviour change: an HTTP application that has no error handler of its own for `ValidationError` now answers `422 Unprocessable Entity` where it used to answer `500 Internal Server Error`.
+
+  `ValidationError` declared no status, so the HTTP error handler could not tell it from a bug: a request with an invalid body was reported as a server failure, logged as one, and invited the caller to retry an input that was never going to be accepted. The README, the documentation and the blog starters all say `422`, and that is what a client expects from a refused input. `AuthorizationError` already declares `403` the same way.
+
+  `ValidationError` now carries `statusCode = 422`. The package stays agnostic: it declares a number and imports no HTTP vocabulary. An application that registers an `@ErrorHandler` for `ValidationError`, as the blog starters do, is unaffected: a handler of the application wins over the default.
+
+  The default body is the error message only (`{ "error": "The given data failed validation." }` for a client that asks for JSON). The field errors stay on `error.issues` and `error.toIssuesRecord()`, so an application that wants them in the body keeps its own handler, which is now the place to change the format rather than the place that supplies the status.
+
+  The new test boots a real application (the kernel, the router, the HTTP error handler and the validation module) and sends an invalid body, once with no error handler of the application and once with one. To run it, this package now has `@stone-js/http-core`, `@stone-js/router` and `@stone-js/testing` as development dependencies.
+
+- 36ce14a: fix(validation): a client cannot put a value in the place of what a route validated
+
+  The route middleware publishes what it validated in the event's metadata, under `validatedBody`, `validatedQuery` and so on, and the documentation told handlers to read it with `event.get('validatedBody')`. `get` is a lookup of request data by field name: route parameters first, then the body, then the query string, and the metadata last. A client who sent a field called `validatedBody` in the JSON body, or `?validatedBody=...` in the query string, was read in place of the value the schema produced, so the handler received an object no schema had looked at, under a name that says it was validated. The request itself passed validation as long as its real fields were valid (a schema that does not forbid unknown keys ignores the extra one), so nothing refused it.
+
+  The middleware now refuses a request that carries a field named like a value it is about to publish, with a `ValidationError` whose issue names the field (`body.validatedBody` or `query.validatedQuery`, code `reserved`). Handlers that still read the value with `event.get` are therefore safe, and nothing changes for a request that does not try to forge one. A route that declares no validation publishes nothing and is not affected.
+
+  The way to read the published value is `event.getMetadataValue('validatedBody')`, which cannot be shadowed by anything the client sends. The comments of the module and the README now say so, and the README usage example is corrected: it validated with the `validate()` guard as a route middleware and read the body with `event.get('body')`, and answered 500 to a valid request. It now declares `validation` on the route and reads the validated body from the metadata.
+
+  The new tests send real requests through the real kernel, router and middleware with a real zod schema: an honest request reads the same value either way, and a forged body field, a forged query field and a forged field on the other source are each refused. To run them, this package now has `@stone-js/http-core`, `@stone-js/router` and `@stone-js/testing` as development dependencies.
+
+- 805a7aa: fix(validation): a failed validation keeps the code of the rule that failed
+
+  `ValidationIssue.code` is declared ("engine/rule code, e.g. `too_small`") and the Zod adapter fills it, but a Zod schema never reached that adapter. Zod 3.24+ and Zod 4 implement Standard Schema as well, and `resolveSchema` tried Standard Schema first. The Standard Schema adapter reads a path and a message and nothing else, so an error reached the application as an English sentence with no way to tell which rule produced it. Translating the failure for the caller of one request then took a process-wide hook on the engine, which a server answering several languages cannot use.
+
+  A schema that has `safeParse` is now read through `safeParse`, which hands over the `code`. A schema that only implements Standard Schema (Valibot, ArkType) is read as before, and so is a native Stone.js schema. `error.issues[n].code` is now `too_small`, `invalid_type`, `invalid_format` and so on for Zod, with the same path and message as before.
+
+  An asynchronous rule in a Zod schema (`.refine(async ...)`) still cannot be read by the synchronous validator. It used to raise a `ValidationError` saying so; it now raises the error Zod itself raises for a Promise met during a synchronous parse. Either way the value never passes unchecked.
+
+- c6aa48c: fix(validation): validate() reads the body, the query and the route parameters as wholes
+
+  `validate()` and `validateEvent()` read every rule with `event.get(key)`. That broke the form the README, the site and the isomorphic-validation starter all teach, in two layers.
+
+  The first layer is when. `event.get()` asks the route for its parameters first, and the router bound the route only after its middleware had run, so `validate()` as a route middleware answered `RouterError: Event is not bound` on every request, a 500 on a valid body as well as on an invalid one. The router now gives its middleware the parameters of the request being served (see the `@stone-js/router` fix of the same release).
+
+  The second layer was hidden under the first. `validate({ body: NewTask })` calls `event.get('body')`, which looks for a field **named** `body` inside the body. A valid body has none, so once the first defect was out of the way every valid body was rejected, and a body that wrapped itself in a `body` field was accepted instead. The route-level `validation` option never had this problem, because it already read whole sources.
+
+  `validate()` and `validateEvent()` now read `body`, `query` and `params` as wholes, exactly as the route's `validation` option does, with the same reader. `validate({ body: NewTask })` validates the body, `validate({ query: PageSchema })` the query string (coerced by the schema), `validate({ params: IdSchema })` the route parameters, and each issue is reported under its source (`body.title`). Any other key is still one input of the event, read with `event.get(key)`, which is what a command argument or a message attribute is.
+
+  The README example returned `event.get('body')` from the handler, which has the same problem: it now returns `event.getBody()`.
+
+  The new tests dispatch through the real router, the real pipeline and the real HTTP event: a valid body reaches the handler, an invalid one is refused with `body.title` before it runs, a field named `body` is not the body, each source is read for the request being served, and a body field cannot stand in for a route parameter or a query value. A test that passed thanks to a hand-built event whose `get('body')` answered the whole body now uses the real event. This fix needs the router fix of the same release to read route parameters from a route middleware.
+
+- 61df717: fix(validation): a route that names a rule set nobody registered stops the application at startup
+
+  A route can name its rule set (`validation: 'createOrder'`, or `@Validate('createOrder')` on a handler method). The name is looked up in `stone.validation.schemas` when a request reaches the route, and a name that was never registered was a `TypeError` at that moment. The application started, passed its health check, and answered 500 to the first caller of that route. A misspelled name (`createOrdre`) was found in production, and the error did not say which route had asked for it.
+
+  Behaviour change (an application that was badly declared now refuses to start).
+
+  - When the application starts, every route that names a rule set is checked against the registry. A name that is not registered raises a `SetupError` that names the route (`POST /orders`), where the name is written (the route option or the `@Validate` of its handler), the name that was asked for and the names that exist. A route inside a group is reported with its full path, and the single handler of an application that has no router is checked too.
+  - The check runs once the whole configuration has been applied, `afterConfigure` included, so a name registered there is accepted. When the application declares live configurations (`@Configuration({ live: true })`, `stone.liveConfigurations`), which may register names for each event, the check leaves the first request to decide, as before. It is also skipped when `stone.router.skipMiddleware` is set, because nothing then reads the name.
+  - An application that registered a name from a place that runs after the check (a provider, a handler, a hook that runs per event) and that worked by accident will now be refused. Register the name in a module blueprint, in `configure` or in `afterConfigure`. The request-time `TypeError` is unchanged and stays as a backstop.
+  - The module exports one new function, `refuseUnregisteredSchemas`, the hook that makes the check. It is registered by the module itself and needs no call from the application.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [a5dd947]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [3e4bfb2]
+- Updated dependencies [0bff285]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [7581329]
+- Updated dependencies [9b07a4e]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [4823864]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [b1826b0]
+- Updated dependencies [3606b86]
+- Updated dependencies [834ef64]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/router@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

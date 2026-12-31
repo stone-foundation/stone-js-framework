@@ -1,5 +1,65 @@
 # @stone-js/use-react-core
 
+## 0.8.21
+
+### Patch Changes
+
+- 5e2fa3a: fix(use-react-core): a link follows each navigation, also from a layout that stays mounted
+
+  0.8.20 moved the "is this link the current one" calculation into `useLink`. For a raw address (`href` or `to` as a string) it compared the link with `useEvent().pathname`. That event is the one the page was first rendered for, and a layout is mounted once, with the first event: when the application then navigates, Stone renders the new page into the layout's outlet and leaves the layout and its context as they were. The link of the first page stayed marked current, in the layout and in the pages, for the whole session. 0.8.19 followed the route live, with a subscription to the router's `ROUTED` event. A named link had the matching problem: its parameters were read from the route, which the router announces before it binds them, so they were the previous navigation's, or absent on the first one.
+
+  **Reproduced against the real router**, which announces a navigation with the event it carries and the route, before binding the route's parameters, and keeps one route object for every navigation that lands on it: a first announcement finds the parameters unbound ("Event is not bound"), the next one finds the previous navigation's (`{ id: '1' }` while navigating to `/notes/2`). A navigation from `/notes/1` to `/notes/2` is also one route, so the previous `useRoute()` found no state to update.
+
+  **Fix.** One subscription, `useLocation()`, now serves `useRoute()`, the new `usePathname()` and `useLink()`. It reads what the announcement carries, the route and the path of the event, which belong to that navigation, and it updates when either changes. A raw address is compared with the live path. A named link is compared by name, and a named link that names parameters by the path it points at (so `/notes/2` is not `/notes/1`, and a query or a fragment on the link changes nothing). The comparison is by path and not by the route's parameters, for the reason above. `useRoute()` now also updates on a navigation to the same route with other parameters, which its documentation already said.
+
+  **New exports.** `usePathname()`, the path the application is on, kept up to date (unlike `useEvent().pathname` inside a layout), and `useLocation()` with its `CurrentLocation` type, for a component that wants the route and the path together. A component that read the live path through its own subscription can use `usePathname()` instead.
+
+  **Why no test saw it.** The suites gave the link a router whose `on` is a function that never emits, so what a link says after a navigation was never exercised. The new suite drives the navigation in the router's order (announce, then bind, one route object) through a layout that stays mounted, and fails on the previous code: the first page's link stays marked, and the link to the first note stays marked after the second one is opened.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [e7be925]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [a5dd947]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [3e4bfb2]
+- Updated dependencies [9f8ed31]
+- Updated dependencies [e7b723d]
+- Updated dependencies [159507e]
+- Updated dependencies [76e57d5]
+- Updated dependencies [06c8bca]
+- Updated dependencies [763250b]
+- Updated dependencies [262a188]
+- Updated dependencies [0bff285]
+- Updated dependencies [9aa2f86]
+- Updated dependencies [541a050]
+- Updated dependencies [84eec7c]
+- Updated dependencies [73fd240]
+- Updated dependencies [c5e895c]
+- Updated dependencies [7581329]
+- Updated dependencies [9b07a4e]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [4823864]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [b1826b0]
+- Updated dependencies [3606b86]
+- Updated dependencies [834ef64]
+- Updated dependencies [7e668b2]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [2b3cb1b]
+- Updated dependencies [06ceeb7]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+- Updated dependencies [b11fac0]
+- Updated dependencies [b11fac0]
+  - @stone-js/core@0.8.21
+  - @stone-js/http-core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/browser-core@0.8.21
+  - @stone-js/router@0.8.21
+  - @stone-js/use-view@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

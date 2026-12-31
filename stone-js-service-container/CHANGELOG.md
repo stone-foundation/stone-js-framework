@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- f9fd932: fix(service-container): a resolution failure keeps its cause and names the service that could not be built
+
+  When a service could not be built, the container threw a new `ContainerError` with the message of the original one and nothing else. The original error, its class and its stack were gone, so a constructor that failed for its own reasons (a refused connection, a bad option) reached the application as one more "Failed to resolve binding". Each level of dependency added the same words again, and none of them named the class whose constructor had asked for the key that was missing:
+
+  ```
+  Failed to resolve binding: Failed to resolve binding: Failed to resolve a binding with a key of type string with a value of 'apnsClient' from the service container.
+  ```
+
+  A forgotten registration therefore showed up as a 500 on every route that touched the service, and was found by reading the code.
+
+  Behaviour change (the text of the error).
+
+  - A `ContainerError` raised because a service could not be built now has a `cause`: the error the constructor or the factory threw, as it was thrown. Where it was not an `Error`, the message now says what was thrown instead of "undefined".
+  - The message names the service being built, one level per service, so the chain reads from the service that was asked for down to the key nobody registered:
+
+  ```
+  Failed to resolve binding while building OrderService: Failed to resolve binding while building PushNotifier: Failed to resolve a binding with a key of type string with a value of 'apnsClient' from the service container.
+  ```
+
+  A service bound with `autoBinding` is named after its class; one bound with `singleton` or `binding` is named after its key. `ContainerError` takes an optional third argument (`{ cause, consumer }`) and exposes `consumer`; a `Singleton` or a `Factory` created without a label fails with the same message as before. An application that matched on the old text of the message should match on `error.cause` or on the key instead.
+
+- a5c116e: fix(service-container): a binding written through an alias replaces what the alias names
+
+  `createTestApp({ bindings })` could not replace a service registered with an alias. `@Service({ alias })` and `defineService(..., { alias })` register the service once and make the alias point at it, and the container resolves an alias before anything else. A test binding is written with `container.instance(name, value)`, which stored the value under the alias name itself: a second entry that nothing could ever read, because reading goes through the alias to the service. The real service answered, the fake was ignored, and the test passed or failed for the wrong reason.
+
+  Reading and writing now agree. `instance()`, `singleton()` and `binding()` resolve an alias to the binding it names before they write, so the new value takes the place of the service itself. Whether the code under test asks for the alias, the prefixed alias or the class, it gets the fake, and without the binding it gets the real service. A key that is not an alias is written as before.
+
+  The fix is in the container rather than in `@stone-js/testing`, so the same applies to any code that overrides a binding by its alias. An application that replaces an aliased service in its tests can drop any workaround that bound the class instead.
+
+  The new test boots a real application with a class service, a `defineService` class and a `defineService` factory, each with a plain and a prefixed alias, and sends real events through `createTestApp`. The container gets its own tests for the three writers.
+
 ## 0.8.20
 
 ## 0.8.19

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- Updated dependencies [800d94a]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

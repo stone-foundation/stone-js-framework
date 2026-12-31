@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- eecc778: docs(alibaba-fc-http-adapter, azure-functions-http-adapter, gcp-cloud-functions-http-adapter, tencent-scf-http-adapter): the README entry snippets now run, and the GCP body statement says where the exact bytes are
+
+  The "Usage" section of the four READMEs ended with an entry snippet that could not run. It called `stoneApp.run()`, but `stoneApp` is a factory function, not an app: the app is built with `stoneApp({ modules: [Application] }).run()`, so a reader who copied the line got a `TypeError`. On Alibaba FC and Tencent SCF the entry also wrote `exports.handler = await ...` and `exports.main_handler = await ...`, which is invalid in both module systems: the packages are ES modules, so the entry is now `export const handler = await ...` (FC) and `export const main_handler = await ...` (SCF). Every entry snippet now carries the imports it needs, and says to pass `App` instead of `Application` with the imperative form.
+
+  The GCP "Request bodies" paragraph said the raw payload stays available on the event metadata. That holds for the text of a JSON, form or text body, but `event.metadata.rawBody` is the payload decoded as UTF-8, so for a binary body it is not the bytes the client sent. The paragraph now says what `event.body` is for each kind of body, and that the exact bytes of a binary body are on `event.body` and on `event.source.rawEvent.rawBody`.
+
+  Nothing in the code changes. Each Usage snippet is now run by a test that reads it from the README of its package, compiles it the way the build does and executes it on the real adapter, router and kernel, so the README and the test cannot drift apart. `@stone-js/router` becomes a development dependency of the four packages for that purpose.
+
+- 84eec7c: fix(http): the status an adapter reads off an error is one rule, in http-core
+
+  Every HTTP adapter's error handler carried its own copy of the statement that turns a failure into a status, and the copies had drifted: the Node HTTP and Google Cloud Functions handlers read only `error.cause.status` while the others also read `error.statusCode`. A rule copied seven times is a fix that has to be made seven times, and one copy is always forgotten.
+
+  The rule now lives once, in `errorStatusCode(error, fallback = 500)` of `@stone-js/http-core`, and the Node HTTP, Google Cloud Functions, AWS Lambda, Tencent SCF, Azure Functions, Alibaba FC and Fetch error handlers all call it. The order is `error.statusCode`, then `error.cause.statusCode`, then `error.cause.status`, then the fallback.
+
+  One answer changes, and only for a claim that was never a status an error can have. The helper believes an integer from 400 to 599 and skips anything else: a `statusCode` of `200` on a failure answered success, and a number outside 100 to 999 made the platform throw from inside the handler that exists to not throw. Such a place is now skipped and the next one is read, so an error that declares `200` and whose cause declares `413` answers 413, and a lone `200` answers 500. A typed error (`BadRequestError`, `HttpError`, an error from a body parser) keeps its status.
+
+- 1a51199: fix(tencent-scf-http-adapter): parse the request body by default, and answer an unreadable or oversized body with 400 and 413
+
+  A POST with a valid JSON body reached the handler of a Tencent SCF HTTP function with `event.body` equal to `{}`. The body middleware was exported by the package but absent from the adapter's default middleware, so the body was dropped without an error anywhere, while the same application received it on the Node HTTP adapter and on the AWS Lambda HTTP adapter (which already include it). Only `event.metadata.rawBody` carried the payload.
+
+  The adapter now includes the body middleware by default, as the Node and Lambda adapters do. JSON becomes the parsed value, `application/x-www-form-urlencoded` a `URLSearchParams`, text a string, and binary (base64 encoded by the gateway) a `Buffer`. A request without a body is unchanged, and a multipart upload is still left alone.
+
+  With the middleware active, a body the client sent that cannot be read was answered `500 Internal Server Error`, which told the client, and every monitor watching for 5xx, that the server had failed. The error the middleware throws carried no status, and the error handler falls back to 500 when it finds none. The adapter now says what the Node HTTP adapter and the Lambda adapter say:
+
+  | The request                                                     | Now                     |
+  | --------------------------------------------------------------- | ----------------------- |
+  | A JSON body that is not valid JSON                              | `400 Bad Request`       |
+  | A body larger than `stone.http.body.limit` (`100kb` by default) | `413 Payload Too Large` |
+
+  In both cases the handler does not run and the failure is logged. The error is still a `TencentScfHttpAdapterError` with the same message, so an error handler registered for it keeps working; it now carries a `statusCode`.
+
+  What changes for an application: `event.body` is now filled for POST, PUT and PATCH requests where it used to be `{}` (an application that read `event.metadata.rawBody` as a workaround keeps working, the property is unchanged), and a client that sends an unreadable or oversized body gets a 4xx. The README documents the body types and both statuses.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [e7be925]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [7798535]
+- Updated dependencies [bf98c36]
+- Updated dependencies [5370946]
+- Updated dependencies [941265e]
+- Updated dependencies [253cf8f]
+- Updated dependencies [e7b723d]
+- Updated dependencies [159507e]
+- Updated dependencies [76e57d5]
+- Updated dependencies [06c8bca]
+- Updated dependencies [763250b]
+- Updated dependencies [262a188]
+- Updated dependencies [7f4a492]
+- Updated dependencies [9aa2f86]
+- Updated dependencies [541a050]
+- Updated dependencies [84eec7c]
+- Updated dependencies [73fd240]
+- Updated dependencies [c5e895c]
+- Updated dependencies [7e668b2]
+- Updated dependencies [f002aaf]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [2b3cb1b]
+- Updated dependencies [06ceeb7]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/http-core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/env@0.8.21
+  - @stone-js/filesystem@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes
