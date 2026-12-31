@@ -8,8 +8,23 @@ import {
   getMetadata, hasMetadata, type MetaMiddleware
 } from '@stone-js/core'
 
+/**
+ * Marks an object that defines its own `toString`.
+ *
+ * A structural `{ toString: () => string }` would prove nothing: every object inherits a `toString`, so
+ * the compiler folds that type back into `{}` and forgets what the guard found out. The brand has no
+ * runtime form. It only lets the guard below tell the compiler what it verified.
+ */
+declare const definesOwnText: unique symbol
+
+/** An object that says who it is when read as text, because it defines its own `toString`. */
+interface SelfDescribing {
+  readonly [definesOwnText]: true
+  toString: () => string
+}
+
 /** A value that reads as text saying which one it is: a primitive, or an object defining its own. */
-type Identifiable = string | number | bigint | boolean | symbol | { toString: () => string }
+type Identifiable = string | number | bigint | boolean | symbol | SelfDescribing
 
 /**
  * Whether a value says who it is when read as text.
