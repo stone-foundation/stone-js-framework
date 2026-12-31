@@ -29,7 +29,6 @@ function  eventKey
 function  resolveModuleDefault
 interface Broadcaster
 interface Connection
-interface ConnectionOptions
 interface ConnectionStore
 interface PresenceMember
 interface RealtimeAppConfig
@@ -37,6 +36,7 @@ interface RealtimeBlueprint
 interface RealtimeClientBlueprint
 interface RealtimeClientOptions
 interface RealtimeConfig
+interface RealtimeConnectionOptions
 interface RealtimeMessage
 interface RealtimeModuleConfig
 interface RealtimeOptions

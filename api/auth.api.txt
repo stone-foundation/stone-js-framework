@@ -1,4 +1,4 @@
-class     AuthConfigError
+class     AuthConfigurationError
 class     AuthenticateMiddleware
 class     AuthenticationError
 class     Authenticator

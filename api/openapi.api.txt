@@ -39,7 +39,7 @@ interface RouterLike
 interface SwaggerUiOptions
 interface ZodLike
 type      Concern
-type      HttpMethod
 type      JsonSchema
+type      OpenApiHttpMethod
 type      SchemaDirection
 type      SchemaInput

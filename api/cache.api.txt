@@ -23,8 +23,8 @@ interface CacheOptions
 interface CachePutOptions
 interface CacheSetOptions
 interface CacheStore
+interface CacheStoreConfig
 interface RedisStoreOptions
-interface StoreConfig
 type      CacheDriver
 type      CacheKeyOption
 type      CacheStoreFactory

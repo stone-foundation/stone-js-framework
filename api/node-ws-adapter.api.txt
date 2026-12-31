@@ -12,10 +12,10 @@ const     nodeWsAdapterResolver
 const     SetNodeWsResponseResolverMiddleware
 function  parseFrame
 function  resolveWebSocketServer
-interface NodeWsAdapterAdapterConfig
 interface NodeWsAdapterBlueprint
 interface NodeWsAdapterConfig
 interface NodeWsAdapterContext
+interface NodeWsAdapterEntryConfig
 interface NodeWsErrorHandlerOptions
 interface NodeWsExecutionContext
 interface NodeWsOptions

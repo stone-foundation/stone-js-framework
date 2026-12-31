@@ -10,9 +10,9 @@ const     awsLambdaAdapterResolver
 const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     SetAwsLambdaResponseResolverMiddleware
-interface AwsLambdaAdapterAdapterConfig
 interface AwsLambdaAdapterBlueprint
 interface AwsLambdaAdapterContext
+interface AwsLambdaAdapterEntryConfig
 interface AwsLambdaErrorHandlerOptions
 interface AwsLambdaOptions
 type      AwsLambdaAdapterResponseBuilder

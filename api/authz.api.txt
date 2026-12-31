@@ -1,11 +1,11 @@
 class     Ability
 class     AbilityBuilder
+class     AbilityForbiddenError
 class     AbilityMiddleware
 class     AuthorizationError
 class     Authorizer
 class     AuthzServiceProvider
 class     CanRouteMiddleware
-class     ForbiddenError
 class     PureAbility
 const     Authz
 const     authzBlueprint

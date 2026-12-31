@@ -10,9 +10,9 @@ const     TENCENT_SCF_PLATFORM
 const     TencentScf
 const     tencentScfAdapterBlueprint
 const     tencentScfAdapterResolver
-interface TencentScfAdapterAdapterConfig
 interface TencentScfAdapterBlueprint
 interface TencentScfAdapterContext
+interface TencentScfAdapterEntryConfig
 interface TencentScfErrorHandlerOptions
 interface TencentScfOptions
 type      RawResponse

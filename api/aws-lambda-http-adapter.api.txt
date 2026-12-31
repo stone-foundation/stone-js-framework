@@ -23,10 +23,10 @@ function  getRawBody
 function  normalizeHeaders
 function  normalizeHttpEvent
 function  resolveSourceIp
-interface AwsLambdaHttpAdapterAdapterConfig
 interface AwsLambdaHttpAdapterBlueprint
 interface AwsLambdaHttpAdapterConfig
 interface AwsLambdaHttpAdapterContext
+interface AwsLambdaHttpAdapterEntryConfig
 interface AwsLambdaHttpErrorHandlerOptions
 interface AwsLambdaHttpEvent
 interface AwsLambdaHttpOptions

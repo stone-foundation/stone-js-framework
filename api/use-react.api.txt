@@ -17,7 +17,6 @@ const     getAppRootElement
 const     Hook
 const     htmlTemplate
 const     hydrateReactApp
-const     internalUseReactBlueprint
 const     isClient
 const     isServer
 const     mergeHead

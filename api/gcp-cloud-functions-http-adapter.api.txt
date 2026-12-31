@@ -18,10 +18,10 @@ const     MetaServerResponseMiddleware
 const     SetGcpCloudFunctionsHttpDefaultAdapterMiddleware
 const     SetGcpCloudFunctionsHttpResponseResolverMiddleware
 function  resolveMethodOverride
-interface GcpCloudFunctionsHttpAdapterAdapterConfig
 interface GcpCloudFunctionsHttpAdapterBlueprint
 interface GcpCloudFunctionsHttpAdapterConfig
 interface GcpCloudFunctionsHttpAdapterContext
+interface GcpCloudFunctionsHttpAdapterEntryConfig
 interface GcpCloudFunctionsHttpErrorHandlerOptions
 interface GcpCloudFunctionsHttpOptions
 interface RawHttpResponseOptions

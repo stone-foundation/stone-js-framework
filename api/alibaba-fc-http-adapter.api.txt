@@ -17,10 +17,10 @@ function  normalizeRequest
 function  readRawBody
 function  resolveIp
 function  resolveUrl
-interface AlibabaFcHttpAdapterAdapterConfig
 interface AlibabaFcHttpAdapterBlueprint
 interface AlibabaFcHttpAdapterConfig
 interface AlibabaFcHttpAdapterContext
+interface AlibabaFcHttpAdapterEntryConfig
 interface AlibabaFcHttpOptions
 interface AlibabaFcHttpRawResponseOptions
 interface AlibabaFcHttpRequest

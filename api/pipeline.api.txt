@@ -1,6 +1,6 @@
 class     Pipeline
 class     PipelineError
-const     defineMiddleware
+const     definePipe
 const     isAliasPipe
 const     isClassLike
 const     isClassPipe
@@ -16,7 +16,6 @@ interface PipelineHookContext
 interface PipelineOptions
 type      FactoryPipe
 type      FunctionalPipe
-type      HookName
 type      MixedPipe
 type      NextPipe
 type      PipeAlias
@@ -25,6 +24,7 @@ type      PipeExecutor
 type      PipeInstance
 type      PipelineHook
 type      PipelineHookListener
+type      PipelineHookName
 type      PipeResolver
 type      PipeType
 type      Promiseable

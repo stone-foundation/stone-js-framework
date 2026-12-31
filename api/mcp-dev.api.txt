@@ -65,13 +65,13 @@ interface BuildReportOptions
 interface CheckProject
 interface CheckReport
 interface CheckSnapshot
-interface CommandOptions
 interface Concept
 interface ContextReader
 interface Finding
 interface Gap
 interface IArgv
 interface KnowledgeBase
+interface McpDevCommandOptions
 interface McpDevOptions
 interface McpJsonIo
 interface McpToolDef

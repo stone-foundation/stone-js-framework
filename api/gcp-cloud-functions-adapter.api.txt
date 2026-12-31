@@ -10,9 +10,9 @@ const     gcpCloudFunctionsAdapterResolver
 const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     SetGcpCloudFunctionsResponseResolverMiddleware
-interface GcpCloudFunctionsAdapterAdapterConfig
 interface GcpCloudFunctionsAdapterBlueprint
 interface GcpCloudFunctionsAdapterContext
+interface GcpCloudFunctionsAdapterEntryConfig
 interface GcpCloudFunctionsErrorHandlerOptions
 interface GcpCloudFunctionsEvent
 interface GcpCloudFunctionsOptions

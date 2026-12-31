@@ -193,6 +193,7 @@ type      AdapterMixedPipeType
 type      AdapterResolver
 type      AdapterVariant
 type      Arrayable
+type      BindingKey
 type      BindingValue
 type      BlueprintHookListener
 type      BlueprintHookName

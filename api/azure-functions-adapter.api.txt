@@ -10,9 +10,9 @@ const     azureFunctionsAdapterResolver
 const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     SetAzureFunctionsResponseResolverMiddleware
-interface AzureFunctionsAdapterAdapterConfig
 interface AzureFunctionsAdapterBlueprint
 interface AzureFunctionsAdapterContext
+interface AzureFunctionsAdapterEntryConfig
 interface AzureFunctionsErrorHandlerOptions
 interface AzureFunctionsOptions
 type      AzureFunctionsAdapterResponseBuilder

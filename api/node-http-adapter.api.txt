@@ -19,10 +19,10 @@ const     SetNodeHttpDefaultAdapterMiddleware
 const     SetNodeHttpResponseResolverMiddleware
 function  resolveListenUrl
 function  resolveMethodOverride
-interface NodeHttpAdapterAdapterConfig
 interface NodeHttpAdapterBlueprint
 interface NodeHttpAdapterConfig
 interface NodeHttpAdapterContext
+interface NodeHttpAdapterEntryConfig
 interface NodeHttpErrorHandlerOptions
 interface NodeHttpOptions
 interface RawHttpResponseOptions

@@ -178,9 +178,9 @@ interface HttpCoreConfig
 interface HttpCorsConfig
 interface HttpErrorHandlerOptions
 interface HttpJsonConfig
+interface IHttpRoute
 interface IncomingHttpEventOptions
 interface IOutgoingHttpResponse
-interface IRoute
 interface LimitRefusal
 interface NormalizedWebRequest
 interface OutgoingHttpResponseOptions

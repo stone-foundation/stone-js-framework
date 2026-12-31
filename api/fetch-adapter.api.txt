@@ -13,9 +13,9 @@ const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     MetaServerResponseMiddleware
 const     SetFetchResponseResolverMiddleware
-interface FetchAdapterAdapterConfig
 interface FetchAdapterBlueprint
 interface FetchAdapterConfig
+interface FetchAdapterEntryConfig
 interface FetchOptions
 interface FetchRawResponseOptions
 type      FetchAdapterContext

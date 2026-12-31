@@ -10,9 +10,9 @@ const     alibabaFcAdapterResolver
 const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     SetAlibabaFcResponseResolverMiddleware
-interface AlibabaFcAdapterAdapterConfig
 interface AlibabaFcAdapterBlueprint
 interface AlibabaFcAdapterContext
+interface AlibabaFcAdapterEntryConfig
 interface AlibabaFcErrorHandlerOptions
 interface AlibabaFcOptions
 type      AlibabaFcAdapterResponseBuilder

@@ -25,6 +25,7 @@ interface CacheLike
 interface CacheManagerLike
 interface Channel
 interface ChannelConfig
+interface DefineNoticeOptions
 interface DeliveryOutcome
 interface DeliveryPayload
 interface EventBusLike

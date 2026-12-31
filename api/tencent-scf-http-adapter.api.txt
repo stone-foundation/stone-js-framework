@@ -24,10 +24,10 @@ function  normalizeHttpEvent
 function  resolveSourceIp
 interface NormalizedHttpEvent
 interface RawHttpResponseOptions
-interface TencentScfHttpAdapterAdapterConfig
 interface TencentScfHttpAdapterBlueprint
 interface TencentScfHttpAdapterConfig
 interface TencentScfHttpAdapterContext
+interface TencentScfHttpAdapterEntryConfig
 interface TencentScfHttpErrorHandlerOptions
 interface TencentScfHttpEvent
 interface TencentScfHttpOptions

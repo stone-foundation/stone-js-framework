@@ -19,9 +19,9 @@ interface LinkingLike
 interface NavigationIntent
 interface NavigationSourceOptions
 interface RawReactNativeResponseOptions
-interface ReactNativeAdapterAdapterConfig
 interface ReactNativeAdapterBlueprint
 interface ReactNativeAdapterConfig
+interface ReactNativeAdapterEntryConfig
 interface ReactNativeErrorHandlerOptions
 interface ReactNativeOptions
 interface RouterNavigationContext

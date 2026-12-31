@@ -7,8 +7,8 @@ class     RedirectBrowserResponse
 const     BrowserRequestAliasHook
 enum      CookieSameSite
 interface CookieOptions
+interface IBrowserRoute
 interface IncomingBrowserEventOptions
-interface IRoute
 interface OutgoingBrowserResponseOptions
 interface RedirectBrowserResponseOptions
-type      HttpMethod
+type      BrowserHttpMethod

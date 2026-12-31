@@ -13,9 +13,9 @@ const     metaAdapterBlueprintMiddleware
 const     MetaIncomingEventMiddleware
 const     MetaServerResponseMiddleware
 const     SetAzureFunctionsHttpResponseResolverMiddleware
-interface AzureFunctionsHttpAdapterAdapterConfig
 interface AzureFunctionsHttpAdapterBlueprint
 interface AzureFunctionsHttpAdapterConfig
+interface AzureFunctionsHttpAdapterEntryConfig
 interface AzureFunctionsHttpOptions
 interface AzureFunctionsHttpRawResponseOptions
 interface AzureHttpRequest
