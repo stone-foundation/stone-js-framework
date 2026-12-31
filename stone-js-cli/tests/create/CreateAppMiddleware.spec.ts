@@ -343,6 +343,39 @@ describe('FinalizeMiddleware', () => {
     expect(fsExtra.writeJsonSync).toHaveBeenCalled()
     expect(next).toHaveBeenCalledWith(mockContext)
   })
+
+  describe('the name written in package.json', () => {
+    const written = async (projectName: string, destDir: string): Promise<unknown> => {
+      mockContext.blueprint.get.mockReturnValue({
+        packageJson: { name: 'basic-service-declarative', version: '1.0.0' },
+        destDir,
+        projectName,
+        packageManager: 'npm',
+        initGit: false
+      })
+
+      await FinalizeMiddleware(mockContext, next)
+
+      return vi.mocked(fsExtra.writeJsonSync).mock.calls.at(-1)?.[1]
+    }
+
+    it('is the project that was asked for, not the starter, and the rest of the manifest stays', async () => {
+      expect(await written('my-shop', '/dest/my-shop')).toEqual({ name: 'my-shop', version: '1.0.0' })
+    })
+
+    it('keeps a scoped name as typed', async () => {
+      expect(await written('@acme/shop', '/dest/@acme/shop')).toMatchObject({ name: '@acme/shop' })
+    })
+
+    it('makes the name of the directory valid for npm', async () => {
+      expect(await written('My Shop!', '/dest/My Shop!')).toMatchObject({ name: 'my-shop' })
+      expect(await written('_private.app', '/dest/_private.app')).toMatchObject({ name: 'private.app' })
+    })
+
+    it('keeps the name of the starter when nothing valid can be made of the directory', async () => {
+      expect(await written('...', '/dest/...')).toMatchObject({ name: 'basic-service-declarative' })
+    })
+  })
 })
 
 describe('ConvertToVanillaMiddleware', () => {

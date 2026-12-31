@@ -1,5 +1,5 @@
 import fsExtra from 'fs-extra'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { simpleGit } from 'simple-git'
 import { CliError } from '../errors/CliError'
 import { execFileSync } from 'node:child_process'
@@ -189,6 +189,33 @@ export const ConfigureTestingMiddleware = async (
 }
 
 /**
+ * A scoped npm package name, `@scope/name`.
+ */
+const SCOPED_PACKAGE_NAME = /^@[a-z0-9-~][a-z0-9-._~]*\/[a-z0-9-~][a-z0-9-._~]*$/
+
+/**
+ * The npm package name of the project that was asked for.
+ *
+ * A starter is a template and carries its own name in `package.json` (`basic-service-declarative`),
+ * which is not the name of the project made from it. A scoped name is kept as typed; any other is the
+ * name of the directory, made valid for npm (lowercase, no spaces, no leading dot or underscore).
+ *
+ * @param projectName - What the user typed or was asked.
+ * @param destDir - The directory the project was created in.
+ * @returns The package name, or undefined when nothing valid can be made of it.
+ */
+function toPackageName (projectName: string, destDir: string): string | undefined {
+  if (SCOPED_PACKAGE_NAME.test(projectName)) { return projectName }
+
+  const name = basename(destDir)
+    .toLowerCase()
+    .replace(/[^a-z0-9-._~]+/g, '-')
+    .replace(/^[._-]+|-+$/g, '')
+
+  return name.length > 0 ? name : undefined
+}
+
+/**
  * Finalize setup.
  *
  * @param context - Input data to transform via middleware.
@@ -208,6 +235,12 @@ export const FinalizeMiddleware = async (
   } = context.blueprint.get<CreateAppConfig>('stone.createApp', {} as any)
   const projectName = destDir.split('/').pop()
   const scriptPrefix = packageManager === 'yarn' ? 'yarn' : `${packageManager} run`
+
+  const packageName = toPackageName(changeDir, destDir)
+
+  if (isNotEmpty<PackageJson>(packageJson) && packageName !== undefined) {
+    (packageJson as PackageJson & { name?: string }).name = packageName
+  }
 
   writeJsonSync(join(destDir, 'package.json'), packageJson, { spaces: 2 })
 
