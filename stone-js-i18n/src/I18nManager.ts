@@ -7,6 +7,16 @@ import { II18n, I18nOptions, Locale, Resources, TranslateOptions, Translations, 
 type LocaleLoaders = Record<string, () => Promise<unknown>>
 
 /**
+ * The public methods of the service. `II18n` types them as function properties, so they are meant to
+ * be taken out of the instance (`const { t } = i18n`, `translate = i18n.t`): each one is bound to its
+ * instance when the instance is built.
+ */
+const PUBLIC_METHODS = [
+  't', 'has', 'getLocale', 'setLocale', 'forLocale', 'forNamespace', 'loadLocale', 'addResources',
+  'number', 'compact', 'currency', 'percent', 'dir', 'date', 'relativeTime', 'list'
+] as const
+
+/**
  * Everything a translator is made of. A bound clone (`forLocale`, `forNamespace`) is the same state
  * with one field changed, so the whole record is copied by one function and a field added later
  * cannot be forgotten by one of the clones.
@@ -63,6 +73,9 @@ export class I18nManager implements II18n {
     this.loaded = state.loaded ?? new Set<Locale>()
     this.fallbackLocale = state.fallbackLocale
     this.declaredLocale = state.configuredLocale
+
+    const self = this as unknown as Record<string, (...args: unknown[]) => unknown>
+    PUBLIC_METHODS.forEach((name) => { self[name] = self[name].bind(this) })
   }
 
   /**

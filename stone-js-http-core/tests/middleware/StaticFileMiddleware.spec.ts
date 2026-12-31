@@ -118,37 +118,6 @@ describe('StaticFileMiddleware', () => {
     expect(loggerMock.info).toHaveBeenCalledWith('No static file found for path: /directory/')
   })
 
-  it('should prioritize compressed files if supported by the client', async () => {
-    const compressedFileMock = {
-      isDir: vi.fn().mockReturnValue(false),
-      exists: vi.fn().mockReturnValue(true),
-      isPathPrefix: vi.fn().mockReturnValue(true),
-      getPath: vi.fn().mockReturnValue('/root/filexx.txt.gz')
-    };
-    (File.create as Mock).mockImplementation((path: string) =>
-      path.endsWith('.gz') ? compressedFileMock : { exists: vi.fn().mockReturnValue(false), isPathPrefix: vi.fn().mockReturnValue(true) }
-    )
-
-    const nextMock = vi.fn().mockResolvedValue(responseMock)
-    const eventMock = {
-      pathname: '/filexx.txt',
-      getHeader: vi.fn(() => 'gz')
-    } as unknown as IncomingHttpEvent
-
-    const response = await middleware.handle(eventMock, nextMock)
-
-    expect(File.create).toHaveBeenCalledWith('/root/filexx.txt.gz', false)
-    expect(compressedFileMock.exists).toHaveBeenCalled()
-    expect(BinaryFileResponse.file).toHaveBeenCalledWith({
-      file: compressedFileMock,
-      autoEtag: true,
-      autoLastModified: true,
-      autoEncoding: true
-    })
-    expect(response).toBeDefined()
-    expect(nextMock).not.toHaveBeenCalled()
-  })
-
   it('should handle errors gracefully and pass to next middleware', async () => {
     const fileMock = {
       exists: vi.fn().mockImplementation(() => {

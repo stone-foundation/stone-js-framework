@@ -25,7 +25,6 @@ interface II18n
 interface LocaleAwareEvent
 interface LocaleResolutionOptions
 interface TranslateOptions
-interface Translator
 type      GlobLoaders
 type      GlobModules
 type      Locale

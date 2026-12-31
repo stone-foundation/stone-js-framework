@@ -21,7 +21,6 @@ describe('Env class', () => {
       TEST_HOST: 'https://example.com',
       TEST_IP: '192.168.0.1'
     }
-    Env.clearCache()
   })
 
   describe('get items', () => {
@@ -95,19 +94,26 @@ describe('Env class', () => {
       expect(() => Env.get('TEST_EMPTY', { optional: false })).toThrow('Value for TEST_EMPTY is required.')
     })
 
-    it('cache works correctly', () => {
-      process.env.CACHE_TEST = 'cachedValue'
-      expect(Env.get('CACHE_TEST')).toBe('cachedValue')
-      process.env.CACHE_TEST = 'newValue'
-      expect(Env.get('CACHE_TEST')).toBe('cachedValue') // Should still return the cached value
+    it('reads the environment as it is at each read', () => {
+      process.env.FEATURE_FLAG = 'on'
+      expect(Env.getString('FEATURE_FLAG')).toBe('on')
+
+      process.env.FEATURE_FLAG = 'off'
+      expect(Env.getString('FEATURE_FLAG')).toBe('off')
+
+      delete process.env.FEATURE_FLAG
+      expect(Env.getString('FEATURE_FLAG', 'unset')).toBe('unset')
     })
 
-    it('clear cache', () => {
-      process.env.CACHE_TEST = 'cachedValue'
-      Env.get('CACHE_TEST')
-      Env.clearCache()
+    it('keeps clearCache exported for code written for earlier versions, and it changes nothing', () => {
+      process.env.CACHE_TEST = 'value'
+
+      expect(Env.clearCache()).toBeUndefined()
+      expect(Env.get('CACHE_TEST')).toBe('value')
+
       process.env.CACHE_TEST = 'newValue'
-      expect(Env.get('CACHE_TEST')).toBe('newValue') // Should return the updated value after cache is cleared
+      expect(Env.clearCache()).toBeUndefined()
+      expect(Env.get('CACHE_TEST')).toBe('newValue')
     })
   })
 

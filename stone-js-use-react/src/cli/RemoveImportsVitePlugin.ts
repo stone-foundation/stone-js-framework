@@ -1,6 +1,7 @@
 import { Plugin } from 'vite'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { removeModuleImports } from '@stone-js/cli'
+import { SCRIPT_ADDRESS } from './UnknownScriptVitePlugin'
 
 /**
  * Tells whether a module, given by the specifier of an import, is one to remove.
@@ -89,7 +90,13 @@ export function removeImportsVitePlugin (modulesToRemove: Array<string | RegExp>
       if (id.startsWith('\0') || id.includes('node_modules')) return
 
       // Skip non-JS/TS files
-      if (!/\.(ts|tsx|js|mjs|jsx|mjsx)$/i.test(id)) return
+      if (!SCRIPT_ADDRESS.test(id)) return
+
+      // An address that is not a file is not this plugin's to answer: it reads what exists and leaves
+      // the rest to Vite. `load` runs for every address the server is asked for, a script nobody wrote
+      // (`/nonexistent.js`, a mistyped `<script src>`) included, and the read of a missing file threw
+      // `ENOENT` straight into a 500 and Vite's error overlay.
+      if (!existsSync(id)) return
 
       const code = readFileSync(id, 'utf-8')
 

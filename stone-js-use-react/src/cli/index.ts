@@ -12,6 +12,7 @@ export * from './RemoveImportsVitePlugin'
 export * from './react-utils'
 export * from './ssg'
 export * from './stubs'
+export * from './UnknownScriptVitePlugin'
 export * from './vite-config'
 
 /**

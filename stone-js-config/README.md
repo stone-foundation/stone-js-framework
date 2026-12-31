@@ -109,6 +109,8 @@ config.set('app.name', 'NewApp')
 config.set({ 'app.env': 'dev', 'features.debug': true })
 ```
 
+A `Config` owns what it stores. It keeps its own copy of the plain objects and arrays it is given (through `create`, `setItems`, `set` and `add`), so writing into it later never reaches the object a value came from. Functions, classes, class instances and special objects such as `Date` or `Map` are stored as they are.
+
 ### Merge with `add()`
 
 ```ts

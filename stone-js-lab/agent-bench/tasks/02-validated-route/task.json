@@ -1,0 +1,5 @@
+{
+  "title": "A route that validates its body",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative, plus @stone-js/validation and zod"
+}

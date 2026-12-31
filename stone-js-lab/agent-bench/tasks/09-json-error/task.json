@@ -1,0 +1,5 @@
+{
+  "title": "A JSON error with the right status",
+  "paradigm": "imperative",
+  "base": "stone-js-starters/standard-service-imperative"
+}

@@ -137,9 +137,12 @@ describe('ReactDevMiddleware', () => {
 
     await GeneratePublicEnvFileDevMiddleware(context, next)
 
+    // The script is written where the build writes it, `env/` under the output folder, and the page
+    // names the address the build names: `/env/environments.js`.
+    expect(generatePublicEnvironmentsFile).toHaveBeenCalledWith(context.blueprint, '/build/env')
     expect(outputFileSync).toHaveBeenCalledWith(
       '/build/index.html',
-      expect.stringContaining('<script src="environments.js"></script>'),
+      expect.stringContaining('<script src="/env/environments.js"></script>'),
       'utf-8'
     )
   })

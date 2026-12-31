@@ -25,10 +25,12 @@ export interface ProtectMetadata {
  * @Protect(['a', 'b'])          // authenticated, holding both
  * ```
  *
- * Like `@Validate` and `@Returns`, this knows nothing about the router: the requirement is recorded
- * on the handler under this module's own key, so it holds in a routed application, a single-handler
- * service, a CLI command or the browser. When a router is in play you may put it on the route instead
- * (`@Get('/me', { auth: true })`), which keeps everything a route does in one place.
+ * Like `@Validate` and `@Returns`, the requirement is recorded on the handler under this module's own
+ * key, and it is enforced where the router runs: the middleware that reads it is registered on the
+ * router's middleware (`stone.router.middleware`). An application with no router has nothing that reads
+ * it, so a handler declared with `@Protect()` is reached by a caller who is not authenticated. You may
+ * instead put the requirement on the route (`@Get('/me', { auth: true })`), which keeps everything a
+ * route does in one place.
  *
  * Stating it on the handler rather than wiring a guard by hand is what lets `@stone-js/openapi`
  * publish the endpoint as protected: a requirement that only exists inside a middleware list cannot
