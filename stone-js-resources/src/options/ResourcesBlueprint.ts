@@ -29,7 +29,14 @@ export interface ResourcesConfig {
    *
    * `throw` (the default) refuses to answer, because a caller cannot detect a broken contract and a
    * consumer generated from it breaks on the field that is missing. `warn` chooses availability over
-   * integrity, explicitly, and puts the breach in the log.
+   * integrity, explicitly, and puts the breach in the log: the answer carries what the schema
+   * declares of the data (the fields it does not name are left out, as always, and so is any value
+   * that broke the contract). It never publishes the model as it is. A schema that does not say
+   * which fields it exposes (a union, a record) leaves nothing to answer with, and is refused as
+   * under `throw`.
+   *
+   * Either way, a response the handler marked as an error (a status of 400 or more) is not a
+   * projection: it goes out as the handler wrote it.
    */
   onViolation?: 'throw' | 'warn'
 
