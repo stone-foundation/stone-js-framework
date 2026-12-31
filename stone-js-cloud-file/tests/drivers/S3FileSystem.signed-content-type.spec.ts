@@ -36,7 +36,7 @@ const signedHeaders = (url: string): string[] => (new URL(url).searchParams.get(
 
 describe('S3FileSystem signed uploads bind the content type', () => {
   it('stores an upload that sends the content type it was signed for, with the headers it was handed', async () => {
-    const target = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const target = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
 
     // The caller is told which header to send.
     expect(target.method).toBe('PUT')
@@ -50,7 +50,7 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   })
 
   it('refuses an upload that names another content type, and stores nothing', async () => {
-    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'video/mp4' })
+    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'video/mp4', contentLength: png.length })
 
     const response = await upload(url, { 'content-type': 'application/zip' })
 
@@ -60,7 +60,7 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   })
 
   it('refuses an upload that names no content type at all', async () => {
-    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'video/mp4' })
+    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'video/mp4', contentLength: png.length })
 
     const response = await upload(url, {})
 
@@ -81,7 +81,7 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   })
 
   it('binds the key and the expiry as well', async () => {
-    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', expiresIn: 60 })
+    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length, expiresIn: 60 })
 
     // Another key: the path is part of what is signed.
     const other = url.replace('/avatars/1.png', '/avatars/2.png')
@@ -98,7 +98,7 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   })
 
   it('binds a content type that a client sends with a parameter, exactly as written', async () => {
-    const { url, headers } = await disk().temporaryUploadUrl('notes/1.txt', { contentType: 'text/plain; charset=utf-8' })
+    const { url, headers } = await disk().temporaryUploadUrl('notes/1.txt', { contentType: 'text/plain; charset=utf-8', contentLength: png.length })
 
     expect((await upload(url, { 'content-type': 'text/plain' })).status).toBe(403)
     expect((await upload(url, headers)).status).toBe(200)
@@ -106,7 +106,7 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   })
 
   it('signs the content type of an upload under the disk root, on an S3-compatible endpoint', async () => {
-    const { url, headers } = await disk({ root: 'tenants/42' }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url, headers } = await disk({ root: 'tenants/42' }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
 
     expect(new URL(url).pathname).toBe('/uploads/tenants/42/avatars/1.png')
     expect((await upload(url, { 'content-type': 'application/zip' })).status).toBe(403)
@@ -117,48 +117,37 @@ describe('S3FileSystem signed uploads bind the content type', () => {
   it('signs the content type with a client the application built, too', async () => {
     const client = new S3Client({ region: 'eu-west-3', endpoint, forcePathStyle: true, credentials, requestChecksumCalculation: 'WHEN_REQUIRED' })
 
-    const { url, headers } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url, headers } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
 
     expect((await upload(url, { 'content-type': 'application/zip' })).status).toBe(403)
     expect((await upload(url, headers)).status).toBe(200)
-  })
-
-  it('does not tell a store to hold a content type it was never given', async () => {
-    const { url, headers } = await disk().temporaryUploadUrl('blobs/1.bin')
-
-    // Nothing to bind: no header is signed and none is asked of the client, so the store takes
-    // whatever type the client sends. An application that cares gives a `contentType`.
-    expect(headers).toEqual({})
-    expect(signedHeaders(url)).not.toContain('content-type')
-    expect((await upload(url, { 'content-type': 'application/zip' })).status).toBe(200)
-    expect(s3.objects.get('blobs/1.bin')?.type).toBe('application/zip')
   })
 })
 
 describe('the store the tests run against checks signatures like S3 does', () => {
   it('refuses a URL signed with another secret', async () => {
     const { url } = await disk({ credentials: { ...credentials, secretAccessKey: 'anothersecretanothersecretanothersecret00' } })
-      .temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+      .temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
 
     expect((await upload(url, { 'content-type': 'image/png' })).status).toBe(403)
   })
 
   it('refuses a URL for another access key', async () => {
     const { url } = await disk({ credentials: { ...credentials, accessKeyId: 'AKIAOTHEROTHEROTHER00' } })
-      .temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+      .temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
 
     expect((await upload(url, { 'content-type': 'image/png' })).status).toBe(403)
   })
 
   it('does not look at a header the URL did not sign', async () => {
-    const { url } = await disk().temporaryUploadUrl('blobs/1.bin', { contentType: 'image/png' })
+    const { url } = await disk().temporaryUploadUrl('blobs/1.bin', { contentType: 'image/png', contentLength: png.length })
 
     // `x-extra` is not part of what was signed, so the store does not care what a client adds.
     expect((await upload(url, { 'content-type': 'image/png', 'x-extra': 'anything' })).status).toBe(200)
   })
 
   it('answers HEAD and DELETE, and refuses what it does not know', async () => {
-    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: png.length })
     await upload(url, { 'content-type': 'image/png' })
 
     expect(await disk().exists('avatars/1.png')).toBe(true)

@@ -109,7 +109,7 @@ describe('README: use a client you already built', () => {
     expect([...stored.keys()]).toEqual(['avatars/1.png'])
 
     // And the claim made about signed uploads: the URL a client is handed promises no checksum.
-    const { url } = await fileSystem.temporaryUploadUrl('avatars/2.png', { contentType: 'image/png' })
+    const { url } = await fileSystem.temporaryUploadUrl('avatars/2.png', { contentType: 'image/png', contentLength: 5 })
     expect([...new URL(url).searchParams.keys()].filter((name) => /checksum/i.test(name))).toEqual([])
   })
 })

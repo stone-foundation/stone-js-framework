@@ -135,7 +135,7 @@ describe('AzureBlobFileSystem with a client the application built', () => {
     const disk = await freshDriver({ client: own, accountName: 'devstoreaccount1', accountKey })
 
     const download = new URL(await disk.temporaryUrl('a.png', { expiresIn: 60 }))
-    const upload = (await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', expiresIn: 120 }))
+    const upload = (await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5, expiresIn: 120 }))
 
     expect(download.origin + download.pathname).toBe('http://127.0.0.1:10000/devstoreaccount1/media/a.png')
     expect(download.searchParams.get('sp')).toBe('r')

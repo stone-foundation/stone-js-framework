@@ -79,6 +79,10 @@
     },
     {
       "type": "p",
+      "text": "<code>contentType</code> and <code>contentLength</code> are required, on every driver. A URL signed without them would let whoever holds it upload anything, of any size, until it expires, so a call that leaves one out is refused with a <code>CloudFileError</code> that says what to declare, and the same call works on every storage. What the provider then binds is its own: S3 signs the type and the length, Google Cloud Storage signs the type and the size (as a content length range of exactly that size, so the client sends the returned <code>x-goog-content-length-range</code> header), and Azure Blob can bind neither, so read <code>stat()</code> after the upload and delete what you refuse."
+    },
+    {
+      "type": "p",
       "text": "The URL carries no <code>x-amz-checksum-*</code> parameter: nothing in it ties the upload to a checksum computed before the file exists. That holds for the client the driver builds; a client you supply signs as you configured it, see <link to=\"/docs/extensions/cloud-file#use-a-client-you-already-built\">Use a client you already built</link>."
     },
     {

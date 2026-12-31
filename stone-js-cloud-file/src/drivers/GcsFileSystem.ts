@@ -2,7 +2,7 @@ import mime from 'mime'
 import type { Readable } from 'node:stream'
 import { CloudFileError } from '../errors/CloudFileError'
 import type { GcsDriverOptions } from '../declarations'
-import { trimSlashes, trimTrailingSlashes } from '../utils'
+import { declaredUpload, trimSlashes, trimTrailingSlashes } from '../utils'
 import type {
   FileSystem,
   StorageStat,
@@ -224,26 +224,32 @@ export class GcsFileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed target to upload to `path` (direct-to-storage `PUT`).
    *
-   * The V4 signature binds the object, the `PUT` method and the expiry, and the `Content-Type` header
-   * when `contentType` is given: the client must send the value in the returned `headers`. It does
-   * not bind the size: `contentLength` is not used by this driver, so the application checks the
-   * size (and anything it did not sign) on the object once it is uploaded.
+   * The upload has to be declared: `contentType` and `contentLength` are required, because a URL signed
+   * without them would let whoever holds it upload anything, of any size, until it expires. A call
+   * without them is refused with a {@link CloudFileError}.
+   *
+   * The V4 signature binds the object, the `PUT` method and the expiry, the `Content-Type` header, and
+   * the size: it is signed as `x-goog-content-length-range` set to exactly `contentLength,contentLength`,
+   * which Google Cloud Storage enforces on the upload. The client must send both headers returned in
+   * `headers`, unchanged; a request that departs from them is refused.
    *
    * @param path - The destination object path.
-   * @param options - Expiry, and the content type to bind into the signature.
+   * @param options - Expiry, and the content type and length of the upload, both required.
    * @returns The signed upload target: the client must send the returned `headers` unchanged.
+   * @throws {CloudFileError} When the content type or the content length is missing or invalid.
    */
-  async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
+  async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions): Promise<SignedUpload> {
+    const { contentType, contentLength } = declaredUpload(options)
     const expiresIn = options.expiresIn ?? this.expiresIn
+    const headers = { 'content-type': contentType, 'x-goog-content-length-range': `${contentLength},${contentLength}` }
     try {
       const [url] = await (await this.fileHandle(path)).getSignedUrl({
         version: 'v4',
         action: 'write',
         expires: Date.now() + expiresIn * 1000,
-        contentType: options.contentType
+        contentType,
+        extensionHeaders: { 'x-goog-content-length-range': headers['x-goog-content-length-range'] }
       })
-      const headers: Record<string, string> = {}
-      if (typeof options.contentType === 'string') { headers['content-type'] = options.contentType }
       return { url, method: 'PUT', headers, expiresIn }
     } catch (error: any) {
       throw this.wrap(error, `Failed to sign an upload for "${path}"`)

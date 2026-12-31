@@ -54,10 +54,11 @@ export class UploadController {
 
   @Post('/sign')
   async sign (event: IncomingHttpEvent) {
-    const { id } = event.getBody<{ id: string }>({ id: 'new' })
-    // hand the client a short-lived PUT target
+    const { id, size } = event.getBody<{ id: string, size: number }>({ id: 'new', size: 0 })
+    // hand the client a short-lived PUT target, for one type and one size
     return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
       contentType: 'image/png',
+      contentLength: size,
       expiresIn: 600
     })
   }
@@ -69,10 +70,11 @@ export class UploadController {
   constructor ({ fileSystem }) { this.fileSystem = fileSystem }
 
   async sign (event) {
-    const { id } = event.getBody({ id: 'new' })
-    // hand the client a short-lived PUT target
+    const { id, size } = event.getBody({ id: 'new', size: 0 })
+    // hand the client a short-lived PUT target, for one type and one size
     return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
       contentType: 'image/png',
+      contentLength: size,
       expiresIn: 600
     })
   }

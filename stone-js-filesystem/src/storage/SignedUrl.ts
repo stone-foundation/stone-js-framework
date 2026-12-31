@@ -23,8 +23,9 @@ export interface SignedUpload {
   method: string
   /**
    * Headers the client MUST send, unchanged. Some are covered by the signature (`content-type` on S3
-   * and Google Cloud Storage), so a request that departs from them is refused; others are only
-   * required by the provider (`x-ms-blob-type` on Azure Blob, which the signature does not cover).
+   * and Google Cloud Storage, and `x-goog-content-length-range` on Google Cloud Storage), so a request
+   * that departs from them is refused; others are only required by the provider (`x-ms-blob-type` on
+   * Azure Blob, which the signature does not cover).
    */
   headers: Record<string, string>
   /** Seconds until the URL expires. */
@@ -33,21 +34,25 @@ export interface SignedUpload {
 
 /**
  * Options for a temporary (signed) upload URL.
+ *
+ * The upload has to be declared. A URL signed without the type and the size it will carry would let
+ * whoever holds it upload anything, of any size, until it expires, so a driver refuses to sign one.
  */
 export interface TemporaryUploadUrlOptions {
   /** Seconds until the URL expires (driver default applies when omitted). */
   expiresIn?: number
   /**
-   * The `Content-Type` the client will upload with. S3 and Google Cloud Storage sign it: the client
-   * must send exactly the value returned in `headers`. Azure Blob does not bind it (the service SAS
-   * this driver makes has no field for a request header): read it back with `stat()` after the upload.
+   * The `Content-Type` the client will upload with. Required. S3 and Google Cloud Storage sign it: the
+   * client must send exactly the value returned in `headers`. Azure Blob does not bind it (the service
+   * SAS this driver makes has no field for a request header): read it back with `stat()` after the upload.
    */
-  contentType?: string
+  contentType: string
   /**
-   * The exact `Content-Length` of the upload. S3 binds it into the signature; Google Cloud Storage and
-   * Azure Blob ignore it: check the `size` that `stat()` reports after the upload.
+   * The exact `Content-Length` of the upload, in bytes. Required. S3 binds it into the signature and
+   * Google Cloud Storage signs it as a content length range of that size; Azure Blob cannot bind it:
+   * check the `size` that `stat()` reports after the upload.
    */
-  contentLength?: number
+  contentLength: number
 }
 
 /**
@@ -70,11 +75,11 @@ export interface SignedUrlCapable {
    * Mint a short-lived signed target to **upload** to `path` (direct-to-storage).
    *
    * @param path - The destination object path (relative to the disk root/bucket).
-   * @param options - Expiry, and the content type and length to bind where the driver can: S3 binds both,
-   * Google Cloud Storage the type only, Azure Blob neither.
+   * @param options - Expiry, and the content type and length of the upload, both required. A driver binds
+   * them where the provider can: S3 and Google Cloud Storage both, Azure Blob neither.
    * @returns The signed upload target (url, method, required headers, expiry).
    */
-  temporaryUploadUrl: (path: string, options?: TemporaryUploadUrlOptions) => Promise<SignedUpload>
+  temporaryUploadUrl: (path: string, options: TemporaryUploadUrlOptions) => Promise<SignedUpload>
 }
 
 /**
