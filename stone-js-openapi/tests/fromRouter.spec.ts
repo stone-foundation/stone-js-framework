@@ -407,3 +407,90 @@ describe('a route that declares what it answers with', () => {
     expect(Object.keys(operation.responses ?? {})).toEqual(['202'])
   })
 })
+
+describe('what the router adds by itself is not documented', () => {
+  it('leaves out the HEAD the router derives from a GET, and keeps one somebody declared', () => {
+    // The router answers HEAD for every GET and marks that route `isInternalHeader`. Documenting it
+    // gave every GET a twin with the same operationId, which a generated client cannot compile.
+    const derived = routesFromRouter(router(
+      route('/tasks', 'GET', { name: 'tasks.list' }),
+      route('/tasks', 'HEAD', { name: 'tasks.list', isInternalHeader: true }),
+      route('/ping', 'GET', { name: 'ping' }),
+      route('/ping', 'HEAD', { name: 'ping.head' })
+    ))
+
+    expect(derived.map((entry) => `${entry.method} ${entry.path}`)).toEqual(['GET /tasks', 'GET /ping', 'HEAD /ping'])
+  })
+})
+
+describe('the same route on each of its paths', () => {
+  const realRoute = async (options: Record<string, unknown>): Promise<any> => {
+    const { Route } = await import('@stone-js/router')
+    return Route.create({ method: 'GET', handler: () => 'ok', ...options } as any)
+  }
+
+  it('declares a parameter only on the path that has it', async () => {
+    // `/:lang?/about` is two paths from one route, and the shorter one has no `lang`. A path parameter
+    // that is not in its path is a document a tool refuses, however right the other path looks.
+    const derived = routesFromRouter(router(await realRoute({ path: '/:lang?/about', contract: {} })))
+
+    expect(derived.map((entry) => entry.path)).toEqual(['/{lang}/about', '/about'])
+    expect(derived[0].openapi?.parameters).toEqual([{ name: 'lang', in: 'path', required: true, schema: { type: 'string' } }])
+    expect(derived[1].openapi).not.toHaveProperty('parameters')
+  })
+
+  it('keeps the parameters that are not in the path, whichever path it is', async () => {
+    const withQuery = { name: 'page', in: 'query', required: false, schema: { type: 'string' } }
+    const derived = routesFromRouter(router(await realRoute({ path: '/:lang?/about', contract: { parameters: [withQuery] } })))
+
+    expect(derived[1].openapi?.parameters).toEqual([withQuery])
+  })
+})
+
+describe('a GET that lists its resource', () => {
+  const resource = { schema: () => ({ toJSONSchema: () => ({ type: 'object' }) }) }
+  const responseOf = (...routes: any[]): any => routesFromRouter(router(...routes))[0].openapi?.responses?.[200]
+
+  const table: Array<[string, any[], boolean]> = [
+    ['/tasks beside /tasks/:id', [route('/tasks', 'GET', { resource }), route('/tasks/:id', 'GET', {})], true],
+    ['a parameter named differently on the item', [route('/tasks', 'GET', { resource }), route('/tasks/{taskId}', 'GET', {})], true],
+    ['a nested collection beside its item', [route('/projects/:projectId/tasks', 'GET', { resource }), route('/projects/:projectId/tasks/:id', 'GET', {})], true],
+    ['an item route that is itself not documented', [route('/tasks', 'GET', { resource }), route('/tasks/:id', 'GET', { contract: false })], true],
+    ['/tasks with no item route, which gives no sign of a list', [route('/tasks', 'GET', { resource })], false],
+    ['/me, one thing at a literal path, with no item below it', [route('/me', 'GET', { resource }), route('/tasks/:id', 'GET', {})], false],
+    ['/tasks/:id, which is an item', [route('/tasks/:id', 'GET', { resource }), route('/tasks/:id/comments', 'GET', {})], false],
+    ['the root, which has no segment to be a collection of', [route('/', 'GET', { resource }), route('/:id', 'GET', {})], false],
+    ['a POST on the collection', [route('/tasks', 'POST', { resource }), route('/tasks/:id', 'GET', {})], false],
+    ['an item reachable only by another method', [route('/tasks', 'GET', { resource }), route('/tasks/:id', 'DELETE', {})], false],
+    ['an item that is two segments down', [route('/tasks', 'GET', { resource }), route('/tasks/:id/comments', 'GET', {})], false]
+  ]
+
+  it.each(table.map(([name, routes, collection]) => ({ name, routes, collection })))('documents $name as a list: $collection', ({ routes, collection }) => {
+    const response = responseOf(...routes)
+
+    expect(response.collection).toBe(collection ? true : undefined)
+  })
+
+  it('does not take the schema away, the array is said by the generator', () => {
+    const response = responseOf(route('/tasks', 'GET', { resource }), route('/tasks/:id', 'GET', {}))
+
+    expect(response.schema).toBeDefined()
+  })
+
+  it('lets an author state the other thing, because an author who wrote it meant it', () => {
+    const asItem = responseOf(
+      route('/tasks', 'GET', { resource, contract: { responses: { 200: { description: 'One', collection: false } } } }),
+      route('/tasks/:id', 'GET', {})
+    )
+    const asList = responseOf(route('/feed', 'GET', { resource, contract: { responses: { 200: { description: 'Many', collection: true } } } }))
+
+    expect(asItem).toMatchObject({ description: 'One', collection: false })
+    expect(asList).toMatchObject({ description: 'Many', collection: true })
+  })
+
+  it('is stated by the caller when an operation is derived one route at a time', () => {
+    const operation = operationFromRoute(route('/tasks', 'GET', { resource }), {}, [], true)
+
+    expect(operation.responses?.[200].collection).toBe(true)
+  })
+})

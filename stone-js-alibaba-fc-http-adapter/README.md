@@ -65,11 +65,13 @@ export const App = defineStoneApp(
 )
 ```
 
-`run()` returns the `(req, resp, context)` handler FC invokes:
+`run()` returns the `(req, resp, context)` handler FC invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the FC HTTP function entry
-exports.handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const handler = await stoneApp({ modules: [Application] }).run()
 ```
 
 ## Documentation

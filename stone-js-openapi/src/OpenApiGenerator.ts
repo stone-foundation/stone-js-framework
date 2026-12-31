@@ -11,19 +11,31 @@ import {
   OpenApiOperation
 } from './declarations'
 
+/** The scheme a protected route requires: a bearer token in the `Authorization` header. */
+const BEARER_SCHEME = { type: 'http', scheme: 'bearer' }
+
+/** The name a route's `auth` requirement uses unless the application chose another. */
+const DEFAULT_SECURITY_SCHEME = 'bearerAuth'
+
 /**
- * Builds an OpenAPI 3.0 document from your Zod schemas and routes.
+ * Builds an OpenAPI 3.0.3 document from your Zod schemas and routes.
  *
  * You describe operations declaratively (request/response as Zod schemas or raw JSON Schema); the
  * generator converts them, assembles parameters, request bodies and responses, and emits a valid
  * document you can serve as JSON and render with Swagger UI. It is decoupled from the router:
  * feed it routes via {@link OpenApiGenerator.addRoutes} or add paths explicitly.
+ *
+ * The document is OpenAPI 3.0.3, and stays so: what a schema says is said in the 3.0 dialect, and the
+ * document is self-consistent. Every security scheme an operation requires is defined, and no two
+ * operations share an `operationId`.
  */
 export class OpenApiGenerator {
   private readonly servers: OpenApiServer[] = []
   private readonly tags: Array<{ name: string, description?: string }> = []
   private readonly paths: Record<string, Record<string, unknown>> = {}
   private readonly schemas: Record<string, JsonSchema> = {}
+  /** The schemes this generator knows how to define. Only the ones an operation requires are emitted. */
+  private readonly securitySchemes: Record<string, Record<string, unknown>> = { [DEFAULT_SECURITY_SCHEME]: BEARER_SCHEME }
 
   /**
    * @param info - The document info.
@@ -110,6 +122,10 @@ export class OpenApiGenerator {
    * @returns This generator.
    */
   addRouter (router: RouterLike, registries: DerivationRegistries = {}): this {
+    // A route's `auth` names a scheme, and the name is the application's to choose. What it stands for
+    // is a bearer token, which is what `auth` checks, so the name is defined as one.
+    if (registries.securityScheme !== undefined) { this.securitySchemes[registries.securityScheme] = BEARER_SCHEME }
+
     return this.addRoutes(routesFromRouter(router, registries))
   }
 
@@ -128,14 +144,108 @@ export class OpenApiGenerator {
    * @returns The document.
    */
   build (): OpenApiDocument {
+    const paths = this.withUniqueOperationIds()
+    const securitySchemes = this.requiredSecuritySchemes(paths)
+    const hasComponents = Object.keys(this.schemas).length > 0 || Object.keys(securitySchemes).length > 0
+
     return {
       openapi: '3.0.3',
       info: this.info,
       ...(this.servers.length > 0 ? { servers: this.servers } : {}),
       ...(this.tags.length > 0 ? { tags: this.tags } : {}),
-      paths: this.paths,
-      ...(Object.keys(this.schemas).length > 0 ? { components: { schemas: this.schemas } } : {})
+      paths,
+      ...(hasComponents
+        ? { components: { schemas: this.schemas, ...(Object.keys(securitySchemes).length > 0 ? { securitySchemes } : {}) } }
+        : {})
     }
+  }
+
+  /**
+   * The paths, with an `operationId` of its own on every operation.
+   *
+   * An `operationId` names an operation for whoever generates a client from the document, and two
+   * operations with one name are two functions with one name. The router makes it easy to produce
+   * that: a definition answering two methods carries one name, and a route with an optional segment
+   * is two paths. The first operation keeps the name it was given, and a later one that would repeat
+   * it takes its method as a suffix (`tasks.list.head`), then a counter if even that is taken.
+   *
+   * @returns The paths, where an operation that needed no new name is the very object that was added.
+   */
+  private withUniqueOperationIds (): Record<string, Record<string, unknown>> {
+    const taken = new Set<string>()
+    const paths: Record<string, Record<string, unknown>> = {}
+
+    for (const [path, item] of Object.entries(this.paths)) {
+      paths[path] = {}
+
+      for (const [method, operation] of Object.entries(item)) {
+        const id = (operation as { operationId?: string }).operationId
+
+        if (id === undefined) {
+          paths[path][method] = operation
+          continue
+        }
+
+        const unique = this.uniqueId(id, method, taken)
+
+        taken.add(unique)
+        paths[path][method] = unique === id ? operation : { ...(operation as object), operationId: unique }
+      }
+    }
+
+    return paths
+  }
+
+  /**
+   * A name nobody has taken, as close to the wanted one as it can be.
+   *
+   * @param wanted - The name the operation was given.
+   * @param method - The operation's method.
+   * @param taken - The names already used.
+   * @returns The wanted name, or the closest free one.
+   */
+  private uniqueId (wanted: string, method: string, taken: Set<string>): string {
+    let candidate = wanted
+    let count = 1
+
+    while (taken.has(candidate)) {
+      candidate = count === 1 ? `${wanted}.${method}` : `${wanted}.${method}.${count}`
+      count++
+    }
+
+    return candidate
+  }
+
+  /**
+   * The security schemes the operations require, each with its definition.
+   *
+   * A requirement naming a scheme nothing defines is a document no tool can use: a client generator
+   * cannot know what to send. The schemes this generator derives are defined, and one an author wrote
+   * by hand that nothing defines is reported, because the document cannot define what it cannot know.
+   *
+   * @param paths - The paths, with every operation.
+   * @returns The definitions to publish.
+   */
+  private requiredSecuritySchemes (paths: Record<string, Record<string, unknown>>): Record<string, Record<string, unknown>> {
+    const required = new Set(
+      Object.values(paths).flatMap((item) => Object.values(item)).flatMap(
+        (operation) => ((operation as { security?: Array<Record<string, string[]>> }).security ?? []).flatMap(Object.keys)
+      )
+    )
+    const defined: Record<string, Record<string, unknown>> = {}
+
+    for (const name of required) {
+      if (this.securitySchemes[name] !== undefined) {
+        defined[name] = this.securitySchemes[name]
+      } else {
+        this.onSkipped?.({
+          what: `the security scheme "${name}"`,
+          reason: 'an operation requires it and nothing defines it, so the document is not self-consistent'
+        })
+      }
+    }
+
+    return defined
   }
 
   /**
@@ -175,9 +285,11 @@ export class OpenApiGenerator {
     const responses = operation.responses ?? { 200: { description: 'OK' } }
     result.responses = Object.fromEntries(
       Object.entries(responses).map(([code, response]) => {
-        const described = response.schema === undefined
+        const item = response.schema === undefined
           ? undefined
           : this.describe(response.schema, 'output', `the ${code} response`)
+        // A collection is a JSON array of what the schema describes, which is what a list answers.
+        const described = item !== undefined && response.collection === true ? { type: 'array', items: item } : item
         return [
           code,
           described === undefined
@@ -209,7 +321,7 @@ export class OpenApiGenerator {
    */
   private describe (schema: SchemaInput, direction: SchemaDirection, what: string): JsonSchema | undefined {
     try {
-      return toJsonSchema(schema, direction)
+      return toJsonSchema(schema, direction, (reason) => this.onSkipped?.({ what, reason }))
     } catch (error: any) {
       this.onSkipped?.({ what, reason: String(error?.message ?? error) })
       return undefined
