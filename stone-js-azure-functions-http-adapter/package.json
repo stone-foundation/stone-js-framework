@@ -74,6 +74,7 @@
     "@stone-js/core": "workspace:*",
     "@stone-js/filesystem": "workspace:*",
     "@stone-js/http-core": "workspace:*",
+    "@stone-js/router": "workspace:*",
     "@types/node": "^24.0.7",
     "@types/statuses": "^2.0.5",
     "@vitest/coverage-v8": "^4.1.12",

@@ -1,7 +1,7 @@
 import { AuthzOptions } from '../declarations'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
 import { AuthzServiceProvider } from '../AuthzServiceProvider'
-import { AbilityMiddleware } from '../middleware/AbilityMiddleware'
+import { AbilityMiddleware, MetaAbilityMiddleware } from '../middleware/AbilityMiddleware'
 import { MetaCanRouteMiddleware } from '../middleware/CanRouteMiddleware'
 
 /**
@@ -27,7 +27,8 @@ export interface AuthzBlueprint extends StoneBlueprint {
  * Opt-in blueprint: import and register it to enable authorization.
  *
  * It contributes the authz service provider and a kernel middleware that builds the current
- * principal's ability and attaches it to every request. Both `stone.providers` and
+ * principal's ability and attaches it to every request, after `@stone-js/auth` has authenticated the
+ * request whichever of the two modules the application enabled first. Both `stone.providers` and
  * `stone.kernel.middleware` are arrays, so this merges with the rest of the app. Configure
  * `stone.authz.resolveAbility` to build abilities from your users; guard routes with
  * `authorize(action, subject)`.
@@ -40,7 +41,8 @@ export const authzBlueprint: AuthzBlueprint = {
     ],
     kernel: {
       middleware: [
-        { module: AbilityMiddleware, isClass: true }
+        // Its priority, which keeps it after authentication, is declared with the middleware.
+        { ...MetaAbilityMiddleware, module: AbilityMiddleware }
       ]
     },
     router: {

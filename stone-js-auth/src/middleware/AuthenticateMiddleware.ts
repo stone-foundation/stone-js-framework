@@ -1,5 +1,5 @@
-import { IBlueprint, NextMiddleware, Promiseable, type MetaMiddleware } from '@stone-js/core'
-import { AuthOptions, IAuthenticator, JwtClaims } from '../declarations'
+import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { AuthOptions, IAuthenticator } from '../declarations'
 import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
 
 /**
@@ -12,7 +12,7 @@ import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
  */
 export class AuthenticateMiddleware {
   private readonly authenticator: IAuthenticator
-  private readonly resolveUser: (claims: JwtClaims) => Promiseable<unknown>
+  private readonly resolveUser: NonNullable<AuthOptions['resolveUser']>
 
   /**
    * @param dependencies - Auto-wired container services.
@@ -37,8 +37,10 @@ export class AuthenticateMiddleware {
     if (token.length > 0) {
       const claims = await this.authenticator.verify(token)
       // Awaited: resolving a principal is a store lookup in any real application. Awaiting a
-      // synchronous resolver's plain value is a no-op, so both forms work unchanged.
-      const user = await this.resolveUser(claims)
+      // synchronous resolver's plain value is a no-op, so both forms work unchanged. The event goes
+      // along as the second argument: what a first account depends on (the channel, the address,
+      // the language) is in the request and not in the token.
+      const user = await this.resolveUser(claims, event)
       event.setMetadataValue('auth', claims)
       event.setUserResolver(() => user)
     }

@@ -21,7 +21,18 @@ AzureFunctionsContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse
-> {}
+> {
+  /**
+   * Whether the invocation fails when the handler throws.
+   *
+   * Azure only treats a trigger invocation (Queue Storage, Service Bus, Event Grid, Event Hub, Timer, Blob) as failed when the handler rejects.
+   * The adapter therefore rejects with the original error by default. Set it to `false` when the
+   * app manages failures itself: the invocation then resolves with the error handler's response.
+   *
+   * @defaultValue true
+   */
+  rethrowOnError?: boolean
+}
 
 /**
  * Blueprint interface for the Azure Functions Adapter.

@@ -31,7 +31,7 @@ describe('AuthzServiceProvider', () => {
 describe('authzBlueprint', () => {
   it('contributes the provider and the ability middleware', () => {
     expect(authzBlueprint.stone.providers).toContain(AuthzServiceProvider)
-    expect(authzBlueprint.stone.kernel?.middleware).toContainEqual({ module: AbilityMiddleware, isClass: true })
+    expect(authzBlueprint.stone.kernel?.middleware).toContainEqual({ module: AbilityMiddleware, isClass: true, priority: 10.1 })
     expect(authzBlueprint.stone.authz).toBeDefined()
   })
 })

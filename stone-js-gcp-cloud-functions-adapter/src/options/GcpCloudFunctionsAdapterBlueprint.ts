@@ -21,7 +21,18 @@ GcpCloudFunctionsContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse
-> {}
+> {
+  /**
+   * Whether the invocation fails when the handler throws.
+   *
+   * GCP only treats an event-driven invocation (Pub/Sub, Cloud Storage, Eventarc, schedulers) as failed when the handler rejects.
+   * The adapter therefore rejects with the original error by default. Set it to `false` when the
+   * app manages failures itself: the invocation then resolves with the error handler's response.
+   *
+   * @defaultValue true
+   */
+  rethrowOnError?: boolean
+}
 
 /**
  * Blueprint interface for the GCP Cloud Functions Adapter.

@@ -67,6 +67,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/core": "workspace:*",
     "@stone-js/http-core": "workspace:*",
+    "@stone-js/node-http-adapter": "workspace:*",
     "@stone-js/router": "workspace:*",
     "@stone-js/testing": "workspace:*",
     "@types/node": "^24.0.7",

@@ -18,6 +18,40 @@ const routeOf = (path: string, method: string, options: Record<string, unknown> 
   getOption: (key: string, fallback?: unknown) => options[key] ?? fallback
 })
 
+describe('OpenApiHandler: the origin it advertises', () => {
+  // The Node adapter builds `event.url` from the hostname alone, so it carries no port, while the
+  // `Host` header carries the one the caller used.
+  const advertised = (url: string, host?: unknown): string => {
+    const handler = new OpenApiHandler({ container: containerOf(), blueprint: blueprintOf({}) })
+    return (handler.spec({ url: new URL(url), headers: host === undefined ? {} : { host } } as any).servers as any)[0].url
+  }
+
+  const table: Array<[string, string, unknown, string]> = [
+    ['the port the Host header names', 'http://localhost/openapi.json', 'localhost:8080', 'http://localhost:8080'],
+    ['the port, whatever the case of the host', 'http://localhost/openapi.json', 'LocalHost:8080', 'http://localhost:8080'],
+    ['an IPv6 literal with its port', 'http://[::1]/openapi.json', '[::1]:3000', 'http://[::1]:3000'],
+    ['https on a port of its own', 'https://api.test/openapi.json', 'api.test:8443', 'https://api.test:8443'],
+    ['no port when the header names none', 'http://localhost/openapi.json', 'localhost', 'http://localhost'],
+    ['no port when there is no Host header', 'http://localhost/openapi.json', undefined, 'http://localhost'],
+    ['the default port of the scheme as no port at all', 'http://localhost/openapi.json', 'localhost:80', 'http://localhost'],
+    ['the port the url already carries', 'http://localhost:9000/openapi.json', 'localhost:8080', 'http://localhost:9000'],
+    ['no port from a header naming another host', 'http://localhost/openapi.json', 'evil.test:6666', 'http://localhost'],
+    ['no port that is not a number', 'http://localhost/openapi.json', 'localhost:abc', 'http://localhost'],
+    ['no port that cannot exist', 'http://localhost/openapi.json', 'localhost:99999', 'http://localhost'],
+    ['no port from a header that is not text', 'http://localhost/openapi.json', ['localhost:8080'], 'http://localhost']
+  ]
+
+  it.each(table)('advertises %s', (_name, url, host, expected) => {
+    expect(advertised(url, host)).toBe(expected)
+  })
+
+  it('also reads a plain string url, and an event with no headers at all', () => {
+    const handler = new OpenApiHandler({ container: containerOf(), blueprint: blueprintOf({}) })
+
+    expect((handler.spec({ url: 'http://localhost:7000/openapi.json' } as any).servers as any)[0].url).toBe('http://localhost:7000')
+  })
+})
+
 describe('OpenApiHandler', () => {
   describe('spec', () => {
     it('advertises the host that answered, not a build-time value', () => {
