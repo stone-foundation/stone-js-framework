@@ -102,9 +102,6 @@ import { Routing } from '@stone-js/router'
 import { CloudFile } from '@stone-js/cloud-file'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
-// See the gotcha below: ask the AWS SDK for a checksum only when an operation requires one.
-process.env.AWS_REQUEST_CHECKSUM_CALCULATION ??= 'WHEN_REQUIRED'
-
 // Only for an S3-compatible store (R2, MinIO, Spaces...). Leave it unset for AWS S3.
 const endpoint = getString('UPLOADS_ENDPOINT', '')
 
