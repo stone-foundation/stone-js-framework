@@ -1,5 +1,152 @@
 # @stone-js/use-react-native
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 57a2979: fix(modules): no state kept between events, a declaration nothing reads is refused, and the limits left open are closed
+
+  The follow-ups of the 0.9.0 audit. Each change below is covered by a test that runs the real kernel (or the real adapter on a real event), and was red before the change.
+
+  **A module kept state in the process, and one event could use what another had booted.** The kernel and the container are built for each event, so a static field set by "the last event that booted" belongs to nobody. Removed: `EventBusManager.setInstance` and `getInstance`; `CacheManager.setInstance` and `getInstance`; `I18nManager.setInstance` and `getInstance` and the standalone `t()` helper; the static managers of `@stone-js/queue` (`QueueManager`, `JobRegistry`), `@stone-js/notifications` and `@stone-js/rate-limit`; `NativeRuntime.current` and `share` in `@stone-js/use-react-native`; `ReactRuntime.instance` and `UseReactServiceProvider.boot` in `@stone-js/use-react`. A manager lives in the container of its event and nowhere else. `@Snapshot` wrote the data one request loaded into the snapshot of another request running at the same time (a user's data rendered into another user's page); it now writes into the snapshot of its own event. `@Cacheable`, `@CacheEvict` and `@CachePut` wrote into the cache of whichever event booted last; they now use the cache of the event their service was built for. `@stone-js/service-container` adds `containerOf(instance)` for that (re-exported by `@stone-js/core`).
+
+  **`@stone-js/realtime` keeps `RealtimeManager.setInstance` and `getInstance`.** The two WebSocket adapters read it because an adapter has no container of its own. This is recorded for after 1.0.0, not fixed.
+
+  **A decorator that nothing reads is refused at start.** `@Protect`, `@Can`, `@Validate`, `@Throttle` and `@Returns` are read by a route middleware. On the one handler of an application with no router nothing read them, and the application served the handler unguarded, unvalidated, unthrottled or unshaped. Each module now throws a `SetupError` that names the handler, the declaration and the router to enable.
+
+  **A route and its handler both hold.** `ProtectRouteMiddleware` read `@Protect` of the handler only when the route declared no `auth`, so a controller under `auth: 'admin'` with `@Protect('write')` on a method asked for `admin` alone. The two now add up: the scopes are the union, and a bare `true` only says "signed in".
+
+  **A signed upload says what it accepts.** A URL signed with no type and no size lets whoever holds it upload anything of any size until it expires. `temporaryUploadUrl()` now requires `contentType` and `contentLength` on the S3, Google Cloud Storage and Azure Blob drivers, and refuses a call without them with a `CloudFileError` that says what to declare. S3 signs both as before; Google Cloud Storage now signs the size as `x-goog-content-length-range` and returns that header; Azure cannot bind either in a SAS, so it requires them for a portable call and leaves the check to `stat()` after the upload.
+
+  **`useOn()` of the router no longer writes into the Blueprint.** It added its middleware to the route definition objects, which every event of the process shares, so each event built its routes from the middleware of every event before it; and it found the route by name, which for a GET route is its HEAD twin, so the middleware never reached the GET route of the event that asked. It now attaches to every route that carries the name, on the router of the event.
+
+  **An alias of an alias resolves.** `container.alias(a, b)` where `b` is itself an alias was accepted and the first `make()` failed. The final key is resolved where the alias is made, and a loop throws a `ContainerError`.
+
+  **The telemetry exporter is flushed when the adapter stops.** `flush()` existed and nothing called it, so a buffering exporter lost what it held at shutdown. `@stone-js/telemetry` registers an `onStop` hook that flushes it, waits two seconds at most, and never fails the shutdown.
+
+  **A `stone.http.body.limit` that is not a size is an error on every HTTP adapter.** Node, Lambda, Tencent SCF and Cloud Functions read `bytes.parse(value) ?? 100000`, so `'a lot'` became 100000 bytes without a word, while Fetch, Azure and Alibaba already raised a `SetupError`. All seven now answer `500` and the log names the key. On Cloud Functions the Functions Framework has read the body before the function runs, so the platform's limit is the one that applies, and the documentation now says so.
+
+  **MCP.** A request whose `Origin` has the host and port of the request is the site calling its own endpoint: it passes without an entry in `stone.mcp.allowedOrigins`. The text of a failed tool stays generic for an unplanned error and is shown for an error that declares a client status; the `agent-superpowers` starter declares `statusCode = 422`.
+
+  **Documentation.** A refused notification dispatch is `queued: false` with a failed outcome per channel (the page said `queued: true`); a secret hides every cookie that is not signed; a request line that names another origin is a `400`; the Fetch, Azure and Alibaba pages no longer say they apply no size limit, and say a multipart body is not parsed; the CLI reference says what `stone export` configs need to resolve.
+
+  ## Breaking
+
+  - `EventBusManager`, `CacheManager`, `I18nManager`. Before: `setInstance()` and `getInstance()` gave the manager of the last event that booted. After: ask the container, `constructor ({ eventBus })`, `container.make('eventBus')`, `constructor ({ i18n })`.
+  - `t()` of `@stone-js/i18n`. Before: `t('key')` read the process-wide manager. After: inject `{ i18n }` and call `this.i18n.forNamespace(ns).t('key')`, or use the translator of the event.
+  - `translatorFor(event)`. Before: an event with no translator got the process manager. After: it throws an `I18nError` that names `SetLocaleMiddleware`; add the middleware.
+  - `QueueManager`, `JobRegistry`, `NotificationManager`, `RateLimitManager`. Before: a static held the last manager built. After: the statics are gone; take the manager from the container.
+  - `NativeRuntime.current` and `share()`, `ReactRuntime.instance`, `UseReactServiceProvider.boot`. Before: a process-wide runtime. After: gone; the runtime is in the container of the event.
+  - `@Cacheable`, `@CacheEvict`, `@CachePut`, `@Snapshot`. Before: they used the cache or the runtime of the last event that booted, and `@Snapshot` answered `undefined` without running the method when there was none. After: they use the one of the container that built their service, and a service no container built simply runs.
+  - `@Protect`, `@Can`, `@Validate`, `@Throttle`, `@Returns` on the one handler of an application with no router. Before: the application started and the declaration did nothing. After: it throws a `SetupError` at start; enable the router, or remove the declaration.
+  - `@Protect` on a handler under a route that has `auth`. Before: the handler's scopes were ignored. After: the scopes of the two add up, so a handler that relied on its own scopes being ignored now needs what the route asks for as well.
+  - `temporaryUploadUrl(path, options)`. Before: `contentType` and `contentLength` were optional and an upload URL could be signed with neither. After: both are required, and a call without them throws a `CloudFileError`; pass `{ contentType: 'image/png', contentLength: file.size }`. In `@stone-js/filesystem` the two fields of `TemporaryUploadUrlOptions` are now required, which is a compile error for a call that left them out.
+  - Google Cloud Storage signed uploads. Before: the size was not signed. After: the URL signs `x-goog-content-length-range` and the headers returned with it must be sent by the client.
+  - `router.useOn(name, middleware)`. Before: the middleware was added to the definitions of the Blueprint and could reach routes of later events. After: it is attached to the routes of the router that called it, every route carrying the name.
+  - `container.alias(alias, target)`. Before: an alias of an alias was accepted and failed at the first `make()`. After: it resolves to the final key, and an alias that loops, or points at itself, throws a `ContainerError`.
+  - `stone.http.body.limit` with a value that is not a size, on Node, Lambda, Tencent SCF and Cloud Functions. Before: the limit became `100000` bytes silently. After: every request answers `500` and the log names the key; write a number of bytes or a size such as `'2mb'`.
+  - `stone.http.cookie.secret` set on an application that already has cookies. Before: a cookie that was not signed was read as a plain value. After: it reads as absent, including one set by client-side code and one set before the secret was enabled; read those in the browser, and expect users to sign in again once.
+  - A request path that starts with `//` or `/\`. Before: it was read as a host. After: it is a `400` on every HTTP adapter, and no setting allows it.
+  - `stone.http.allowMethodOverride`. Before: `true` by default. After: `false` by default (an opt-in), set it to `true` to keep the override of a form; the key is also now read by Lambda and Tencent SCF.
+  - `getServerContent` of `@stone-js/use-react`. Before: it returned a string. After: it returns a `Promise<string>`; `await` it.
+
+- ea807fa: refactor(api): three internals leave the public barrel
+
+  `internalUseReactBlueprint`, `internalUseReactNativeBlueprint` and `STONE_BRAND_COLOR` were exported from the package index although nothing outside the package may rely on them: the first two assemble the package's own blueprint, the third is the CLI banner's colour. They are no longer reachable from the package entry point.
+
+  ### Breaking
+
+  - Before: `import { internalUseReactBlueprint } from '@stone-js/use-react'`. After: not exported. Merge `useReactBlueprint`, or declare the options you need.
+  - Before: `import { internalUseReactNativeBlueprint } from '@stone-js/use-react-native'`. After: not exported. Merge `useReactNativeBlueprint`.
+  - Before: `import { STONE_BRAND_COLOR } from '@stone-js/node-cli-adapter'`. After: not exported.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- f80b388: fix(use-react-native): the `/navigation` entry shares the renderer's modules, so the README's root example runs
+
+  The first navigation example of the README, `registerRootComponent(() => <StoneNativeStack />)` with `StoneNativeStack` imported from `@stone-js/use-react-native/navigation`, failed at launch with "No screen stack yet".
+
+  The root component is mounted outside every event, so it has no service container and reaches the screen stack through the one the build phase publishes in a module variable (`currentStack`). The package is built as several bundles, and `dist/navigation.js` is one of them, so that `@react-navigation/native` stays optional. A bundle of its own inlines every module it imports: it carried a second copy of the hooks and of that module variable. The build phase filled the copy inside `dist/index.js`, which is the one `.` resolves to, and the navigator read the other one, which nothing ever filled. The test suite imports `src/`, where there is a single module, so it could not see it.
+
+  `dist/navigation.js` now imports what it needs from `./index.js` instead of carrying a copy: `useScreens` and `useScreenStack` are the renderer's own, and so is the state they read. The two entry points share one module in a bundler that resolves the package's `exports` and in one that does not, because the import is a path next to the file and not the package name. The same applies to `UseReactNativeError`: the navigator throws the class the main entry exports, so an `instanceof` on it recognises it. The exports of both entries are unchanged.
+
+  An application that mounts `StoneNativeStack` at the root, as the README shows, should update. An application that uses `StoneNativeApp`, from the main entry, was not affected.
+
+  The new test imports the built package through both entry points, as an application does, boots a real application with the router and the adapter, mounts the README's example, and checks that the README still contains it as written.
+
+- cc6f6d6: fix(use-react-native): the native navigator reaches the stack the build published
+
+  `StoneNativeStack`, the root navigator the README recommends, threw "No screen stack yet" on a device after the build had published the stack. Reported against 0.8.20 by a large product built with Stone.js, and reproduced from the published tarball.
+
+  **Cause.** The navigator is a bundle of its own, `dist/navigation.js`, so that `@react-navigation/native` and its native dependencies stay optional. A bundle is a copy: `currentStack` was compiled into it a second time, with its own `let current`. The build phase calls `setCurrentScreenStack` from the renderer bundle (`dist/index.js`), so only that copy was ever filled, and the navigator, mounted at the root where there is no event and so no container, read the empty one. Inside a screen the container answers, which is why only the root failed.
+
+  **Fix.** The stack is kept under a `Symbol.for` registry key instead of a variable of the module, so every copy of the module reaches the one stack: the navigator's bundle, and a second installed copy of the package too. The public surface is unchanged.
+
+  **Why no test saw it.** Every suite loaded the source once, as one module graph, and most gave the navigator a context above it, so the root case never ran across two copies. The new suite loads the module twice with the registry reset in between, which is what two bundles are, and mounts the navigator at the root with no context. Both new failing cases reproduced the production error before the change. The same scenario run against the `dist` of the published 0.8.20 throws "No screen stack yet", and against the rebuilt `dist` it renders.
+
+- 6174ca3: fix(use-react-native): `StoneNativeStack` shows the screen Stone pushed
+
+  `StoneNativeStack` declared one `<Stack.Screen>` per screen of Stone's stack and nothing else. A native stack navigator does not move when its list of declared screens grows: declaring a screen says that it exists, and the navigator's own state decides which one is on display, which only changes when an action is dispatched. So the application launched on its first screen and stayed there. A `navigate('/tasks')` resolved the route, ran its loader, put the screen on Stone's stack, and the user kept looking at the home screen. Only a reset showed the new screen, by accident: the navigator starts again from its first declared screen when it is left with none.
+
+  The component now asks the navigator for the screen on top of Stone's stack, by name, every time it changes (`navigate(key, undefined, { pop: true })` on a container reference): a `push`, a `replace`, a `reset` and a `goBack` all end with the right screen on display, and a screen already in the navigator is gone back to instead of being stacked a second time. It also does so once the container is ready, for a screen that was already there at launch (a deep link opening a page on top of the home page). What Stone removed needs no action, because the navigator drops a route whose screen is no longer declared. A swipe back is unchanged: it is reported to Stone, and the navigator is already where Stone then is.
+
+  Nothing changes in what an application writes: `StoneNativeStack` takes the same options.
+
+  An application that uses `StoneNativeStack` should update: until it does, navigation from a screen changes Stone's stack and not the display.
+
+- db24f32: fix(use-react-native): `useScreens()` no longer loses a screen pushed before it subscribes
+
+  `useScreens()` read the stack when the component rendered and subscribed to it in an effect, and it never read the stack again once subscribed. A screen pushed between those two moments reached nobody: the stack held it, the component showed nothing, and nothing pushed afterwards would wake it up, because the next push only reports the stack as it is then.
+
+  That window exists in a real application. `registerRootComponent` mounts the root component while the adapter is still resolving the launch intent, and which of the two finishes first is the platform's to decide. When the intent won the race after the first render, `StoneNativeApp` and `StoneNativeStack` both stayed on their `fallback` for good, a splash screen that never ended. The `@stone-js/use-react-native/navigation` bundle carries its own copy of the hook, and it had the same defect.
+
+  The hook now reads the stack again right after it subscribes, so the launch screen is shown whichever finishes first. It keeps the same array when nothing moved, so the usual case does not render one more time. The same read also fixes a component that is handed a different stack: it used to keep showing the screens of the first one.
+
+  Nothing changes for an application: no new export, no signature change. An application that stayed on its splash screen on some launches should update.
+
+- 916f792: docs: the examples in the READMEs and in the JSDoc inject services the way the container does
+
+  A class the container builds receives the container, one object, and takes what it needs from it by name. The READMEs of cache, cloud-file, event-bus, queue, realtime, notifications, node-ws-adapter, aws-apigw-ws-adapter and use-react-native, and the JSDoc of `@JobHandler`, `@RealtimeGateway`, `@Policy`, `@HealthCheck`, `@ValidationSchema` and `@ApiResource`, wrote `constructor (private readonly cache) {}` instead. A parameter property binds the whole container to `this.cache`, so every method the example then called (`remember`, `put`, `emit`, `dispatch`, `to`, `notify`, `find`) was looked up in the container as a binding and failed with `Failed to resolve a binding with a key of type string with a value of 'remember' from the service container.` An assistant copies what a README shows, so the mistake was copied with it. The examples now read `constructor ({ cache }) { this.cache = cache }`, the form the starters, `@stone-js/i18n` and the documentation use.
+
+  Each corrected example was run in a real application booted with `createTestApp` (the injected service answers; the old form throws the error above), including a gateway reached through the key router, a job handler fed by the worker, and a notice, a channel and a notifier built from their own dependencies.
+
+  Four other examples did not work either, and are corrected:
+
+  - **event-bus**: `emit(..., { targets: ['local', 'cloud'] })` threw `No event-bus connection registered under "cloud"`. A target is the name of a connection, and `@EventBus({ driver: 'eventbridge' })` names its connection after its driver, so the target is `'eventbridge'`.
+  - **edge-adapter**: `serveCloudflare(Application)` booted an application with no handler and answered `500`. The helper takes its options: `serveCloudflare({ modules: [Application] })`.
+  - **notifications**: the notice examples passed `{ lng: locale }` to `i18n.t`. The one-off locale option of the translator is `locale` (`lng` only worked by falling through to the translation engine).
+  - **rate-limit**: `event.getUser()?.userId` does not compile on a typed event, because `getUser` is generic and defaults to `undefined`. The example now says `event.getUser<{ userId: string }>()`.
+
+  The `@ApiResource` and `Resource` examples also pass what the container hands them to `super(dependencies)`. Calling `super()` with nothing left the resource with its own contract checker, whatever `contractChecker` the application had bound.
+
+  No code changes.
+
+- 5771a10: docs: the examples inject services the way the container builds a class, and say what a handler decorator needs
+
+  The container builds a class by handing it itself, a proxy that resolves a service by the name it is asked for. The README examples of nine packages wrote `constructor (private readonly realtime) {}`, which keeps that proxy as `realtime`: the first call on it (`this.realtime.to(...)`, `this.queue.dispatch(...)`) threw a `ContainerError`. A class has to name what it needs by destructuring its first parameter, `constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }`, so the examples now do, in the READMEs and in the JSDoc of `@RealtimeGateway`, `@JobHandler`, `@ApiResource`, `@ValidationSchema`, `@Policy` and `@HealthCheck`. The `@stone-js/cache` example also defines the `compute` method it calls, and the `@stone-js/resources` example, which defined a resource from a function and threw `A resource schema must be runnable`, now defines it from a schema.
+
+  `@Validate`, `@Returns`, `@Protect`, `@Can` and `@Throttle` were documented as working in a single-handler application, a CLI command or the browser, without a router. They do not: each is read by a middleware registered on the router's middleware, so an application without a router has nothing that reads it, a body that breaks the schema reaches the handler, a hidden field leaves, a caller who is not authenticated or allowed reaches the handler, and a throttled handler is never throttled. The JSDoc and the README now say so. Nothing changes in how the code behaves.
+
+  Each README example is now read from disk by a behavior test of its package, compiled the way the build compiles it, and run on the real package.
+
+- Updated dependencies [a522a97]
+- Updated dependencies [9f8ed31]
+- Updated dependencies [5e2fa3a]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [c4a56a8]
+- Updated dependencies [b11fac0]
+- Updated dependencies [b11fac0]
+  - @stone-js/use-react-core@0.8.21
+  - @stone-js/use-view@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

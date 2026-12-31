@@ -1,5 +1,198 @@
 # @stone-js/openapi
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 0bd2ce5: refactor(api): a name exported by a Stone.js package means one thing in the whole monorepo
+
+  Ten names were exported by two or three packages with different meanings, or described something with the name of something else. Each now says what it is.
+
+  - `@stone-js/openapi`: `HttpMethod` (lowercase `'get' | 'post' | ...`, the OpenAPI spelling) is `OpenApiHttpMethod`. `openapiCliPlugin` and `OpenapiCliPluginOptions` are `openApiCliPlugin` and `OpenApiCliPluginOptions`.
+  - `@stone-js/browser-core`: `HttpMethod` (only `'GET'`) is `BrowserHttpMethod`, and `IRoute` is `IBrowserRoute`.
+  - `@stone-js/http-core`: `IRoute` is `IHttpRoute`.
+  - `@stone-js/pipeline`: `HookName` is `PipelineHookName`, and `defineMiddleware`, which wraps a pipe and shares its name with the core function that registers a middleware on the kernel, is `definePipe`.
+  - `@stone-js/mcp-dev`: `CommandOptions` is `McpDevCommandOptions`.
+  - `@stone-js/authz`: the class re-exported from CASL as `ForbiddenError` is `AbilityForbiddenError`. `@stone-js/http-core` has its own `ForbiddenError`; both answer 403, and the test says so.
+  - `@stone-js/cache`: `StoreConfig` is `CacheStoreConfig`. `@stone-js/event-bus`: `ConnectionOptions`, `ConnectionFactory` and `ConnectionThunk` are `EventBusConnectionOptions`, `EventBusConnectionFactory` and `EventBusConnectionThunk`. `@stone-js/realtime`: `ConnectionOptions` is `RealtimeConnectionOptions`.
+
+  `HttpMethod` of `@stone-js/router` and of `@stone-js/http-core` stay, as two declarations of the same union: the router runs in a browser and cannot depend on `http-core`. A type test in `@stone-js/use-react-core` fails if they ever disagree.
+
+  ### Breaking
+
+  - Before: `HttpMethod` from `@stone-js/openapi`. After: `OpenApiHttpMethod`.
+  - Before: `openapiCliPlugin`, `OpenapiCliPluginOptions` from `@stone-js/openapi/cli`. After: `openApiCliPlugin`, `OpenApiCliPluginOptions`.
+  - Before: `HttpMethod`, `IRoute` from `@stone-js/browser-core`. After: `BrowserHttpMethod`, `IBrowserRoute`.
+  - Before: `IRoute` from `@stone-js/http-core`. After: `IHttpRoute`.
+  - Before: `HookName`, `defineMiddleware` from `@stone-js/pipeline`. After: `PipelineHookName`, `definePipe`.
+  - Before: `CommandOptions` from `@stone-js/mcp-dev`. After: `McpDevCommandOptions`.
+  - Before: `ForbiddenError` from `@stone-js/authz` (CASL's class). After: `AbilityForbiddenError`.
+  - Before: `StoreConfig` from `@stone-js/cache`. After: `CacheStoreConfig`.
+  - Before: `ConnectionOptions`, `ConnectionFactory`, `ConnectionThunk` from `@stone-js/event-bus`. After: `EventBusConnectionOptions`, `EventBusConnectionFactory`, `EventBusConnectionThunk`.
+  - Before: `ConnectionOptions` from `@stone-js/realtime`. After: `RealtimeConnectionOptions`.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- a522a97: feat(openapi,mcp): stone.openapi.route, and how the public routes are protected
+
+  The two contract routes had two keys (`specPath`, `docsPath`) and no way to put a guard on either, so an application that did not want its contract public had no option but to not use the module. They are now one key, `stone.openapi.route`, which takes the path of the JSON document, or `{ json, docs }`. Each of the two is a path, `false` (the route is not served) or an object with an optional `path` and any route option: `auth`, `authz`, `rateLimit`, `middleware`. The defaults are `/openapi.json` and `/docs`, and both stay public unless the application says otherwise, as before.
+
+  An application that turns the document off and serves the explorer has to say where the explorer finds it (`swaggerUi.specUrl`): it refuses to start otherwise, with an error that names the key. The documentation of `@stone-js/openapi` and of `@stone-js/mcp` now says who can read what: the contract is public by default, and each MCP tool goes through the guard chain of its own route.
+
+  ### Breaking
+
+  - Before: `specPath: '/api.json'` and `docsPath: '/api-docs'` (or `docsPath: false`). After: `route: { json: '/api.json', docs: '/api-docs' }` (or `route: { docs: false }`), and `route: '/api.json'` when only the document moves. The old keys are not read.
+  - Before: no guard could be set on a contract route. After: `route: { json: { auth: true }, docs: { auth: true } }`.
+
+- 48629ef: fix(modules): safer defaults for resources, mcp, auth, authz and openapi
+
+  Eight defects found by the 0.9.0 audit, each shown by a request sent to a real application. Nothing exported is renamed, no existing configuration key changes, and two options are added, both optional.
+
+  **`@stone-js/resources`**
+
+  - `onViolation: 'warn'` published the model. It logged the breach and returned the raw data, so the one setting meant to trade integrity for availability sent every field the schema hides (`{"id":1,"passwordHash":"SECRET-HASH","internal":true}`). It now answers with what the schema declares of the data, at every depth, without the values that broke the contract, and the log line says so. A schema that does not say which fields it exposes (a union, a record, a dialect whose fields cannot be read) leaves nothing to answer with, and is refused as under `throw`.
+  - A handler that returned an error response on a `resource` route (`notFoundHttpResponse({ error })`) had the error body projected against the model schema and answered 500. A response with a status of 400 or more now goes out as the handler wrote it.
+
+  **`@stone-js/mcp`**
+
+  - A tool that failed answered an anonymous caller with the text of the exception (`password=hunter2` in a connection error). An error that carries a 4xx status keeps its message, because it is what the route's HTTP endpoint answers and an agent needs it to explain a refusal. Anything else answers `The tool failed.`, a failure that is not a protocol error answers `Internal error`, and the reason goes to the log next to the tool's name.
+  - A batch of 2000 calls in one request was run whole. `stone.mcp.maxBatch` (new, default `100`) bounds it, and a larger batch is refused with 413 before any tool runs. `0` refuses batches, `Infinity` lifts the limit.
+  - A request from a browser page on any site was served. `stone.mcp.allowedOrigins` (new, default none) lists the origins that may call the endpoint, and a request that carries an `Origin` header which is not listed is refused with 403. Agents and SDKs send no `Origin` and are not affected. `'*'` accepts any origin.
+
+  **`@stone-js/auth`**
+
+  - `auth` was not composable: `auth: true` on a route inside a group that said `auth: 'admin'` replaced the group's requirement, and a token holding only `read` reached it. The scopes of a route are now added to the group's (declared composable, like `authz`), and `true` is not asked for as a scope. A group written with `defineRoutes` or with `@Controller` behaves the same.
+  - A 401 had no `WWW-Authenticate` header. `AuthenticationError` carries `Bearer`.
+  - The kernel middleware read `event.getHeader` on every event, so a command or a queued job failed with `The error handler for TypeError is not provided`. An event that is not an HTTP request goes through.
+
+  **`@stone-js/authz`**
+
+  - The kernel middleware read `event.getUser` on every event and failed the same way for a command or a queued job. It lets such an event through.
+
+  **`@stone-js/http-core`**
+
+  - The `ForbiddenError` of CASL, re-exported by `@stone-js/authz`, declares no status, so the adapters that read the status off the error answered 500 where the Node error handler (which tells classes apart by name) answered 403. `errorStatusCode` reads the name too, for `BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError` and `MethodNotAllowedError`.
+
+  **`@stone-js/openapi`**
+
+  - The `/docs` explorer loaded `swagger-ui-bundle.js` from `unpkg.com/swagger-ui-dist@5` with a floating major and no `integrity`. It now loads release 5.36.0 with the `sha384` digest of the script and of the stylesheet, and `crossorigin="anonymous"`. A `swaggerUi.version` of your own loads without a digest, as before.
+
+- d4bfa9b: fix(openapi): the derived document describes the application it was derived from
+
+  The document `@stone-js/openapi` derives from the routing table disagreed with the application in seven ways. Each was found by reading a derived document against the application that produced it, and each is now fixed and covered by a test that boots a real application and reads `GET /openapi.json` the way a client does.
+
+  - **A `GET` no longer comes with a `HEAD` of the same `operationId`.** The router answers `HEAD` for every `GET` and marks that route as its own. It is no longer documented, and a `HEAD` the application declared still is. Two operations that would share a name (a definition answering two methods, a route with an optional segment) are told apart: the first keeps the name, a later one takes its method as a suffix. A client generated from the document no longer has two functions of one name.
+  - **The module's own routes are not in the document.** `/openapi.json` and `/docs` are how the document is served, not part of what it describes, so they carry `contract: false`, the opt-out every route has.
+  - **A schema from a library this module cannot convert is not published as itself.** A Valibot schema used to be copied into the document as `kind`, `entries` and `~standard`. It is now `{ description, "x-stone-unconverted": "valibot" }`, a valid schema that says it was not described, and the gap is reported on the console like the others. A library that answers Standard JSON Schema is converted through it, with no dependency on the library.
+  - **The document is OpenAPI 3.0.3 and says so everywhere.** The README, the package description and the repository README said 3.1. What a schema brings from a later draft is now said the 3.0 way: a `null` in a type list becomes `nullable: true`, `examples` becomes `example` (a Zod schema with `.meta({ examples })` produced the keyword 3.0 does not have), `const` becomes a one-value `enum`, and a numeric `exclusiveMinimum` becomes the boolean 3.0 has.
+  - **`bearerAuth` is defined.** An operation required `bearerAuth` and `components.securitySchemes` was never written, which a tool reads as a requirement it cannot satisfy. Every scheme an operation requires is defined (an `http` `bearer` scheme, under the name `stone.openapi.securityScheme` gives), and a requirement written by hand that nothing defines is reported.
+  - **A list is an array.** A `GET` that lists a resource was documented with the schema of one item, while the resource answers an array of them. A `GET` on `/tasks` next to a `GET` on `/tasks/:id` is now documented as an array of the item. A list the router gives no sign of is stated with `collection: true` on the response, and `collection: false` states the other thing. A path that is one thing, `/me`, is not guessed into a list.
+  - **The server keeps its port.** The Node adapter builds `event.url` from the hostname, so a document fetched from `localhost:8080` advertised `http://localhost`. The port is now read from the `Host` header, and only the port: the hostname stays the one the adapter validated.
+
+  One more was found by the test that validates a whole derived document. A route with an optional segment (`/:lang?/about`) is documented on two paths, and the shorter one declared a `lang` path parameter its path does not have, which a 3.0 tool refuses. A path parameter is now declared only on the paths that carry it.
+
+  Nothing is added to the public surface of the package: no new export, and `api/openapi.api.txt` is unchanged. Two optional fields are new on existing types: `collection` on `OpenApiResponse`, and `securitySchemes` on the document's `components`.
+
+  An application that publishes its contract, or feeds it to a client generator or to a checker, should update.
+
+  To run the new tests, this package now has `@stone-js/http-core`, `@stone-js/resources` and `@stone-js/testing` as development dependencies.
+
+- 829ab1e: fix(openapi): the build plugin no longer warns on every command when there is no document to read
+
+  The plugin is auto-discovered whenever `@stone-js/openapi` is installed, and it generates frontend types from a document a build script leaves in the project. Most applications only serve their contract and have no such document, yet every `stone` command that prepares the application (`build`, `dev`, `preview`, `console`) printed `no OpenAPI document found at .stone/tmp/openapi.json`, which reads as an error. An absent document now means there is nothing to generate, and the plugin says nothing.
+
+  Two things in the old message were also wrong, and are fixed:
+
+  - The file the plugin reads has been `.stone/openapi.json` since plugin files moved out of `.stone/tmp` (the plugin context's `buildPath` is rooted at `.stone`), while the message and the documentation named `.stone/tmp/openapi.json`. A project that followed them was told the document was missing when it was there. The message and the documentation now name the file that is read. A document left in `.stone/tmp` is not read: every build sweeps that directory.
+  - Any failure was reported as "no document found". A file that exists but cannot be read, or is not valid JSON, is now reported with its path and its cause (`EISDIR`, `Unexpected end of JSON input`), and no types are generated. A document declared with the `source` option still fails the build when it cannot be read.
+
+  The new tests run the plugin through the CLI's own plugin context in a real project directory: no document, a document that parses, a corrupt one, an unreadable one, a declared file and a declared URL served by a local HTTP server.
+
+- 4f43faa: fix(openapi): a response described by a resource is published with its schema, not an empty one
+
+  A route that answers with a resource (`resource:` on the route, a registered name, or `@Returns()` on the handler) is documented from the schema that resource publishes. For a resource built with `defineResource({ schema })` the document carried `responses.200.content["application/json"].schema = {}` instead, with no warning. An empty schema means "anything", so the contract announced a response with no shape: a generated client lost its types, and a tool reading the document learned nothing. The same resource also lost the query parameter that selects its fragments.
+
+  `defineResource` wrapped the schema in a promise even when it was handed a plain value, and the contract is derived without waiting. The promise was passed on as if it were a schema, and it serialised as `{}`. Two things change:
+
+  - `defineResource` answers a static schema, static fragments, and whatever a synchronous function builds, as the values they are. A function that returns a promise still returns one, so everything that waits for `schema()` keeps working. This also gives `@stone-js/mcp` the output schema of such a resource, which it read the same way and never found.
+  - A resource whose `schema()` or `fragments()` can only be had by waiting (an `async` method, or an asynchronous function given to `defineResource`) is no longer published as an empty schema. It is reported, with the route and the reason, like every other declaration that cannot be read, and the response is left without a payload schema. If its fragments are the asynchronous part, the response keeps its schema and only the selector parameter is reported. The abandoned promise no longer risks an unhandled rejection.
+
+  No type changes. A resource with a synchronous `schema()` was already documented correctly and is unchanged, and so is the request side: the body and the query a handler validates were already published with their properties, `required`, enums and nested types.
+
+  An application that defines resources with `defineResource` and publishes an OpenAPI contract should update. To have an asynchronous resource documented, return its schema from `schema()` instead of building it asynchronously.
+
+- 796acb4: fix(openapi): the generated types no longer stop a backend build
+
+  With an OpenAPI document at `.stone/openapi.json`, `stone build` of a backend application failed with `.stone/plugins/openapi-types.ts (1:7): Expected '{', got 'interface'`. The plugin wrote its types as a TypeScript module and also contributed that module to the application (`addModule`), so the generated entry imported it and the server bundle step, which only parses JavaScript, choked on the first `interface`. A React build did not notice, because Vite transforms TypeScript, which is why the plugin looked fine on a frontend.
+
+  The contribution gained nothing on any target: the file holds only declarations, types are erased before anything runs, so the entry had no export to take from it. The plugin now writes the file and leaves it at that. The application imports the types from its own code, as before (`import type { paths } from '../.stone/plugins/openapi-types'`), where the bundler or the type checker removes the import. The file keeps its name and its content.
+
+  A module another plugin contributes keeps working as it did: the i18n and mcp-dev plugins write JavaScript (`.mjs`), which is what the server bundle expects of a contributed module.
+
+  The new acceptance test runs the real `stone build` on a TypeScript application and on a JavaScript application with no `tsconfig.json`, both with a document present, then starts the `dist/server.mjs` it produced and calls it over HTTP; the TypeScript one also type-checks code that imports the generated types. It failed with the error above before the change and passes after.
+
+- 8ed63e4: feat(types): the module keys of a route are type-checked
+
+  A module declares what it needs on a route under its own key (`rateLimit`, `validation`, `resource`, `auth`, `authz`, `mcp`, `contract`), and the router carries it without reading it. To stay agnostic, the router's `RouteDefinition` ends in an index signature, so every one of those keys was accepted with any value. `rateLimit: { max: 5, window: 60 }` compiled although a rule requires `by`, and so did `rateLimit: { maxx: 'many', by: 42 }`. At run time the first is counted on the caller's address, which is the one thing `@stone-js/rate-limit` argues against, and `tsc` said nothing.
+
+  Each of the seven modules now adds its own key to `RouteDefinition` from its own package, with `declare module '@stone-js/router'`, using the type the module already accepts for the same declaration on a handler (`RateLimitInput`, `RouteValidation`, `RouteResource`, `ProtectInput`, `CanInput`, `McpInput`, `OpenApiOperation | false`). The router still names nobody. A route written as a definition is now checked: `defineRoute`, `defineRoutes`, the `definitions` of a router's configuration, and the `children` of a group.
+
+  What stays as it was:
+
+  - A key of a module that is not installed, and any key the application adds itself, is still accepted, because the index signature is still there.
+  - The options a route decorator takes (`@Post(path, options)`, `@Controller(path, options)`) are not checked yet. The router derives their type with `Omit`, which drops every named property of a type that ends in an index signature, and fixing that narrows the router's own types, so it is left for 0.9.0.
+  - Nothing is imported at run time. The augmentation is a declaration file, and the JavaScript each package ships is unchanged.
+
+  `@stone-js/router` is now an optional peer dependency of the seven packages, for types only. Install it, which every routed application already does, and the check applies. Without it nothing changes, with one exception: an application that sets `skipLibCheck` to `false` and has no router gets `TS2307` from the package's `routeDeclarations.d.ts`. Keep the router installed, or leave `skipLibCheck` on.
+
+  An application whose routes carry a value a module does not accept now sees it as a type error. Correct the value.
+
+  `@stone-js/resources` also accepts what its documentation and its middleware already accepted and its types did not: a resource class, `@Get('/', { resource: TaskResource })` and `@Returns(TaskResource)`. `RouteResource` and `ReturnsInput` take a class in addition to a resource and a name. Without this the new check would have refused the documented form. No exported name is added.
+
+  Two stale mentions are corrected along the way. `@stone-js/mcp` named the route key `openapi` in its README and comments, where the key it reads has been `contract` since the rename, and a comment in `@stone-js/rate-limit` showed a rule without `by`.
+
+  Each package now has type tests, run by `test:types` against the built declarations under `strict` and `exactOptionalPropertyTypes`, with the forms the documentation shows that must compile and the forms that must be refused.
+
+- 9f64c82: fix(router): the options of a route decorator are type-checked like a route definition (#263)
+
+  The module keys of a route were type-checked when a route is written as a definition (`defineRoute`, `defineRoutes`, `@Routing`), and not when it is written as a decorator. `@Get('/notes', { rateLimit: { max: 5, window: 60 } })` compiled although a rule requires `by`, and so did `@Get('/notes', { name: 42, middleware: 12, domain: { not: 'a string' } })`. Both paradigms are supposed to say the same thing, and the declarative one was the one place where a route was not checked.
+
+  The cause is `Omit`. A route definition ends in an index signature (it is what lets a module declare a key on a route without the router naming it), `keyof` such a type is `string | number`, so `Omit<RouteDefinition, 'path'>` excludes nothing and `Pick` over it keeps only the signature: every named member is lost. The options of `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`, `@Options`, `@Any`, `@Fallback`, `@Match`, `@Controller`, `@EventHandler` and the page decorators were all derived that way.
+
+  `@stone-js/router` now exports `OmitKnown<T, K>`, an `Omit` that removes the members named by `K`, keeps every other named member with its type and its optionality, and keeps the signature. The route types derived from `RouteDefinition` (`DecoratorRouteDefinition`, `DecoratorGroupRouteDefinition`, `DecoratorPageRouteDefinition`, `FunctionalRouteDefinition`, `FunctionalRouteGroupDefinition`, `FunctionalPageRouteDefinition`) and the option types of the decorators use it, so a decorator takes the same keys, with the same types, as the definition form, including the keys the seven modules add from their own packages. A key nobody declared is still accepted, and still carried, as before.
+
+  `Router` also kept its group definition typed with the default event type instead of its own, which only showed once the options were typed. It is now typed with the router's own.
+
+  The event and the response a decorator's options are typed with default to `any` (`DecoratorRouteDefinition`, `DecoratorPageRouteDefinition`, `DecoratorGroupRouteDefinition`), where the other route types default to the router's own. A decorator is written on a class or a method that does not say which event it will receive, and a function is contravariant in its parameters, so a middleware written for `IncomingHttpEvent` (and its `next`) was refused by a default of `IIncomingEvent`. That is the form every middleware in the documentation takes, and it is what the first version of this change broke in 21 listings of the site before the default was widened. The option is still a list of middleware: `middleware: 12` is refused.
+
+  Each package that adds a key to a route gains type tests for the decorator form, and `@stone-js/router` gains `types-tests/decorators.ts`, run by `test:types` under `strict` and `exactOptionalPropertyTypes`.
+
+  Breaking: Before, a route decorator accepted any value under any option name (`@Get(path, { name: 42 })`, `@Post(path, { rateLimit: { max: 5, window: 60 } })`). After, the named options and the module keys are checked, so a wrong value is a compile error. Correct the value.
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- Updated dependencies [a15b7e7]
+- Updated dependencies [a522a97]
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

@@ -1,5 +1,83 @@
 # @stone-js/testing
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- b3675c0: fix(testing): decorated classes work under plain vitest and `stone test` on Vite 6, 7 and 8
+
+  A test runner transpiles instead of building, so it has to be told to emit TC39 decorators (the form Stone.js reads through `Symbol.metadata`). Until now that was an `esbuild` option, which Vite 6 and 7 honour. Vite 8 replaced esbuild with Oxc, which ignores that option and cannot emit this form at all, so every decorated class failed with the "legacy decorator" error, under `stone test` and under plain `vitest` alike.
+
+  - `@stone-js/testing/vitest` now exports `decoratorsPlugin()`, a Vite plugin that lowers the decorators of TypeScript files with esbuild before the bundler sees them. It is the same transformer and the same semantics Vite 6 and 7 used, so it works on every Vite version. `decoratorSemantics` stays for a project that is on Vite 6 or 7 and prefers the option. `@stone-js/testing` now depends on `esbuild`.
+  - `stone test` uses the plugin when the project has a version of `@stone-js/testing` that publishes it, and falls back to the `esbuild` option otherwise.
+  - The error a legacy-form decorator throws no longer tells you to run the suite with `stone test` (which is what had just failed). It names the cause and the two fixes: `decoratorsPlugin()` on any Vite, or the `esbuild` option on Vite 6 and 7. The class, method and field forms now share one message instead of two stale copies.
+
+  A project on Vite 8 should upgrade `@stone-js/testing` and `@stone-js/cli`; with plain `vitest`, add `plugins: [decoratorsPlugin()]` to the config.
+
+  The new tests transform a file that uses the framework's real `@Service` decorator, import the output and read its metadata, and load the generated `stone test` config in a real Node process.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- a5c116e: fix(service-container): a binding written through an alias replaces what the alias names
+
+  `createTestApp({ bindings })` could not replace a service registered with an alias. `@Service({ alias })` and `defineService(..., { alias })` register the service once and make the alias point at it, and the container resolves an alias before anything else. A test binding is written with `container.instance(name, value)`, which stored the value under the alias name itself: a second entry that nothing could ever read, because reading goes through the alias to the service. The real service answered, the fake was ignored, and the test passed or failed for the wrong reason.
+
+  Reading and writing now agree. `instance()`, `singleton()` and `binding()` resolve an alias to the binding it names before they write, so the new value takes the place of the service itself. Whether the code under test asks for the alias, the prefixed alias or the class, it gets the fake, and without the binding it gets the real service. A key that is not an alias is written as before.
+
+  The fix is in the container rather than in `@stone-js/testing`, so the same applies to any code that overrides a binding by its alias. An application that replaces an aliased service in its tests can drop any workaround that bound the class instead.
+
+  The new test boots a real application with a class service, a `defineService` class and a `defineService` factory, each with a plain and a prefixed alias, and sends real events through `createTestApp`. The container gets its own tests for the three writers.
+
+- 31dd389: fix(testing): `send()` answers a failure that precedes the event handler, and the kernel's `onTerminate` hook runs
+
+  The in-memory test adapter overrode `buildRawResponse` to return `context.outgoingResponse`, and that override dropped two things the base adapter does there.
+
+  First, the response. When a failure came before the event handler ran (a provider whose `boot()` throws, a hook that fails), the platform's adapter error handler answered by filling the raw response builder, as it does in production. The test adapter never read it: `outgoingResponse` was not set, so `client.send()` resolved `undefined`, and an assertion on `response.statusCode` died with a `TypeError` that named nothing of the real cause. `send()` now resolves an `OutgoingResponse` built from what the error handler chose (its `statusCode`, `statusMessage`, `content`). Platform-only options such as raw headers are not part of an `OutgoingResponse` and stay out. The type of `send()` always promised a response; it now delivers one.
+
+  Second, `onTerminate`. The base adapter raises the kernel's `onTerminate` hook from `buildRawResponse` (log flush, connection close). The override never did, so a suite never ran a hook that releases a resource at the end of each event. It now runs once per `send()`, after the response is built, whether the event succeeded or failed, as it does in production.
+
+  A suite whose `onTerminate` hook releases a resource shared between tests will now run it on every `send()`. A hook that had never run may reveal a bug of its own.
+
+  When no adapter error handler exists for the platform, `send()` still rejects with the adapter's own "error handler is not provided" error. That message, and the loss of the original error behind it, belong to `@stone-js/core` and are not changed here.
+
+- 9d8500b: docs(testing): say exactly when a test binding wins, and what a provider's `register()` still sees
+
+  The docs of `createTestApp({ bindings })` and of `testBindingsProvider` said that the fake wins. They now say when: for everything resolved once the providers are registered (handlers, middleware, and a provider's `boot()`), including a service registered with `@Service({ alias })`, which the container replaces whichever of its two names the code under test asks for. A provider that resolves the service inside its own `register()` runs before the substitution and keeps the real one: resolve it in `boot()` instead.
+
+  The new tests pin this on a real application: a fake bound by alias answers in a handler, a provider's `boot()` sees it under both names of the service, and a service no binding names stays the real one.
+
+- 69c041a: fix(testing): the test client gives the event loop a turn on every `send()`
+
+  `TestClient.send()` dispatches through a chain of promises with no macrotask boundary. A long run of `await app.send(...)` therefore never returned to the event loop: 3 000 sends ran in about 77 ms without a single 5 ms timer firing (15 were due), and a timer due in a millisecond waited for the whole loop to end. A test worker that cannot answer its parent's pings in time can be killed by its runner as unresponsive, with no message that points at the client.
+
+  Each `send()` now waits one `setImmediate` before it dispatches, so timers, I/O and worker messages get their turn. It uses the `setImmediate` of `node:timers` and not the global one: a suite under `vi.useFakeTimers()` has the global replaced, and a client waiting on a fake clock would never resolve. The turn costs about 15 to 20 microseconds per `send()` (3 000 sends took 81 to 100 ms before and 138 to 147 ms after, on a loaded laptop).
+
+  A suite that sends thousands of events in one loop stays responsive. Nothing else changes: the response is the same object the handlers produced, with the same readers.
+
+- 3dbddcb: fix(testing): when an application file cannot be loaded, the error names the file and the way out
+
+  `createTestApp()` discovers the application by importing its files at run time. When `@stone-js/testing` is installed in `node_modules`, Vitest leaves it as an external dependency, so that `import()` is Node's own and the files are never transformed. Node cannot parse a TypeScript, JSX or decorated file, and answers `SyntaxError: Invalid or unexpected token`: no file, no stack, no hint. A project installed from the registry met it on its first test, in 34 ms, with nothing to search for. The cause is a missing `server.deps.inline` entry, which `stone test` sets and which a workspace link gets for free, so it never showed inside this repository.
+
+  A `SyntaxError` raised while importing an application file now becomes an error that names the file, repeats Node's message, says why it happens (the package is loaded as an external dependency, so the runner does not transform the files) and what to do: add `@stone-js/testing` to `test.server.deps.inline` in the Vitest config, or run `stone test`. The original error is kept as its `cause`, so nothing Node said is lost.
+
+  Only a `SyntaxError` is wrapped. A module that fails to load for its own reason (it throws, a dependency is missing) reaches the caller exactly as before. Nothing changes for a project that already inlines the package.
+
+- Updated dependencies [2d1e521]
+- Updated dependencies [57a2979]
+- Updated dependencies [a522a97]
+- Updated dependencies [7f4a492]
+- Updated dependencies [f002aaf]
+- Updated dependencies [e57d8bb]
+  - @stone-js/filesystem@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

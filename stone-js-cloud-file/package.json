@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/cloud-file",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Cloud storage for Stone.js: drivers for the agnostic filesystem contract (S3 and S3-compatible stores: R2, MinIO, Spaces, OSS, COS; Google Cloud Storage; Azure Blob) with signed upload/download URLs.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",

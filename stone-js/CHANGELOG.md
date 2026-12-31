@@ -1,5 +1,65 @@
 # Change Log
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 02e11b4: docs(create): the README no longer calls the generated layout "production-ready"
+
+  The README promised a "production-ready structure" for every project the scaffolder writes. Whether an application is ready for production depends on the application and on the release it runs, and the Stone.js stability policy (`STABILITY.md`) says what each release promises, so the README now describes what the structure offers (`stone build`, `stone preview`) and stops short of the promise. Nothing changes in the code or in what the scaffolder writes.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- c4a56a8: fix(cli): the scaffolder, the typings check, the Vite export, the browser bundle and the page contract do what they say
+
+  Ten defects found by running the tools on real projects, each now covered by a test that runs the real thing.
+
+  `pnpm dlx @stone-js/create` failed with `spawn stone ENOENT`: it started a `stone` binary looked up on the PATH, and a project that has not been installed has none. It now starts the CLI it depends on. `stone init` also writes the project name in `package.json` (a scoped name as typed, any other as the directory name made valid for npm) instead of leaving the id of the starter.
+
+  `stone typings` failed under pnpm, which writes `.bin/tsc` as a shell script that Node cannot run. The compiler is now found as `typescript/bin/tsc`, in the project and else in the CLI, and a missing one says how to install it. `stone export vite` failed with ENOENT because the file it copies was never built; it is now shipped as `vite.config.js` in the package.
+
+  `StoneClient`, `StonePage` and `StoneServer` were `undefined` at runtime in the built `@stone-js/use-react-core`, because its build skipped `.tsx` files. `react-dom/server` was loaded by every browser page: it is now imported where the server renders, and the default Vite config keeps it out of the `vendor` chunk. On the SPA lab app the code loaded at start drops from 566,711 to 360,711 bytes (172,391 to 109,277 gzipped). `getServerContent` is now asynchronous, which only matters to code that calls it directly.
+
+  `stone build -r ssg` found the routes of the pages only when the views were lazy; it now reads them in both modes. `@Page('/path', { headers })` had no effect and is now applied to the response, before the handler runs, so a header the handler returns still wins. A handler that returns `{ data, total }` hands the page only `data`, which is the documented contract for `@PageStatus`, but nothing said so: in development a warning now names the keys that are left out. A function used as a head value was written with its source code: it is now left out, with a warning in development. The comment of `runServerLoader` said it never throws; on the client it does, and the comment now says so.
+
+  `stone deploy --help` printed the help of the CLI, because yargs answered it before the command reached the application's own console: a task the program does not know is now handed to its wildcard command with its flags. A command declared without an alias answered any event that carried no task, ahead of the wildcard command, because `undefined === undefined`; an event with no task now matches nothing.
+
+- Updated dependencies [b42d056]
+- Updated dependencies [435e526]
+- Updated dependencies [6e7d350]
+- Updated dependencies [4431dd7]
+- Updated dependencies [b918c53]
+- Updated dependencies [b3675c0]
+- Updated dependencies [f746174]
+- Updated dependencies [9294d57]
+- Updated dependencies [8d98cca]
+- Updated dependencies [a522a97]
+- Updated dependencies [7f4a492]
+- Updated dependencies [6e7d350]
+- Updated dependencies [bb70f6c]
+- Updated dependencies [f776e8e]
+- Updated dependencies [54929ef]
+- Updated dependencies [6c1b4e1]
+- Updated dependencies [6e7d350]
+- Updated dependencies [6e7d350]
+- Updated dependencies [1fd6b6c]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [407f9ce]
+- Updated dependencies [dde13cf]
+- Updated dependencies [bd5c22b]
+- Updated dependencies [7bf6614]
+- Updated dependencies [c4a56a8]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/cli@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes
