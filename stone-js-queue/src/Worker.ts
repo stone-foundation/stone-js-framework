@@ -59,7 +59,7 @@ export class Worker {
   constructor (
     private readonly manager: QueueManager,
     private readonly registry: JobRegistry,
-    private readonly logger?: ILogger
+    private readonly logger: ILogger | undefined = undefined
   ) {}
 
   /**
