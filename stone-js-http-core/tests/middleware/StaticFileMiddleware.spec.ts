@@ -58,7 +58,7 @@ describe('StaticFileMiddleware', () => {
     (File.create as Mock).mockReturnValue(fileMock)
 
     const nextMock = vi.fn(() => responseMock)
-    const eventMock = { pathname: '/file.txt', getHeader: vi.fn(() => '') } as any
+    const eventMock = { pathname: '/file.txt', decodedPathname: '/file.txt', getHeader: vi.fn(() => '') } as any
 
     const response = await middleware.handle(eventMock, nextMock)
 
@@ -85,7 +85,7 @@ describe('StaticFileMiddleware', () => {
 
     responseMock.isNotFound.mockReturnValue(true)
     const nextMock = vi.fn().mockResolvedValue(responseMock)
-    const eventMock = { pathname: '/nonexistent.txt', getHeader: vi.fn(() => 'gzip, br') } as any
+    const eventMock = { pathname: '/nonexistent.txt', decodedPathname: '/nonexistent.txt', getHeader: vi.fn(() => 'gzip, br') } as any
 
     const response = await middleware.handle(eventMock, nextMock)
 
@@ -107,7 +107,7 @@ describe('StaticFileMiddleware', () => {
 
     responseMock.isNotFound.mockReturnValue(true)
     const nextMock = vi.fn().mockResolvedValue(responseMock)
-    const eventMock = { pathname: '/directory/', getHeader: vi.fn(() => 'gzip, br') } as any
+    const eventMock = { pathname: '/directory/', decodedPathname: '/directory/', getHeader: vi.fn(() => 'gzip, br') } as any
 
     const response = await middleware.handle(eventMock, nextMock)
 
@@ -129,7 +129,7 @@ describe('StaticFileMiddleware', () => {
     (File.create as Mock).mockReturnValue(fileMock)
 
     const nextMock = vi.fn().mockResolvedValue(responseMock)
-    const eventMock = { pathname: '/error.txt', getHeader: vi.fn(() => 'gzip, br') } as any
+    const eventMock = { pathname: '/error.txt', decodedPathname: '/error.txt', getHeader: vi.fn(() => 'gzip, br') } as any
 
     const response = await middleware.handle(eventMock, nextMock)
 
@@ -138,6 +138,19 @@ describe('StaticFileMiddleware', () => {
       expect.anything()
     )
     expect(nextMock).toHaveBeenCalled()
+    expect(response.content).toBe('nextResponse')
+  })
+
+  it.each([undefined, '/file.txt\0.png', '/\0'])('should pass a path that cannot be a file name (%j) to the next middleware without looking at the disk', async (decodedPathname) => {
+    (File.create as Mock).mockClear()
+
+    const nextMock = vi.fn().mockResolvedValue(responseMock)
+    const eventMock = { pathname: '/%E0%A4%A', decodedPathname, getHeader: vi.fn(() => '') } as any
+
+    const response = await middleware.handle(eventMock, nextMock)
+
+    expect(File.create).not.toHaveBeenCalled()
+    expect(nextMock).toHaveBeenCalledWith(eventMock)
     expect(response.content).toBe('nextResponse')
   })
 })
