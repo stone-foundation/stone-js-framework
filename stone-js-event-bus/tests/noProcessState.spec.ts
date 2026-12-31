@@ -2,7 +2,6 @@ import { Config } from '@stone-js/config'
 import { EventEmitter } from '@stone-js/core'
 import { Container } from '@stone-js/service-container'
 import { EventBusManager } from '../src/EventBusManager'
-import { EventBusError } from '../src/errors/EventBusError'
 import { EventBusServiceProvider } from '../src/EventBusServiceProvider'
 
 /**
@@ -43,12 +42,9 @@ describe('the event bus is built for each event and kept by no process', () => {
   it('leaves no manager behind for the next event to find', () => {
     bootEvent({})
 
-    expect(() => EventBusManager.getInstance()).toThrow(EventBusError)
-  })
-
-  it('says where to look when code still reaches for the process-wide manager', () => {
-    expect(() => EventBusManager.getInstance()).toThrow(/Ask the container for it instead/)
-    expect(() => EventBusManager.setInstance(EventBusManager.create())).toThrow(/Ask the container for it instead/)
-    expect(() => EventBusManager.setInstance(undefined)).toThrow(EventBusError)
+    // The accessors that used to publish one are gone, not deprecated: there is nothing to ask.
+    expect('getInstance' in EventBusManager).toBe(false)
+    expect('setInstance' in EventBusManager).toBe(false)
+    expect(Object.getOwnPropertyNames(EventBusManager).sort()).toEqual(['create', 'length', 'name', 'prototype'])
   })
 })
