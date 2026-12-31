@@ -198,6 +198,13 @@ blueprint.set('stone.mcp.route', {
 })
 ```
 
+The endpoint is public by default, and that opens nothing a route did not already open: `/mcp` only
+receives the message, and each tool call is dispatched as a real request to the route behind the tool,
+through that route's own guard chain (`auth`, `authz`, `rateLimit`, validation). An anonymous caller
+reaches what an anonymous caller reaches over HTTP, and `tools/list` leaves out the tools a caller could
+not call. Guard the endpoint itself when the existence of the tool surface must not be public, or to
+bound what an anonymous caller may ask for.
+
 Two limits hold with nothing configured, because the endpoint is public until you guard it:
 
 - **A batch holds at most 100 messages** (`stone.mcp.maxBatch`). A batch runs every message at once,

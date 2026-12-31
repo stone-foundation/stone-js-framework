@@ -109,7 +109,7 @@ describe('OpenApiHandler', () => {
     it('renders an explorer pointing at the spec path', () => {
       const handler = new OpenApiHandler({
         container: containerOf(),
-        blueprint: blueprintOf({ specPath: '/v1/openapi.json', info: { title: 'Tasks', version: '1' } })
+        blueprint: blueprintOf({ route: '/v1/openapi.json', info: { title: 'Tasks', version: '1' } })
       })
 
       const html = handler.docs(eventOf('http://localhost/docs'))
@@ -223,7 +223,7 @@ describe('where the explorer looks for the document', () => {
 
   it('asks the router, because a prefix moves the document', () => {
     // The defect: the page printed the declared path, so behind `/v1` it asked for `/openapi.json`
-    // and got a 404. Writing the prefix into `specPath` made the router apply its own on top and the
+    // and got a 404. Writing the prefix into the path made the router apply its own on top and the
     // document moved to `/v1/v1/openapi.json`.
     const html = handlerWith({}, routerAt('/v1/openapi.json')).docs({} as any)
 
@@ -244,8 +244,16 @@ describe('where the explorer looks for the document', () => {
     expect(html).toContain('https://cdn.example.test/api.json')
   })
 
+  it('names the default path when the document is not served here and no router can say where it is', () => {
+    // The application refuses to start in this case (see OpenApiRoutesMiddleware); the handler still
+    // answers with a string, never an undefined URL, when it is built on its own.
+    const html = handlerWith({ route: { json: false } }).docs({} as any)
+
+    expect(html).toContain(JSON.stringify(DEFAULT_SPEC_PATH))
+  })
+
   it('falls back to the declared path when no router can answer', () => {
-    const html = handlerWith({ specPath: '/contract.json' }).docs({} as any)
+    const html = handlerWith({ route: { json: { path: '/contract.json', auth: true } } }).docs({} as any)
 
     expect(html).toContain('/contract.json')
   })

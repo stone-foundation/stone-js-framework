@@ -114,6 +114,27 @@ export const AppConfig = defineConfig((blueprint) => {
     { path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }
   ])
 })
+=== c14 compile ===
+import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+// Public by default. Here both routes ask for a signed-in caller, as any route can.
+@OpenApi({ route: { json: { auth: true }, docs: { auth: true } } })
+@Routing()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c15 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+import { routerBlueprint } from '@stone-js/router'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [routerBlueprint, openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  // The document moves to /contract.json and asks for a signed-in caller; the explorer is not served.
+  blueprint.set('stone.openapi.route', { json: { path: '/contract.json', auth: true }, docs: false })
+})
 === o01 ===
 stone openapi                       # print it
 stone openapi export -o api.json    # write it, to commit or to feed a type generator
