@@ -122,3 +122,9 @@ export const viteConfig: UserConfigFnObject = defineConfig(() => {
     }
   }
 })
+
+/**
+ * The default export, so the same module is a complete Vite configuration file: `stone export vite`
+ * writes the built module as `vite.config.*`, and Vite reads the default export of that file.
+ */
+export default viteConfig

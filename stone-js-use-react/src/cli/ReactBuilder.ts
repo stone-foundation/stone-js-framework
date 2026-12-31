@@ -4,8 +4,10 @@ import {
   reactClientEntryPointTemplate,
   reactConsoleEntryPointTemplate
 } from './stubs'
-import { CliError, StoneReporter, RunStonePluginsPrepareMiddleware, ConsoleContext, dirPath, isCSR, isSSR, isSSG, isTypescriptApp } from '@stone-js/cli'
+import { CliError, StoneReporter, RunStonePluginsPrepareMiddleware, ConsoleContext, isCSR, isSSR, isSSG, isTypescriptApp } from '@stone-js/cli'
 import { basePath } from '@stone-js/filesystem'
+import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
 import { MetaPipe, Pipeline } from '@stone-js/pipeline'
 import { IBlueprint, IncomingEvent } from '@stone-js/core'
 import { ReactPreviewMiddleware } from './ReactPreviewMiddleware'
@@ -195,12 +197,26 @@ export class ReactBuilder {
     if (await this.confirmCreation(filename)) {
       writeFileSync(
         basePath(filename),
-        readFileSync(dirPath('../dist/vite.config.js'), 'utf-8'),
+        readFileSync(this.viteConfigSourcePath(), 'utf-8'),
         'utf-8'
       )
       return true
     }
     return false
+  }
+
+  /**
+   * The Vite configuration this package builds with, as a file `vite.config.*` can be made from.
+   *
+   * It is `dist/vite.config.js`, emitted by this package's own build next to the `./cli` entry point,
+   * which is how the package finds it: through its own entry point, so the same lookup works from the
+   * bundle and from the sources a test runs. It used to be asked of the CLI's `dist`, where the file
+   * lived before the React build moved into this package, so `stone export vite` died on `ENOENT`.
+   *
+   * @returns The path of the file.
+   */
+  private viteConfigSourcePath (): string {
+    return join(dirname(createRequire(import.meta.url).resolve('@stone-js/use-react/cli')), 'vite.config.js')
   }
 
   /**

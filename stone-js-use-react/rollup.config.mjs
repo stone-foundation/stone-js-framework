@@ -23,6 +23,10 @@ export default createRollupConfig({
     // and drives Vite, and a browser has no business seeing either. `multiEntry: false` because
     // auto-discovery reads this bundle's default export.
     { input: ['src/cli/index.ts'], file: 'dist/cli.js', multiEntry: false },
+    // The Vite configuration, on its own and with a default export: `stone export vite` writes this
+    // file into the application as `vite.config.*`. It is read from disk, never imported, so no
+    // `exports` entry names it.
+    { input: ['src/cli/vite-config.ts'], file: 'dist/vite.config.js', multiEntry: false },
     // The test entry (`./testing`). Never part of the runtime bundles either: it imports Testing Library
     // and the test harness, which an application has no business shipping.
     { input: ['src/testing/index.ts'], file: 'dist/testing.js', multiEntry: false }
