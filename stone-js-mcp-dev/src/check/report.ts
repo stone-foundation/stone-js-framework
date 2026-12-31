@@ -72,7 +72,8 @@ export function failedReport (message: string, fix: string, strict: boolean = fa
  * @returns 0 when it passed, 1 when it found something that fails the check, 2 when it could not run.
  */
 export function exitCodeOf (report: CheckReport): CheckExitCode {
-  return !report.ran ? 2 : report.ok ? 0 : 1
+  if (!report.ran) { return 2 }
+  return report.ok ? 0 : 1
 }
 
 /** The label each severity is printed with. */
@@ -80,6 +81,14 @@ const LABEL: Record<Severity, string> = { error: 'error', warning: 'warning', in
 
 /** `1 error`, `2 warnings`, `0 infos`: a count with its noun. */
 const noun = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`
+
+/** ` for name (platform)`: the application the report is about, as far as the report says. */
+function applicationOf (app: CheckReport['app']): string {
+  if (app === undefined) { return '' }
+
+  const platform = app.platform === undefined ? undefined : `(${app.platform})`
+  return ` for ${[app.name, platform].filter(Boolean).join(' ')}`
+}
 
 /**
  * Write a report for a person: the findings grouped by severity, each with what to do about it.
@@ -101,11 +110,7 @@ export function formatReport (report: CheckReport): string {
     ].join('\n')
   }
 
-  const application = report.app === undefined
-    ? ''
-    : ` for ${[report.app.name, report.app.platform === undefined ? undefined : `(${report.app.platform})`].filter(Boolean).join(' ')}`
-
-  const lines = [`stone check${application}`, '']
+  const lines = [`stone check${applicationOf(report.app)}`, '']
 
   for (const severity of ['error', 'warning', 'info'] as const) {
     for (const finding of report.findings.filter((entry) => entry.severity === severity)) {

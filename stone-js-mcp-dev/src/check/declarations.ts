@@ -113,7 +113,7 @@ export interface CheckProject {
 export type CheckRule = (snapshot: CheckSnapshot, project: CheckProject) => Finding[]
 
 /** The version of the JSON document `stone check --json` prints, and of `check.schema.json`. */
-export const CHECK_SCHEMA_VERSION: 1 = 1
+export const CHECK_SCHEMA_VERSION = 1 as const
 
 /** The document `stone check --json` prints on stdout, and nothing else. */
 export interface CheckReport {

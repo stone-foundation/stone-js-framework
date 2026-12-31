@@ -1,3 +1,9 @@
+/** What a cell of the table holds before it is worked out: the edits that turn a prefix into nothing, or nothing into a prefix. */
+function seed (i: number, j: number): number {
+  if (i === 0) { return j }
+  return j === 0 ? i : 0
+}
+
 /**
  * How many single-character edits turn one word into the other: an insertion, a deletion, a
  * substitution, or two neighbouring letters swapped (a typo, not two mistakes).
@@ -7,7 +13,7 @@
  * @returns The distance.
  */
 export function editDistance (a: string, b: string): number {
-  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)))
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => seed(i, j)))
 
   for (let i = 1; i <= a.length; i++) {
     for (let j = 1; j <= b.length; j++) {
