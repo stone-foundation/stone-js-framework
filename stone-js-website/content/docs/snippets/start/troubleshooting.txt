@@ -1,0 +1,70 @@
+=== c01 ===
+{
+  "compilerOptions": {
+    // Appeases the compiler for method decorators. Babel emits 2023-11 at build time,
+    // so the legacy form never reaches the runtime.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": false
+  }
+}
+=== c02 ===
+{
+  "plugins": [["@babel/plugin-proposal-decorators", { "version": "2023-11" }]]
+}
+=== c03 compile ===
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  esbuild: {
+    tsconfigRaw: {
+      compilerOptions: { experimentalDecorators: false, useDefineForClassFields: true }
+    }
+  },
+  test: { globals: true, include: ['tests/**/*.spec.ts'] }
+})
+=== c04 compile ===
+import babel from 'vite-plugin-babel'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [
+    babel({
+      filter: /\.[jt]sx?$/,
+      babelConfig: {
+        babelrc: false,
+        configFile: false,
+        presets: ['@babel/preset-typescript'],
+        plugins: [['@babel/plugin-proposal-decorators', { version: '2023-11' }]]
+      }
+    })
+  ]
+})
+=== c05 skip: a file of the reader's own project (MyClass is not shown) ===
+Reflect.ownKeys(MyClass[Symbol.metadata] ?? {})   // the real keys
+JSON.stringify(MyClass[Symbol.metadata])          // always "{}", so do not trust it
+=== c06 ===
+stone cache-clear      # empty .stone/, the generated entries and cache (alias: stone cc)
+npm run dev             # or: npm run build
+=== c07 ===
+pnpm build             # build every package (topological)
+# or a single graph:  pnpm --filter @stone-js/core... build
+=== c08 compile ===
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { IncomingEvent, IEventHandler, StoneApp } from '@stone-js/core'
+
+@NodeHttp({ default: true })   // the adapter: without one, nothing runs the application
+@StoneApp({ name: 'tasks' })
+export class Application implements IEventHandler<IncomingEvent> {
+  handle (): string {
+    return 'hello'
+  }
+}
+=== c09 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { NODE_HTTP_PLATFORM, nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+
+export const Application = defineStoneApp(
+  () => 'hello',
+  { adapter: { platform: NODE_HTTP_PLATFORM } },   // the adapter, and its blueprint below
+  [nodeHttpAdapterBlueprint]
+)

@@ -1,0 +1,43 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler()
+export class TaskController {
+  @Get('/tasks/:id', { name: 'tasks.show' })
+  show (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c02 compile ===
+import { Router } from '@stone-js/router'
+
+export function showTaskUrl (router: Router): string {
+  const url = router.generate({
+    name: 'tasks.show',
+    params: { id: 42 },
+    query: { ref: 'email' }
+  })
+  // -> "/tasks/42?ref=email"
+  return url
+}
+=== c03 compile ===
+import { StoneLink, useRouter } from '@stone-js/use-react'
+
+interface Task { id: string, title: string }
+
+export function TaskRow ({ task }: { task: Task }) {
+  const router = useRouter()
+
+  return (
+    <StoneLink to={router.generate({ name: 'tasks.show', params: { id: task.id } })}>
+      {task.title}
+    </StoneLink>
+  )
+}
+=== c04 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = () => { /* ... */ }
+
+export const routes = defineRoutes([
+  [showTask, { path: '/tasks/:id', method: 'GET', name: 'tasks.show' }]
+])

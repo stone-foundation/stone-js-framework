@@ -1,0 +1,73 @@
+{
+  "hero": {
+    "eyebrow": "The Continuum Framework",
+    "title": "Your app exists<br/>in <accent>every runtime.</accent><br/>Until you run it.",
+    "lede": "Write the domain once. It lives in superposition across every context: server, edge, browser, mobile, agents. Running it is the observation that collapses it into one. Stone.js orchestrates the collapse.",
+    "docs": "Read the docs",
+    "note": "JavaScript and TypeScript · decorators or define* · MIT"
+  },
+  "atom": {
+    "hover": "hover the atom · observe · collapse ψ",
+    "touch": "tap the atom · observe · collapse ψ",
+    "collapsed": "ψ collapsed →",
+    "status": "Wave function collapsed. Running on {{name}}."
+  },
+  "problem": {
+    "eyebrow": "The problem",
+    "title": "Running one app in more<brd/> than one place means:",
+    "items": [
+      "an HTTP server",
+      "a cloud function",
+      "a web app",
+      "a mobile app",
+      "a command line"
+    ],
+    "conclusion": "<accent>And</accent> the same rule,<brd/> written again in each."
+  },
+  "split": {
+    "title": "Stone.js splits it<br/>in <accent>two.</accent>",
+    "lede": "Two words you will meet on every page. Here they are, once.",
+    "domain": {
+      "law": "Domain · yours",
+      "title": "What your product knows and does.",
+      "text": "Your rules, models and services, as plain code. Stone.js has never seen it.",
+      "bricks": [
+        "rules",
+        "models",
+        "services",
+        "schemas"
+      ]
+    },
+    "context": {
+      "law": "Context · assembled",
+      "title": "Where and how it runs.",
+      "text": "An adapter to run it, plus the modules you choose. Snap them together like blocks.",
+      "bricks": [
+        "adapter",
+        "validation",
+        "auth",
+        "view",
+        "queue"
+      ]
+    }
+  },
+  "ideas": {
+    "heading": "Four ideas. Everything else follows.",
+    "context": {
+      "title": "Context",
+      "text": "Write the domain once. Any runtime resolves it."
+    },
+    "stack": {
+      "title": "One stack",
+      "text": "One schema, enforced on both ends."
+    },
+    "core": {
+      "title": "A small core",
+      "text": "Pick an adapter, add only what you use."
+    },
+    "agents": {
+      "title": "Agents",
+      "text": "Your domain, observable by machines."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+import { Page } from '@stone-js/use-react'
+import { NewTask } from '../schemas/NewTask'
+
+@Page('/tasks/new')
+export class NewTaskPage {
+  constructor ({ tasks, validator }) {
+    this.tasks = tasks
+    this.validator = validator
+  }
+
+  render () {
+    const submit = (values) => {
+      // the same rule, in the browser
+      const check = this.validator.validate(NewTask, values)
+      if (check.success) this.tasks.create(check.value)
+    }
+    return <TaskForm onSubmit={submit} />
+  }
+}

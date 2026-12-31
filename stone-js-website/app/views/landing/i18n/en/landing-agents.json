@@ -1,0 +1,68 @@
+{
+  "eyebrow": "Agents",
+  "title": "Your domain,<br/>observable by machines.",
+  "lead": "Agents are the next execution context. Stone.js has one module for each side of the conversation.",
+  "tabs": {
+    "label": "Two modules for agents",
+    "dev": {
+      "caption": "For the agent that builds your app"
+    },
+    "app": {
+      "caption": "For the agent that uses your app"
+    }
+  },
+  "dev": {
+    "intro": "A development tool. Install it as a dev dependency and nothing goes in your app: <cmd>stone mcp</cmd> serves your coding agent the framework's knowledge and a live, read-only map of your project.",
+    "setup": "Set up",
+    "tools": "What the agent can ask",
+    "wire": {
+      "from": "coding agent",
+      "to": "stone mcp"
+    },
+    "console": {
+      "label": "A coding agent asking stone mcp for the framework knowledge and the routes of the app",
+      "server": "mcp-dev ←",
+      "lines": [
+        "tools/list",
+        "stone_routes · stone_app · stone_search · stone_brief",
+        "stone_routes",
+        "GET /tasks (Tasks.list) · POST /tasks (Tasks.create)",
+        "stone_concept { id: \"continuum\" }",
+        "\"An application is not an artefact. It is an act.\""
+      ]
+    }
+  },
+  "app": {
+    "intro": "A module of your app. A tool is a route that said so: the call goes through the same authentication, validation and rate limit as the route itself.",
+    "enable": "Enable it, then mark a route",
+    "wire": {
+      "from": "agent · llm",
+      "to": "stone.js app"
+    },
+    "console": {
+      "label": "An AI agent calling a Stone.js application over MCP",
+      "server": "app ←",
+      "footnote": "Same route, same guards. The tool is a new way in.",
+      "lines": [
+        "tools/list",
+        "list-tasks · create-task",
+        "tools/call list-tasks",
+        "[{ \"id\": 1, \"title\": \"Write the docs\" }]",
+        "tools/call create-task { \"title\": 5 }",
+        "error: The given data failed validation."
+      ]
+    }
+  },
+  "speaker": "agent →",
+  "quote": "“The LLM masters the <accent>context</accent>. You master the <accent>domain</accent>. Together, you ship.”",
+  "built": {
+    "eyebrow": "Built with agents",
+    "title": "We work with AI agents every day.<br/><accent>So we know what a framework owes them.</accent>",
+    "lead": "We have watched them ship fast and slip quietly: a green test over a mock, a value read from the wrong place. Stone.js is built to catch both.",
+    "checks": [
+      "Tests on the real kernel",
+      "One schema for route and form",
+      "A contract read off your routes"
+    ]
+  }
+}

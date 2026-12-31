@@ -1,0 +1,56 @@
+=== c01 compile ===
+import { JSX } from 'react'
+import { Page, IPage, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react'
+
+interface Task { id: string, title: string }
+interface TaskService { all: () => Task[] }
+
+@Page('/tasks')
+export class TasksPage implements IPage<ReactIncomingEvent> {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  handle (): Task[] { return this.tasks.all() }        // load data (server or client)
+
+  render ({ data }: PageRenderContext<Task[]>): JSX.Element {
+    return <ul>{data?.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+  }
+}
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { UseReact } from '@stone-js/use-react'
+import { Browser } from '@stone-js/browser-adapter'
+
+@Browser()   // run in the browser
+@UseReact()  // render with React
+@Routing()
+@StoneApp()
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { useReactBlueprint } from '@stone-js/use-react'
+import { browserAdapterBlueprint } from '@stone-js/browser-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks-ui' },
+  [routerBlueprint, useReactBlueprint, browserAdapterBlueprint]
+)
+=== c04 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  rendering: 'ssg'   // or 'ssr', or 'csr'
+})
+=== c05 compile ===
+import { definePage } from '@stone-js/use-react'
+
+// A factory: it receives the bindings, destructured, and returns the page.
+const TasksPage = ({ tasks }) => ({
+  handle: () => tasks.all(),        // load data (server or client)
+  render: ({ data = [] }) => <ul>{data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+})
+
+// One export per page: the build collects each export, not the contents of an array.
+export const tasksPage = definePage(TasksPage, { path: '/tasks' })

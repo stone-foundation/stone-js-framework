@@ -1,0 +1,158 @@
+{
+  "head": {
+    "title": "Fetch adapter",
+    "description": "One Web-standard adapter for every fetch-based runtime: Cloudflare, Deno, Bun, Vercel and Netlify, from a single build."
+  },
+  "eyebrow": "Adapters",
+  "title": "Fetch (edge & serverless)",
+  "lead": "<code>@stone-js/fetch-adapter</code> is built on the Web platform's <code>Request</code> and <code>Response</code> (WinterCG), so one adapter serves every fetch-based runtime. Instead of a package per platform, you ship the same build to all of them.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-enable",
+      "text": "Install & enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "The runtimes standardised on Request and Response. One adapter speaks it; every one of them is a deploy target."
+    },
+    {
+      "type": "h2",
+      "id": "targets",
+      "text": "Targets"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Runtime",
+      "rows": [
+        {
+          "name": "Cloudflare Workers",
+          "type": "edge",
+          "desc": "Deploy the fetch handler as a Worker."
+        },
+        {
+          "name": "Deno / Deno Deploy",
+          "type": "edge / server",
+          "desc": "Runs on Deno’s Web-standard runtime."
+        },
+        {
+          "name": "Bun",
+          "type": "server",
+          "desc": "Bun’s fetch server."
+        },
+        {
+          "name": "Vercel",
+          "type": "serverless / edge",
+          "desc": "Edge or serverless functions."
+        },
+        {
+          "name": "Netlify",
+          "type": "serverless / edge",
+          "desc": "Edge or serverless functions."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "deploy-platform-entrypoints",
+      "text": "Deploy: platform entrypoints"
+    },
+    {
+      "type": "p",
+      "text": "Each fetch runtime expects a slightly different entry shape (a Worker export, a Deno <code>serve</code>, a Bun server). <code>@stone-js/edge-adapter</code> provides one <code>serve*</code> helper per platform. Each takes the modules of your application, boots them on the first request and returns exactly what that platform expects, so the only per-platform code is a one-line entry file. The helper makes the Fetch adapter the current one, so the entry file is where the platform is chosen."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/entrypoints.ts"
+    },
+    {
+      "type": "p",
+      "text": "The first argument is always an options object, <code>{ modules, blueprint }</code>: the application goes in <code>modules</code>, and <code>blueprint</code> is a base blueprint to merge in. Passing the application itself is not understood, and every request then answers <code>500</code>. The other targets differ only in the helper:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/entrypoint.vercel.ts"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Entry helper",
+      "rows": [
+        {
+          "name": "serveCloudflare(options)",
+          "type": "=> { fetch }",
+          "desc": "A Cloudflare Workers module: export it as the default."
+        },
+        {
+          "name": "serveDeno(options, serveOptions?)",
+          "type": "=> the server",
+          "desc": "Calls <code>Deno.serve</code> itself, so call it and export nothing. Outside Deno it throws."
+        },
+        {
+          "name": "serveBun(options, serveOptions?)",
+          "type": "=> { ...serveOptions, fetch }",
+          "desc": "The options object of <code>Bun.serve</code> (a <code>port</code>, for instance): export it as the default, or pass it to <code>Bun.serve</code>."
+        },
+        {
+          "name": "serveVercel(options)",
+          "type": "=> (Request) => Promise<Response>",
+          "desc": "A Vercel edge function. Add <code>export const config = { runtime: 'edge' }</code> next to it."
+        },
+        {
+          "name": "serveNetlify(options)",
+          "type": "=> (Request, context) => Promise<Response>",
+          "desc": "A Netlify edge function. Netlify’s context reaches the handler."
+        },
+        {
+          "name": "serveFetch(options)",
+          "type": "=> (Request) => Promise<Response>",
+          "desc": "The raw Web-standard handler, for any other host."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The payoff of deferred collapse",
+      "body": "Because the domain never named a platform, moving from a Worker to Deno to Vercel is a deployment choice, taken long after the code was written, and reversible. Stack the fetch and Lambda adapters and even that choice waits until a cause arrives at runtime."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "AWS Lambda",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "The ephemeral context",
+          "path": "/docs/foundations/ephemeral-context"
+        }
+      ]
+    }
+  ]
+}

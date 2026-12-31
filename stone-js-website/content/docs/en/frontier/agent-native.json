@@ -1,0 +1,125 @@
+{
+  "head": {
+    "title": "Agent-native patterns",
+    "description": "Design a domain that reasoning systems can use well: tools with intent, contracts they can read, and a framework that teaches itself to coding agents."
+  },
+  "eyebrow": "Frontier",
+  "title": "Agent-native patterns",
+  "lead": "Exposing your app to agents is one module, <code>@stone-js/mcp</code>. Designing an app agents use <em>well</em> is a craft. This is where the framework's bet on agents as a first-class runtime turns into concrete practice.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "tools-are-intentions-with-names",
+      "text": "Tools are intentions with names"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A reasoning system chooses a tool by its name and description, not by reading your code. So the unit of design is the intention: a verb, a clear contract, a predictable result. Handlers that already read as intentions make excellent tools."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "<code>@stone-js/mcp</code> has shipped, and a tool is a route that said so. Enable it with <code>@Mcp()</code>, add <code>mcp</code> to a route, and that route is a tool an agent calls at <code>/mcp</code>: no second registration, no second description. The work is naming and scoping: <code>task.create</code> beats <code>doStuff</code>, and a tight schema tells the model exactly what to pass."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "What an agent reads when it lists the tools of this app is the route, said once. The arguments come from the schema when <code>@stone-js/openapi</code> is installed. Without it the tool still works and is still validated, but its argument list is empty."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "tools/list",
+      "lang": "json"
+    },
+    {
+      "type": "p",
+      "text": "A tool call is a real request to the route, so what guards the route guards the tool. A call with an empty title is refused by <code>NewTask</code> before <code>create</code> runs, and the agent receives a result flagged <code>isError</code> that it can read, explain and retry. A route middleware, an authentication check for instance, runs the same way, with the headers the agent sent."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "What this does not do",
+      "body": "A route is never a tool by accident: nothing is exposed until it carries <code>mcp</code>. The endpoint is one <code>POST</code> route, with no stream and no session, so it runs wherever the app runs. On 0.8.20 a <code>ValidationError</code> answers <code>500</code> over plain HTTP unless an error handler maps it, as <code>Refused</code> does above, until pull request #355 is released."
+    },
+    {
+      "type": "h2",
+      "id": "give-agents-a-contract-to-read",
+      "text": "Give agents a contract to read"
+    },
+    {
+      "type": "p",
+      "text": "An agent that can read your contract guesses less and fails less. You already produce one: enable <code>@stone-js/openapi</code> and the document it derives from your routes and schemas is served at <code>/openapi.json</code>. The route name above is its <code>operationId</code>, so the contract and the tool list name the same intention the same way."
+    },
+    {
+      "type": "h3",
+      "id": "teach-the-coding-agent-too",
+      "text": "Teach the coding agent, too"
+    },
+    {
+      "type": "p",
+      "text": "There are two agents in the room. The runtime agent calls your app; the coding agent builds with the framework. The second one needs to understand Stone.js itself."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>@stone-js/mcp-dev</strong>: <code>stone mcp</code> serves the framework and your app to a coding assistant, so it queries the framework's concepts and modules and a live view of your app instead of scanning packages.",
+        "<strong>llms.txt</strong>: a machine-readable map of these docs, served at the site root, so any model can load the whole mental model at once."
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "aphorism",
+      "text": "The model masters the context. You master the domain. Together, you ship."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Where the framework is aimed",
+      "body": "Every other context was already here when Stone.js modelled it. Agents were not; the model anticipated them. Building an app whose domain is legible to machines is no longer exotic, it is the natural end of writing the what and deferring the where."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "MCP server",
+          "path": "/docs/extensions/mcp-server"
+        },
+        {
+          "title": "MCP dev server",
+          "path": "/docs/extensions/mcp"
+        },
+        {
+          "title": "OpenAPI",
+          "path": "/docs/extensions/openapi"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

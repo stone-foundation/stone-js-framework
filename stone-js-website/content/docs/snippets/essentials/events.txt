@@ -1,0 +1,115 @@
+=== c01 compile ===
+import { EventEmitter } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { add: (title: string) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  private readonly events: EventEmitter
+
+  constructor ({ tasks, eventEmitter }: { tasks: TaskService, eventEmitter: EventEmitter }) {
+    this.tasks = tasks
+    this.events = eventEmitter
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    const task = this.tasks.add(title)
+    void this.events.emit('task.created', { task })   // fire and forget
+    return task
+  }
+}
+=== c02 compile ===
+const create = ({ tasks, eventEmitter }) => (event) => {
+  const { title } = event.getBody()
+  const task = tasks.add(title)
+  void eventEmitter.emit('task.created', { task })
+  return task
+}
+=== c03 compile ===
+import { Listener } from '@stone-js/core'
+
+interface Task { id: string, title: string }
+interface Mailer { send: (subject: string, task: Task) => Promise<void> }
+
+@Listener({ event: 'task.created' })
+export class NotifyOnCreate {
+  private readonly mailer: Mailer
+
+  constructor ({ mailer }: { mailer: Mailer }) { this.mailer = mailer }
+
+  handle (event: { task: Task }) {
+    return this.mailer.send('a task was created', event.task)
+  }
+}
+=== c04 compile ===
+import { defineEventListener } from '@stone-js/core'
+
+const NotifyOnCreate = ({ mailer }) => (event) =>
+  mailer.send('a task was created', event.task)
+
+// A factory listener says so: without isFactory it is called as the listener itself, and nothing happens.
+// One export is one module: export each listener on its own, never inside an array.
+export const notifyOnCreate = defineEventListener(NotifyOnCreate, { event: 'task.created', isFactory: true })
+=== c05 compile ===
+import { EventEmitter, Subscriber } from '@stone-js/core'
+
+interface Metrics { inc: (name: string) => void }
+
+@Subscriber()
+export class TaskSubscriber {
+  private readonly metrics: Metrics
+
+  constructor ({ metrics }: { metrics: Metrics }) { this.metrics = metrics }
+
+  subscribe (emitter: EventEmitter) {
+    emitter.on('task.created', () => this.metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => this.metrics.inc('tasks.deleted'))
+  }
+}
+=== c06 compile ===
+import { EventEmitter, Subscriber } from '@stone-js/core'
+
+interface Audit { record: (name: string, payload: unknown) => void }
+
+@Subscriber()
+export class AuditTaskEvents {
+  private readonly audit: Audit
+
+  constructor ({ audit }: { audit: Audit }) { this.audit = audit }
+
+  subscribe (emitter: EventEmitter) {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) this.audit.record(String(name), payload)   // task.created, task.deleted, ...
+    })
+  }
+}
+=== c07 compile ===
+import { defineEventSubscriber } from '@stone-js/core'
+
+// A factory subscriber: it receives the container and returns the function that subscribes.
+export const taskSubscriber = defineEventSubscriber(
+  ({ metrics }) => (emitter) => {
+    emitter.on('task.created', () => metrics.inc('tasks.created'))
+    emitter.on('task.deleted', () => metrics.inc('tasks.deleted'))
+  },
+  { isFactory: true }
+)
+=== c08 compile ===
+import { defineEventSubscriber } from '@stone-js/core'
+
+export const auditTaskEvents = defineEventSubscriber(
+  ({ audit }) => (emitter) => {
+    // '*' is the one wildcard: it hears every event, and answers with the name, then the payload.
+    emitter.on('*', (name, payload) => {
+      if (String(name).startsWith('task.')) audit.record(String(name), payload)   // task.created, task.deleted, ...
+    })
+  },
+  { isFactory: true }
+)

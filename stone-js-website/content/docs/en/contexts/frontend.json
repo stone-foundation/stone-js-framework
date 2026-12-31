@@ -1,0 +1,106 @@
+{
+  "head": {
+    "title": "Frontend",
+    "description": "The same framework on the frontend: React pages and layouts, rendered CSR, SSR or SSG, choosing the strategy at build, not in your code."
+  },
+  "eyebrow": "Contexts",
+  "title": "Frontend",
+  "lead": "Here is where \"one framework for backend and frontend\" stops being a slogan. The browser is just another context: the same kernel, the same routing, the same dependency injection, now producing views. This very site is built with it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "pages-are-handlers-that-render",
+      "text": "Pages are handlers that render"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A page is a request that resolves into a view. It has the same shape as any other handler: it can load data, respond to context, and return a result. The only difference is that the result is UI."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "In Stone.js a page is a class with <code>@Page(path)</code> and a <code>render()</code>. It may add <code>handle()</code> to load data and <code>head()</code> for the document head. Layouts wrap pages through <code>@PageLayout</code> and a <code>StoneOutlet</code>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c05",
+      "file": "app/pages/TasksPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h2",
+      "id": "collapse-it-into-the-browser",
+      "text": "Collapse it into the browser"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "one-code-three-rendering-strategies",
+      "text": "One code, three rendering strategies"
+    },
+    {
+      "type": "p",
+      "text": "CSR, SSR and SSG are not three ways to write your app. They are three ways to <em>resolve</em> the same pages. You choose in configuration; the pages do not change."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "h3",
+      "id": "which-one-when",
+      "text": "Which one when"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>CSR</strong>: a pure SPA, rendered in the browser. Add the Browser adapter.",
+        "<strong>SSR</strong>: rendered on a server per request, then hydrated. Stack a backend or edge adapter with the Browser adapter.",
+        "<strong>SSG</strong>: pre-rendered to static HTML at build, hydrated on load. This site."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "use-view, under use-react",
+      "body": "React sits on <code>@stone-js/use-view</code>, a view-engine layer that is itself framework-agnostic. React is the first incarnation; the seam is deliberately open for other view libraries."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "SSR is a superposition, not a mode",
+      "body": "An SSR app is not a special build. It is a Browser adapter and a server adapter stacked on one domain: the server resolves the first paint, the browser resolves the rest. Same pages, two contexts, collapsing in sequence. The edge context makes this vivid next."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Frontend section (in depth)",
+          "path": "/docs/frontend"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "title": "Browser adapter",
+          "path": "/docs/adapters/browser"
+        }
+      ]
+    }
+  ]
+}

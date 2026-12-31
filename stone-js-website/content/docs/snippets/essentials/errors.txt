@@ -1,0 +1,60 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { TaskNotFoundError } from './errors'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    const id = event.getParam<string>('id', '')
+    const task = this.tasks.find(id)
+    if (task === undefined) throw new TaskNotFoundError(id)  // -> the handler below answers 404
+    return task
+  }
+}
+=== c02 compile ===
+import { ErrorHandler, RuntimeError } from '@stone-js/core'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+
+export class TaskNotFoundError extends RuntimeError {
+  constructor (readonly id: string) {
+    super(`Task ${id} not found`)
+    this.name = 'TaskNotFoundError'
+  }
+}
+
+@ErrorHandler({ error: 'TaskNotFoundError' })
+export class TaskNotFoundHandler {
+  handle (error: TaskNotFoundError, event: IncomingHttpEvent) {
+    return jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
+  }
+}
+=== c03 compile ===
+import { defineErrorHandler, RuntimeError } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+export class TaskNotFoundError extends RuntimeError {
+  constructor (id) {
+    super(`Task ${id} not found`)
+    this.name = 'TaskNotFoundError'
+    this.id = id
+  }
+}
+
+const TaskNotFoundHandler = () => (error, event) =>
+  jsonHttpResponse({ error: 'not_found', id: error.id }, 404)
+
+// The options say what kind of module this is: isFactory for a function that builds the handler
+// (as here), isClass for a class, nothing for a plain (error, event) => response function.
+// Leave the flag out of a factory and nothing fails: the factory is called as if it were the
+// handler, and the function it returns becomes the response.
+// One export is one module: export each handler on its own, never inside an array.
+export const taskNotFoundHandler = defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })

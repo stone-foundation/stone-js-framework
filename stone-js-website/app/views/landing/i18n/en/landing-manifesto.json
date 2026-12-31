@@ -1,0 +1,29 @@
+{
+  "eyebrow": "The idea behind it",
+  "quote": "“An application<br/>is not an artefact.<br/>It is <accent>an act</accent>.”",
+  "formula": {
+    "application": "Application",
+    "domain": "Domain",
+    "context": "Context",
+    "resolution": "Resolution"
+  },
+  "terms": {
+    "domain": {
+      "kicker": "What it knows",
+      "title": "Domain",
+      "text": "Your rules and your data, written once in JavaScript or TypeScript. It does not know where it runs."
+    },
+    "context": {
+      "kicker": "Where it runs",
+      "title": "Context",
+      "text": "A server, a function, the edge, a browser, a phone, a command line, an agent. Each one is an adapter."
+    },
+    "resolution": {
+      "kicker": "What happens",
+      "title": "Resolution",
+      "text": "The same domain, answered in the shape the context needs: a response, a page, a screen, a tool result."
+    }
+  },
+  "action": "Read the manifesto →",
+  "aside": "The Continuum Architecture explains why a domain should outlive every context it runs in."
+}

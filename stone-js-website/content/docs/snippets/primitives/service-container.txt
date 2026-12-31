@@ -1,0 +1,14 @@
+=== c01 compile ===
+import { Container } from '@stone-js/service-container'
+
+// Your own service, built from the config binding.
+class TaskService { constructor (readonly config: unknown) {} }
+
+const container = Container.create()
+
+container.instance('config', { pageSize: 20 })
+container.singleton('tasks', (c) => new TaskService(c.make('config')))
+container.alias('tasks', ['taskService'])
+
+const tasks = container.resolve('tasks')   // built once, cached
+const same = container.make('taskService') // resolved via the alias

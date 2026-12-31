@@ -1,0 +1,385 @@
+{
+  "head": {
+    "title": "i18n",
+    "description": "Isomorphic, cloud-native internationalization: zero-config catalogs, per-request locale, native Intl formatting, and lazy loading with no FOUC."
+  },
+  "eyebrow": "Extensions",
+  "title": "Internationalization (i18n)",
+  "lead": "One i18n layer for the backend and the frontend. Drop your catalogs in any <code>i18n</code> directory, and the request locale is resolved and scoped for you: on the server every request gets its own translator, concurrency-safe; in the browser you switch the active locale in one call. Translation runs on <a href=\"https://www.i18next.com\">i18next</a>; numbers, dates and lists use the native <code>Intl</code> APIs.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Then add one decorator. That is the whole setup: it registers the service provider (so <code>constructor ({ i18n })</code> injects it anywhere), installs the middleware that resolves the request locale, and lets the build discover your catalogs on its own. Everything below is optional."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c15",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "The scan declares your locales, so negotiation just works",
+      "body": [
+        {
+          "type": "p",
+          "text": "The build does not only collect the catalogs; it declares which locales exist. That matters because content negotiation is skipped entirely when the framework does not know the list: without it every caller gets the fallback language whatever they asked for, and under lazy loading (the default) that is how an application answers raw keys, since only the resolved locale is fetched and the resolved locale was never the caller's."
+        },
+        {
+          "type": "p",
+          "text": "So <code>Accept-Language: fr-CA</code> resolves to your <code>fr</code> catalog with no configuration at all. State <code>locales</code> yourself only to restrict the set."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "It says when it has nothing to translate with",
+      "body": [
+        {
+          "type": "p",
+          "text": "A translation module with no catalogs never fails: <code>t('SOME_KEY')</code> answers <code>SOME_KEY</code>, which reads like a missing entry rather than a missing module, passes every in-process test, passes the build, and reaches production in the user's language. So it speaks at both ends. The build reports what it found:"
+        },
+        {
+          "type": "code",
+          "snippet": "c04",
+          "file": "terminal",
+          "lang": "bash"
+        },
+        {
+          "type": "p",
+          "text": "And the application warns at boot when nothing was registered, naming the four causes in the order worth checking. The first is the one that actually bites: a configuration replacing the whole <code>stone.i18n</code> bucket with <code>blueprint.set('stone.i18n', { … })</code>, which drops what the build injected into it. Set the keys one at a time."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "An injected i18n speaks the caller language",
+      "body": "The middleware moves the request's own i18n instance to the resolved locale, so code that never sees the event still translates correctly: a service written <code>constructor ({ i18n })</code>, the <code>i18next</code> binding, the helpers. That is sound because Stone.js builds the kernel and its container per event, so the instance being moved belongs to this request and no other. The event still carries a bound translator (<code>event.getMetadataValue('i18n')</code>) for code that prefers to depend on nothing ambient at all."
+    },
+    {
+      "type": "h2",
+      "id": "zero-config-layout",
+      "text": "Zero-config layout"
+    },
+    {
+      "type": "p",
+      "text": "A catalog is any directory named <code>i18n</code>, holding <code>&lt;locale&gt;/&lt;namespace&gt;.json</code> files. The locale and namespace are read from the path, so no manifest is needed. The simplest project keeps one catalog."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "project",
+      "lang": "text"
+    },
+    {
+      "type": "h3",
+      "id": "catalogs-at-any-depth",
+      "text": "Catalogs at any depth"
+    },
+    {
+      "type": "p",
+      "text": "Catalogs are found anywhere under <code>app</code>, so a larger codebase can keep translations next to the code that uses them instead of in one growing directory."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "project",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "Every catalog contributes, and catalogs sharing a locale and a namespace <strong>merge deeply</strong>: several modules can each add their own keys to a shared <code>common</code> namespace. On a conflicting key the deeper catalog wins, so the result is identical on every machine and every build. <code>node_modules</code> and dotted directories are never scanned, because a dependency's translations are not yours."
+    },
+    {
+      "type": "h2",
+      "id": "loading-catalogs",
+      "text": "Loading catalogs"
+    },
+    {
+      "type": "p",
+      "text": "The recommended path is the CLI plugin: at build time it walks <code>app</code> for every <code>i18n</code> directory and generates the wiring with plain imports, so the same setup works on a backend service (Rollup), a browser SPA and SSR (Vite) alike. No wiring line in your code."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "stone.config.mjs",
+      "lang": "ts"
+    },
+    {
+      "type": "p",
+      "text": "Because <code>@stone-js/i18n</code> is first-party, it is also auto-discovered from your direct dependencies (announced on every build). Opt out with <code>autoDiscoverPlugins: false</code>. See <link to=\"/docs/extending/cli-plugins\">Participate in the build</link> for how the plugin system works."
+    },
+    {
+      "type": "h3",
+      "id": "lazy-by-default-no-fouc",
+      "text": "Lazy by default, no FOUC"
+    },
+    {
+      "type": "p",
+      "text": "Catalogs are lazy by default: only the active locale's catalog is imported, code-split per file, for a lighter payload. The locale is resolved in a kernel middleware that runs before your handler, and it awaits the catalog import, so the first render already has its translations: there is no flash of untranslated keys and no layout shift. Pass <code>lazy: false</code> to bundle every locale eagerly instead."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "stone.config.mjs",
+      "lang": "ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Why there is no FOUC",
+      "body": "Locale resolution and catalog loading happen in <code>SetLocaleMiddleware</code>, an async kernel middleware that runs and is awaited before the handler renders. The catalog is present at first paint, and the fallback locale is loaded alongside it so missing keys still resolve."
+    },
+    {
+      "type": "h3",
+      "id": "when-the-convention-does-not-fit",
+      "text": "When the convention does not fit"
+    },
+    {
+      "type": "p",
+      "text": "Four options, from the least to the most explicit. A conventional project needs none of them."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Option",
+      "rows": [
+        {
+          "name": "root",
+          "type": "'app'",
+          "desc": "The directory walked for catalogs."
+        },
+        {
+          "name": "dirname",
+          "type": "'i18n'",
+          "desc": "The directory name that marks a catalog, for example 'locales'."
+        },
+        {
+          "name": "dir",
+          "type": "string",
+          "desc": "Scan exactly this one directory, no walk, for translations kept outside root."
+        },
+        {
+          "name": "pattern",
+          "type": "glob",
+          "desc": "Take the files from a glob instead of the walk, when nothing above fits."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "stone.config.mjs",
+      "lang": "ts"
+    },
+    {
+      "type": "p",
+      "text": "Whatever a <code>pattern</code> matches must still end in <code>&lt;locale&gt;/&lt;namespace&gt;.&lt;ext&gt;</code>: that tail is how the runtime knows which locale and namespace a file carries."
+    },
+    {
+      "type": "h3",
+      "id": "by-hand",
+      "text": "By hand"
+    },
+    {
+      "type": "p",
+      "text": "Prefer to wire it yourself? Set <code>stone.i18n.resources</code>. On Vite targets (SPA, SSR),<code>import.meta.glob</code> autoloads them, isomorphic and tree-shaking. For a plain backend service, prefer the plugin: it emits static imports rather than <code>import.meta.glob</code>, which only Vite understands. Write the glob relative to the file that contains it (<code>./i18n/...</code>): a pattern starting with <code>/</code> is resolved against the Vite root, which is the generated <code>.stone</code> folder under <code>stone dev</code>, where it matches nothing and every key comes back as itself."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c16",
+      "imp": "c10",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "per-request-locale",
+      "text": "Per-request locale"
+    },
+    {
+      "type": "p",
+      "text": "The locale is resolved automatically, in order (first match wins), each candidate negotiated against <code>locales</code> (<code>fr-CA</code> becomes <code>fr</code>):"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Order",
+      "rows": [
+        {
+          "name": "1. resolver",
+          "type": "custom",
+          "desc": "A custom resolver function, if you provide one."
+        },
+        {
+          "name": "2. route param",
+          "type": ":lang",
+          "desc": "A path-based locale when `param` is set and the router is available (isomorphic)."
+        },
+        {
+          "name": "3. headers",
+          "type": "x-locale",
+          "desc": "Custom headers x-locale, then x-lang, then x-language."
+        },
+        {
+          "name": "4. query",
+          "type": "?lang=",
+          "desc": "The lang query parameter."
+        },
+        {
+          "name": "5. cookie",
+          "type": "locale",
+          "desc": "The locale cookie."
+        },
+        {
+          "name": "6. Accept-Language",
+          "type": "header",
+          "desc": "The standard Accept-Language header."
+        },
+        {
+          "name": "7. fallback",
+          "type": "default",
+          "desc": "The event's own locale, then fallbackLocale."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "translate-and-format",
+      "text": "Translate and format"
+    },
+    {
+      "type": "p",
+      "text": "On the server, read the request-bound translator from the event with <code>translatorFor</code>(never mutates shared state, so it is safe under concurrency). Or inject the service (<code>constructor ({ i18n })</code>) and bind a locale with <code>i18n.forLocale(locale)</code>."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c17",
+      "file": "app/GreetController.ts"
+    },
+    {
+      "type": "p",
+      "text": "Formatting is native <code>Intl</code>, locale-aware:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Helper",
+      "rows": [
+        {
+          "name": "t(key, opts)",
+          "type": "string",
+          "desc": "Interpolation, ICU pluralization (count), namespaces, per-call locale."
+        },
+        {
+          "name": "number / compact",
+          "type": "string",
+          "desc": "1500000 becomes \"1,500,000\" or the compact \"1.5M\"."
+        },
+        {
+          "name": "currency / percent",
+          "type": "string",
+          "desc": "currency(19.9, \"EUR\") and percent(0.25)."
+        },
+        {
+          "name": "date / relativeTime",
+          "type": "string",
+          "desc": "Time-zone aware dates and \"in 3 days\"."
+        },
+        {
+          "name": "list",
+          "type": "string",
+          "desc": "\"a, b and c\" for the active locale."
+        },
+        {
+          "name": "dir(locale?)",
+          "type": "ltr | rtl",
+          "desc": "Writing direction, for the &lt;html dir&gt; attribute."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "namespaces-and-structured-values",
+      "text": "Namespaces and structured values"
+    },
+    {
+      "type": "p",
+      "text": "A view usually reads from one or two namespaces, and a catalog often holds more than sentences: a FAQ, a row of cards, a call to action. Declare <code>{ i18n }</code> in the constructor of a page or a service and that is the one thing to remember: <code>this.i18n.forNamespace('blog')</code> hands you a translator bound to those namespaces that you simply call, <code>t('hero.title')</code>, with <code>items</code> and <code>object</code> reading a list or an object stored in the catalog, and the formatters (<code>number</code>, <code>date</code>, <code>currency</code>) on the same object. The service is already in the visitor's language when <code>handle</code>, <code>head</code> and <code>render</code> run, so nothing is passed down."
+    },
+    {
+      "type": "code",
+      "snippet": "c14",
+      "file": "app/pages/FaqPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "<code>forNamespace</code> takes a name or a list, tried in order, and the first namespace that holds the key wins. An explicit <code>ns</code> in a call still wins over the binding. <code>items</code> returns <code>[]</code> and <code>object</code> returns <code>{}</code> when the key is missing or holds something else, and both resolve like <code>t</code> (same fallback locale, same namespace order). Nested values are returned as stored: interpolation is not applied inside them, so use <code>t</code> for a sentence. Outside a class that has the container, <code>translatorFor(event)</code> gives the request translator and <code>localeFromEvent(event)</code> its locale."
+    },
+    {
+      "type": "h2",
+      "id": "on-the-frontend",
+      "text": "On the frontend"
+    },
+    {
+      "type": "p",
+      "text": "The same API runs in the browser. Switch the active locale with <code>setLocale</code>, after <code>loadLocale</code> has fetched its catalog (lazy loading is the default, and <code>setLocale</code> alone does not fetch it), and set the document direction from <code>dir()</code>. For React components, <code>i18n.raw</code> exposes the underlying i18next instance, so you can wire <code>react-i18next</code> directly if you want."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "app/LocaleSwitcher.tsx",
+      "lang": "ts"
+    },
+    {
+      "type": "h2",
+      "id": "configure",
+      "text": "Configure"
+    },
+    {
+      "type": "p",
+      "text": "Everything is optional, under <code>stone.i18n.*</code>:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c18",
+      "imp": "c19",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "One layer, every runtime",
+      "body": "The exact same i18n code runs on Node, in a serverless function, in the browser SPA and in SSR. The catalog loading adapts to the target (static imports for a service, lazy code-split chunks for the frontend), but your domain never changes."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Participate in the build",
+          "path": "/docs/extending/cli-plugins"
+        },
+        {
+          "title": "Routing",
+          "path": "/docs/routing"
+        },
+        {
+          "title": "The Blueprint",
+          "path": "/docs/blueprint"
+        }
+      ]
+    }
+  ]
+}

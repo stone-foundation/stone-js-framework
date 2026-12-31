@@ -1,0 +1,129 @@
+=== c01 ===
+npm i @stone-js/telemetry
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Telemetry } from '@stone-js/telemetry'
+
+@Telemetry()   // spans and metrics around each event
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { telemetryBlueprint } from '@stone-js/telemetry'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [telemetryBlueprint]
+)
+=== c04 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { ITelemetry } from '@stone-js/telemetry'
+
+interface TaskService { add: (title: string) => unknown }
+
+export class Tasks {
+  private readonly tasks: TaskService
+  private readonly telemetry: ITelemetry
+
+  constructor ({ tasks, telemetry }: { tasks: TaskService, telemetry: ITelemetry }) {
+    this.tasks = tasks
+    this.telemetry = telemetry
+  }
+
+  create (event: IncomingHttpEvent) {
+    const span = this.telemetry.startSpan('task.create')
+
+    try {
+      const task = this.tasks.add(event.getBody<{ title: string }>({ title: '' }).title)
+      this.telemetry.counter('task.created')
+      return task
+    } catch (error) {
+      span.recordError(error as Error)
+      throw error
+    } finally {
+      span.end()   // 'ok', or 'error' once an error was recorded
+    }
+  }
+}
+=== c05 compile ===
+import { HealthCheck, HealthCheckResult } from '@stone-js/telemetry'
+
+interface Database { ping: () => Promise<boolean> }
+
+@HealthCheck('database')
+export class DatabaseCheck {
+  private readonly db: Database
+
+  constructor ({ db }: { db: Database }) { this.db = db }   // resolved, like any service
+
+  async check (): Promise<HealthCheckResult | boolean> {
+    return await this.db.ping() || { healthy: false, detail: 'the database does not answer' }
+  }
+}
+=== c08 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export class DatabaseCheck {
+  constructor ({ db }) { this.db = db }   // resolved, like any service
+
+  async check () {
+    return await this.db.ping() || { healthy: false, detail: 'the database does not answer' }
+  }
+}
+
+export const HealthConfig = defineConfig((blueprint) => {
+  blueprint.add('stone.telemetry.health.checks', [
+    { name: 'database', module: DatabaseCheck, isClass: true }
+  ])
+})
+=== c06 ===
+curl https://api.example/version
+{"name":"my-api","env":"production","platform":"aws_lambda_http","release":"2026.08.21-3"}
+=== c07 compile ===
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+const myReleaseTag = '2026.08.21-3'   // whatever your pipeline stamps on the build
+
+@Configuration()
+export class BuildConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.telemetry.version.release', myReleaseTag)
+  }
+}
+=== c09 ===
+curl -i https://api.example/health
+HTTP/1.1 503 Service Unavailable
+{"status":"unhealthy","checks":{"database":{"healthy":false,"detail":"the database does not answer"}}}
+=== c10 compile ===
+import { defineConfig } from '@stone-js/core'
+
+const myReleaseTag = '2026.08.21-3'   // whatever your pipeline stamps on the build
+
+export const BuildConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.telemetry.version.release', myReleaseTag)
+})
+=== c11 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Telemetry, TelemetryRecord } from '@stone-js/telemetry'
+
+const exporter = {
+  export: (record: TelemetryRecord) => { /* send it to your platform */ }
+}
+
+@Telemetry({ serviceName: 'tasks', exporter })
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c12 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { telemetryBlueprint } from '@stone-js/telemetry'
+
+const exporter = {
+  export: (record) => { /* send it to your platform */ }
+}
+
+export const App = defineStoneApp({ name: 'tasks' }, [telemetryBlueprint])
+
+export const TelemetryConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.telemetry.serviceName', 'tasks')
+  blueprint.set('stone.telemetry.exporter', exporter)
+})

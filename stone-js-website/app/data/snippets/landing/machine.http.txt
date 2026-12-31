@@ -1,0 +1,9 @@
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/tasks')
+export class TasksHandler {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  @Get('/')
+  list () { return this.tasks.list() }
+}

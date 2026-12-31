@@ -1,0 +1,98 @@
+{
+  "head": {
+    "title": "Events & listeners",
+    "description": "Emit domain events and react to them with listeners or subscribers, so side effects stay decoupled from the code that triggers them."
+  },
+  "eyebrow": "Essentials",
+  "title": "Events & listeners",
+  "lead": "Not every consequence belongs in the handler that causes it. Emitting a domain event lets the rest of the app react, sending a mail, updating a projection, without the emitter knowing or caring who listens. Coupling drops; the code that matters stays readable.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "emitting-an-event",
+      "text": "Emitting an event"
+    },
+    {
+      "type": "p",
+      "text": "The event emitter is injected like any service. Emit a named event with a payload from wherever the thing happens."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "The handler states what happened. Listeners decide what to do about it."
+    },
+    {
+      "type": "h2",
+      "id": "listening",
+      "text": "Listening"
+    },
+    {
+      "type": "p",
+      "text": "A listener reacts to one event. Mark a class with <code>@Listener</code> (or register a <code>defineEventListener</code>), and it runs whenever that event is emitted, with its dependencies injected."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/NotifyOnCreate.ts"
+    },
+    {
+      "type": "h3",
+      "id": "subscribers",
+      "text": "Subscribers"
+    },
+    {
+      "type": "p",
+      "text": "When one unit handles several related events, a subscriber groups them: mark it with <code>@Subscriber</code> (or <code>defineEventSubscriber</code>) and subscribe to each event on the emitter, with its dependencies injected once for the whole group."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c07",
+      "file": "app/TaskSubscriber.ts"
+    },
+    {
+      "type": "h3",
+      "id": "wildcards",
+      "text": "Wildcards"
+    },
+    {
+      "type": "p",
+      "text": "A wildcard catches a whole family of events with one handler, useful for audit logs or metrics that should not enumerate every event by hand. The only wildcard is <code>'*'</code>, written exactly so: it hears every event, and its handler receives the event name first, then the payload, so it tells the family from the name. A name such as <code>task.*</code> is not a pattern, it is the name of an event nobody emits."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c08",
+      "file": "app/AuditTaskEvents.ts"
+    },
+    {
+      "type": "p",
+      "text": "A <code>@Listener</code> on <code>'*'</code> is handed the event name alone. To read the payload as well, subscribe on the emitter, as above. Mind that <code>'*'</code> also hears the framework's own events (the router emits <code>stonejs@router:routing</code>, for one), hence the filter on the name."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Keep listeners idempotent",
+      "body": "Listeners run as reactions, sometimes retried, sometimes out of order relative to other side effects. Make them safe to run more than once, and keep the source of truth in the domain, not in a listener."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Hooks & lifecycle",
+          "path": "/docs/essentials/hooks"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        }
+      ]
+    }
+  ]
+}

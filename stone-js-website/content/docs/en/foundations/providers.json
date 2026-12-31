@@ -1,0 +1,56 @@
+{
+  "head": {
+    "title": "Service providers",
+    "description": "Providers register services into the container and boot them in order: the seam every module plugs into, from adapters to your own code."
+  },
+  "eyebrow": "Foundations",
+  "title": "Service providers",
+  "lead": "A provider is how capability enters the application. It has two jobs: register bindings into the container, and then boot them once everything is registered. Every adapter and extension is, at heart, a provider, and so can your own modules be.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "register-then-boot",
+      "text": "Register, then boot"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Wiring has two phases that must not be mixed: declaring what exists, and starting what has been declared. If a component boots before its dependencies are registered, order becomes fragile. Splitting the two makes assembly deterministic."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A provider's <code>register()</code> only binds services; it must not resolve them. Once every provider has registered, the kernel calls each <code>boot()</code>, where resolving is safe because the whole graph now exists. An optional <code>mustSkip()</code> lets a provider opt out of a context it does not apply to."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/TasksProvider.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "register() says what exists. boot() starts it. Never resolve in register()."
+    },
+    {
+      "type": "h2",
+      "id": "providers-forbid-the-function-form",
+      "text": "Providers forbid the function form"
+    },
+    {
+      "type": "p",
+      "text": "A provider always needs the container, to register into it. The plain function form never receives the container, so providers must be a class or a factory. This is the one place the three forms are deliberately restricted, and the restriction follows directly from what a provider is for."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "This is how the ecosystem attaches",
+      "body": "Adapters and extensions ship providers. When you stack <code>@NodeHttp()</code> or add <code>@stone-js/auth</code>, you are adding providers that register their services and boot them, through the same seam your own providers use. The core needs no knowledge of any of them."
+    }
+  ]
+}

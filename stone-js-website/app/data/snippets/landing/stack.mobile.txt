@@ -1,0 +1,19 @@
+import { Page } from '@stone-js/use-react-native'
+import { NewTask } from '../schemas/NewTask'
+
+@Page('/tasks/new')
+export class NewTaskScreen {
+  constructor ({ tasks, validator }) {
+    this.tasks = tasks
+    this.validator = validator
+  }
+
+  render () {
+    const submit = (values) => {
+      // the same rule, on the phone
+      const check = this.validator.validate(NewTask, values)
+      if (check.success) this.tasks.create(check.value)
+    }
+    return <TaskForm onSubmit={submit} />
+  }
+}

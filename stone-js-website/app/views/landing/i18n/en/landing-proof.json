@@ -1,0 +1,33 @@
+{
+  "eyebrow": "Trust",
+  "title": "Built to be relied on.",
+  "lead": "Numbers and promises you can check, in the open.",
+  "stats": {
+    "packages": "packages",
+    "targets": "deploy targets",
+    "paradigms": "paradigms, 1:1",
+    "coverage": "minimum coverage, enforced on every package"
+  },
+  "pillars": [
+    {
+      "kicker": "Signed releases",
+      "title": "Provenance on every package",
+      "text": "Every package is published to npm with provenance, so you can check that what you install is what was built in the open."
+    },
+    {
+      "kicker": "Tested on behaviour",
+      "title": "A test for every fix",
+      "text": "Every bug we fix earns a behavioural test, not a test of mocks, and every package enforces a coverage gate of at least eighty percent, ninety by default."
+    },
+    {
+      "kicker": "Public roadmap",
+      "title": "Stable, and open about what is next",
+      "text": "Strict semantic versioning. The roadmap, the issues and the decisions stay public."
+    }
+  ],
+  "actions": {
+    "community": "Join the community",
+    "discord": "Open Discord",
+    "roadmap": "Read the roadmap →"
+  }
+}

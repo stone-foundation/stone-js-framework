@@ -1,0 +1,56 @@
+{
+  "head": {
+    "title": "Universal apps",
+    "description": "SSR is not a mode you switch on. It is two contexts, server and browser, superposed on one domain and collapsing in sequence."
+  },
+  "eyebrow": "Frontier",
+  "title": "Universal apps",
+  "lead": "Server-side rendering is usually sold as a special build with its own rules. Under the Continuum it is something simpler and stranger: the same pages, resolved by two contexts, one after the other. Once you see it that way, hydration stops being magic.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "ssr-is-a-superposition",
+      "text": "SSR is a superposition"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A page rendered on the server and then made interactive in the browser was resolved twice: first by a server context for the initial HTML, then by a browser context for everything after. Same component, two measurements."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "You do not configure an \"SSR mode\". You stack a server adapter and the Browser adapter on one app. The server context collapses the first paint; the browser context collapses the rest. The pages never know which one is running them."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "why-this-is-more-than-a-trick",
+      "text": "Why this is more than a trick"
+    },
+    {
+      "type": "p",
+      "text": "Because both resolutions run the same domain, there is no separate server codebase to keep in sync with the client. A loader that fills a page on the server is the same loader that fills it on a client navigation. The seam between server and browser, the usual source of universal-app bugs, is gone by construction."
+    },
+    {
+      "type": "aphorism",
+      "text": "The first paint and the first interaction are the same page, collapsed by two contexts in a row."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Move the first collapse to the edge",
+      "body": "Swap the server adapter for the fetch adapter and the first paint now happens on a Worker, milliseconds from the user, while the browser still owns everything after. Same pages, same domain: you moved a context, not a codebase."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "brand": "Stone.js",
+  "tagline": "The Continuum framework. Write the domain once, deploy it anywhere. Open source, MIT, by the Stone Foundation.",
+  "navLabel": "Footer",
+  "columns": {
+    "build": {
+      "title": "Build",
+      "links": { "docs": "Documentation", "modules": "Modules", "starters": "Starters", "blog": "Blog" }
+    },
+    "community": {
+      "title": "Community",
+      "links": { "github": "GitHub", "discord": "Discord", "discussions": "Discussions", "roadmap": "Roadmap" }
+    },
+    "ideas": {
+      "title": "Ideas",
+      "links": { "manifesto": "Manifesto", "continuum": "The Continuum" }
+    }
+  },
+  "legal": "Stone.js · MIT licence · A Stone Foundation project"
+}

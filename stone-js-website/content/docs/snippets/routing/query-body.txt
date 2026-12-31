@@ -1,0 +1,42 @@
+=== c01 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface NewTask { title: string }
+interface TaskService { list: (filter: { status: string, limit: number }) => Task[], add: (input: NewTask) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list (event: IncomingHttpEvent) {
+    const status = event.query.get('status') ?? 'all'   // ?status=done
+    const limit  = Number(event.query.get('limit') ?? '20')
+    return this.tasks.list({ status, limit })
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<NewTask>({ title: 'Untitled' })   // from the body
+    return this.tasks.add({ title })
+  }
+}
+=== c02 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+// What a test builds: a URL, and nothing else about the query.
+const event = IncomingHttpEvent.create({
+  ip: '127.0.0.1',
+  url: new URL('http://localhost/tasks?status=done&tag=a&tag=b'),
+  source: { rawEvent: {}, rawContext: {}, platform: 'test' }
+})
+
+event.query.get('status')       // 'done'
+event.query.getAll('tag')       // ['a', 'b']
+event.get('status')             // 'done'
+event.getParam('status')        // undefined: a query value is not a route parameter
+event.params                    // undefined: no route is resolved for this event
+event.getBody()                 // {}: this event was built without a body

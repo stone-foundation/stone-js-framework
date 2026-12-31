@@ -1,0 +1,66 @@
+=== c01 ===
+npm i @stone-js/core @stone-js/router @stone-js/http-core
+npm i @stone-js/node-http-adapter @stone-js/aws-lambda-http-adapter @stone-js/fetch-adapter @stone-js/edge-adapter
+npm i -D @stone-js/cli @stone-js/testing
+=== c02 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    return { id: event.getParam<string>('id', ''), done: false }
+  }
+
+  @Post('/')
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    return { id: title.toLowerCase().split(' ').join('-'), title, done: false }
+  }
+}
+=== c03 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { Fetch } from '@stone-js/fetch-adapter'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@Routing()
+@NodeHttp()        // a Node server
+@AwsLambdaHttp()   // an AWS Lambda function (API Gateway, Function URL, ALB)
+@Fetch()           // a Web-standard fetch handler, for the edge
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c04 ===
+npm run build
+
+# Node: the file starts the server (PORT and HOST are honoured)
+PORT=3000 node dist/server.mjs
+
+# Lambda: upload the same file, and set the function handler to its export
+#   server.stone
+=== c05 compile ===
+import { serveCloudflare } from '@stone-js/edge-adapter'
+import { Application } from './app/Application'
+import { TaskController } from './app/TaskController'
+
+export default serveCloudflare({ modules: [Application, TaskController] })
+=== c06 compile ===
+import { describe, expect, it } from 'vitest'
+import { createTestApp } from '@stone-js/testing'
+import { makeIncomingHttpEvent } from '@stone-js/testing/http'
+import { FETCH_PLATFORM } from '@stone-js/fetch-adapter'
+import { NODE_HTTP_PLATFORM } from '@stone-js/node-http-adapter'
+import { AWS_LAMBDA_HTTP_PLATFORM } from '@stone-js/aws-lambda-http-adapter'
+
+describe.each([NODE_HTTP_PLATFORM, AWS_LAMBDA_HTTP_PLATFORM, FETCH_PLATFORM])('on %s', (platform) => {
+  it('serves a task', async () => {
+    const app = await createTestApp({ platform })
+    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/tasks/42' }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ id: '42', done: false })
+  })
+})

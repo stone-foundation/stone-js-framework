@@ -1,0 +1,145 @@
+=== c01 compile ===
+import { StoneApp } from '@stone-js/core'
+
+@StoneApp({
+  name: 'tasks',
+  // Your own namespace under stone.* is yours to use.
+  tasks: { pageSize: 20, allowGuests: false }
+})
+export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+
+// The options are the ones @StoneApp takes: they are written under stone.* for you.
+export const App = defineStoneApp(
+  { name: 'tasks', tasks: { pageSize: 20, allowGuests: false } },
+  [/* blueprints */]
+)
+=== c03 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    // Replaces the bucket, and everything the build put in it
+    blueprint.set('stone.i18n', { locale: 'fr', fallbackLocale: 'fr' })
+
+    // Sets what you meant, and leaves the rest alone
+    blueprint.set('stone.i18n.locale', 'fr')
+    blueprint.set('stone.i18n.fallbackLocale', 'fr')
+  }
+}
+=== c04 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.tasks.pageSize', 20)
+    // Anything you can compute, you can configure: read the environment, merge a remote
+    // overlay, register blueprint middleware, await a source.
+  }
+}
+=== c05 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.tasks.pageSize', 20)
+})
+=== c06 compile ===
+import { Configuration, ConfigurationPriority, IBlueprint } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
+@Configuration({ priority: ConfigurationPriority.Sources })   // 0: everything may depend on these
+export class RemoteConfiguration {
+  async configure (blueprint: IBlueprint): Promise<void> {
+    await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })])
+  }
+}
+
+@Configuration({ priority: ConfigurationPriority.App })       // 10: the default
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.tasks.pageSize', blueprint.get('remote.pageSize', 20))
+  }
+}
+=== c07 compile ===
+import { defineConfig, ConfigurationPriority } from '@stone-js/core'
+import { loadConfigSources, ssmSource } from '@stone-js/config-source'
+
+export const RemoteConfiguration = defineConfig(
+  async (blueprint) => await loadConfigSources(blueprint, [ssmSource({ path: '/my-app/' })]),
+  { priority: ConfigurationPriority.Sources }   // 0: everything may depend on these
+)
+
+export const AppConfiguration = defineConfig(
+  (blueprint) => { blueprint.set('stone.tasks.pageSize', blueprint.get('remote.pageSize', 20)) },
+  { priority: ConfigurationPriority.App }       // 10: the default
+)
+=== c08 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.tasks.pageSize', 20)
+  }
+
+  afterConfigure (blueprint: IBlueprint): void {
+    // Every module has declared its middleware by now, so this can react to the final list.
+    blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
+  }
+}
+=== c09 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+// Your own source of flags: a flag service, a table, a file.
+const fetchFlags = async (): Promise<Record<string, boolean>> => ({ newCheckout: true })
+
+@Configuration({ live: true })
+export class FlagsConfiguration {
+  async configure (blueprint: IBlueprint): Promise<void> {
+    blueprint.set('stone.tasks.flags', await fetchFlags())
+  }
+}
+=== c10 compile ===
+import { IBlueprint } from '@stone-js/core'
+
+export class TaskController {
+  private readonly pageSize: number
+  private readonly allowGuests: boolean
+
+  constructor ({ config }: { config: IBlueprint }) {
+    this.pageSize = config.get('stone.tasks.pageSize', 20)
+    this.allowGuests = config.get<boolean>('stone.tasks.allowGuests', false)
+  }
+}
+=== c11 compile ===
+import { getNumber } from '@stone-js/env'
+
+export const appConfig = {
+  stone: { tasks: { pageSize: getNumber('PAGE_SIZE', 20) } }
+}
+=== c12 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig({
+  configure (blueprint) {
+    blueprint.set('stone.tasks.pageSize', 20)
+  },
+
+  afterConfigure (blueprint) {
+    // Every module has declared its middleware by now, so this can react to the final list.
+    blueprint.set('stone.tasks.strict', blueprint.get('stone.kernel.middleware', []).length > 0)
+  }
+})
+=== c13 compile ===
+import { defineConfig } from '@stone-js/core'
+
+// Your own source of flags: a flag service, a table, a file.
+const fetchFlags = async () => ({ newCheckout: true })
+
+export const FlagsConfiguration = defineConfig(
+  async (blueprint) => { blueprint.set('stone.tasks.flags', await fetchFlags()) },
+  { live: true }
+)

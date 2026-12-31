@@ -1,0 +1,34 @@
+=== c01 compile ===
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+// The controller is the group: a shared base path and shared options.
+@EventHandler('/admin/tasks', { middleware: [requireAuth()] })
+export class AdminTaskController {
+  @Get('/')       list ()   { /* GET  /admin/tasks   (auth required) */ }
+  @Post('/')      create () { /* POST /admin/tasks   (auth required) */ }
+  @Get('/:id')    show ()   { /* GET  /admin/tasks/:id (auth required) */ }
+}
+=== c02 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+// The same AdminTaskController, as a plain class: `action` names the method to call.
+class AdminTaskController {
+  list () { /* GET  /admin/tasks   (auth required) */ }
+  create () { /* POST /admin/tasks   (auth required) */ }
+  show () { /* GET  /admin/tasks/:id (auth required) */ }
+}
+
+// A group: shared path prefix and middleware via a parent with children.
+export const routes = defineRoutes([
+  {
+    path: '/admin/tasks',
+    middleware: [requireAuth()],
+    children: [
+      { path: '/',    method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'list' }) },
+      { path: '/',    method: 'POST', handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'create' }) },
+      { path: '/:id', method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'show' }) }
+    ]
+  }
+])

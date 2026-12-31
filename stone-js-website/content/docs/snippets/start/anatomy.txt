@@ -1,0 +1,21 @@
+=== c01 ===
+app/
+  Application.ts     the manifest: adapters and app-wide config live here
+  Tasks.ts           your domain: services and handlers
+  pages/             React pages (frontend projects)
+assets/
+  css/index.css      the entry stylesheet, auto-linked
+public/              copied verbatim to the build root (llms.txt, robots, ...)
+tests/               your test suites (Vitest by default)
+stone.config.mjs     build & rendering config (target, SSG routes)
+tsconfig.json        type-checker config (experimentalDecorators is for the typings; the build applies the TC39 decorators)
+.env                 local environment variables (never commit secrets)
+.stone/              generated on build (safe to delete, never edit)
+dist/                the build output (a single, self-contained artifact)
+=== c02 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  rendering: 'ssg',              // 'csr' | 'ssr' | 'ssg' (frontend)
+  ssg: { routes: ['/', '/about'] }
+})

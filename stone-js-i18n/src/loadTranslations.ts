@@ -23,10 +23,13 @@ export type GlobLoaders = Record<string, () => Promise<unknown>>
  * import { defineConfig } from '@stone-js/core'
  * import { loadTranslations } from '@stone-js/i18n'
  *
- * export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.i18n', {
- *   locales: ['en', 'fr'],
- *   resources: loadTranslations(import.meta.glob('/app/i18n/**\/*.{json,ts,js,yaml,yml}', { eager: true }))
- * }))
+ * // app/AppConfig.ts. One key at a time: setting the whole `stone.i18n` bucket would replace what the
+ * // build injected into it. The glob is relative to this file: a leading `/` is resolved against Vite's
+ * // root, which is the generated `.stone` folder under `stone dev`, where it matches nothing.
+ * export const AppConfig = defineConfig((blueprint) => {
+ *   blueprint.set('stone.i18n.locales', ['en', 'fr'])
+ *   blueprint.set('stone.i18n.resources', loadTranslations(import.meta.glob('./i18n/**\/*.{json,ts,js,yaml,yml}', { eager: true })))
+ * })
  * ```
  */
 export function loadTranslations (modules: GlobModules): Resources {

@@ -1,0 +1,272 @@
+{
+  "head": {
+    "title": "Tencent Cloud SCF adapter",
+    "description": "Run your domain on Tencent Cloud Serverless Cloud Function HTTP triggers, unchanged. The adapter maps the API Gateway proxy event to an intention and back. A generic adapter handles the other triggers."
+  },
+  "eyebrow": "Adapters",
+  "title": "Tencent Cloud SCF",
+  "lead": "Tencent Cloud Serverless Cloud Function fronts HTTP with API Gateway's proxy integration: the function is invoked with a proxy event (<code>httpMethod</code>, <code>path</code>, <code>headers</code>, <code>queryString</code>, <code>body</code>) and returns <code>{ statusCode, headers, body, isBase64Encoded }</code>. <code>@stone-js/tencent-scf-http-adapter</code> maps that to an intention, runs your kernel, and returns the response, so your routes run on SCF unchanged.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "p",
+      "text": "Add the decorator (or the blueprint) to the manifest. Your routes, validation, cookies and request/response model are the runtime-agnostic ones from <code>@stone-js/http-core</code>; nothing in the domain changes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "register-the-handler",
+      "text": "Register the handler"
+    },
+    {
+      "type": "p",
+      "text": "<code>run()</code> returns the <code>(event, context)</code> handler SCF invokes. The package is an ES module, so the function entry is one too: export the handler under the name your function is configured to call."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "index.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Enable proxy integration",
+      "body": "Turn on API Gateway's proxy integration (\"集成响应\") and base64 for binary so SCF passes the full request event and returns the structured response the adapter builds."
+    },
+    {
+      "type": "h3",
+      "id": "request-bodies",
+      "text": "Request bodies"
+    },
+    {
+      "type": "p",
+      "text": "The adapter reads the body for you, according to the request's <code>Content-Type</code>, with nothing to add to your configuration:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.body</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code>",
+          "the parsed value (<code>{}</code> when the body is empty)"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a <code>URLSearchParams</code>"
+        ],
+        [
+          "<code>text/*</code>",
+          "a string"
+        ],
+        [
+          "binary (<code>application/octet-stream</code>, base64 encoded by the gateway)",
+          "a <code>Buffer</code> with the exact bytes"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The untouched payload stays on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error. The failure is still logged."
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "The adapter answers"
+      ],
+      "rows": [
+        [
+          "A JSON body that is not valid JSON",
+          "<code>400 Bad Request</code>"
+        ],
+        [
+          "A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default)",
+          "<code>413 Payload Too Large</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The error is a <code>TencentScfHttpAdapterError</code>, so an error handler registered for it receives these two cases; it carries a <code>statusCode</code>, which is what a custom handler should read. To accept larger bodies, raise the limit:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c09",
+      "file": "app/AppConfiguration.ts"
+    },
+    {
+      "type": "h2",
+      "id": "generic-non-http-triggers",
+      "text": "Generic (non-HTTP) triggers"
+    },
+    {
+      "type": "p",
+      "text": "For triggers that are not HTTP, a COS object change, a CMQ/TDMQ message, a Timer or CKafka records, use the generic <code>@stone-js/tencent-scf-adapter</code> with <code>@TencentScf()</code>. The function is invoked with <code>(event, context)</code>. When the event is an object (the JSON document of a Timer, COS or CMQ trigger), its properties are the event's metadata, so <code>event.get('TriggerName')</code> reads them and one handler can dispatch on the trigger. When it is not an object (a string), the metadata stays empty and the event is on <code>event.source.rawEvent</code>. The invocation context is on <code>event.source.rawContext</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c10",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c11",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "The function entry is the same one as above: pass the generic app to <code>stoneApp</code> and export <code>main_handler</code>."
+    },
+    {
+      "type": "h3",
+      "id": "what-your-handler-returns",
+      "text": "What your handler returns"
+    },
+    {
+      "type": "p",
+      "text": "When your handler returns an object, its properties are the result of the invocation, which is what a function invoked directly gets back. A handler that returns nothing answers with an empty response. A value that is not a plain object (a string, a number, an array) is not forwarded."
+    },
+    {
+      "type": "h3",
+      "id": "failures-and-retries",
+      "text": "Failures and retries"
+    },
+    {
+      "type": "p",
+      "text": "SCF treats an invocation as failed only when the handler rejects, which is what triggers its retry and dead-letter policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, <code>onTerminate</code>) and then rejects with the original error, so the platform sees the failure instead of acknowledging the event."
+    },
+    {
+      "type": "p",
+      "text": "A failure before the handler runs fails the invocation the same way. The kernel is built for each event, so an <code>onInit</code> hook runs on every invocation, not only on a cold start: one that throws fails every invocation, the handler does not run, and <code>onTerminate</code> still does. A failure while the module starts, an <code>onStart</code> hook that throws, rejects <code>run()</code> itself, so the top-level <code>await</code> of your entry fails before any invocation."
+    },
+    {
+      "type": "p",
+      "text": "An app that reports its own failures can opt out with <code>stone.adapter.rethrowOnError = false</code>. The invocation then resolves with the error handler's response (<code>{ statusCode: 500 }</code> by default) instead of failing, and the error is still logged."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c12",
+      "imp": "c13",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set it in afterConfigure, and mind what it gives up",
+      "body": "The adapter in use is copied to <code>stone.adapter</code> after your <code>configure</code> step has run, so a plain <code>defineConfig((blueprint) =&gt; blueprint.set(...))</code> that sets this key has no effect. Use <code>afterConfigure</code> as above, or the decorator option. And with the opt-out on, a handler that throws does not fail the invocation: the platform sees a success and does not retry."
+    },
+    {
+      "type": "h2",
+      "id": "deploy",
+      "text": "Deploy"
+    },
+    {
+      "type": "p",
+      "text": "Build the function output and deploy with Serverless Framework or the console. The per-invocation model matches the Continuum's per-event context exactly."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "triggers",
+      "text": "Triggers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Package",
+      "rows": [
+        {
+          "name": "@stone-js/tencent-scf-http-adapter",
+          "type": "@TencentScfHttp",
+          "desc": "HTTP-triggered functions (API Gateway proxy event). Use with @Routing."
+        },
+        {
+          "name": "@stone-js/tencent-scf-adapter",
+          "type": "@TencentScf",
+          "desc": "Generic event triggers (COS, CMQ/TDMQ, Timer, CKafka). A failed invocation rejects."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "adapter-options",
+      "text": "Adapter options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "stone.adapter.rethrowOnError",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Generic adapter. Reject the invocation when the handler throws, so SCF applies its retry and dead-letter policy. Set it on the adapter configuration: <code>rethrowOnError</code> in the <code>@TencentScf()</code> options, or <code>afterConfigure</code> for the imperative form."
+        },
+        {
+          "name": "stone.http.body.limit",
+          "type": "string",
+          "default": "'100kb'",
+          "desc": "HTTP adapter. The largest request body the adapter reads; a bigger one is answered 413."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Stack it to keep options open",
+      "body": "Add <code>@NodeHttp()</code> or <code>@Fetch()</code> alongside <code>@TencentScfHttp()</code> and the same build runs locally on Node, on the edge, and on SCF; the runtime that receives the request collapses the choice."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Edge & Serverless context",
+          "path": "/docs/contexts/edge"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Alibaba Cloud FC adapter",
+          "path": "/docs/adapters/alibaba-fc"
+        },
+        {
+          "title": "Superposition & collapse",
+          "path": "/docs/foundations/superposition"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "lead": "A user drops a 2 GB video into your form. If those bytes travel through your API, they cross your infrastructure twice, a request stays open for minutes, and the body cap of the serverless platform you wanted to run on can reject the upload before your code even starts. The fix is to never let the file touch your API: the client uploads straight to storage, and your API only deals in permissions and pointers.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "Do not proxy the bytes"
+    },
+    {
+      "type": "p",
+      "text": "The instinct is to accept the upload on a route and forward it to storage. That instinct is the problem. Your API becomes a pipe: it buffers or streams the whole file, its memory and timeout budgets are set by the largest thing anyone uploads, and on FaaS or the edge the request body cap can reject the upload before your code runs."
+    },
+    {
+      "type": "p",
+      "text": "Signed URLs take your API out of the data path. The client asks your API for permission, your API hands back a short-lived URL that lets its holder write one object, and the client sends the bytes straight to cloud storage. Your API only ever sees small JSON. It also never sees the file, so it has to check afterwards that what landed in the bucket is what the client announced. That check is the second half of the recipe."
+    },
+    {
+      "type": "diagram",
+      "height": 260,
+      "caption": "The bytes go client to cloud, directly (the dashed path). Your API signs the permission, then checks and records the pointer. It never carries the file.",
+      "nodes": [
+        {
+          "label": "Client",
+          "sub": "has a large file",
+          "kind": "client"
+        },
+        {
+          "label": "Your API",
+          "sub": "signs · verifies",
+          "kind": "domain"
+        },
+        {
+          "label": "Cloud storage",
+          "sub": "short-lived URL",
+          "kind": "ghost"
+        },
+        {
+          "label": "Metadata store",
+          "sub": "the pointer, not the bytes",
+          "kind": "store"
+        }
+      ],
+      "edges": [
+        {
+          "from": 0,
+          "to": 1,
+          "flow": true,
+          "label": "ask · confirm"
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "dashed": true,
+          "dir": "to",
+          "curve": -96,
+          "label": "bytes · direct PUT"
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "flow": true,
+          "curve": 46,
+          "label": "save the pointer"
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Two small endpoints"
+    },
+    {
+      "type": "p",
+      "text": "The whole flow is two ordinary handlers on one controller. The first checks what the client announces and signs a URL for one new object, valid for five minutes. The second runs after the upload and records the file only once the bucket confirms it. Neither ever reads the file."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/UploadController.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>files</code> is a service of yours. Here it is a stub that stands for your database, registered under the alias the controller asks for:"
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Files.ts"
+    },
+    {
+      "type": "p",
+      "text": "The client does the upload itself. It takes the <code>url</code>, <code>method</code> and <code>headers</code> from the answer, sends the file there, then reports the <code>key</code> it was given:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "client/upload.ts"
+    },
+    {
+      "type": "p",
+      "text": "Three choices in the handlers are deliberate. The server picks the key, so a client cannot choose which object it overwrites. <code>contentLength</code> pins the size the client announced, as far as the provider allows (next section). And <code>/complete</code> asks the bucket instead of believing the client, and only for a key of the exact shape <code>/sign</code> hands out: a check on the prefix alone would let <code>uploads/../secrets/passwords</code> or any other object under <code>uploads/</code> through. Nothing in your API remembers the upload between the two calls: the object in the bucket is the state, and <code>/complete</code> reads it back. A refused request answers a plain <code>400</code>: the message of a <code>BadRequestError</code> goes to the log, not to the client. A bucket that cannot be read is not a bad request, so it answers <code>5xx</code>, and so does a disk that cannot sign."
+    },
+    {
+      "type": "h2",
+      "text": "What a signed URL grants"
+    },
+    {
+      "type": "p",
+      "text": "A signed URL is a bearer credential: whoever holds it can perform that one operation, on that one key, until it expires, with no other login. The lifetime is <code>expiresIn</code> seconds per call, or <code>signedUrlExpiresIn</code> on the disk; the default is 900. Nothing marks a URL as used, so inside its lifetime it can be used again, and each <code>PUT</code> replaces the object. Keep the lifetime as short as the upload needs, and do not log the URLs."
+    },
+    {
+      "type": "p",
+      "text": "What else the signature covers depends on the provider, and the drivers do not hide it. This is what each one signs when it is given a <code>contentType</code> and a <code>contentLength</code>:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>S3 and S3-compatible.</strong> The method, the key and the expiry, plus the <code>Content-Length</code> header when you pass <code>contentLength</code>, so a body of another length no longer matches. The content type is returned in <code>headers</code> for the client to send, but it is not signed: the signed headers are <code>content-length</code> and <code>host</code>, so S3 does not enforce it.",
+        "<strong>Google Cloud Storage.</strong> The method, the key, the expiry and the <code>content-type</code> header when you pass <code>contentType</code>, so another type no longer matches. <code>contentLength</code> is ignored.",
+        "<strong>Azure Blob.</strong> A SAS with create and write permission (<code>sp=cw</code>) on one blob and an expiry. <code>contentType</code> is put in the SAS as a response header for reads (<code>rsct</code>), not as a rule on the upload, and <code>contentLength</code> is ignored. The client must send the <code>x-ms-blob-type</code> header the driver returns."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "So the portable rule is: the signature limits who can write where, and for how long; your <code>/complete</code> handler checks everything else. <code>stat</code> returns the size the bucket holds and the content type it recorded, which comes from the client's request. It does not look at the bytes: a file that says it is a video is still only a file that says it is a video."
+    },
+    {
+      "type": "h2",
+      "text": "Wire it once, in the blueprint"
+    },
+    {
+      "type": "p",
+      "text": "<code>@stone-js/cloud-file</code> makes the provider and the signing a blueprint concern instead of hand-written SDK glue, the same way the runtime is already an adapter concern. Install it with the SDK of the provider you use. The SDKs are optional peer dependencies: the module never bundles one and imports it on first use."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Then declare one disk. The default filesystem is bound as <code>fileSystem</code>, which is the name the controller destructures:"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Credentials come from the SDK's default chain (environment, role) unless you pass <code>credentials</code> on the disk. The <code>s3</code> driver also serves S3-compatible stores (Cloudflare R2, MinIO, DigitalOcean Spaces, Alibaba OSS, Tencent COS) through <code>endpoint</code>, with <code>forcePathStyle: true</code> where the store needs it; <code>gcs</code> and <code>azure</code> are the other two drivers. Moving between them is a disk definition, and the controller does not change. Signed URLs belong to these object-store drivers, not to the base filesystem contract (<code>put</code>, <code>get</code>, <code>exists</code>, <code>stat</code>, <code>url</code>...): a <code>local</code> disk has none, which is why the controller narrows the disk with <code>supportsSignedUrls</code>."
+    },
+    {
+      "type": "p",
+      "text": "One gotcha with recent AWS SDKs. From <code>@aws-sdk/client-s3</code> 3.729, the upload URL the S3 driver signs carries <code>x-amz-checksum-crc32=AAAAAA==</code>, the checksum of an empty body, and S3 holds a real upload to it and refuses it. Until the driver stops adding it, set <code>AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED</code>, as the first lines of <code>Application.ts</code> do, and the parameter is gone from the URL. This applies to the S3-compatible stores too."
+    },
+    {
+      "type": "h2",
+      "text": "What this does not do"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Decide who may ask.</strong> <code>/sign</code> grants write access to your bucket. Guard it like any write route, and put the caller's id in the key if files belong to users, so <code>/complete</code> can check it. See <link to=\"/docs/extensions/auth\">Auth</link>.",
+        "<strong>Cap a size.</strong> A signed <code>PUT</code> carries at most an exact length, and only the S3 driver binds it. That is why <code>/complete</code> measures the object, and deletes it when it is too big. It already exists by then.",
+        "<strong>Inspect the content.</strong> No type sniffing and no malware scan. Those belong to a step of yours after the upload.",
+        "<strong>Configure the bucket.</strong> A browser uploads to another origin, so the bucket needs a CORS rule that allows <code>PUT</code> and the <code>content-type</code> header from your site. That is set at the provider.",
+        "<strong>Split or resume.</strong> A signed target is one <code>PUT</code> per file. There is no multipart or resumable upload.",
+        "<strong>Clean up.</strong> The URL expires, but an object that was uploaded and never confirmed stays in the bucket. Expire a staging prefix with a lifecycle rule at the provider.",
+        "<strong>Notify you.</strong> The module does not listen to storage events. The client calling <code>/complete</code> is the signal.",
+        "<strong>Make a repeat harmless.</strong> Calling <code>/complete</code> twice for the same key saves two records. Make <code>save</code> idempotent on <code>key</code>."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "Why it matters"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>No big-payload API.</strong> Your routes only carry small JSON, so they fit inside FaaS and edge body limits and modest timeouts.",
+        "<strong>Storage scales, your API does not have to.</strong> The bytes go straight to a service built for them; your API stays cheap and fast.",
+        "<strong>A short window, not a standing credential.</strong> The client holds a key to one object for minutes, and your API still decides what gets recorded."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Sign narrowly, then verify against the bucket: that is the whole recipe. The <code>signed-url-uploads</code> starter below wires the same two endpoints on an S3 disk. It lists the AWS SDK packages as dependencies, so <code>npm install</code> is enough, and it reads the bucket from <code>UPLOADS_BUCKET</code>. Its tests boot the real application with the real S3 driver and presigner, and replace only the storage with a small S3 stand-in on a local port that checks the signature of the presigned <code>PUT</code>. No AWS account is involved. They show that a body of another length is refused by storage, that an <code>application/zip</code> body sent to a <code>video/mp4</code> target is stored anyway (the signature does not bind the type on S3) and that <code>/complete</code> then deletes it and answers <code>400</code>, and that keys the server never handed out are refused before the bucket is asked. To test the endpoints on a disk that cannot sign, <code>createTestApp({ bindings: { fileSystem } })</code> swaps the disk (see <link to=\"/docs/extensions/testing\">Testing</link>). The full option list is in <link to=\"/docs/extensions/cloud-file\">Cloud File</link>, the disk contract is in <link to=\"/docs/essentials/filesystem\">Filesystem &amp; storage</link>, and <link to=\"/docs/extensions/validation\">Validation</link> is the place to check the <code>title</code> before it reaches your store."
+    }
+  ]
+}

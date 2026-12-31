@@ -1,0 +1,20 @@
+{
+  "heading": "One codebase. Fifteen places to run it.",
+  "places": [
+    "Node.js",
+    "AWS Lambda",
+    "Google Cloud",
+    "Azure",
+    "Alibaba Cloud",
+    "Tencent Cloud",
+    "Cloudflare",
+    "Deno",
+    "Bun",
+    "Vercel",
+    "Netlify",
+    "Browser",
+    "React Native",
+    "CLI",
+    "MCP agents"
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "head": {
+    "title": "Install & create",
+    "description": "Scaffold a Stone.js application in one command, then run it locally."
+  },
+  "eyebrow": "Start here",
+  "title": "Install & create",
+  "lead": "One command scaffolds a working application: a domain, a context to run it locally, and the build tooling wired up. You will write logic within minutes, and choose where it deploys later.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "requirements",
+      "text": "Requirements"
+    },
+    {
+      "type": "p",
+      "text": "Node.js 20.11 or newer, which is what <code>@stone-js/cli</code> declares in its <code>engines</code>, and a package manager. Stone.js is ESM-only and ships modern JavaScript and TypeScript. Nothing else is required to start; adapters are added per context, not upfront."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Managing several Node versions? <a href=\"https://github.com/nvm-sh/nvm\">nvm</a> makes switching painless."
+    },
+    {
+      "type": "h2",
+      "id": "create-a-project",
+      "text": "Create a project"
+    },
+    {
+      "type": "p",
+      "text": "One command scaffolds a working app with your package manager of choice. It is interactive by default; the tabs below use each manager's <code>create</code> command."
+    },
+    {
+      "type": "codegroup",
+      "files": [
+        {
+          "name": "npm",
+          "lang": "bash",
+          "code": "c02"
+        },
+        {
+          "name": "pnpm",
+          "lang": "bash",
+          "code": "c03"
+        },
+        {
+          "name": "yarn",
+          "lang": "bash",
+          "code": "c04"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The scaffolder asks what you are building, one question at a time, and writes nothing until you confirm the summary. Every answer is a feature it adds to a working app; none of them locks the domain to a platform."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Question",
+      "rows": [
+        {
+          "name": "Project name",
+          "type": "text",
+          "desc": "The directory it creates. If it already exists, you are asked whether to remove what is in it."
+        },
+        {
+          "name": "Static type checker",
+          "type": "TypeScript | None",
+          "desc": "None gives you a JavaScript project: the .ts files under app/ become .js, with the types stripped and the decorators kept."
+        },
+        {
+          "name": "Starter template",
+          "type": "one of the starters",
+          "desc": "Skipped when you pass --starter. The starters come from the official pack, or from the links you pass with --starters."
+        },
+        {
+          "name": "Package manager",
+          "type": "npm | Yarn | pnpm",
+          "desc": "The one that installs what you pick below."
+        },
+        {
+          "name": "Stone modules",
+          "type": "any number",
+          "desc": "Packages to install as dependencies. Selecting none is a valid answer. The list is below."
+        },
+        {
+          "name": "Testing framework",
+          "type": "None | Vitest",
+          "desc": "Vitest is installed as a development dependency. None removes the test scripts and the runner config."
+        },
+        {
+          "name": "Initialize Git repository",
+          "type": "yes | no",
+          "desc": "Runs git init and makes a first commit."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Pressing Ctrl+C at a prompt, or answering no to the final confirmation, ends with <code>Operation cancelled. Nothing was created.</code> and the status <code>0</code>: choosing not to proceed is a complete answer, not a failure."
+    },
+    {
+      "type": "h3",
+      "id": "the-modules-it-offers",
+      "text": "The modules it offers"
+    },
+    {
+      "type": "p",
+      "text": "Every module a new application can opt into is in the list, so you do not have to know a package exists to pick it. Anything you skip, you install later with your package manager; each module's page says how to enable it."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Group",
+        "Packages, all under the <code>@stone-js</code> scope"
+      ],
+      "rows": [
+        [
+          "Core",
+          "router, env, config-source, filesystem"
+        ],
+        [
+          "Frontend",
+          "use-react, use-view, browser-adapter"
+        ],
+        [
+          "Mobile",
+          "use-react-native, react-native-adapter"
+        ],
+        [
+          "Domain and API",
+          "validation, resources, openapi, mcp, auth, authz, rate-limit, i18n, store"
+        ],
+        [
+          "Infrastructure",
+          "cache, queue, event-bus, realtime, notifications, cloud-file, telemetry"
+        ],
+        [
+          "Node runtimes",
+          "node-http-adapter, node-cli-adapter, node-ws-adapter"
+        ],
+        [
+          "Edge and Web-standard",
+          "fetch-adapter, edge-adapter"
+        ],
+        [
+          "AWS",
+          "aws-lambda-http-adapter, aws-lambda-adapter, aws-apigw-ws-adapter"
+        ],
+        [
+          "Azure",
+          "azure-functions-http-adapter, azure-functions-adapter"
+        ],
+        [
+          "GCP",
+          "gcp-cloud-functions-http-adapter, gcp-cloud-functions-adapter"
+        ],
+        [
+          "Tencent",
+          "tencent-scf-http-adapter, tencent-scf-adapter"
+        ],
+        [
+          "Alibaba",
+          "alibaba-fc-http-adapter, alibaba-fc-adapter"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>@stone-js/testing</code> is not in the list on purpose. It is a development tool, every starter already carries it as a development dependency, and a module picked here is installed as a runtime dependency. The same goes for the CLI itself and for the building blocks that come with a module or an adapter."
+    },
+    {
+      "type": "p",
+      "text": "Three shortcuts, passed after <code>--</code> with npm:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Shortcut",
+      "rows": [
+        {
+          "name": "-- -y",
+          "type": "flag",
+          "desc": "Skip the prompts and accept the defaults: the basic service starter, TypeScript, npm, Vitest, no extra module and a Git repository (yarn/pnpm: -y). Name the project as the first argument, or it is called stone-project."
+        },
+        {
+          "name": "-- --starter <id>",
+          "type": "flag",
+          "desc": "Scaffold this starter and skip the starter question, e.g. basic-react-declarative. An id that matches no starter fails and lists the ones that exist."
+        },
+        {
+          "name": "-- --force",
+          "type": "flag",
+          "desc": "Remove the target directory, if it exists, without asking. The scaffold always starts from an empty directory, so scaffolding into the current directory with . needs it too, and deletes what the directory holds."
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "slot": "docs:start/install"
+    },
+    {
+      "type": "h2",
+      "id": "run-it",
+      "text": "Run it"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>build</code> emits a single, self-contained artifact in <code>dist/</code>, no <code>node_modules</code> to ship, ready to drop onto any JavaScript runtime. Where it goes is the deploy step, which the next page is about."
+    },
+    {
+      "type": "h3",
+      "id": "project-shape",
+      "text": "Project shape"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "my-app/",
+      "lang": "text"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Decorators, the modern way",
+      "body": "Stone.js runs TC39 stage-3 decorators with Symbol.metadata, compiled with the 2023-11 proposal. The scaffold also sets <code>experimentalDecorators: true</code> in <code>tsconfig.json</code>. That flag only tells the type checker which decorator shape to expect: without it TypeScript rejects method decorators such as <code>@Get</code> (<code>TS1241</code>). It does not change what runs. Keep what the scaffold wrote; if you wire a project by hand, <link to=\"/docs/start/troubleshooting\">Troubleshooting</link> has the details, including the one runner setting that must differ."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "You have not chosen a runtime",
+      "body": "Notice what did not happen: you never picked \"a server project\" or \"an edge project\". You made an application. Which context it collapses into is a decision you still hold, and can change without touching the domain."
+    }
+  ]
+}

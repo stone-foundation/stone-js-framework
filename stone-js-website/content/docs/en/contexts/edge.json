@@ -1,0 +1,87 @@
+{
+  "head": {
+    "title": "Edge & Serverless",
+    "description": "One Web-standard adapter for Cloudflare, Deno, Bun, Vercel and Netlify, plus AWS Lambda: the same Tasks domain, no rewrite."
+  },
+  "eyebrow": "Contexts",
+  "title": "Edge & Serverless",
+  "lead": "This is the context that most punishes coupling. Every platform has its own handler signature, its own request object, its own cold-start rules. A domain welded to any one of them cannot follow the industry as it moves. A domain that deferred the where just ships.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-industry-standardised-so-did-we",
+      "text": "The industry standardised. So did we."
+    },
+    {
+      "type": "aphorism",
+      "text": "Cloudflare, Deno, Bun, Vercel and Netlify all speak the Web platform's Request and Response. One adapter speaks it too."
+    },
+    {
+      "type": "p",
+      "text": "<code>@stone-js/fetch-adapter</code> is a single adapter built on the Web-standard <code>Request</code>/<code>Response</code> (WinterCG). It normalises the cause on any fetch-based runtime into the same <code>IncomingEvent</code> your domain already reads. AWS Lambda has its own event shape, so it gets its own adapter, and both stack."
+    },
+    {
+      "type": "h2",
+      "id": "collapse-it-onto-the-edge",
+      "text": "Collapse it onto the edge"
+    },
+    {
+      "type": "p",
+      "text": "The Tasks domain does not appear here, because it does not change. Only the manifest does."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Nothing in this manifest says which adapter runs. The host does, when the app starts. On AWS Lambda the Lambda adapter marks itself the default, because the platform sets <code>AWS_LAMBDA_FUNCTION_NAME</code>. On the edge, the entry file wraps the app in a <code>serve*</code> helper of <code>@stone-js/edge-adapter</code>, which makes the Fetch adapter the current one. Started directly, on neither, this stack has no adapter to run and stops with <code>IntegrationError: No adapter resolver provided</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "why-this-is-the-payoff-of-the-whole-model",
+      "text": "Why this is the payoff of the whole model"
+    },
+    {
+      "type": "p",
+      "text": "This is where it all pays off. The domain never named a platform, so moving from a Worker to a Lambda to a Deno isolate is a deployment decision, taken long after the logic was written, and reversible."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Cold starts respect the model",
+      "body": "The ephemeral context (a fresh container per event) fits serverless exactly: nothing long-lived to warm except the adapter. The domain pays no tax for portability."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Deferred collapse, made literal",
+      "body": "Stack the fetch and Lambda adapters and neither is chosen when you write the code, nor when you build. The host selects one when the app starts: the edge entry helper for Fetch, the platform's own environment for Lambda. Superposition is not a diagram here, it is your deploy pipeline."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Fetch adapter",
+          "path": "/docs/adapters/fetch"
+        },
+        {
+          "title": "AWS Lambda adapter",
+          "path": "/docs/adapters/aws-lambda"
+        },
+        {
+          "title": "Performance & cold starts",
+          "path": "/docs/frontier/performance"
+        }
+      ]
+    }
+  ]
+}

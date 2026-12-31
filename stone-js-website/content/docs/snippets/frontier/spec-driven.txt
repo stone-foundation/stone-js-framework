@@ -1,0 +1,140 @@
+=== c01 ===
+AGENTS.md                          rules for any coding agent working in the repository
+specs/
+  README.md                        how specs work in this project
+  TEMPLATE.md                      copy it to start a spec
+  001-create-task.md               one spec per feature, numbered
+  openapi.json                     the committed public contract
+app/
+  Application.ts                   @Validation, @OpenApi, @Routing, an adapter, @StoneApp
+  schemas/NewTask.ts               what comes in
+  schemas/Task.ts                  what a success answers
+  schemas/ValidationProblem.ts     what a refusal answers
+  domain/task.ts                   the business rule, a pure function
+  TaskService.ts                   keeps nothing between events
+  TaskController.ts                the route
+  ValidationErrorHandler.ts        a refused request answers 422
+tests/
+  acceptance/create-task.spec.ts   one test per criterion, on the real kernel
+  contract.spec.ts                 the derived contract equals specs/openapi.json
+  spec-check.spec.ts               tests of the traceability script itself
+scripts/
+  check-spec-coverage.mjs          npm run spec:check
+  install-skills.mjs               used by npm run agent:setup
+=== c03 ===
+### AC-4: a blank title is refused
+
+- **Given** a title that is empty, or made only of spaces
+- **When** a task is created with it
+- **Then** the request is refused and the problem is reported against `title`
+=== c05 compile ===
+import { z } from 'zod'
+import { StoneApp } from '@stone-js/core'
+import { OpenApi } from '@stone-js/openapi'
+import { Validation } from '@stone-js/validation'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { EventHandler, Post, Routing } from '@stone-js/router'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+
+// The schema of the spec. The starter keeps it in app/schemas/NewTask.ts.
+export const NewTask = z.object({ title: z.string().trim().min(1).max(120) })
+export type NewTaskInput = z.infer<typeof NewTask>
+
+@OpenApi({ info: { title: 'Tasks API', version: '1.0.0' } })   // the contract, read from routes and schemas
+@Validation()                                                  // enables the validation route option
+@Routing()
+@NodeHttp()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+
+@EventHandler('/tasks')
+export class TaskController {
+  @Post('/', { name: 'tasks.create', validation: NewTask })
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent): unknown {
+    // What NewTask accepted, not the raw body: unknown keys are already gone.
+    const input = event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput
+    return { id: crypto.randomUUID(), ...input }   // a service hands it to the store your app chose
+  }
+}
+=== c07 compile ===
+import { z } from 'zod'
+import { defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+import { validationBlueprint } from '@stone-js/validation'
+import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'
+import { routerBlueprint, defineRoutes } from '@stone-js/router'
+
+// The schema of the spec. The starter keeps it in app/schemas/NewTask.js.
+export const NewTask = z.object({ title: z.string().trim().min(1).max(120) })
+
+export const Application = defineStoneApp(
+  { name: 'tasks' },
+  [nodeHttpAdapterBlueprint, routerBlueprint, validationBlueprint, openApiBlueprint]
+)
+
+const createTask = (event) => {
+  // What NewTask accepted, not the raw body: unknown keys are already gone.
+  const input = event.getMetadataValue('validatedBody')
+  return { id: crypto.randomUUID(), ...input }   // a service hands it to the store your app chose
+}
+
+export const routes = defineRoutes([
+  [createTask, {
+    path: '/tasks',
+    method: 'POST',
+    name: 'tasks.create',
+    validation: NewTask,
+    response: { type: 'json', status: 201 }
+  }]
+])
+=== c09 compile ===
+import { ErrorHandler, IErrorHandler } from '@stone-js/core'
+import { ValidationError } from '@stone-js/validation'
+import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-core'
+
+@ErrorHandler({ error: ['ValidationError'] })
+export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> {
+  handle (error: ValidationError): unknown {
+    return {
+      statusCode: HTTP_UNPROCESSABLE_ENTITY,
+      content: { message: error.message, errors: error.toIssuesRecord() }
+    }
+  }
+}
+=== c11 compile ===
+import { defineErrorHandler } from '@stone-js/core'
+
+export const validationErrorHandler = defineErrorHandler(
+  (error) => ({ statusCode: 422, content: { message: error.message, errors: error.toIssuesRecord() } }),
+  { error: ['ValidationError'] }
+)
+=== c13 ===
+npm i @stone-js/validation @stone-js/openapi zod
+npm i -D @stone-js/testing @stone-js/mcp-dev vitest "vite@^6.4.6" typescript
+=== c15 ===
+{
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "stone test",
+    "spec:check": "node scripts/check-spec-coverage.mjs",
+    "contract:update": "stone openapi export -o specs/openapi.json",
+    "agent:setup": "stone mcp --init && node scripts/install-skills.mjs"
+  }
+}
+=== c17 compile ===
+import { defineConfig } from 'vitest/config'
+import { decoratorSemantics } from '@stone-js/testing/vitest'
+
+export default defineConfig({
+  esbuild: decoratorSemantics,
+  test: {
+    globals: true,
+    include: ['tests/**/*.spec.ts'],
+    server: { deps: { inline: ['@stone-js/'] } }   // lets createTestApp() load your app/ files
+  }
+})
+=== c19 ===
+npm run agent:setup        # stone mcp --init, then copies the skills into .claude/skills
+node scripts/install-skills.mjs --dir ./path/to/agent/skills   # another agent's skills directory
+npm run dev                # run the app once, so stone mcp can describe the real routes

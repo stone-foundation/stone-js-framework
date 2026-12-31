@@ -1,0 +1,125 @@
+=== c01 compile ===
+import { Middleware } from '@stone-js/core'
+
+// Global: runs for every event. 'global: true' registers it kernel-wide.
+@Middleware({ global: true, priority: 10 })
+export class RequestId { /* ... */ }
+=== c02 compile ===
+import { defineMiddleware } from '@stone-js/core'
+
+// A pipe: it receives the event and next, like any middleware.
+const requestId = (event, next) => next(event)
+
+// defineMiddleware registers the pipe kernel-wide, the same place global: true does.
+export const requestIdMiddleware = defineMiddleware(requestId, { priority: 10 })
+=== c03 compile ===
+import { z } from 'zod'
+import { requireAuth } from '@stone-js/auth'
+import { validate } from '@stone-js/validation'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Post } from '@stone-js/router'
+
+const NewTask = z.object({ title: z.string().min(1) })
+
+@EventHandler('/tasks', { middleware: [requireAuth()] })   // whole controller
+export class TaskController {
+  @Post('/', { middleware: [validate({ body: NewTask })] })  // one route, in addition
+  create (event: IncomingHttpEvent) { /* ... */ }
+}
+=== c04 compile ===
+import { requireAuth } from '@stone-js/auth'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+
+// A route opts out by the very middleware it inherits (the same reference), so keep the guard in one place.
+export const auth = requireAuth()
+
+@EventHandler('/tasks', { middleware: [auth] })
+export class TaskController {
+  @Get('/public', { excludeMiddleware: [auth] })   // skip the group's guard here
+  public (event: IncomingHttpEvent) { /* no auth */ }
+}
+=== c05 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ layer: 'router', priority: 5 })
+export class ReadsTheRoute {
+  handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    // A route has been matched here, and only here.
+    const declared = event.getRoute()?.getOption?.('resource')
+    return next(event)
+  }
+}
+=== c06 compile ===
+import { defineAdapterMiddleware } from '@stone-js/core'
+
+// Runs on the raw platform context, outside the kernel. For platform-level
+// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
+export const rawTiming = defineAdapterMiddleware((context, next) => next(context))
+=== c07 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+import { z } from 'zod'
+import { requireAuth } from '@stone-js/auth'
+import { validate } from '@stone-js/validation'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+export const NewTask = z.object({ title: z.string().min(1) })
+
+class TaskController {
+  create (event) { /* ... */ }
+}
+
+export const routes = defineRoutes([{
+  path: '/tasks',
+  middleware: [requireAuth()],                                  // whole group
+  children: [
+    { path: '/', method: 'POST',
+      middleware: [validate({ body: NewTask })],                // one route, in addition
+      handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) }
+  ]
+}])
+=== c08 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+import { requireAuth } from '@stone-js/auth'
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
+
+class TaskController {
+  list () { /* guarded, from the group */ }
+  publicList () { /* no auth here */ }
+}
+
+export const routes = defineRoutes([{
+  path: '/tasks',
+  middleware: [signedIn],
+  children: [
+    { path: '/', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    // A public endpoint inside an otherwise-guarded group.
+    { path: '/public', method: 'GET', excludeMiddleware: [signedIn],
+      handler: defineEventHandler(TaskController, { isClass: true, action: 'publicList' }) }
+  ]
+}])
+=== c09 compile ===
+import { defineConfig } from '@stone-js/core'
+
+const readsTheRoute = (event, next) => {
+  // A route has been matched here, and only here.
+  const declared = event.getRoute()?.getOption?.('resource')
+  return next(event)
+}
+
+// The router layer is a blueprint key. defineMiddleware always writes the kernel one.
+export const routeAware = defineConfig((blueprint) => {
+  blueprint.add('stone.router.middleware', [{ module: readsTheRoute, priority: 5 }])
+})
+=== c10 compile ===
+import { AdapterMiddleware } from '@stone-js/core'
+
+// Runs on the raw platform context, outside the kernel. For platform-level
+// concerns only (raw timing, low-level headers); use kernel middleware otherwise.
+@AdapterMiddleware()
+export class RawTiming {
+  handle (context: unknown, next: (context: unknown) => unknown) {
+    return next(context)
+  }
+}

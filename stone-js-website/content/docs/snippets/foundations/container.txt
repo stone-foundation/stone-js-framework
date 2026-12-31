@@ -1,0 +1,24 @@
+=== c01 compile ===
+import { Service, IBlueprint } from '@stone-js/core'
+
+@Service({ alias: 'tasks', singleton: true })
+export class TaskService {
+  private readonly pageSize: number
+
+  constructor ({ config }: { config: IBlueprint }) {
+    this.pageSize = config.get('stone.tasks.pageSize', 20)
+  }
+}
+=== c02 compile ===
+import { defineService } from '@stone-js/core'
+
+const TaskService = ({ config }) => ({
+  pageSize: config.get('stone.tasks.pageSize', 20)
+})
+
+export const services = defineService(TaskService, { alias: 'tasks', singleton: true })
+=== c03 skip: fragment: a member or statement shown outside its class or file ===
+constructor ({ container }) {
+  this.tasks = container.resolve('tasks')          // by alias
+  this.mailer = container.make(MailerService)      // by class
+}

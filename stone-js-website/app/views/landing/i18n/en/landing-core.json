@@ -1,0 +1,48 @@
+{
+  "eyebrow": "A small core",
+  "title": "A kernel of three.<br/>You add the rest.",
+  "lead": "Stone.js is not a bundle of everything. The kernel depends on three things and knows nothing of HTTP, the browser or the cloud. All you have to do is choose where you want to run your code, with an adapter. Every other capability is a block you add.",
+  "points": [
+    {
+      "title": "Works with its defaults.",
+      "text": "Install a module and it runs. Tune it through stone.* keys when you want to."
+    },
+    {
+      "title": "Nothing points back.",
+      "text": "Modules know the kernel, never the reverse, so removing one removes all of it."
+    }
+  ],
+  "composer": {
+    "adapters": {
+      "mark": "1 · Adapter",
+      "hint": "· required, pick at least one",
+      "label": "Choose adapters"
+    },
+    "modules": {
+      "mark": "2 · Modules",
+      "hint": "· optional",
+      "label": "Choose modules"
+    },
+    "state": {
+      "none": "ψ → ∅ the kernel cannot start. Pick an adapter.",
+      "shape": "ψ → {{shape}} · collapse deferred to run time"
+    },
+    "shape": {
+      "universal": "SSR, a universal app",
+      "spa": "SPA, an app in the browser or on a phone",
+      "api": "API, a service",
+      "cli": "CLI, a command line tool"
+    },
+    "noAdapter": "// no adapter: Stone.js needs at least one to run",
+    "nothingToInstall": "// nothing to install yet",
+    "count": {
+      "none": "The kernel alone has no way in.",
+      "adapters": "{{count}} adapters",
+      "adapters_one": "{{count}} adapter",
+      "modules": "{{count}} modules",
+      "modules_one": "{{count}} module",
+      "adaptersOnly": "The kernel + {{adapters}}. Nothing else is installed.",
+      "withModules": "The kernel + {{adapters}} + {{modules}}. Nothing else is installed."
+    }
+  }
+}

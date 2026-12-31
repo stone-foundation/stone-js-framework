@@ -1,0 +1,36 @@
+{
+  "callout": {
+    "note": "Note",
+    "important": "Important",
+    "future": "From the frontier"
+  },
+  "principle": {
+    "principle": "The principle",
+    "incarnation": "In Stone.js"
+  },
+  "define": {
+    "tag": "in plain terms",
+    "more": "Full definition in the glossary →"
+  },
+  "props": {
+    "name": "Option",
+    "type": "Type",
+    "default": "Default",
+    "description": "Description",
+    "required": "Required"
+  },
+  "seeAlso": "See also",
+  "code": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyCode": "Copy code",
+    "declarative": "declarative",
+    "imperative": "imperative"
+  },
+  "glossary": {
+    "dimension": "{{name}} dimension"
+  },
+  "lifecycle": {
+    "runTime": "run time"
+  }
+}

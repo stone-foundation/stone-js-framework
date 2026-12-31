@@ -1,0 +1,22 @@
+=== c01 compile ===
+import { Config } from '@stone-js/config'
+
+const config = Config.create({ tasks: { pageSize: 20 }, logger: { level: 'info' } })
+
+config.get('tasks.pageSize', 50)   // 20
+config.get('tasks.sort', 'asc')    // 'asc' (default; key absent)
+config.has('logger.level')         // true
+config.set('tasks.pageSize', 100)  // update by path
+=== c02 compile ===
+import { getPath, setPath, hasPath, deepMerge } from '@stone-js/config'
+
+const obj = { a: { b: { c: 1 } } }
+const fallback = 0
+const value = 2
+const defaults = { pageSize: 20 }
+const overrides = { pageSize: 50 }
+
+getPath(obj, 'a.b.c', fallback)
+setPath(obj, 'a.b.c', value)
+hasPath(obj, 'a.b.c')
+deepMerge(defaults, overrides)

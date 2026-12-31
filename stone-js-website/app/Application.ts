@@ -1,3 +1,4 @@
+import { I18n } from '@stone-js/i18n'
 import { Routing } from '@stone-js/router'
 import { UseReact } from '@stone-js/use-react'
 import { Browser } from '@stone-js/browser-adapter'
@@ -12,10 +13,11 @@ import { StoneApp, LogLevel } from '@stone-js/core'
  * adapter: a docs site is never a console app, and stacking NodeConsole made
  * the run-time collapse ambiguous, so the SSG server would not always listen.
  *
- * The SSG server binds 127.0.0.1 (IPv4) explicitly. With the default `localhost`
- * it binds ::1 on Linux CI (IPv6-first), while the SSG crawler fetches 127.0.0.1,
- * so pre-rendering could not reach the server ("fetch failed"). macOS masks this.
+ * The SSG server listens on the declared address, 127.0.0.1 (IPv4). The crawler
+ * fetches the address the adapter announces, so the one written here is the one
+ * pre-rendering reaches, on Linux CI (where `localhost` resolves to ::1) as on macOS.
  */
+@I18n()
 @Routing()
 @Browser()
 @UseReact()

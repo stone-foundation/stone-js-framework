@@ -1,0 +1,39 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/hello')
+export class HelloController {
+  @Get('/')
+  greet (event: IncomingHttpEvent) {
+    return { message: `Hello ${event.get<string>('name', 'World')}` }
+  }
+}
+=== c02 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const greet = (event) => ({ message: `Hello ${event.get('name', 'World')}` })
+
+export const routes = defineRoutes([
+  [greet, { path: '/hello', method: 'GET' }]
+])
+=== c03 compile ===
+import { EventHandler } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TaskService { list: () => string[] }
+
+// Class: bindings arrive in the constructor (best with decorators).
+@EventHandler('/tasks')
+class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+  /* ... */
+}
+
+// Factory: receives the container, returns the handler function.
+const listTasks = ({ tasks }: { tasks: TaskService }) => () => tasks.list()
+
+// Function: bare logic, no container. Perfect for tiny endpoints.
+const ping = (event: IncomingHttpEvent) => ({ pong: event.get('n', 1) })

@@ -1,0 +1,62 @@
+{
+  "head": {
+    "title": "Middleware",
+    "description": "Every event flows through a pipeline of middleware on its way to a handler. Learn the pipe model, then define, register and terminate."
+  },
+  "eyebrow": "Middleware",
+  "title": "Middleware",
+  "lead": "Middleware is the path to a handler made programmable. Each step can inspect the event, pass it inward, and act on the response coming back. It is the same chain of responsibility that builds the manifest, now applied to requests, and it is where auth, validation and logging live.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-pipe-model",
+      "text": "The pipe model"
+    },
+    {
+      "type": "p",
+      "text": "A middleware receives the event and a <code>next</code> function. Everything before <code>next(event)</code> is the way in; call it to continue toward the handler; everything after is the way out, acting on the response. Return early, without calling <code>next</code>, to short-circuit."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/middleware/Timing.ts"
+    },
+    {
+      "type": "p",
+      "text": "The <code>global: true</code> on the class is what the function form does by itself: <code>defineMiddleware</code> puts its pipe on the kernel pipeline. And <code>setHeader</code> is there because an application served by an HTTP adapter gets an <code>OutgoingHttpResponse</code> back from <code>next</code>, whatever the handler returned."
+    },
+    {
+      "type": "aphorism",
+      "text": "Before next(): the way in. After next(): the way out. Skip next(): the request stops here."
+    },
+    {
+      "type": "h2",
+      "id": "what-the-section-covers",
+      "text": "What the section covers"
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Defining middleware",
+          "path": "/docs/middleware/defining"
+        },
+        {
+          "title": "Registering middleware",
+          "path": "/docs/middleware/registering"
+        },
+        {
+          "title": "Terminating & response middleware",
+          "path": "/docs/middleware/terminating"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The recipes are just middleware",
+      "body": "<code>requireAuth()</code>, <code>authorize(...)</code> and <code>validate(...)</code> from the Build section all return middleware. Once you know the pipe, you know how every guard in Stone.js works."
+    }
+  ]
+}
