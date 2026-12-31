@@ -11,7 +11,7 @@ export interface ZodLike {
 export type SchemaInput = ZodLike | JsonSchema
 
 /** HTTP methods an operation can use. */
-export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
+export type OpenApiHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
 
 /** The `info` object of the document. */
 export interface OpenApiInfo {
@@ -73,7 +73,7 @@ export interface OpenApiOperation {
 
 /** A route to derive an operation from (generic — decoupled from the router). */
 export interface OpenApiRoute {
-  method: HttpMethod | (string & {})
+  method: OpenApiHttpMethod | (string & {})
   path: string
   openapi?: OpenApiOperation
 }

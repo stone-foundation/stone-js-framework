@@ -6,7 +6,7 @@ import {
   isFunctionPipe
 } from './utils'
 import {
-  HookName,
+  PipelineHookName,
   MetaPipe,
   MixedPipe,
   Promiseable,
@@ -186,7 +186,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param listener - The hook listener function.
    * @returns The current Pipeline instance.
    */
-  on (name: HookName, listener: PipelineHookListener<T, R, Args> | Array<PipelineHookListener<T, R, Args>>): this {
+  on (name: PipelineHookName, listener: PipelineHookListener<T, R, Args> | Array<PipelineHookListener<T, R, Args>>): this {
     this.hooks[name] ??= []
     this.hooks[name] = this.hooks[name].concat(listener)
 
@@ -365,7 +365,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param pipe - The current pipe instance.
    */
   private async executeAsyncHooks (
-    name: HookName,
+    name: PipelineHookName,
     pipe: MetaPipe<T, R, Args>,
     instance: PipeCustomInstance<T, R>,
     passable: T
@@ -384,7 +384,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param pipe - The current pipe instance.
    */
   private executeHooks (
-    name: HookName,
+    name: PipelineHookName,
     pipe: MetaPipe<T, R, Args>,
     instance: PipeCustomInstance<T, R>,
     passable: T

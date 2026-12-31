@@ -1,5 +1,5 @@
 import { cloneValue } from '@stone-js/config'
-import { ConnectionOptions } from '../declarations'
+import { RealtimeConnectionOptions } from '../declarations'
 import { realtimeBlueprint } from '../options/RealtimeBlueprint'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
 
@@ -7,7 +7,7 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/
  * Options for the `@Realtime` decorator: a single connection's configuration. Every field is
  * optional: the `driver` defaults to `memory`, which needs nothing.
  */
-export interface RealtimeOptions extends Partial<ConnectionOptions> {
+export interface RealtimeOptions extends Partial<RealtimeConnectionOptions> {
   /**
    * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
    * It becomes `stone.realtime.clientUrl`, and is kept out of the connection's own options.

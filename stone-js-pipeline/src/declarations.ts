@@ -147,16 +147,16 @@ export interface MetaPipe<T = unknown, R = T, Args extends any[] = any[]> {
 }
 
 /**
- * HookName Type.
+ * PipelineHookName Type.
  */
-export type HookName = 'onProcessingPipe' | 'onPipeProcessed'
+export type PipelineHookName = 'onProcessingPipe' | 'onPipeProcessed'
 
 /**
  * Hook Type.
  *
  * Represents a hook that can either be synchronous or asynchronous.
  */
-export type PipelineHook<T = unknown, R = T, Args extends any[] = any[]> = Record<HookName, Array<PipelineHookListener<T, R, Args>>>
+export type PipelineHook<T = unknown, R = T, Args extends any[] = any[]> = Record<PipelineHookName, Array<PipelineHookListener<T, R, Args>>>
 
 /**
  * PipelineHookContext Type.

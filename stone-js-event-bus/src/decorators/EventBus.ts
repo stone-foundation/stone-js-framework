@@ -1,5 +1,5 @@
 import { cloneValue } from '@stone-js/config'
-import { ConnectionOptions } from '../declarations'
+import { EventBusConnectionOptions } from '../declarations'
 import { eventBusBlueprint } from '../options/EventBusBlueprint'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
 
@@ -7,8 +7,8 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/
  * Options for the `@EventBus` decorator: a single cloud connection (the `driver` is required), plus
  * the default emit targets.
  */
-export interface EventBusOptions extends Partial<ConnectionOptions> {
-  driver: ConnectionOptions['driver']
+export interface EventBusOptions extends Partial<EventBusConnectionOptions> {
+  driver: EventBusConnectionOptions['driver']
   /** The default emit targets (defaults to `['local', <driver>]`). */
   targets?: string[]
 }
