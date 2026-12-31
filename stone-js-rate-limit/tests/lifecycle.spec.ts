@@ -15,7 +15,7 @@ const newContainer = (config: any): any => {
 const managerOf = (container: any): RateLimitManager => container.instanceIf.mock.calls[0][1]
 
 describe('a limiter has to outlive the event it is counting', () => {
-  afterEach(() => { MemoryRateLimiter.create().clear(); RateLimitManager.setInstance(undefined) })
+  afterEach(() => { MemoryRateLimiter.create().clear() })
 
   it('keeps counting across container rebuilds, because the counting belongs to the store', async () => {
     // The bug this pins was total and silent: everything, the manager and the limiter with it, was
@@ -87,7 +87,7 @@ describe('a limiter has to outlive the event it is counting', () => {
 })
 
 describe('a limiter an application builds itself', () => {
-  afterEach(() => { MemoryRateLimiter.create().clear(); RateLimitManager.setInstance(undefined) })
+  afterEach(() => { MemoryRateLimiter.create().clear() })
 
   it('is declared with the other limiters, and survives every rebuild', async () => {
     // Registering it on the manager from a provider reads well and does not survive: the provider

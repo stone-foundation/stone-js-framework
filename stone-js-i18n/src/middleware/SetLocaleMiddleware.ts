@@ -99,7 +99,7 @@ export class SetLocaleMiddleware {
 
     // The request's own instance is moved to that locale, so everything that reads i18n without being
     // handed the event reads the right one: a service with `constructor ({ i18n })`, the `i18next`
-    // binding, the `t()` helpers. It is the request's instance and nobody else's, because the kernel
+    // binding. It is the request's instance and nobody else's, because the kernel
     // and its container are built per event, which is what makes this safe rather than a leak between
     // concurrent requests.
     await this.i18n.setLocale(locale)

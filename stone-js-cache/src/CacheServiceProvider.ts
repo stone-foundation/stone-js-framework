@@ -18,9 +18,9 @@ const DRIVERS: Record<string, CacheStoreFactory> = {
  * Wires the cache into the container.
  *
  * From `stone.cache` it builds a {@link CacheManager}, registers a lazy factory per configured store
- * (plus a default `memory` store so it works zero-config), publishes the manager as the process-wide
- * default (so the method decorators can reach it), and binds the manager as `cacheManager` and the
- * default store as `cache`: `constructor ({ cache })` or `constructor ({ cacheManager })`.
+ * (plus a default `memory` store so it works zero-config), and binds the manager as `cacheManager`
+ * and the default store as `cache`: `constructor ({ cache })` or `constructor ({ cacheManager })`.
+ * The method decorators reach the manager through the container that built their service.
  */
 export class CacheServiceProvider implements IServiceProvider {
   /**
@@ -45,9 +45,6 @@ export class CacheServiceProvider implements IServiceProvider {
     for (const store of config.stores ?? []) {
       this.registerStore(manager, store)
     }
-
-    // Let the method decorators (@Cacheable/@CacheEvict/@CachePut) reach the manager.
-    CacheManager.setInstance(manager)
 
     this.container
       .instanceIf(CacheManager, manager)

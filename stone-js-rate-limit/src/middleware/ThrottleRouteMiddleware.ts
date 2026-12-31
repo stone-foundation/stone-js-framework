@@ -516,7 +516,7 @@ export class ThrottleRouteMiddleware {
       ? this.container.make<RateLimitManager>(RateLimitManager)
       : undefined
 
-    return fromContainer ?? RateLimitManager.getInstance() ?? RateLimitManager.create()
+    return fromContainer ?? RateLimitManager.create()
   }
 
   /** The logger, when one is bound. */

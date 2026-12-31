@@ -16,16 +16,17 @@ const makeContainer = (config: any): any => {
 const managerOf = (container: any): RateLimitManager => container.instanceIf.mock.calls[0][1]
 
 describe('wiring the module up', () => {
-  afterEach(() => { MemoryRateLimiter.create().clear(); RateLimitManager.setInstance(undefined) })
+  afterEach(() => { MemoryRateLimiter.create().clear() })
 
-  it('binds the manager and publishes it, so code outside the container can reach it', () => {
+  it('binds the manager, and publishes it nowhere else', () => {
     const container = makeContainer({})
 
     new RateLimitServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(RateLimitManager, expect.any(RateLimitManager))
     expect(container.alias).toHaveBeenCalledWith(RateLimitManager, ['rateLimitManager', 'rateLimit', 'rateLimiter'])
-    expect(RateLimitManager.getInstance()).toBe(managerOf(container))
+    expect('getInstance' in RateLimitManager).toBe(false)
+    expect('setInstance' in RateLimitManager).toBe(false)
   })
 
   it('is zero-config: a rule that names no limiter gets a working one', async () => {

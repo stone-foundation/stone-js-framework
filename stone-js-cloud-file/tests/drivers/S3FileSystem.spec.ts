@@ -216,14 +216,13 @@ describe('S3FileSystem', () => {
 
   it('temporaryUploadUrl signs a PUT and returns required headers', async () => {
     getSignedUrl.mockResolvedValue('https://signed-put')
-    const up = await driver({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png' })
+    const up = await driver({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5 })
     expect(up).toEqual({ url: 'https://signed-put', method: 'PUT', headers: { 'content-type': 'image/png' }, expiresIn: 120 })
   })
 
-  it('temporaryUploadUrl omits the content-type header when none is given', async () => {
+  it('temporaryUploadUrl takes the default expiry when none is given', async () => {
     getSignedUrl.mockResolvedValue('https://signed-put')
-    const up = await driver().temporaryUploadUrl('a.bin')
-    expect(up.headers).toEqual({})
+    const up = await driver().temporaryUploadUrl('a.bin', { contentType: 'application/octet-stream', contentLength: 5 })
     expect(up.expiresIn).toBe(900)
   })
 

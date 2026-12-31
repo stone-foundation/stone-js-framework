@@ -212,8 +212,11 @@ Two limits hold with nothing configured, because the endpoint is public until yo
   before any tool runs. `0` refuses batches altogether, `Infinity` lifts the limit.
 - **A request from another origin is refused** (`stone.mcp.allowedOrigins`). A request that carries
   an `Origin` header comes from a browser page, and a page on another site must not be able to make a
-  visitor's browser call your tools. It is refused with `403` unless the origin is listed. Agents and
-  SDKs send no `Origin` and are not affected.
+  visitor's browser call your tools. It is refused with `403` unless the origin is listed. The site
+  itself needs no entry: an `Origin` with the same host (and port) as the request is a page of your
+  own application calling its own `/mcp`, so it passes. Agents and SDKs send no `Origin` and are not
+  affected. The same-host rule trusts the host the request was made to, so set
+  `stone.http.hosts.trusted` where the application can be reached under any name.
 
 ```ts
 blueprint.set('stone.mcp.allowedOrigins', ['https://app.example'])
@@ -228,7 +231,7 @@ blueprint.set('stone.mcp.allowedOrigins', ['https://app.example'])
 | `instructions` | Handed to the agent once, alongside the tool list. |
 | `requireDescription` | Leave out a tool with no description. Defaults to `false`. |
 | `maxBatch` | How many messages one request may carry as a batch. Defaults to `100`. `0` refuses batches, `Infinity` lifts the limit. |
-| `allowedOrigins` | The browser origins that may call the endpoint, one string or a list (`'*'` accepts any). Defaults to none: a request with an `Origin` that is not listed is refused with `403`. |
+| `allowedOrigins` | The browser origins that may call the endpoint, one string or a list (`'*'` accepts any). Defaults to none: a request with an `Origin` that is not listed, and whose host is not the host of the request, is refused with `403`. |
 | `route` | Anything to put on the endpoint's route: `auth`, `authz`, `rateLimit`, `middleware`. |
 | `filter` | `(tool, route, event) => boolean`, or a promise of one. The last word on which tools are listed, for what a declaration cannot know, such as who is asking. It can only remove. |
 

@@ -139,7 +139,7 @@ describe('GcsFileSystem with a client the application built', () => {
     })
 
     const download = new URL(await disk.temporaryUrl('a.png', { expiresIn: 60 }))
-    const upload = new URL((await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', expiresIn: 120 })).url)
+    const upload = new URL((await disk.temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5, expiresIn: 120 })).url)
 
     for (const url of [download, upload]) {
       expect(url.pathname).toBe('/my-bucket/a.png')

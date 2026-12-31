@@ -171,35 +171,49 @@ describe('Router', () => {
     expect(router.routerOptions.middleware).toEqual(expect.arrayContaining([mw1, mw2]))
   })
 
-  it('should attach middleware to named routes using useOn()', () => {
+  it('should attach middleware to the routes of a name using useOn(), and leave the definitions alone', () => {
     const mw = vi.fn()
-    const route = { addMiddleware: vi.fn() }
-
+    const route = { options: { name: 'named' }, addMiddleware: vi.fn() }
     const def = [{ name: 'named', path: '/x', method: GET, handler: vi.fn(), middleware: [] }]
     router.configure({ definitions: def, maxDepth: 5 })
 
-    routeCollection.getByName = vi.fn(() => route)
+    routeCollection.getRoutes = vi.fn(() => [route])
     router.useOn('named', mw)
 
-    expect(def[0].middleware).toContain(mw)
-    expect(route.addMiddleware).toHaveBeenCalledWith(mw)
+    expect(route.addMiddleware).toHaveBeenCalledWith([mw])
+    // The definitions belong to the Blueprint, which every event of the process shares.
+    expect(def[0].middleware).toEqual([])
   })
 
-  it('should call addMiddleware on all matched route names in useOn()', () => {
+  it('should attach middleware to every route that carries the name, and to no other', () => {
     const mw = vi.fn()
-    const route = { addMiddleware: vi.fn() }
-    const def = [
-      { name: 'r1', path: '/r1', method: GET, handler: vi.fn(), middleware: [] },
-      { name: 'r2', path: '/r2', method: POST, handler: vi.fn() }
-    ]
-    router.configure({ definitions: def, maxDepth: 10 })
-    routeCollection.getByName = vi.fn(() => route)
+    const get = { options: { name: 'r1' }, addMiddleware: vi.fn() }
+    const head = { options: { name: 'r1' }, addMiddleware: vi.fn() }
+    const other = { options: { name: 'r2' }, addMiddleware: vi.fn() }
+    const unnamed = { options: {}, addMiddleware: vi.fn() }
+    routeCollection.getRoutes = vi.fn(() => [get, head, other, unnamed])
 
-    router.useOn(['r1', 'r2'], mw)
+    router.useOn(['r1', 'r2'], [mw])
 
-    expect(def[0].middleware).toContain(mw)
-    expect(def[1].middleware).toContain(mw)
-    expect(route.addMiddleware).toHaveBeenCalledTimes(2)
+    expect(get.addMiddleware).toHaveBeenCalledWith([mw])
+    expect(head.addMiddleware).toHaveBeenCalledWith([mw])
+    expect(other.addMiddleware).toHaveBeenCalledWith([mw])
+    expect(unnamed.addMiddleware).not.toHaveBeenCalled()
+  })
+
+  it('should attach what useOn() was given again when configure() builds the routes anew', () => {
+    const mw = vi.fn()
+    const before = { options: { name: 'named' }, addMiddleware: vi.fn() }
+    const after = { options: { name: 'named' }, addMiddleware: vi.fn() }
+    routeCollection.getRoutes = vi.fn()
+      .mockReturnValueOnce([before])
+      .mockReturnValueOnce([after])
+
+    router.useOn('named', mw)
+    router.configure({ maxDepth: 6 })
+
+    expect(before.addMiddleware).toHaveBeenCalledTimes(1)
+    expect(after.addMiddleware).toHaveBeenCalledWith([mw])
   })
 
   it('should subscribe and unsubscribe to an event using on() and off()', () => {

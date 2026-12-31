@@ -289,12 +289,11 @@ describe('BodyEventMiddleware', () => {
     expect(failure.cause.status).toBe(413)
   })
 
-  it('falls back to the default limit when the configured one is not a size', async () => {
+  it('refuses a limit that is not a size, and names the key', async () => {
     blueprintOptions['stone.http.body'] = { limit: 'unparsable', defaultCharset: 'utf-8' }
     rawEvent().rawBody = Buffer.from('{"a":1}')
 
-    await middleware.handle(mockContext, next)
-
-    expect(added('body')).toEqual({ a: 1 })
+    await expect(middleware.handle(mockContext, next)).rejects.toThrow(/stone\.http\.body\.limit/)
+    expect(next).not.toHaveBeenCalled()
   })
 })

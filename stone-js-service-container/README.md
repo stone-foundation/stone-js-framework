@@ -300,6 +300,25 @@ container.alias(Logger, ['logger', 'logging', 'log']);
 
 An alias is another name for a binding, it never replaces one. Setting the same alias for the same binding again is harmless; an alias that is already the name of another binding, or the alias of another key, throws a `ContainerError`.
 
+An alias of an alias is another name for the final binding: `container.alias('logging', 'journal')` makes `journal` name `Logger`, and the chain is resolved when the alias is made, so it can never fail later. Calling a binding an alias of one of its own aliases is a loop and throws.
+
+#### Finding the container that built an instance
+
+A method decorator has no constructor to take the container from. `containerOf(instance)` answers with the container that built a class through `autoBinding`, or `undefined` for anything else (an instance you bound yourself, what a factory function returns):
+
+```typescript
+import { containerOf } from '@stone-js/service-container';
+
+class ReportService {
+  monthly () {
+    // The container of the event this service was built for, never another one.
+    return containerOf(this)?.make('cache');
+  }
+}
+```
+
+The record is weak: it keeps neither the instance nor the container alive.
+
 #### Retrieving Aliases
 
 To retrieve a binding by its alias:

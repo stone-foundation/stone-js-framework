@@ -108,19 +108,19 @@
     },
     {
       "type": "p",
-      "text": "What else the signature covers depends on the provider, and the drivers do not hide it. This is what each one signs when it is given a <code>contentType</code> and a <code>contentLength</code>:"
+      "text": "What else the signature covers depends on the provider, and the drivers do not hide it. Both are required on every driver (a call without them is refused, because a URL signed with neither lets whoever holds it upload anything of any size), and this is what each one signs:"
     },
     {
       "type": "list",
       "items": [
-        "<strong>S3 and S3-compatible.</strong> The method, the key and the expiry, plus the <code>Content-Type</code> header when you pass <code>contentType</code> and the <code>Content-Length</code> header when you pass <code>contentLength</code>: a body of another type or another length no longer matches, and S3 answers <code>403 SignatureDoesNotMatch</code>. The client must send the returned <code>content-type</code> header unchanged (a browser <code>fetch</code> with a <code>File</code> body sets a type of its own when none is given, which then has to be the signed one). Without a <code>contentType</code>, nothing about the type is signed.",
-        "<strong>Google Cloud Storage.</strong> The method, the key, the expiry and the <code>content-type</code> header when you pass <code>contentType</code>, so another type no longer matches. <code>contentLength</code> is ignored.",
-        "<strong>Azure Blob.</strong> A SAS with create and write permission (<code>sp=cw</code>) on one blob and an expiry, and nothing more: a service SAS has no field for a request header, so it binds neither the type nor the size. <code>contentType</code> is only returned in <code>headers</code> as a request to the client, and <code>contentLength</code> is ignored. The client must send the <code>x-ms-blob-type</code> header the driver returns: Azure requires it, and the signature does not cover it."
+        "<strong>S3 and S3-compatible.</strong> The method, the key and the expiry, plus the <code>Content-Type</code> and the <code>Content-Length</code> headers: a body of another type or another length no longer matches, and S3 answers <code>403 SignatureDoesNotMatch</code>. The client must send the returned <code>content-type</code> header unchanged (a browser <code>fetch</code> with a <code>File</code> body sets a type of its own when none is given, which then has to be the signed one).",
+        "<strong>Google Cloud Storage.</strong> The method, the key, the expiry and the <code>content-type</code> header, so another type no longer matches, and the size, signed as a content length range of exactly <code>contentLength</code> bytes: the client sends the returned <code>x-goog-content-length-range</code> header with the returned <code>content-type</code>.",
+        "<strong>Azure Blob.</strong> A SAS with create and write permission (<code>sp=cw</code>) on one blob and an expiry, and nothing more: a service SAS has no field for a request header, so it binds neither the type nor the size. <code>contentType</code> is only returned in <code>headers</code> as a request to the client, and <code>contentLength</code> is required but not used. The client must send the <code>x-ms-blob-type</code> header the driver returns: Azure requires it, and the signature does not cover it."
       ]
     },
     {
       "type": "p",
-      "text": "So the portable rule is: the signature limits who can write where, and for how long; your <code>/complete</code> handler checks everything else. <code>stat</code> returns the size the bucket holds and the content type it recorded, which comes from the client's request. On Azure nothing else stops a wrong type or size, and on the other two providers the check costs you nothing. It does not look at the bytes: a file that says it is a video is still only a file that says it is a video."
+      "text": "So the portable rule is: the signature limits who can write where, and for how long; your <code>/complete</code> handler checks everything else. <code>stat</code> returns the size the bucket holds and the content type it recorded, which comes from the client's request. On Azure nothing else stops a wrong type or size, and on the other two providers the check costs you nothing, since the signature already refused any upload that departs from what you declared. It does not look at the bytes: a file that says it is a video is still only a file that says it is a video."
     },
     {
       "type": "h2",

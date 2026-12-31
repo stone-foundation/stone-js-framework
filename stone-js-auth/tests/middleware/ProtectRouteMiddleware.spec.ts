@@ -119,7 +119,7 @@ describe('@Protect: the requirement is declared, not wired', () => {
     await expect(middleware.handle(makeEvent({ sub: '1' }), next)).resolves.toBe('response')
   })
 
-  it('lets the route option win, since a route is the single description of itself', async () => {
+  it('asks for what the route declares and what the handler declares, both', async () => {
     class Controller {
       // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect('from:method')
@@ -127,7 +127,26 @@ describe('@Protect: the requirement is declared, not wired', () => {
     }
 
     const middleware = new ProtectRouteMiddleware({ blueprint: blueprint() })
-    const event = makeEvent({ sub: '1', scope: 'from:route' }, 'from:route', { module: Controller, action: 'create' })
+    const handler = { module: Controller, action: 'create' }
+
+    // The route's scope alone no longer opens a handler that asks for another.
+    await expect(middleware.handle(makeEvent({ sub: '1', scope: 'from:route' }, 'from:route', handler), next))
+      .rejects.toThrow(InsufficientScopeError)
+    await expect(middleware.handle(makeEvent({ sub: '1', scope: 'from:method' }, 'from:route', handler), next))
+      .rejects.toThrow(InsufficientScopeError)
+    await expect(middleware.handle(makeEvent({ sub: '1', scope: 'from:route from:method' }, 'from:route', handler), next))
+      .resolves.toBe('response')
+  })
+
+  it('counts a scope the route and the handler both name once', async () => {
+    class Controller {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
+      @Protect('shared')
+      create (): void {}
+    }
+
+    const middleware = new ProtectRouteMiddleware({ blueprint: blueprint() })
+    const event = makeEvent({ sub: '1', scope: 'shared' }, 'shared', { module: Controller, action: 'create' })
 
     await expect(middleware.handle(event, next)).resolves.toBe('response')
   })

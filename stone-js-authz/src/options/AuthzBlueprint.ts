@@ -1,5 +1,6 @@
 import { AuthzOptions } from '../declarations'
-import { AppConfig, StoneBlueprint } from '@stone-js/core'
+import { CAN_KEY } from '../decorators/constants'
+import { AdapterHookListenerContext, AppConfig, ClassType, SetupError, StoneBlueprint, hasMetadata } from '@stone-js/core'
 import { AuthzServiceProvider } from '../AuthzServiceProvider'
 import { AbilityMiddleware, MetaAbilityMiddleware } from '../middleware/AbilityMiddleware'
 import { MetaCanRouteMiddleware } from '../middleware/CanRouteMiddleware'
@@ -24,6 +25,34 @@ export interface AuthzBlueprint extends StoneBlueprint {
 }
 
 /**
+ * Startup check: refuses an application whose one handler carries `@Can` while no router runs.
+ *
+ * `@Can` is read by a route middleware, and a route middleware only runs when a router dispatches
+ * to the handler. In an application with no router (one handler) the declaration was recorded and
+ * read by nobody: the application started, and a caller the ability denies would reach the handler. Whether a router
+ * is in play is known from the blueprint alone: the router makes itself the event handler, so a
+ * handler that still carries the declaration is one nothing dispatches to by route. Failing here,
+ * once, before any event, is the answer that cannot be missed.
+ *
+ * @param context - The adapter hook context, carrying the blueprint.
+ * @throws {SetupError} Naming the handler and what to enable.
+ */
+function refuseCanWithoutRouter ({ blueprint }: AdapterHookListenerContext): void {
+  const { module } = blueprint.get<{ module?: unknown }>('stone.kernel.eventHandler', {})
+
+  if (typeof module !== 'function' || !hasMetadata(module as ClassType, CAN_KEY)) { return }
+
+  const name = module.name === '' ? 'The application handler' : module.name
+
+  throw new SetupError(
+    `${name} carries \`@Can\`, but this application has no router. \`@Can\` is read by a route ` +
+    'middleware, and without a router nothing dispatches to the handler by route, so the declaration ' +
+    'would be ignored and a caller the ability denies would reach the handler.\n' +
+    'Enable the router with `@Routing()` or `routerBlueprint`, or remove the declaration.'
+  )
+}
+
+/**
  * Opt-in blueprint: import and register it to enable authorization.
  *
  * It contributes the authz service provider and a kernel middleware that builds the current
@@ -36,6 +65,10 @@ export interface AuthzBlueprint extends StoneBlueprint {
 export const authzBlueprint: AuthzBlueprint = {
   stone: {
     authz: {},
+    // Once, when the application starts: whether `@Can` can be read is known from the blueprint.
+    lifecycleHooks: {
+      onStart: [refuseCanWithoutRouter]
+    },
     providers: [
       AuthzServiceProvider
     ],

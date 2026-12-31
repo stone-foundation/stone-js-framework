@@ -111,6 +111,12 @@
     {
       "type": "callout",
       "kind": "important",
+      "title": "A secret hides every cookie that is not signed",
+      "body": "Once a secret is configured, the HTTP adapters read only the cookies this server signed. A cookie that is not signed reads as absent: one set by client-side JavaScript (a <code>theme</code> set in the browser), one set by a third party, and every cookie set before the secret was configured, so a session cookie from before is lost and the users sign in again once. There is no list of exceptions by name: a cookie the server has to read is a cookie the server sets. Read the other kind in the browser."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
       "title": "Secure defaults for anything sensitive",
       "body": "For session or auth cookies, set <code>httpOnly</code>, <code>secure</code> and a strict <code>sameSite</code>. Better still, prefer stateless tokens (see Auth) so there is no server-side session to protect at all."
     },

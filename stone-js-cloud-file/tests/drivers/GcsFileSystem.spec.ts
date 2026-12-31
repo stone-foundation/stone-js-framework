@@ -185,19 +185,28 @@ describe('GcsFileSystem', () => {
 
   it('temporaryUploadUrl signs a v4 write URL with required headers', async () => {
     h.fileMock.getSignedUrl.mockResolvedValue(['https://signed-put'])
-    const up = await driver({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png' })
-    expect(up).toEqual({ url: 'https://signed-put', method: 'PUT', headers: { 'content-type': 'image/png' }, expiresIn: 120 })
-    expect(h.fileMock.getSignedUrl.mock.calls[0][0]).toMatchObject({ version: 'v4', action: 'write' })
+    const up = await driver({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5 })
+    expect(up).toEqual({
+      url: 'https://signed-put',
+      method: 'PUT',
+      headers: { 'content-type': 'image/png', 'x-goog-content-length-range': '5,5' },
+      expiresIn: 120
+    })
+    expect(h.fileMock.getSignedUrl.mock.calls[0][0]).toMatchObject({
+      version: 'v4',
+      action: 'write',
+      contentType: 'image/png',
+      extensionHeaders: { 'x-goog-content-length-range': '5,5' }
+    })
   })
 
-  it('temporaryUploadUrl omits the header and wraps errors', async () => {
+  it('temporaryUploadUrl takes the default expiry, and wraps errors', async () => {
     h.fileMock.getSignedUrl.mockResolvedValue(['https://signed-put'])
-    const up = await driver().temporaryUploadUrl('a.bin')
-    expect(up.headers).toEqual({})
+    const up = await driver().temporaryUploadUrl('a.bin', { contentType: 'application/octet-stream', contentLength: 5 })
     expect(up.expiresIn).toBe(900)
 
     h.fileMock.getSignedUrl.mockRejectedValue(new Error('boom'))
-    await expect(driver().temporaryUploadUrl('a')).rejects.toThrow(CloudFileError)
+    await expect(driver().temporaryUploadUrl('a', { contentType: 'text/plain', contentLength: 1 })).rejects.toThrow(CloudFileError)
   })
 
   it('wrap tolerates a non-Error rejection', async () => {

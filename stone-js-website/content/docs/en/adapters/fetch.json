@@ -181,7 +181,7 @@
       "type": "callout",
       "kind": "important",
       "title": "A client address you have to trust",
-      "body": "The adapter reads <code>stone.http.body.limit</code>, <code>stone.http.body.defaultCharset</code>, <code>stone.http.cookie.options</code> and <code>stone.http.cookie.secret</code> from the <code>stone.http.*</code> keys; <code>stone.http.proxies</code> and <code>stone.http.hosts.trusted</code> have no effect here. <code>event.ip</code> is the first address of the first of these headers that is present: <code>cf-connecting-ip</code>, <code>x-real-ip</code>, <code>x-forwarded-for</code>. The adapter does not check that the platform wrote it, so use it for rate limiting only on a platform that overwrites those headers."
+      "body": "The adapter reads <code>stone.http.body.limit</code>, <code>stone.http.body.defaultCharset</code>, <code>stone.http.cookie.options</code> and <code>stone.http.cookie.secret</code> from the <code>stone.http.*</code> keys; <code>stone.http.proxies</code> and <code>stone.http.hosts.trusted</code> have no effect here. A value of <code>stone.http.body.limit</code> that is not a size answers <code>500</code> and the log names the key. <code>event.ip</code> is the first address of the first of these headers that is present: <code>cf-connecting-ip</code>, <code>x-real-ip</code>, <code>x-forwarded-for</code>. The adapter does not check that the platform wrote it, so use it for rate limiting only on a platform that overwrites those headers."
     },
     {
       "type": "callout",

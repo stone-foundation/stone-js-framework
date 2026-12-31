@@ -1,5 +1,4 @@
 import { createInstance, type i18n as I18nextInstance } from 'i18next'
-import { I18nError } from './errors/I18nError'
 import { normalizeTranslations, parseResourcePath } from './loadTranslations'
 import { II18n, I18nOptions, Locale, Resources, TranslateOptions, Translations, Translator } from './declarations'
 
@@ -43,15 +42,14 @@ interface I18nState {
 /**
  * The i18n service: a thin, platform-agnostic Stone.js API over [i18next](https://www.i18next.com).
  *
- * It knows nothing about HTTP/CLI/browser. The same instance serves the whole app; per request,
+ * It knows nothing about HTTP/CLI/browser. It is a service of the container, which is built for each
+ * event, and nothing in the process keeps one: ask the container (`constructor ({ i18n })`). Per request,
  * derive a locale-bound translator with {@link forLocale} (uses i18next's `getFixedT`, so it never
  * mutates the shared instance and stays concurrency-safe on the server), and bind it to the
  * namespaces a view reads with {@link forNamespace}. On the frontend, switch the active locale with
  * {@link setLocale}. Formatting uses the native `Intl` APIs.
  */
 export class I18nManager implements II18n {
-  private static instance?: I18nManager
-
   private readonly i18next: I18nextInstance
   private readonly boundLocale?: Locale
   private readonly boundNamespaces?: string[]
@@ -141,29 +139,6 @@ export class I18nManager implements II18n {
       fallbackLocale: fallback,
       configuredLocale: instance.language
     })
-  }
-
-  /**
-   * Publish a process-wide instance, so the standalone `t()` helper can reach it (frontend /
-   * imperative use). The service provider calls this on registration.
-   *
-   * @param instance - The instance to publish.
-   */
-  static setInstance (instance: I18nManager): void {
-    I18nManager.instance = instance
-  }
-
-  /**
-   * The process-wide instance.
-   *
-   * @returns The published instance.
-   * @throws {I18nError} When no instance has been published yet.
-   */
-  static getInstance (): I18nManager {
-    if (I18nManager.instance === undefined) {
-      throw new I18nError('No i18n instance available. Register `i18nBlueprint` first.')
-    }
-    return I18nManager.instance
   }
 
   /** The locale this translator resolves against. */

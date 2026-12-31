@@ -1,5 +1,5 @@
 import { I18nManager } from '../src/I18nManager'
-import { t, localeFromEvent, translatorFor } from '../src/helpers'
+import { localeFromEvent, translatorFor } from '../src/helpers'
 import { I18nError } from '../src/errors/I18nError'
 import { IntegrationError } from '@stone-js/core'
 import { I18nServiceProvider } from '../src/I18nServiceProvider'
@@ -24,7 +24,7 @@ function makeContainer (config: object): { container: any, blueprint: any, logge
 }
 
 describe('I18nServiceProvider', () => {
-  it('builds the service from stone.i18n, publishes it and binds the aliases', () => {
+  it('builds the service from stone.i18n and binds the aliases', () => {
     const { container, blueprint } = makeContainer({ locale: 'fr', locales: ['en', 'fr'], resources })
     new I18nServiceProvider(container).register()
 
@@ -32,7 +32,8 @@ describe('I18nServiceProvider', () => {
     expect(container.instanceIf).toHaveBeenCalledWith(I18nManager, expect.any(I18nManager))
     expect(container.alias).toHaveBeenCalledWith(I18nManager, ['i18n', 'I18n'])
     expect(container.instanceIf).toHaveBeenCalledWith('i18next', expect.objectContaining({ t: expect.any(Function) }))
-    expect(I18nManager.getInstance().getLocale()).toBe('fr')
+    const manager: I18nManager = container.instanceIf.mock.calls.find((call: unknown[]) => call[0] === I18nManager)[1]
+    expect(manager.getLocale()).toBe('fr')
   })
 
   it('warns at boot when nothing was registered to translate with', () => {
@@ -69,13 +70,7 @@ describe('I18nServiceProvider', () => {
 })
 
 describe('helpers', () => {
-  beforeEach(() => {
-    I18nManager.setInstance(I18nManager.create({ locale: 'en', resources }))
-  })
-
-  it('t() translates through the process-wide instance', () => {
-    expect(t('hello', { name: 'Ada' })).toBe('Hello Ada!')
-  })
+  const manager = I18nManager.create({ locale: 'en', resources })
 
   it('localeFromEvent reads the request locale metadata', () => {
     const event = { getMetadataValue: vi.fn().mockReturnValue('fr') }
@@ -87,14 +82,10 @@ describe('helpers', () => {
   })
 
   it('translatorFor returns the request-bound translator when present', () => {
-    const bound = I18nManager.getInstance().forLocale('fr')
+    const bound = manager.forLocale('fr')
     const event = { getMetadataValue: vi.fn().mockReturnValue(bound) }
     expect(translatorFor(event)).toBe(bound)
-  })
-
-  it('translatorFor falls back to the process-wide instance', () => {
-    expect(translatorFor({ getMetadataValue: () => undefined })).toBe(I18nManager.getInstance())
-    expect(translatorFor({})).toBe(I18nManager.getInstance())
+    expect(translatorFor(event).t('hello', { name: 'Ada' })).toBe('Bonjour Ada !')
   })
 })
 

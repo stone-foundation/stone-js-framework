@@ -148,9 +148,15 @@ export interface McpConfig {
    *
    * A request that carries an `Origin` header which is not listed is refused with `403`, because
    * what sends one is a browser, and a page on another site must not be able to make a visitor's
-   * browser call this endpoint (the protocol asks every HTTP server to check it). A client that sends
+   * browser call this endpoint (the protocol asks every HTTP server to check it). The one origin that
+   * needs no entry is the site itself: a request whose `Origin` has the same host (and port) as the
+   * request is a page of this application calling its own endpoint, so it passes. A client that sends
    * no `Origin`, which is every agent and SDK, is not affected. Pass `'*'` to accept any origin, for
    * an endpoint whose callers authenticate by a bearer the page cannot reach.
+   *
+   * The same-host rule trusts the host the request was made to. Where the application can be
+   * reached under any name (a development server on a loopback address, for instance), set
+   * `stone.http.hosts.trusted`, so a name the application does not serve is refused before it gets here.
    */
   allowedOrigins?: string | string[]
   /**

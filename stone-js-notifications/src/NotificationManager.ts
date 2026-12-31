@@ -10,8 +10,6 @@ import { Channel } from './declarations'
  * itself, because a connection is a resource and the channel is the boundary that owns it.
  */
 export class NotificationManager {
-  private static current?: NotificationManager
-
   private readonly channels = new Map<string, Channel>()
   private readonly factories = new Map<string, () => Channel>()
 
@@ -20,16 +18,6 @@ export class NotificationManager {
    */
   static create (): NotificationManager {
     return new this()
-  }
-
-  /** Publish the manager, so code outside the container can reach it. */
-  static setInstance (manager?: NotificationManager): void {
-    NotificationManager.current = manager
-  }
-
-  /** The published manager, if there is one. */
-  static getInstance (): NotificationManager | undefined {
-    return NotificationManager.current
   }
 
   /**

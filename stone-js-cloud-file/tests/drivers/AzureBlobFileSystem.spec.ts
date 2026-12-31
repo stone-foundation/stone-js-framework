@@ -179,7 +179,7 @@ describe('AzureBlobFileSystem', () => {
   })
 
   it('temporaryUploadUrl signs a create+write SAS URL with the blob-type header', async () => {
-    const up = await signable({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png' })
+    const up = await signable({ signedUrlExpiresIn: 120 }).temporaryUploadUrl('a.png', { contentType: 'image/png', contentLength: 5 })
     expect(up).toEqual({
       url: 'https://acct.blob.core.windows.net/c/key?sig=abc',
       method: 'PUT',
@@ -189,9 +189,9 @@ describe('AzureBlobFileSystem', () => {
     expect(h.BlobSASPermissions.parse).toHaveBeenCalledWith('cw')
   })
 
-  it('temporaryUploadUrl without a content type still sets the blob-type header (default expiry)', async () => {
-    const up = await signable().temporaryUploadUrl('a.bin')
-    expect(up.headers).toEqual({ 'x-ms-blob-type': 'BlockBlob' })
+  it('temporaryUploadUrl takes the default expiry when none is given', async () => {
+    const up = await signable().temporaryUploadUrl('a.bin', { contentType: 'application/octet-stream', contentLength: 5 })
+    expect(up.headers).toEqual({ 'x-ms-blob-type': 'BlockBlob', 'content-type': 'application/octet-stream' })
     expect(up.expiresIn).toBe(900)
   })
 

@@ -1,4 +1,3 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import rawBody from 'raw-body'
@@ -9,7 +8,6 @@ import { NodeHttpAdapterError } from '../../src/errors/NodeHttpAdapterError'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
-vi.mock('bytes')
 vi.mock('co-body')
 vi.mock('raw-body')
 
@@ -107,7 +105,6 @@ describe('BodyEventMiddleware', () => {
   const readable = (): void => {
     vi.mocked(isMultipart).mockReturnValue(false)
     hasBody.mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(bodyParser.text).mockReset()
   }

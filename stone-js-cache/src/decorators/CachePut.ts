@@ -1,5 +1,4 @@
-import { CacheManager } from '../CacheManager'
-import { resolveDecoratorKey } from '../utils'
+import { managerOf, resolveDecoratorKey } from '../utils'
 import { CachePutOptions } from '../declarations'
 import { methodDecoratorLegacyWrapper } from '@stone-js/core'
 
@@ -25,7 +24,7 @@ export const CachePut = <T extends Function = Function>(options: CachePutOptions
   return methodDecoratorLegacyWrapper<T>(<TFunction>(target: T, context: ClassMethodDecoratorContext<T>): TFunction => {
     return async function (this: unknown, ...args: any[]): Promise<unknown> {
       const result = await (target as Function).apply(this, args)
-      const manager = CacheManager.getInstance()
+      const manager = managerOf(this)
 
       if (manager !== undefined) {
         const store = manager.store(options.store)

@@ -157,7 +157,7 @@
     },
     {
       "type": "p",
-      "text": "The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code> unless you change it. A larger body is answered <code>413 Payload Too Large</code> before your handler runs. Set the key in a configuration step. The other request limits are listed under Request limits, below."
+      "text": "The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code> unless you change it. A larger body is answered <code>413 Payload Too Large</code> before your handler runs. A value that is not a size (<code>'a lot'</code>) is an error, not \"no limit\": every request answers <code>500</code> and the log names the key. Set the key in a configuration step. The other request limits are listed under Request limits, below."
     },
     {
       "type": "codetabs",
@@ -177,6 +177,15 @@
     {
       "type": "p",
       "text": "Three limits keep it safe. Only a <code>POST</code> can be overridden, so a <code>GET</code> carrying the header stays a <code>GET</code>. The target must be <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>: any other value is ignored. And it is an opt-in: nothing is overridden until <code>stone.http.allowMethodOverride</code> is <code>true</code>. The Google Cloud Functions, AWS Lambda and Tencent SCF HTTP adapters apply the same rule, and the Fetch, Azure Functions and Alibaba FC HTTP adapters do not read the header or the field."
+    },
+    {
+      "type": "h3",
+      "id": "request-line",
+      "text": "The request line and the host"
+    },
+    {
+      "type": "p",
+      "text": "The host of an event is the <code>Host</code> header of the request, checked against <code>stone.http.hosts.trusted</code> when you set it. The request line gives the path and the query and nothing else. A request line that names another origin or credentials (<code>GET http://other.example/x</code>, <code>GET //other.example/x</code>, <code>GET /\\other.example/x</code>) is answered <code>400 Bad Request</code>, so a path that starts with <code>//</code> or <code>/\\</code> is refused, and so is a request with no <code>Host</code> header, except an HTTP/1.0 request on Node, which takes the address the server listens on (and <code>hosts.trusted</code> has to list it when you set one). A <code>//</code> further in, as in <code>/files//a.txt</code>, is served as usual. The same rule holds on the AWS Lambda, Tencent SCF, Google Cloud Functions and Alibaba FC HTTP adapters. No setting allows a path that starts with <code>//</code>."
     },
     {
       "type": "h2",

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { StoneApp } from '@stone-js/core'
+import { SetupError, StoneApp } from '@stone-js/core'
 import { createTestApp, makeIncomingEvent } from '@stone-js/testing'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
 import { Controller, Get, Routing } from '@stone-js/router'
@@ -40,14 +40,23 @@ class Users {
 @StoneApp({ name: 'routed' })
 class Routed {}
 
+/** The same application with nothing declared on its handler. */
+@Resources()
+@StoneApp({ name: 'single-handler-undeclared' })
+class UndeclaredHandler {
+  handle (): object {
+    return model
+  }
+}
+
 /**
  * What `@Returns` needs in order to do anything, measured on real applications booted in memory and
  * sent real events through the full kernel. The decorator records the declaration on the handler; the
  * resource middleware that reads it is registered on the router's middleware, so an application without
- * a router has nothing that reads it. This pins that, so the day it changes, it changes in the open, and
- * so the JSDoc of the decorator says what is true.
+ * a router has nothing that reads it. It used to be ignored in silence: the whole model left, hidden
+ * field included. It is now refused when the application starts.
  */
-describe('@Returns is read by the router middleware, and by nothing else', () => {
+describe('@Returns is read by the router middleware, and an application without one is refused', () => {
   it('with a router: the handler returns its model whole and the resource decides what leaves', async () => {
     const app = await createTestApp({ modules: [Routed, Users], envFile: false })
 
@@ -56,8 +65,28 @@ describe('@Returns is read by the router middleware, and by nothing else', () =>
     expect(response.json()).toEqual({ id: 1, name: 'Ada' })
   })
 
-  it('without a router: the declaration is read by nobody, and the whole model leaves, hidden field included', async () => {
-    const app = await createTestApp({ modules: [SingleHandler], envFile: false })
+  it('without a router: the application stops at start, naming the handler, the declaration and what to enable', async () => {
+    const error = await createTestApp({ modules: [SingleHandler], envFile: false }).then(() => undefined, (e: Error) => e)
+
+    expect(error).toBeInstanceOf(SetupError)
+    expect(error?.message).toContain('SingleHandler')
+    expect(error?.message).toContain('`@Returns`')
+    expect(error?.message).toContain('no router')
+    expect(error?.message).toContain('@Routing()')
+  })
+
+  it('still refuses a handler that has no name to give', async () => {
+    // A class made on the fly has none: the message says what it is, and nothing less.
+    Object.defineProperty(SingleHandler, 'name', { value: '' })
+
+    const error = await createTestApp({ modules: [SingleHandler], envFile: false }).then(() => undefined, (e: Error) => e)
+
+    expect(error).toBeInstanceOf(SetupError)
+    expect(error?.message).toContain('The application handler carries')
+  })
+
+  it('without a router and with nothing declared on the handler: the application starts', async () => {
+    const app = await createTestApp({ modules: [UndeclaredHandler], envFile: false })
 
     const response = await app.send(makeIncomingEvent())
 

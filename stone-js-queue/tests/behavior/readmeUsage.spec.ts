@@ -1,7 +1,6 @@
 import { getBlueprint } from '@stone-js/core'
 import { Config } from '@stone-js/config'
 import { Container } from '@stone-js/service-container'
-import { QueueManager } from '../../src/QueueManager'
 import { MemoryQueue } from '../../src/drivers/MemoryQueue'
 import { QueueServiceProvider } from '../../src/QueueServiceProvider'
 import { codeBlocks, runSnippet, type SnippetModules } from './readmeSnippets'
@@ -47,7 +46,6 @@ describe('README: the injected queue and worker', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    QueueManager.setInstance(undefined)
   })
 
   it('Dispatch jobs: a service that asks for `queue` dispatches a job that becomes ready after its delay', async () => {

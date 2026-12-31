@@ -100,6 +100,12 @@
     },
     {
       "type": "callout",
+      "kind": "important",
+      "title": "The platform bounds the body first, and stone.http.body.limit bounds it again",
+      "body": "The Functions Framework has read the whole request before your function runs, so the limit of the framework and of the platform is the first one that applies. The adapter then reads the bytes the framework kept on <code>rawBody</code> and refuses a body larger than <code>stone.http.body.limit</code> with a <code>413</code>, with or without <code>MetaBodyEventMiddleware</code>: lower the key to bound a body more tightly than the platform does. A value that is not a size answers <code>500</code> and the log names the key. <code>MetaBodyEventMiddleware</code> also reads the live stream, with the same limit, when the function runs without the framework, in a local invocation. The method override of a form needs no middleware: the adapter reads the <code>X-HTTP-Method-Override</code> header and the <code>$method$</code> field of the parsed body when <code>stone.http.allowMethodOverride</code> is <code>true</code>."
+    },
+    {
+      "type": "callout",
       "kind": "note",
       "title": "Cloud Run needs no adapter",
       "body": "Cloud Run runs a container with an ordinary long-running HTTP server. Use <code>@stone-js/node-http-adapter</code> there as-is, this adapter is specifically for the event-driven Cloud Functions runtime (1st and 2nd gen)."

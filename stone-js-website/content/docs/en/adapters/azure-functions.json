@@ -96,7 +96,7 @@
     },
     {
       "type": "p",
-      "text": "A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: <code>400</code> for a JSON body that is not valid JSON or is a scalar, <code>413</code> for a body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default), <code>415</code> for a charset nothing can decode. The failure is logged, and the line never repeats a byte of the body."
+      "text": "A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: <code>400</code> for a JSON body that is not valid JSON or is a scalar, <code>413</code> for a body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default, and a value that is not a size answers <code>500</code> with the key in the log), <code>415</code> for a charset nothing can decode. The failure is logged, and the line never repeats a byte of the body."
     },
     {
       "type": "p",

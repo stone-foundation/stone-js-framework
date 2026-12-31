@@ -2,10 +2,6 @@ import { LOCAL } from './constants'
 import { EventBusError } from './errors/EventBusError'
 import { EmitOptions, EventBusConnection, IEventBus } from './declarations'
 
-/** Why `setInstance` and `getInstance` answer with an error. */
-const NO_PROCESS_WIDE_MANAGER = 'The event bus is not kept process-wide: it is built for each event. ' +
-  "Ask the container for it instead, with `constructor ({ eventBus })` or `container.make('eventBus')`."
-
 /** A factory that lazily builds an {@link EventBusConnection}. */
 export type EventBusConnectionThunk = () => EventBusConnection
 
@@ -15,7 +11,8 @@ export type EventBusConnectionThunk = () => EventBusConnection
  * Publishes to one or more target connections (`emit(name, payload, { targets: ['local', 'eventbridge'] })`, a target being the name of a connection),
  * so the same domain code reaches in-process listeners in a monolith and a cloud bus when distributed.
  * The manager is built for each event and bound in the container as `eventBus`: the framework keeps
- * no instance of it between two events.
+ * no instance of it between two events, and has no static accessor to one. Ask the container for it
+ * (`constructor ({ eventBus })` or `container.make('eventBus')`).
  */
 export class EventBusManager implements IEventBus {
   private defaultConnection: string
@@ -41,29 +38,6 @@ export class EventBusManager implements IEventBus {
   constructor (defaultConnection: string = LOCAL, defaultTargets: string[] = [LOCAL]) {
     this.defaultConnection = defaultConnection
     this.defaultTargets = defaultTargets
-  }
-
-  /**
-   * Used to register a process-wide default manager. There is none any more.
-   *
-   * The framework keeps no state between two events, and a manager kept in the process was the last
-   * event's: under concurrency, another event's. Nothing read it, and the provider no longer writes it.
-   *
-   * @deprecated Ask the container for the bus of the event: `constructor ({ eventBus })`.
-   * @throws {EventBusError} Always, so code that still relies on it finds out instead of being told nothing.
-   */
-  static setInstance (_manager?: EventBusManager): void {
-    throw new EventBusError(NO_PROCESS_WIDE_MANAGER)
-  }
-
-  /**
-   * Used to answer the process-wide default manager. There is none any more.
-   *
-   * @deprecated Ask the container for the bus of the event: `constructor ({ eventBus })`.
-   * @throws {EventBusError} Always, so code that still relies on it finds out instead of being told nothing.
-   */
-  static getInstance (): EventBusManager | undefined {
-    throw new EventBusError(NO_PROCESS_WIDE_MANAGER)
   }
 
   /**

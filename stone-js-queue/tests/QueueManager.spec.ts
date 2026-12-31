@@ -3,8 +3,6 @@ import { QueueError } from '../src/errors/QueueError'
 import { MemoryQueue } from '../src/drivers/MemoryQueue'
 
 describe('QueueManager', () => {
-  afterEach(() => { QueueManager.setInstance(undefined) })
-
   it('throws when resolving an unregistered connection', () => {
     expect(() => QueueManager.create().connection()).toThrow(QueueError)
   })
@@ -26,13 +24,5 @@ describe('QueueManager', () => {
     const id = await mgr.dispatch('job', { a: 1 })
     expect(await conn.size()).toBe(1)
     expect(typeof id).toBe('string')
-  })
-
-  it('publishes and clears a process-wide instance', () => {
-    const mgr = QueueManager.create()
-    QueueManager.setInstance(mgr)
-    expect(QueueManager.getInstance()).toBe(mgr)
-    QueueManager.setInstance(undefined)
-    expect(QueueManager.getInstance()).toBeUndefined()
   })
 })

@@ -1,8 +1,7 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { IncomingMessage } from 'node:http'
 import { getRawBody, normalizeHeaders, normalizeHttpEvent } from '../event-normalizer'
-import { isMultipart, getCharset, limitRefusalNotice, refusalNotice, resolveHttpMethodOverride, parseRequestBody } from '@stone-js/http-core'
+import { isMultipart, getCharset, limitRefusalNotice, refusalNotice, resolveHttpMethodOverride, parseRequestBody, resolveBodyLimit } from '@stone-js/http-core'
 import { IBlueprint, ILogger, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { TencentScfHttpAdapterError } from '../errors/TencentScfHttpAdapterError'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
@@ -195,7 +194,7 @@ export class BodyEventMiddleware {
 
     const defaultOptions = { limit: '100kb', defaultCharset: 'utf-8' }
     const { defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
-    const limit = bytes.parse(rawLimit) ?? 100000
+    const limit = resolveBodyLimit({ limit: rawLimit })
     const charset = getCharset(message, defaultCharset)
 
     // Text the platform delivered is already text; bytes are only what base64 carried. Binary payloads must

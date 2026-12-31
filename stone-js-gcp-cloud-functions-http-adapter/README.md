@@ -92,6 +92,8 @@ Every HTTP adapter reads a body by this one rule, written once in `@stone-js/htt
 
 A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: `400` for a JSON body that is not valid JSON or is a scalar, `413` for a body larger than `stone.http.body.limit` (`100kb` by default), `415` for a charset nothing can decode or a multipart body nothing parses. The payload as the client sent it stays available as text on `event.metadata.rawBody` (webhook signature verification, etc.). That text is the bytes decoded as UTF-8, so for a binary body read the exact bytes from `event.body` or from `event.source.rawEvent.rawBody`.
 
+The platform bounds the body first, and `stone.http.body.limit` bounds it again: the Functions Framework has read the whole request before your function runs, so the limit of the framework and of the platform is the first one that applies. The adapter then reads the bytes the framework kept on `rawBody` and refuses a body larger than `stone.http.body.limit` with a `413`, with or without `MetaBodyEventMiddleware`. A value that is not a size answers `500` and the log names the key. `MetaBodyEventMiddleware` also reads the live stream, with the same limit, when the function runs without the framework (a local invocation). The method override of a form needs no middleware: the adapter reads the `X-HTTP-Method-Override` header and the `$method$` field of the parsed body when `stone.http.allowMethodOverride` is `true`.
+
 ## Deploy
 
 ```bash

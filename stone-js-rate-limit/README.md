@@ -84,7 +84,7 @@ export class ApiHandler {
 
 Both budgets are kept: the group's and the route's, counted separately, enforced in that order.
 
-On a handler method, which the router's middleware reads when it dispatches to it (an application with no router reads nothing, and a `@Throttle` there throttles nothing):
+On a handler method, which the router's middleware reads when it dispatches to it (an application with no router reads nothing, so `@Throttle` on its one handler stops the application at start):
 
 ```ts
 class AuthController {

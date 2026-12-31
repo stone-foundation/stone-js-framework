@@ -2,7 +2,7 @@ import mime from 'mime'
 import type { Readable } from 'node:stream'
 import { CloudFileError } from '../errors/CloudFileError'
 import type { AzureBlobDriverOptions } from '../declarations'
-import { trimSlashes, trimTrailingSlashes } from '../utils'
+import { declaredUpload, trimSlashes, trimTrailingSlashes } from '../utils'
 import type {
   FileSystem,
   StorageStat,
@@ -220,29 +220,33 @@ export class AzureBlobFileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed (SAS) target to upload to `path` (direct-to-storage `PUT`).
    *
+   * The upload has to be declared: `contentType` and `contentLength` are required, as on every driver, so
+   * that code written for another storage keeps its guarantees here. A call without them is refused with
+   * a {@link CloudFileError}.
+   *
    * **A service SAS binds the blob, the permissions (create and write, no read) and the expiry. It
    * cannot bind the `Content-Type` or the size of the upload**: it has no field for a request header
    * (the nearest one, `rsct`, only overrides the type of a *read* response), and the driver signs with
    * the account key, which is a service SAS. A client may send any content type, or none, and any
-   * number of bytes, and Azure stores them. `contentType` is therefore only a request to the client:
-   * it is returned in `headers` so that a well-behaved client sends it, and `contentLength` is not
-   * used at all.
+   * number of bytes, and Azure stores them. The declared type is therefore only a request to the client:
+   * it is returned in `headers` so that a well-behaved client sends it, and the declared length is not
+   * used.
    *
    * What the application must do instead is read what arrived and refuse it: after the upload, call
    * {@link AzureBlobFileSystem.stat} (or `mimeType()` and `size()`), compare the type and the size with what it allows,
    * and `delete()` the blob when they do not match. Never take the type or the size from the client.
    *
    * @param path - The destination object path.
-   * @param options - Expiry, and the content type the client is asked to send (not enforced).
-   * @returns The signed upload target: `headers` holds `x-ms-blob-type` (required by Azure) and, when
-   * a content type was given, `content-type`.
+   * @param options - Expiry, and the content type and length of the upload, both required (not enforced).
+   * @returns The signed upload target: `headers` holds `x-ms-blob-type` (required by Azure) and
+   * `content-type`.
+   * @throws {CloudFileError} When the content type or the content length is missing or invalid.
    */
-  async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
+  async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions): Promise<SignedUpload> {
+    const { contentType } = declaredUpload(options)
     const expiresIn = options.expiresIn ?? this.expiresIn
     const url = await this.sign(path, 'cw', expiresIn, {})
-    const headers: Record<string, string> = { 'x-ms-blob-type': 'BlockBlob' }
-    if (typeof options.contentType === 'string') { headers['content-type'] = options.contentType }
-    return { url, method: 'PUT', headers, expiresIn }
+    return { url, method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'content-type': contentType }, expiresIn }
   }
 
   /**

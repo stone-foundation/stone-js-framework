@@ -24,13 +24,6 @@ export class ReactRuntime {
   private readonly blueprint: IBlueprint
 
   /**
-   * The ReactRuntime instance.
-   *
-   * @type {ReactRuntime}
-   */
-  public static instance?: ReactRuntime
-
-  /**
    * Create a ReactRuntime.
    *
    * @param options - ReactRuntime options.

@@ -40,6 +40,9 @@ export class Router<
   private routes: RouteCollection<IncomingEventType, OutgoingResponseType>
   /** Peeked routes, one per event, so asking twice matches once. Weak, so an event owns its entry. */
   private readonly peekedRoutes = new WeakMap<object, Route<IncomingEventType, OutgoingResponseType>>()
+
+  /** What `useOn()` attached, by route name: kept by this router, so a rebuild of its routes can attach it again. */
+  private readonly namedMiddleware = new Map<string, Array<MixedPipe<IncomingEventType, OutgoingResponseType>>>()
   /** The events `getBoundRoute` has bound, so it binds once. Weak, like the routes. */
   private readonly boundPeeks = new WeakSet<object>()
 
@@ -321,6 +324,7 @@ export class Router<
     this.routes = RouteCollection.create<IncomingEventType, OutgoingResponseType>(
       this.routeMapper.toRoutes(this.routerOptions.definitions)
     )
+    this.namedMiddleware.forEach((middleware, name) => { this.attachToNamedRoutes(name, middleware) })
     return this
   }
 
@@ -343,6 +347,11 @@ export class Router<
   /**
    * Attaches middleware to specific routes by their name.
    *
+   * The middleware belongs to this router, which is built for one event: the route definitions it was
+   * built from are the Blueprint's, shared by every event of the process, and are never written to. A
+   * route name can be carried by several routes (a `GET` route has a `HEAD` twin that answers to the
+   * same name), and the middleware goes to every one of them.
+   *
    * @param name - A single route name or an array of route names to attach the middleware to.
    * @param middleware - A single middleware or an array of middleware to attach.
    * @returns The current `Router` instance.
@@ -354,17 +363,26 @@ export class Router<
     | Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
   ): this {
     new Array(name).flat().forEach((name) => {
-      this
-        .routerOptions
-        .definitions
-        .filter((v) => v.name === name)
-        .forEach((v) => {
-          v.middleware = (v.middleware ?? []).concat(middleware)
-          this.routes.getByName(name)?.addMiddleware(middleware)
-        })
+      this.namedMiddleware.set(name, (this.namedMiddleware.get(name) ?? []).concat(middleware))
+      this.attachToNamedRoutes(name, [middleware].flat())
     })
 
     return this
+  }
+
+  /**
+   * Add middleware to every route of this router that carries a name.
+   *
+   * @param name - The route name.
+   * @param middleware - The middleware to add.
+   */
+  private attachToNamedRoutes (
+    name: string,
+    middleware: Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
+  ): void {
+    this.routes.getRoutes()
+      .filter((route) => route.options.name === name)
+      .forEach((route) => { route.addMiddleware(middleware) })
   }
 
   /**

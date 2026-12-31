@@ -23,8 +23,9 @@ const DRIVERS: Record<string, QueueConnectionFactory> = {
  *
  * From `stone.queue` it builds a {@link QueueManager} (with a default `memory` connection), a
  * {@link JobRegistry} populated from the configured/decorated handlers, and a {@link Worker}; then
- * publishes the manager and registry process-wide and binds `queueManager`, `queue` (default
- * connection), `jobRegistry` and `worker` into the container.
+ * binds `queueManager`, `queue` (default connection), `jobRegistry` and `worker` into the container.
+ * They are built for each event and published nowhere else: the framework keeps nothing of them
+ * between two events.
  */
 export class QueueServiceProvider implements IServiceProvider {
   /**
@@ -48,9 +49,6 @@ export class QueueServiceProvider implements IServiceProvider {
     for (const handler of config.handlers ?? []) {
       this.registerHandler(registry, handler)
     }
-
-    QueueManager.setInstance(manager)
-    JobRegistry.setInstance(registry)
 
     this.container
       .instanceIf(QueueManager, manager)

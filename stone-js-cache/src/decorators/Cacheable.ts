@@ -1,5 +1,4 @@
-import { CacheManager } from '../CacheManager'
-import { resolveDecoratorKey } from '../utils'
+import { managerOf, resolveDecoratorKey } from '../utils'
 import { CacheableOptions } from '../declarations'
 import { methodDecoratorLegacyWrapper } from '@stone-js/core'
 
@@ -27,7 +26,7 @@ export const Cacheable = <T extends Function = Function>(options: CacheableOptio
       // The method may be synchronous. Its result goes on as it is, a value or a promise: `remember`
       // awaits it, and an async function adopts what it returns. A throw is a rejection either way.
       const run = (): unknown => (target as Function).apply(this, args)
-      const manager = CacheManager.getInstance()
+      const manager = managerOf(this)
       if (manager === undefined) { return run() }
 
       const store = manager.store(options.store)

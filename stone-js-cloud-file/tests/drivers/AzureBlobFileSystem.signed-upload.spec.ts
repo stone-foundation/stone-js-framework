@@ -41,7 +41,7 @@ const upload = async (url: string, headers: Record<string, string>, body: Buffer
 
 describe('AzureBlobFileSystem signed uploads', () => {
   it('stores an upload that sends the headers it was handed', async () => {
-    const target = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', expiresIn: 300 })
+    const target = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5, expiresIn: 300 })
 
     expect(target.method).toBe('PUT')
     expect(target.expiresIn).toBe(300)
@@ -56,7 +56,7 @@ describe('AzureBlobFileSystem signed uploads', () => {
 
   describe('what the signature binds', () => {
     it('grants create and write on that blob, and nothing to read', async () => {
-      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
       const sas = new URL(url).searchParams
 
       expect(sas.get('sp')).toBe('cw')
@@ -66,14 +66,14 @@ describe('AzureBlobFileSystem signed uploads', () => {
     })
 
     it('binds the blob: the same SAS does not write another one', async () => {
-      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect((await upload(url.replace('clips/1.mp4', 'clips/2.mp4'), headers)).status).toBe(403)
       expect(azure.blobs.size).toBe(0)
     })
 
     it('binds the expiry', async () => {
-      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', expiresIn: 60 })
+      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5, expiresIn: 60 })
       const sas = new URL(url).searchParams
       expect(Date.parse(sas.get('se') as string) - Date.now()).toBeLessThanOrEqual(60_000)
 
@@ -88,13 +88,13 @@ describe('AzureBlobFileSystem signed uploads', () => {
 
     it('refuses a SAS signed with another key', async () => {
       const other = Buffer.from('another-throwaway-account-key-32').toString('base64')
-      const { url, headers } = await disk({ accountKey: other }).temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url, headers } = await disk({ accountKey: other }).temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect((await upload(url, headers)).status).toBe(403)
     })
 
     it('wants the blob type header the answer lists', async () => {
-      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect((await upload(url, { 'content-type': 'video/mp4' })).status).toBe(400)
     })
@@ -102,7 +102,7 @@ describe('AzureBlobFileSystem signed uploads', () => {
 
   describe('what the signature does not bind: the application checks the blob afterwards', () => {
     it('lets the client store another content type than the one it asked a SAS for', async () => {
-      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       const response = await upload(url, { ...headers, 'content-type': 'application/zip' })
 
@@ -112,14 +112,14 @@ describe('AzureBlobFileSystem signed uploads', () => {
     })
 
     it('lets the client name no content type at all', async () => {
-      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect((await upload(url, { 'x-ms-blob-type': 'BlockBlob' })).status).toBe(201)
       expect(azure.blobs.get('uploads/clips/1.mp4')?.contentType).toBe('application/octet-stream')
     })
 
     it('lets the client set the type of the blob through x-ms-blob-content-type too', async () => {
-      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect((await upload(url, { 'x-ms-blob-type': 'BlockBlob', 'x-ms-blob-content-type': 'text/html' })).status).toBe(201)
       expect(azure.blobs.get('uploads/clips/1.mp4')?.contentType).toBe('text/html')
@@ -133,13 +133,13 @@ describe('AzureBlobFileSystem signed uploads', () => {
     })
 
     it('does not sign a content type into the upload SAS: that field only overrides a read response', async () => {
-      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
       expect(new URL(url).searchParams.has('rsct')).toBe(false)
     })
 
     it('leaves the application able to find out, and refuse, what arrived', async () => {
-      const target = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4' })
+      const target = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
       await upload(target.url, { ...target.headers, 'content-type': 'application/zip' })
 
       // What a `/complete` endpoint does: read the type and the size from the storage, not from the client.

@@ -1,4 +1,3 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import { isMultipart, getCharset, resolveHttpMethodOverride } from '@stone-js/http-core'
@@ -7,13 +6,14 @@ import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 import { TencentScfHttpAdapterError } from '../../src/errors/TencentScfHttpAdapterError'
 
-vi.mock('bytes')
 vi.mock('raw-body')
 vi.mock('co-body')
 
 vi.mock('@stone-js/http-core', async (importOriginal) => ({
   // The rule that reads a body by its Content-Type is the real one: what it gives is what the tests check.
   parseRequestBody: (await importOriginal<typeof import('@stone-js/http-core')>()).parseRequestBody,
+  // The size rule is the real one: what it makes of a value is tested on real events, in tests/behavior.
+  resolveBodyLimit: (await importOriginal<typeof import('@stone-js/http-core')>()).resolveBodyLimit,
   getType: vi.fn(),
   getCharset: vi.fn(),
   isMultipart: vi.fn(),
@@ -166,7 +166,7 @@ describe('BodyEventMiddleware', () => {
   it('should throw an error when body length exeeced the limit', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
     hasBody.mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValueOnce(10) // 10-byte limit, only for this call
+    mockBlueprint.get.mockReturnValueOnce({ limit: 10, defaultCharset: 'utf-8' }) // 10-byte limit, only for this call
 
     // A real oversized body: the limit is measured on the decoded byte length.
     mockContext.rawEvent.body = 'x'.repeat(50)

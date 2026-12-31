@@ -10,11 +10,10 @@ export type JobHandlerFn = (payload: any, job: Job) => unknown
  *
  * A thin, queue-flavoured facade over {@link KeyRouter} (the shared key-to-handler primitive): job
  * name → handler, normalized whether registered as a function or an object/instance with an action
- * method. A process-wide default instance lets the {@link Worker} reach it without wiring.
+ * method. It is built for each event and bound in the container as `jobRegistry`: the framework keeps
+ * no instance of it between two events.
  */
 export class JobRegistry {
-  private static current?: JobRegistry
-
   private readonly router = KeyRouter.create()
 
   /**
@@ -24,24 +23,6 @@ export class JobRegistry {
    */
   static create (): JobRegistry {
     return new this()
-  }
-
-  /**
-   * Register (or replace) the process-wide default registry.
-   *
-   * @param registry - The registry (or `undefined` to clear).
-   */
-  static setInstance (registry?: JobRegistry): void {
-    JobRegistry.current = registry
-  }
-
-  /**
-   * The process-wide default registry, if the queue module has been booted.
-   *
-   * @returns The registry, or `undefined`.
-   */
-  static getInstance (): JobRegistry | undefined {
-    return JobRegistry.current
   }
 
   /**
