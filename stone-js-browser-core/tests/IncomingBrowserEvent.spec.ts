@@ -1,6 +1,5 @@
 import { BrowserError } from '../src/errors/BrowserError'
 import { CookieCollection } from '../src/cookies/CookieCollection'
-import { urlFingerprint } from '@stone-js/core'
 import { IncomingBrowserEvent, IncomingBrowserEventOptions } from '../src/IncomingBrowserEvent'
 
 // Mock Symbol.metadata for testing purposes
@@ -79,12 +78,11 @@ describe('IncomingBrowserEvent', () => {
       source: { rawEvent: {}, platform: 'test', rawContext: {} }
     })
 
-    it('is the core\'s url fingerprint, so an HTTP event cannot disagree with it', () => {
-      // Pinned to the shared formula: a server render produces an HTTP event and its hydration
-      // produces this one, and they have to key on the same string.
-      const subject = at('/tasks?page=2')
-
-      expect(subject.fingerprint()).toBe(urlFingerprint(subject.method, subject.url))
+    it('is the method and the path with its query string, the string an HTTP event also builds', () => {
+      // Spelled out as a literal, not computed with the code under test: a server render produces an
+      // HTTP event and its hydration produces this one, and they have to key on the same string.
+      // `@stone-js/testing` checks the two events against each other.
+      expect(at('/tasks?page=2').fingerprint()).toBe('R0VUfC90YXNrcz9wYWdlPTI=') // GET|/tasks?page=2
     })
 
     it('separates two pages that differ only by their query', () => {
@@ -92,7 +90,7 @@ describe('IncomingBrowserEvent', () => {
     })
 
     it('handles a path no bare btoa could encode', () => {
-      expect(() => at('/東京').fingerprint()).not.toThrow()
+      expect(at('/東京').fingerprint()).toBe('R0VUfC8lRTYlOUQlQjElRTQlQkElQUM=') // GET|/%E6%9D%B1%E4%BA%AC
     })
 
     it('still resolves its route', () => {

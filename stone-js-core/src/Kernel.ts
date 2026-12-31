@@ -177,7 +177,7 @@ export class Kernel<
     if (isEmpty(event)) { throw new InitializationError('No IncomingEvent provided.') }
     if (isFunctionModule(event.clone)) { this.container.instance('originalEvent', event.clone()) }
 
-    this.container.instance('event', event).instance('request', event)
+    this.container.instance('event', event)
 
     await this.executeHooks('onEvent')
 

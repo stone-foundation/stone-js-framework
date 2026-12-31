@@ -1,6 +1,7 @@
 import { Encoding } from 'node:crypto'
 import { CookieOptions } from '../declarations'
 import { HttpErrorHandler } from '../HttpErrorHandler'
+import { HttpRequestAliasHook } from '../hooks/HttpRequestAliasHook'
 import { MetaRouteResponseMiddleware } from '../middleware/RouteResponseMiddleware'
 import { MetaRequestLimitsMiddleware } from '../middleware/RequestLimitsMiddleware'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
@@ -277,6 +278,11 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
       errorHandlers: {
         default: { module: HttpErrorHandler, isClass: true }
       }
+    },
+    // `request` is another name for the incoming event, bound here and not in the kernel: only an HTTP
+    // event is a request, and the kernel names every event `event` whatever the context.
+    lifecycleHooks: {
+      onEvent: [HttpRequestAliasHook]
     },
     // Inert until a route declares a `response`, and then it is what builds it. On the router layer
     // because only there is a route matched, and outermost because it produces the final answer: the
