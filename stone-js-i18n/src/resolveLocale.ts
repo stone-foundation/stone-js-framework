@@ -11,22 +11,30 @@ export const DEFAULT_LOCALE_HEADERS: string[] = ['x-locale', 'x-lang', 'x-langua
  * `fallbackLocale`. Every candidate is negotiated against the supported `locales` (exact tag, then
  * base language, e.g. `fr-CA` → `fr`), so an unsupported locale never leaks through.
  *
+ * A candidate that is not a well-formed language tag (`xx_yy`, `!!!`, 300 letters) is left out like an
+ * unsupported one, so a locale that cannot be formatted with never becomes the locale of a request.
+ *
  * @param event - The (duck-typed) incoming event.
  * @param options - The resolution options.
+ * @param onInvalid - Told about each candidate left out for not being a language tag.
  * @returns The resolved locale, or `undefined` when nothing matches and no fallback is set.
  */
-export function resolveLocale (event: LocaleAwareEvent, options: LocaleResolutionOptions = {}): Locale | undefined {
+export function resolveLocale (
+  event: LocaleAwareEvent,
+  options: LocaleResolutionOptions = {},
+  onInvalid?: (candidate: string) => void
+): Locale | undefined {
   const locales = options.locales
 
-  const fromResolver = options.resolver !== undefined ? negotiate(options.resolver(event, options), locales) : undefined
+  const fromResolver = options.resolver !== undefined ? negotiate(options.resolver(event, options), locales, onInvalid) : undefined
   if (fromResolver !== undefined) { return fromResolver }
 
   for (const candidate of collectCandidates(event, options)) {
-    const resolved = negotiate(candidate, locales)
+    const resolved = negotiate(candidate, locales, onInvalid)
     if (resolved !== undefined) { return resolved }
   }
 
-  return fromAcceptLanguage(event, options) ?? negotiate(event.locale, locales) ?? options.fallbackLocale
+  return fromAcceptLanguage(event, options) ?? negotiate(event.locale, locales, onInvalid) ?? options.fallbackLocale
 }
 
 /**
@@ -91,19 +99,39 @@ function fromAcceptLanguage (event: LocaleAwareEvent, options: LocaleResolutionO
 
 /**
  * Validate/normalise a candidate against the supported locales (exact tag, then base language,
- * e.g. `fr-CA` → `fr`). Returns the raw candidate when no locales restrict it.
+ * e.g. `fr-CA` → `fr`). When no locales restrict it, the candidate is accepted as written provided
+ * it is a well-formed language tag: anything else would make `Intl` throw the first time it is used.
  *
  * @param candidate - The raw candidate.
  * @param locales - The supported locales (unrestricted when omitted/empty).
+ * @param onInvalid - Told about a candidate left out for not being a language tag.
  * @returns The accepted locale, or `undefined`.
  */
-export function negotiate (candidate: string | undefined, locales?: Locale[]): Locale | undefined {
+export function negotiate (candidate: string | undefined, locales?: Locale[], onInvalid?: (candidate: string) => void): Locale | undefined {
   if (candidate === undefined || candidate.trim() === '') { return undefined }
 
   const normalized = candidate.trim()
-  if (locales === undefined || locales.length === 0) { return normalized }
+  if (locales === undefined || locales.length === 0) {
+    if (isLanguageTag(normalized)) { return normalized }
+    onInvalid?.(normalized)
+    return undefined
+  }
   if (locales.includes(normalized)) { return normalized }
 
   const base = normalized.split('-')[0].toLowerCase()
   return locales.find((locale) => locale.toLowerCase() === base || locale.toLowerCase().split('-')[0] === base)
+}
+
+/**
+ * Whether a text is a well-formed BCP 47 language tag, the only thing `Intl` accepts as a locale.
+ *
+ * @param tag - The text.
+ * @returns True when `Intl` can be given it.
+ */
+function isLanguageTag (tag: string): boolean {
+  try {
+    return Intl.getCanonicalLocales(tag).length > 0
+  } catch {
+    return false
+  }
 }
