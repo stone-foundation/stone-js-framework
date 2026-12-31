@@ -74,7 +74,11 @@ export interface StoreConfig {
   name: string
   /** Which driver backs this store. */
   driver: CacheDriver
-  /** A key prefix/namespace applied to every key in this store. */
+  /**
+   * A key prefix/namespace applied to every key in this store. The Redis driver joins it to the key
+   * with `:` and defaults to `cache` (an empty prefix counts as none), so `clear()` removes the
+   * keys the store wrote and never the rest of a shared database.
+   */
   prefix?: string
   /** Default TTL (seconds) applied when a write specifies none. */
   ttl?: number
