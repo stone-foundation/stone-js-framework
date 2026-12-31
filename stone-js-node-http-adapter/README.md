@@ -193,15 +193,17 @@ A request that goes beyond an upload limit is answered **413**, and the temporar
 
 Every limit a request can go beyond is a default you can change:
 
-| Key                                | Bounds                                                | Default   | Answer |
-| ---------------------------------- | ----------------------------------------------------- | --------- | ------ |
-| `stone.http.limits.maxHeaders`     | The number of headers in a request                    | `100`     | `431`  |
-| `stone.http.limits.maxCookies`     | The number of cookies in a request                    | `50`      | `431`  |
-| `stone.http.body.limit`            | The size of a request body (JSON, form, text, binary) | `'100kb'` | `413`  |
-| `stone.http.files.upload.limits.*` | An upload, see the table above                        | see above | `413`  |
-| A multipart request nothing parses | Uploads are opt-in                                    |           | `415`  |
+| Key                                    | Bounds                                                                     | Default   | Answer |
+| -------------------------------------- | -------------------------------------------------------------------------- | --------- | ------ |
+| `stone.http.limits.maxHeaders`         | The number of headers in a request                                         | `100`     | `431`  |
+| `stone.http.limits.maxCookies`         | The number of cookies in a request                                         | `50`      | `431`  |
+| `stone.adapter.server.maxHeadersCount` | The number of raw headers Node accepts, `Host` included (Node's own limit) | `100`     | `431`  |
+| `stone.adapter.server.maxHeaderSize`   | The size of all the headers, in bytes (Node's own limit)                   | `16384`   | `431`  |
+| `stone.http.body.limit`                | The size of a request body (JSON, form, text, binary)                      | `'100kb'` | `413`  |
+| `stone.http.files.upload.limits.*`     | An upload, see the table above                                             | see above | `413`  |
+| A multipart request nothing parses     | Uploads are opt-in                                                         |           | `415`  |
 
-`0` turns off the header and cookie checks, and nothing else: for a size or a count, write the value you want. The header and cookie limits belong to `@stone-js/http-core` and apply on every HTTP adapter. Node counts every raw header of a request, `Host` included, and answers `431` by itself beyond `server.maxHeadersCount` (`100` by default), before Stone.js sees the request: to accept more headers, raise `maxHeadersCount` in `server` as well as `stone.http.limits.maxHeaders`.
+`0` turns off the header and cookie checks of Stone.js, and nothing else: for a size or a count, write the value you want. The header and cookie limits belong to `@stone-js/http-core` and apply on every HTTP adapter. Node counts every raw header of a request, `Host` included, and refuses with `431` by itself, before Stone.js sees the request, beyond `stone.adapter.server.maxHeadersCount` (`100` by default) or when the headers together are larger than `stone.adapter.server.maxHeaderSize` (`16384` bytes by default). To accept more headers, raise `maxHeadersCount` as well as `stone.http.limits.maxHeaders`; to accept larger ones, raise `maxHeaderSize`. Both are options of the `server` of `@NodeHttp`, and both can be set one key at a time with `blueprint.set('stone.adapter.server.maxHeadersCount', 200)`.
 
 ### When a default refuses a request
 
@@ -211,7 +213,13 @@ These are defaults, so a refusal says where the number comes from. Next to the r
 Request refused with 431: it carries 51 cookies (limit stone.http.limits.maxCookies: 50). Raise the limit with blueprint.set('stone.http.limits.maxCookies', 100) in a configuration step, or set it to 0 to turn the check off. Documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
 ```
 
-The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. It is written for every refusal in the table above (the header and cookie ones by `@stone-js/http-core`, on every HTTP adapter).
+The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. It is written for every refusal in the table above (the header and cookie ones of Stone.js by `@stone-js/http-core`, on every HTTP adapter), and also when it is Node that refuses the headers:
+
+```
+Request refused with 431: Node itself refused the headers, which are too many (limit stone.adapter.server.maxHeadersCount: 100) or too large (limit stone.adapter.server.maxHeaderSize: 16384 bytes). Raise the one that applies with blueprint.set('stone.adapter.server.maxHeadersCount', 200) or blueprint.set('stone.adapter.server.maxHeaderSize', 32768) in a configuration step, and raise stone.http.limits.maxHeaders along with the first one. Documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
+```
+
+Node reports a request with too many headers and one with headers that are too large the same way, so the line names both keys, and only the count when the size is the one that is left. Those thresholds are Node's, not Stone.js's. The adapter answers such a request with the very bytes Node writes by itself (`431` here, `413`, `408` or `400` for the other requests Node cannot parse) and writes nothing to a socket that is gone or that is already answering another request.
 
 It follows the log level of the application (`stone.logger.level`): the default level only shows errors, so the line stays out of the console until the level is lowered to `info`. At the default level you still see the refusal itself, as an error line with its short message.
 

@@ -15,6 +15,8 @@ export const LOOPBACK = 'http://127.0.0.1:0'
 export interface RunningApp {
   /** The base URL of the server, with the port the system gave it. */
   url: string
+  /** The Node server itself, for a test that needs to see the connections it accepts. */
+  server: NodeHttpServer
   /** Closes the server and removes the process listeners the adapter bound. */
   stop: () => Promise<void>
 }
@@ -63,6 +65,7 @@ export async function serveModules (modules: unknown[]): Promise<RunningApp> {
 
   return {
     url: `http://127.0.0.1:${address.port}`,
+    server,
     stop: async () => {
       PROCESS_EVENTS.forEach((event, index) => {
         emitter.listeners(event).forEach((listener) => {
