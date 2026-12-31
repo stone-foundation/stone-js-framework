@@ -66,7 +66,8 @@ it('renders the link of a task', () => {
 
   expect(html).toBe('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
 })
-=== c06 skip: needs @testing-library/react and @stone-js/testing, which are the test project's dependencies and not part of this check; the same listing was run against the built packages ===
+=== c06 compile ===
+import { expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { StoneLink, useData, useService } from '@stone-js/use-react'
 import { renderPage } from '@stone-js/use-react/testing'

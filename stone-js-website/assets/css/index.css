@@ -839,6 +839,14 @@ a.market-card.is-link { text-decoration: none; color: inherit; display: block; }
 .st-modal-close:hover { color: var(--encre); }
 .st-about { color: color-mix(in srgb, var(--encre) 88%, var(--gres)); margin: 10px 0; }
 .st-about-meta { font-family: var(--mono); font-size: 11.5px; color: var(--gres); margin: 0 0 14px; }
+/* The sponsor dialog: two short labelled blocks (how to write to us, how to help today) in the same modal as the starters. */
+.st-modal { max-height: calc(100vh - 40px); overflow-y: auto; }
+.sp-label { font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--braise-txt); margin: 22px 0 6px; }
+.sp-mail { margin: 0 0 4px; }
+.sp-ways { list-style: none; margin: 0; padding: 0; }
+.sp-ways li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.sp-ways li:first-child { border-top: 0; padding-top: 4px; }
+.sp-ways .st-about { margin: 0; font-size: 14px; }
 
 /* ---- 14.10 Blog list + article ---- */
 .blog-list { display: flex; flex-direction: column; max-width: 760px; margin: 6px auto 0; }
@@ -916,7 +924,7 @@ a.market-card.is-link { text-decoration: none; color: inherit; display: block; }
   html { scroll-behavior: auto; }
 }
 
-/* ── Public-beta banner ─────────────────────────────────────────────── */
+/* ── Announcement banner ─────────────────────────────────────────────── */
 /* The announcement bar, one for every page (AnnouncementView). --an-ink is its text; the landing, always dark, sets its own. */
 .announcement { --an-ink: var(--encre); color: var(--an-ink); background: linear-gradient(90deg, rgba(255,90,31,.14), rgba(255,196,107,.09)); border-bottom: 1px solid rgba(255,90,31,.3); }
 .announcement-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 9px 20px; }

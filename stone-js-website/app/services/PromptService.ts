@@ -2,7 +2,7 @@ import { IBlueprint, Service } from '@stone-js/core'
 import { DOCS_TREE } from '../data/docs'
 import { ECOSYSTEM } from '../data/ecosystem'
 import { PROMPTS, PROMPT_MODULE_TIERS } from '../data/prompts'
-import { chooseForSlot, placePrompt } from '../lib/prompts'
+import { chooseForSlot, moduleForPage, placePrompt } from '../lib/prompts'
 import type { DocDocument } from '../contracts/content/docs'
 import type { SiteSettings } from '../contracts/config/site'
 import type { ChosenPrompt, PromptValues } from '../contracts/data/prompts'
@@ -46,7 +46,7 @@ export class PromptService {
 
   /** The registry module whose docs page is at `path`, when it is one a module prompt is made for. */
   moduleAt (path: string): string | undefined {
-    return this.moduleTiers().flatMap((tier) => tier.modules).find((m) => m.href === path)?.id
+    return moduleForPage(this.moduleTiers().flatMap((tier) => tier.modules), path)?.id
   }
 
   /**

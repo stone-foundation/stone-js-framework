@@ -9,7 +9,7 @@ tooling guide; this file is the short contributor checklist.
 - **New here?** Pick a [`good first issue`](https://github.com/stone-foundation/stone-js-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): each one comes with context, file pointers, and acceptance criteria.
 - **Wondering where the project is going?** See the [roadmap](./ROADMAP.md).
 - **Questions?** Ask in [Discussions Q&A](https://github.com/stone-foundation/stone-js-framework/discussions) or on [Discord](https://discord.gg/3g93ppqMGH). **API ideas?** Open a thread in Ideas / RFC before writing code: it saves everyone time.
-- **Building something with Stone.js?** Tell us in Show and tell; real-world feedback is the most valuable contribution during the beta.
+- **Building something with Stone.js?** Tell us in Show and tell; real-world feedback is the most valuable contribution you can make.
 
 ## Prerequisites
 
@@ -65,7 +65,7 @@ Pick the impacted packages and write a clear summary. Commit the generated
 `.changeset/*.md` file **with your code**. Releases are lockstep (`fixed`): all `@stone-js/*`
 packages move to the same version together.
 
-> **During the 0.x beta, always pick `patch` as the bump type**, including for new features.
+> **Until 1.0.0, always pick `patch` as the bump type**, including for new features.
 > Minor and major bumps are coordinated by the maintainer (they are tied to the API-freeze
 > milestones on the roadmap). If you are unsure, ask in the PR: it takes one comment to fix.
 

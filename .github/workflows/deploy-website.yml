@@ -63,6 +63,13 @@ jobs:
       - name: Build website
         run: pnpm --filter @stone-js/website run build
 
+      # `stone build --ssg` starts the site's own server to pre-render the pages and leaves its bundle (`server.mjs`,
+      # `assets/server-*.mjs`) in the output. A static host serves every file it is given, so that bundle was public at
+      # /server.mjs. The build script removes it; this step refuses to upload a folder that holds any server module (`.mjs`)
+      # or source map (`.map`), so a bundle that comes back stops the deploy instead of reaching the site.
+      - name: Check the artifact holds no server bundle and no source map
+        run: pnpm --filter @stone-js/website run verify:artifact
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

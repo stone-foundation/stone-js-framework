@@ -19,10 +19,10 @@ export function AnnouncementView (): JSX.Element | null {
   return (
     <AnnouncementBar
       label={t('announcement.region')}
-      badge={t('announcement.badge')}
-      headline={t('announcement.headline')}
-      detail={t('announcement.detail')}
-      cta={{ label: t('announcement.cta'), href: announcement.href }}
+      badge={t(`announcement.${announcement.stability}.badge`)}
+      headline={t(`announcement.${announcement.stability}.headline`)}
+      detail={t(`announcement.${announcement.stability}.detail`)}
+      cta={{ label: t(`announcement.${announcement.stability}.cta`), href: announcement.href }}
       link={InternalLink}
       external={/^https?:\/\//.test(announcement.href)}
       closeLabel={t('announcement.close')}

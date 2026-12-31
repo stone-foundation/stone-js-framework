@@ -18,6 +18,24 @@ export function Button ({ href, variant, external = false, style, children }: Bu
   return external ? <a className={className} href={href} target='_blank' rel='noopener' style={style}>{children}</a> : <a className={className} href={href} style={style}>{children}</a>
 }
 
+export interface ActionButtonProps {
+  variant: 'primary' | 'ghost'
+  /** What pressing it does: open the dialog the button announces. */
+  onPress: () => void
+  /** The button opens a dialog, which is open when this is `true`. */
+  expanded: boolean
+  children: ReactNode
+}
+
+/** A call to action that opens a dialog: it looks like a {@link Button}, and says to assistive technology what it opens. */
+export function ActionButton ({ variant, onPress, expanded, children }: ActionButtonProps): JSX.Element {
+  return (
+    <button type='button' className={`lp-btn ${variant === 'primary' ? 'pri' : 'gho'}`} aria-haspopup='dialog' aria-expanded={expanded} onClick={onPress}>
+      {children}
+    </button>
+  )
+}
+
 export interface ActionRowProps {
   /** Space above, in px. */
   gap?: number

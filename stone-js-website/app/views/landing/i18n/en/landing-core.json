@@ -42,7 +42,9 @@
       "modules": "{{count}} modules",
       "modules_one": "{{count}} module",
       "adaptersOnly": "The kernel + {{adapters}}. Nothing else is installed.",
-      "withModules": "The kernel + {{adapters}} + {{modules}}. Nothing else is installed."
+      "withModules": "The kernel + {{adapters}} + {{modules}}. Nothing else is installed.",
+      "routedAdaptersOnly": "The kernel + the router + {{adapters}}. Nothing else is installed.",
+      "routedWithModules": "The kernel + the router + {{adapters}} + {{modules}}. Nothing else is installed."
     }
   }
 }
