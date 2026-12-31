@@ -2,20 +2,16 @@
 npm i @stone-js/core @stone-js/router @stone-js/realtime @stone-js/node-ws-adapter ws
 === c02 compile ===
 import { StoneApp } from '@stone-js/core'
-import { KeyRouting } from '@stone-js/router'
 import { Realtime } from '@stone-js/realtime'
 import { NodeWs } from '@stone-js/node-ws-adapter'
-import { socketEventKey } from './compat'
 
 @NodeWs()                                    // a ws server on ws://localhost:8080
-@KeyRouting({ extractor: socketEventKey })   // 0.8.20 only, see the note below
 @Realtime({ driver: 'memory' })              // the broadcaster and its connection store
 @StoneApp()
 export class Application {}
 === c03 compile ===
 import { IncomingEvent } from '@stone-js/core'
-import { connectionOf } from './compat'
-import { Broadcaster, RealtimeGateway, OnSubscribe, OnDisconnect, OnEvent } from '@stone-js/realtime'
+import { Broadcaster, RealtimeGateway, OnSubscribe, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 interface ChatMessage { from: string, text: string }
 
@@ -44,35 +40,14 @@ export class ChatGateway {
     await this.realtime.to('room:general').emit('message', message)   // every subscriber of the room
   }
 }
-=== c04 compile ===
-import { IncomingEvent } from '@stone-js/core'
-import { Connection } from '@stone-js/realtime'
-
-// The routing key and the payload of a socket event: the adapter sets 'detail-type' to the
-// lifecycle key (connect, subscribe, event:<channel>:<event>, ...) and 'detail' to the frame payload.
-export const socketEventKey = (event: IncomingEvent): { key?: string, payload?: unknown } => {
-  const raw = event.metadata
-  return { key: typeof raw['detail-type'] === 'string' ? raw['detail-type'] : undefined, payload: raw.detail ?? raw }
-}
-
-// The connection that caused a socket event.
-export const connectionOf = (event: IncomingEvent): Connection | undefined => {
-  return event.metadata.connection as Connection | undefined
-}
-=== c05 ===
+=== c04 ===
 { "type": "subscribe", "channel": "room:general" }
 { "channel": "room:general", "event": "message", "payload": { "from": "ana", "text": "hello" } }
 { "type": "unsubscribe", "channel": "room:general" }
-=== c06 compile ===
+=== c05 compile ===
 import { RealtimeClient } from '@stone-js/realtime'
 
 const realtime = RealtimeClient.create({ url: 'ws://localhost:8080' })
 
 realtime.on('room:general', (message) => console.log(message.event, message.payload))
 await realtime.to('room:general').emit('message', { from: 'ana', text: 'hello' })
-=== c07 skip: framework: TS2741 BuilderConfig types rollup as a whole RollupConfig, so the build key is required (Property 'build' is missing in type '{ bundle: { external: string[]; }; }'), @stone-js/cli ===
-import { defineBuilderConfig } from '@stone-js/cli'
-
-export default defineBuilderConfig({
-  rollup: { bundle: { external: ['ws', 'ioredis'] } }
-})
