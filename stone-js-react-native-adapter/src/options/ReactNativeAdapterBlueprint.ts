@@ -1,4 +1,4 @@
-import { CookieOptions } from '@stone-js/browser-core'
+import { BrowserRequestAliasHook, CookieOptions } from '@stone-js/browser-core'
 import { NavigationSource } from '../NavigationSource'
 import { REACT_NATIVE_PLATFORM } from '../constants'
 import { reactNativeAdapterResolver } from '../resolvers'
@@ -61,6 +61,10 @@ export const reactNativeAdapterBlueprint: ReactNativeAdapterBlueprint = {
       cookie: {
         options: {}
       }
+    },
+    // `request` is another name for the incoming event, bound here and not in the kernel.
+    lifecycleHooks: {
+      onEvent: [BrowserRequestAliasHook]
     },
     adapters: [
       {
