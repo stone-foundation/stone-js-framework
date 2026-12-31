@@ -130,12 +130,12 @@ export class Application {}
 === c10 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { LocalFileSystem } from '@stone-js/filesystem'
-import { cloudFileBlueprint, DiskConfig } from '@stone-js/cloud-file'
+import { cloudFileBlueprint } from '@stone-js/cloud-file'
 
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
 // Called on first use, with this disk's configuration and the container it is built in.
-const scratch = (config: DiskConfig) => LocalFileSystem.create({ root: String(config.root) })
+const scratch = (config) => LocalFileSystem.create({ root: String(config.root) })
 
 export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.cloudFile', {

@@ -332,7 +332,7 @@ export class ListController {
 === l02 compile ===
 import { z } from 'zod'
 import { defineConfig } from '@stone-js/core'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 export const ListQuery = z.object({
   cursor: z.string().max(200).optional(),                      // opaque: where the previous page stopped
@@ -371,7 +371,7 @@ export const AppConfig = defineConfig((blueprint) => {
 
 export const routes = defineRoutes([
   { path: '/notes', method: 'GET', validation: 'listQuery',
-    handler: defineEventHandler(ListController, { isClass: true, action: 'notes' }) },
+    handler: defineRouteHandler(ListController, { isClass: true, action: 'notes' }) },
   { path: '/tasks', method: 'GET', validation: 'taskListQuery',
-    handler: defineEventHandler(ListController, { isClass: true, action: 'tasks' }) }
+    handler: defineRouteHandler(ListController, { isClass: true, action: 'tasks' }) }
 ])
