@@ -29,8 +29,8 @@ class AccountResource extends Resource<Account, ResourceOutput, Event, Actor> {
 class MethodStyleResource extends Resource<Account, ResourceOutput, Event, Actor> {
   schema (): unknown { return {} }
 
-  async data (account: Account, context: ResourceContext<Event, Actor>): Promise<unknown> {
-    return { id: account.id, actor: context.principal?.actorId }
+  data (account: Account, context: ResourceContext<Event, Actor>): Promise<unknown> {
+    return Promise.resolve({ id: account.id, actor: context.principal?.actorId })
   }
 }
 
