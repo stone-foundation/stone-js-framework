@@ -153,6 +153,32 @@ export const ProviderMiddleware = async (
 }
 
 /**
+ * The names of the errors a declared error handler stands for.
+ *
+ * A handler that names no error stood for none, and was registered under the key `undefined`: the
+ * application started and the errors it was written for went to the default handler. It is refused
+ * instead, with the class named, so the mistake is found at startup.
+ *
+ * @param decorator - The decorator the handler was declared with, for the message.
+ * @param module - The class that was decorated.
+ * @param options - What the decorator carried.
+ * @returns The names of the errors, at least one.
+ * @throws {SetupError} When no error is named, or a name is not a non-empty string.
+ */
+const errorNamesOf = (decorator: string, module: ClassType, options?: { error?: unknown }): string[] => {
+  const names = [options?.error].flat()
+
+  if (names.length === 0 || names.some((name) => typeof name !== 'string' || name.length === 0)) {
+    throw new SetupError(
+      `@${decorator} on ${module.name !== '' ? module.name : 'an anonymous class'} names no error to handle. ` +
+      `Say which one: @${decorator}({ error: 'MyError' }), a list of names, or 'default' for the handler of every other error.`
+    )
+  }
+
+  return names as string[]
+}
+
+/**
  * Middleware to add error handlers to the blueprint.
  *
  * This middleware identifies modules marked as error handlers and adds them to the blueprint's list
@@ -179,8 +205,7 @@ export const ErrorHandlerMiddleware = async (
     .filter(module => hasMetadata(module, ERROR_HANDLER_KEY))
     .forEach(module => {
       const options: ErrorHandlerOptions = getMetadata(module, ERROR_HANDLER_KEY, { error: 'default' })
-      new Array(options.error)
-        .flat()
+      errorNamesOf('ErrorHandler', module, options)
         .forEach(error => blueprint.set(`stone.kernel.errorHandlers.${error}`, { ...options, error, module }))
     })
 
@@ -214,10 +239,9 @@ export const AdapterErrorHandlerMiddleware = async (
     .filter(module => hasMetadata(module, ADAPTER_ERROR_HANDLER_KEY))
     .forEach(module => {
       const options: AdapterErrorHandlerOptions = getMetadata(module, ADAPTER_ERROR_HANDLER_KEY, { error: 'default' })
+      const errors = errorNamesOf('AdapterErrorHandler', module, options)
       if (isMatchedAdapter(blueprint, options.platform, options.adapterAlias)) {
-        new Array(options.error)
-          .flat()
-          .forEach(error => blueprint.set(`stone.adapter.errorHandlers.${error}`, { ...options, error, module }))
+        errors.forEach(error => blueprint.set(`stone.adapter.errorHandlers.${error}`, { ...options, error, module }))
       }
     })
 
