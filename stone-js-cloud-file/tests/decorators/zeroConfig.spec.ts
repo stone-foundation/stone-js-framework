@@ -13,8 +13,8 @@ describe('@CloudFile() with no arguments (zero configuration)', () => {
     const blueprint: any = getBlueprint(Application, { stone: {} })
 
     expect(blueprint.stone.providers).toEqual([CloudFileServiceProvider])
-    expect(blueprint.stone.filesystem).toEqual(cloudFileBlueprint.stone.filesystem)
-    expect(blueprint.stone.filesystem.disks).toBeUndefined()
+    expect(blueprint.stone.cloudFile).toEqual(cloudFileBlueprint.stone.cloudFile)
+    expect(blueprint.stone.cloudFile.disks).toBeUndefined()
   })
 
   it('gives the application a working local disk', async () => {
@@ -27,9 +27,9 @@ describe('@CloudFile() with no arguments (zero configuration)', () => {
       await new Provider(container).register()
     }
 
-    const disk: any = container.make('fileSystem')
+    const disk: any = container.make('cloudFile')
     expect(disk).toBeDefined()
-    expect(container.make('storage')).toBeDefined()
+    expect(container.make('cloudFileManager')).toBeDefined()
   })
 
   it('still takes a disk, and a bucket without a driver is the default disk', () => {
@@ -40,11 +40,11 @@ describe('@CloudFile() with no arguments (zero configuration)', () => {
     class WithoutDriver {}
 
     const named: any = getBlueprint(WithDriver, { stone: {} })
-    expect(named.stone.filesystem.default).toBe('mine')
-    expect(named.stone.filesystem.disks).toEqual([expect.objectContaining({ name: 'mine', driver: 'custom' })])
+    expect(named.stone.cloudFile.default).toBe('mine')
+    expect(named.stone.cloudFile.disks).toEqual([expect.objectContaining({ name: 'mine', driver: 'custom' })])
 
     const bucket: any = getBlueprint(WithoutDriver, { stone: {} })
-    expect(bucket.stone.filesystem.default).toBe('local')
-    expect(bucket.stone.filesystem.disks).toEqual([{ name: 'local', driver: 'local', root: '/tmp/x' }])
+    expect(bucket.stone.cloudFile.default).toBe('local')
+    expect(bucket.stone.cloudFile.disks).toEqual([{ name: 'local', driver: 'local', root: '/tmp/x' }])
   })
 })

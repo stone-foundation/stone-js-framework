@@ -1,6 +1,9 @@
 import {
+  HttpError,
+  isMultipart,
   getProtocol,
   isIpTrusted,
+  refusalNotice,
   CookieSameSite,
   CookieCollection,
   resolveRequestUrl
@@ -10,7 +13,9 @@ import { TLSSocket } from 'node:tls'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
 import { GCP_CLOUD_FUNCTIONS_HTTP_PLATFORM } from '../constants'
-import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { BodyEventMiddleware } from './BodyEventMiddleware'
+import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { GcpCloudFunctionsHttpAdapterError } from '../errors/GcpCloudFunctionsHttpAdapterError'
 import { GcpHttpFunctionRequest, GcpCloudFunctionsHttpAdapterContext, GcpCloudFunctionsHttpAdapterResponseBuilder } from '../declarations'
 
@@ -49,11 +54,17 @@ export class IncomingEventMiddleware {
   private readonly blueprint: IBlueprint
 
   /**
+   * The logger the refusal of an upload nothing parses is explained to, when the application has one.
+   */
+  private readonly logger?: ILogger
+
+  /**
    * Create an IncomingEventMiddleware instance.
    *
    * @param {blueprint} options - Options containing the blueprint for resolving configuration and dependencies.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger?: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -89,34 +100,83 @@ export class IncomingEventMiddleware {
       .add('ip', proxyAddr(context.rawEvent, isIpTrusted(proxyOptions.trustedIp, proxyOptions.untrustedIp)))
       .add('cookies', CookieCollection.create(context.rawEvent.headers.cookie, cookieOptions, this.getCookieSecret()))
 
-    this.addBody(context)
+    await this.addBody(context)
 
     return await next(context)
   }
 
   /**
-   * Populates the body and raw payload from what the Functions Framework already parsed.
+   * Populates the body and raw payload from the bytes the Functions Framework kept.
    *
    * Cloud Functions consumes the request stream before the handler runs and hands the handler the
-   * parsed `body` and the untouched `rawBody`, so the body is exposed for free, no separate
-   * body-parsing middleware is required (unlike the Node HTTP adapter, which reads the live stream).
+   * untouched `rawBody`, so the body is exposed for free, no separate body-parsing middleware is
+   * required (unlike the Node HTTP adapter, which reads the live stream). It is read by the rule every
+   * HTTP adapter shares, not taken as the framework's own parser left it: see `BodyEventMiddleware.read`.
    * `addIf` leaves the body untouched if another middleware already set it.
    *
+   * A `multipart/form-data` request is not read here: `FilesEventMiddleware` parses it, and when it is not
+   * registered the request is refused, as it is on the other adapters, instead of losing the upload.
+   *
    * @param context - The adapter context containing the raw event.
+   * @throws {HttpError} `415` for a multipart request nothing parses; a body that cannot be read is `400`, `413` or `415`.
    */
-  private addBody (context: GcpCloudFunctionsHttpAdapterContext): void {
+  private async addBody (context: GcpCloudFunctionsHttpAdapterContext): Promise<void> {
     const rawEvent = context.rawEvent as GcpHttpFunctionRequest
     const rawBody = rawEvent.rawBody
 
+    if (isMultipart(rawEvent)) {
+      this.assertMultipartIsParsed()
+      context.incomingEventBuilder.addIf('body', {}).add('metadata', { rawBody: rawBody?.toString('utf-8') })
+      return
+    }
+
+    const { body } = await new BodyEventMiddleware({ blueprint: this.blueprint }).read(rawEvent)
+
     context
       .incomingEventBuilder
-      .addIf('body', rawEvent.body)
+      .addIf('body', body)
       // Expose the untouched payload (webhook signatures, etc.) without confusing it with the parsed body.
       .add('metadata', { rawBody: rawBody === undefined ? undefined : rawBody.toString('utf-8') })
 
     // In fullstack forms, the method is spoofed; only honour a safe, gated override.
-    const method = resolveMethodOverride(this.blueprint, rawEvent, (rawEvent.body as any)?.$method$)
+    const method = resolveMethodOverride(this.blueprint, rawEvent, (body as any)?.$method$)
     if (method !== undefined) { context.incomingEventBuilder.add('method', method) }
+  }
+
+  /**
+   * Refuse a multipart request that nothing is going to parse.
+   *
+   * Multipart parsing is opt-in, through `MetaFilesEventMiddleware`: a parsed file is written to disk
+   * and stays there until the application moves or deletes it, which is a decision for the application,
+   * not a default. When nothing parses the request the handler would receive no body and no file, and
+   * the client would be answered `200`: an upload lost without a word. It is refused with `415` instead,
+   * and the error says how to turn the parser on.
+   *
+   * @throws {HttpError} `415` when no middleware parses uploads.
+   */
+  private assertMultipartIsParsed (): void {
+    const registered = this.blueprint
+      .get<Array<MetaMiddleware<any, any>>>('stone.adapter.middleware', [])
+      .some(({ module }) => typeof module === 'function' && (module === FilesEventMiddleware || module.prototype instanceof FilesEventMiddleware))
+
+    if (registered) { return }
+
+    this.logger?.info(refusalNotice({
+      status: 415,
+      reason: 'it is a multipart/form-data request and no middleware parses uploads',
+      advice: 'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/gcp-cloud-functions-http-adapter) to the ' +
+        'adapter middleware, and bound them with stone.http.files.upload.limits.'
+    }))
+
+    throw Object.assign(
+      new HttpError(
+        'This function does not accept multipart/form-data: no middleware parses it, and the upload would be lost. ' +
+        'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/gcp-cloud-functions-http-adapter) to the adapter middleware, ' +
+        'for example @GcpCloudFunctionsHttp({ middleware: [MetaFilesEventMiddleware] }), and bound them with stone.http.files.upload.limits.',
+        415
+      ),
+      { expose: true }
+    )
   }
 
   /**

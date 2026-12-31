@@ -1,4 +1,4 @@
-import { isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders, resolveRequestUrl } from '@stone-js/http-core'
+import { getCharset, isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders, resolveRequestUrl } from '@stone-js/http-core'
 import { AlibabaFcHttpRequest } from './declarations'
 
 /**
@@ -56,7 +56,7 @@ export function resolveIp (clientIP: string | undefined, headers: Record<string,
 }
 
 /**
- * Reads the FC body buffer once, returning text for textual content types and bytes otherwise.
+ * Reads the FC body buffer once, returning text for textual content types in UTF-8 and bytes otherwise.
  *
  * @param body - The FC request body buffer.
  * @param contentType - The `content-type` header value.
@@ -65,7 +65,9 @@ export function resolveIp (clientIP: string | undefined, headers: Record<string,
 export function readRawBody (body: Buffer | undefined, contentType: string | undefined): string | Uint8Array | undefined {
   if (body === undefined || body === null || body.byteLength === 0) { return undefined }
 
-  return isTextualContentType(contentType)
+  // Text is decoded here only when it is UTF-8, the charset of the Web. Bytes that declare another
+  // charset are handed over as bytes, for whoever reads the body to decode them with that charset.
+  return isTextualContentType(contentType) && /^utf-?8$/i.test(getCharset(contentType ?? ''))
     ? body.toString('utf-8')
     : new Uint8Array(body)
 }

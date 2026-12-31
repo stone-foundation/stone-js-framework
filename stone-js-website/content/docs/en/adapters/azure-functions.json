@@ -55,13 +55,48 @@
     },
     {
       "type": "p",
-      "text": "The adapter reads the request once and exposes the untouched text on <code>event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body). It parses two kinds of body into <code>event.body</code>: JSON (<code>application/json</code> or <code>+json</code>: an object or an array as it is, or <code>{ value }</code> when the JSON is a scalar, a number, a string, a boolean or <code>null</code>) and forms (<code>application/x-www-form-urlencoded</code>, a plain object of string fields). For any other body, text or binary, <code>event.body</code> is <code>{}</code> and the payload is on <code>event.metadata.rawBody</code>."
+      "text": "The adapter reads the request once and exposes the untouched payload on <code>event.metadata.rawBody</code> (text for a UTF-8 text body, a <code>Uint8Array</code> otherwise). Every HTTP adapter reads a body by this one rule, written once in <code>@stone-js/http-core</code>, so the same request gives the same <code>event.body</code> on every platform. It works with zero configuration:"
     },
     {
-      "type": "callout",
-      "kind": "important",
-      "title": "A malformed JSON body is not an error, and an upload is not parsed",
-      "body": "The Azure adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default) is answered <code>413 Payload Too Large</code> before your handler runs, and the log says which key to raise. A value that is not a size answers <code>500</code> and the log names the key. A <code>multipart/form-data</code> body is not parsed by this adapter: <code>event.body</code> is <code>{}</code> and the bytes are on <code>event.metadata.rawBody</code>, bounded by the same limit."
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.getBody()</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code> and any <code>+json</code> type (<code>application/vnd.api+json</code>, <code>application/problem+json</code>)",
+          "the parsed object or array. A body that is not valid JSON, a JSON scalar such as <code>5</code> or a key that would poison a prototype (<code>__proto__</code>) is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a plain object, one key per field name. A name that comes twice gives an array of its values. Names are not paths: <code>user[name]</code> is the key <code>user[name]</code>, not a nested object"
+        ],
+        [
+          "<code>text/*</code> (<code>text/plain</code>, <code>text/csv</code>, <code>text/html</code>...)",
+          "a string"
+        ],
+        [
+          "<code>application/octet-stream</code>",
+          "a <code>Uint8Array</code> with the exact bytes"
+        ],
+        [
+          "<code>multipart/form-data</code>",
+          "<code>{}</code>: there is no upload middleware on this adapter, the bytes are on <code>event.metadata.rawBody</code> for you to read"
+        ],
+        [
+          "any other type, or none (<code>application/xml</code>, <code>image/png</code>...)",
+          "<code>{}</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Text is decoded with the charset the request declares (<code>application/json; charset=iso-8859-1</code>), and with <code>stone.http.body.defaultCharset</code> (<code>utf-8</code> by default) when it declares none."
+    },
+    {
+      "type": "p",
+      "text": "A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: <code>400</code> for a JSON body that is not valid JSON or is a scalar, <code>413</code> for a body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default, and a value that is not a size answers <code>500</code> with the key in the log), <code>415</code> for a charset nothing can decode. The failure is logged, and the line never repeats a byte of the body."
     },
     {
       "type": "p",

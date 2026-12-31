@@ -189,7 +189,7 @@
     },
     {
       "type": "p",
-      "text": "Every read goes to the environment: nothing is kept between two reads. The same variable read twice with different options answers each call by its own options, so a default that answered one call never answers another call that requires the variable, and a variable changed after it was read is seen by the next read. <code>clearCache()</code> is still exported for code written for earlier versions, and does nothing."
+      "text": "Every read goes to the environment: nothing is kept between two reads. The same variable read twice with different options answers each call by its own options, so a default that answered one call never answers another call that requires the variable, and a variable changed after it was read is seen by the next read. There is no cache to clear."
     },
     {
       "type": "code",

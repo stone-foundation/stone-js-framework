@@ -87,7 +87,7 @@ describe('a request body that is not JSON, on Cloud Functions', () => {
     expect(status).toBe(400)
     expect(lines.map((line) => line.text).join('\n')).not.toContain('hunter2')
     expect(lines.some((line) => line.level === 'error')).toBe(false)
-    expect(lines.some((line) => line.level === 'info' && /Failed to parse the request body: the body is not valid JSON/.test(line.text))).toBe(true)
+    expect(lines.some((line) => line.level === 'info' && /Failed to parse the request body: The request body is not valid JSON/.test(line.text))).toBe(true)
   })
 
   it('answers 400 for a body that is empty in the middle of an object, without quoting it either', async () => {

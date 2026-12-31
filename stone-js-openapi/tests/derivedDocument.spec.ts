@@ -167,8 +167,7 @@ describe('the document a real application derives from its routes', () => {
 describe('what an application can say about its own document', () => {
   it('keeps the module routes out under custom paths, and with the explorer off', async () => {
     const send = await boot([
-      (blueprint) => blueprint.set('stone.openapi.specPath', '/v1/contract.json'),
-      (blueprint) => blueprint.set('stone.openapi.docsPath', false)
+      (blueprint) => blueprint.set('stone.openapi.route', { json: '/v1/contract.json', docs: false })
     ])
 
     const document = await documentOf(send, 'http://localhost:8080/v1/contract.json')

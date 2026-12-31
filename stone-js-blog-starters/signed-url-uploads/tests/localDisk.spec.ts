@@ -10,7 +10,7 @@ import { makeIncomingHttpEvent } from '@stone-js/testing/http'
  */
 describe('POST /uploads/sign on a disk that cannot sign', () => {
   it('answers 500, not 400', async () => {
-    const app = await createTestApp({ bindings: { fileSystem: LocalFileSystem.create({ root: tmpdir() }) } })
+    const app = await createTestApp({ bindings: { cloudFile: LocalFileSystem.create({ root: tmpdir() }) } })
 
     const response = await app.send(makeIncomingHttpEvent({
       method: 'POST',

@@ -251,6 +251,10 @@
       "text": "The endpoint is a route, so it is guarded like one. With <code>auth: true</code> an anonymous caller is answered <code>401</code> and never reaches the list or a tool."
     },
     {
+      "type": "p",
+      "text": "The endpoint is <strong>public by default</strong>, and that opens nothing a route did not already open. <code>/mcp</code> only receives the message: each tool call is dispatched as a real request to the route behind the tool, through that route's own guard chain (<code>auth</code>, <code>authz</code>, <code>rateLimit</code>, validation), so an anonymous caller reaches exactly what an anonymous caller reaches over HTTP, and <code>tools/list</code> leaves out the tools a caller could not call. Guard the endpoint itself when the existence of the tool surface must not be public, or to bound what an anonymous caller may ask for."
+    },
+    {
       "type": "codetabs",
       "decl": "c13",
       "imp": "c09",

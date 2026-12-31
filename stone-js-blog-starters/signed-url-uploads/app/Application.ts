@@ -10,7 +10,7 @@ const endpoint = getString('UPLOADS_ENDPOINT', '')
 /**
  * Application
  *
- * @CloudFile declares one S3 disk and binds it as `fileSystem`. Credentials are not here: the AWS SDK
+ * @CloudFile declares one S3 disk and binds it as `cloudFile`. Credentials are not here: the AWS SDK
  * finds them in its default chain (environment variables, shared config, an IAM role).
  */
 @Routing()

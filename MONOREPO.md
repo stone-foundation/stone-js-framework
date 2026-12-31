@@ -14,17 +14,14 @@ jobs de CI, donc un pipeline vert signifie que le plancher déclaré est bien ce
 nvm use     # lit .nvmrc
 ```
 
-Ce plancher est celui de l'outillage, pas celui du framework. **Les paquets publiés gardent
-`engines.node >= 18.17`** : une application bâtie avec Stone.js tourne sur Node 18 et 20 exactement
-comme avant, et rien ici ne change cela. Les deux sont séparés à dessein, car les confondre imposerait
-une rupture à tous les consommateurs pour la commodité de nos propres dépendances de développement.
+Ce plancher est aussi celui du framework : **tous les `package.json` (les paquets publiés, la racine,
+le CLI, les starters, les applications du lab) déclarent `engines.node >= 22.24.0`**, et le badge du
+README racine l'affiche. Ce qui est testé en CI (`.nvmrc`) est donc exactement ce qui est promis à
+l'utilisateur, et pas plus ancien : les versions de Node antérieures sont hors support.
 
-Le plancher a bougé parce que les outils l'exigent : `@changesets/cli@3` déclare `^22.11`,
-`lint-staged@17` déclare `>= 22.22.1`, et sous Node 20.11 la commande `changeset` échoue déjà
-(`@changesets/write` requiert `human-id`, devenu ESM seulement, et `require(ESM)` n'est arrivé qu'en
-Node 20.19).
-
-Il est monté à **22.24.0** parce que les versions de Node antérieures portent des failles publiées
+Le plancher a bougé parce que les outils l'exigent (`@changesets/cli@3` déclare `^22.11`,
+`lint-staged@17` déclare `>= 22.22.1`, et sous Node 20.11 la commande `changeset` échoue déjà), puis
+il est monté à **22.24.0** parce que les versions de Node antérieures portent des failles publiées
 dans les bulletins de sécurité d'octobre, de novembre et de décembre 2026 (HTTP/2, TLS, crypto).
 22.24.0 est la version de la ligne 22 qui les corrige toutes au 21 décembre 2026. Un poste ou un
 conteneur de CI en dessous de ce plancher exécute du code d'outillage sur un Node vulnérable : mettez-le

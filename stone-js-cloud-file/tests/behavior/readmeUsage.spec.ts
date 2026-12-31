@@ -16,7 +16,7 @@ const modules: SnippetModules = {
 /**
  * The snippet that injects the default disk, run as written: it is read from the README itself,
  * compiled the way the build compiles it, and resolved by the real container, which hands a class that
- * asks for `fileSystem` the disk the real provider bound. The default `local` disk is rooted in a
+ * asks for `cloudFile` the disk the real provider bound. The default `local` disk is rooted in a
  * temporary directory, the only change the test makes, so that it writes nowhere else.
  */
 describe('README: the injected disk', () => {
@@ -24,14 +24,14 @@ describe('README: the injected disk', () => {
 
   afterAll(() => { rmSync(root, { recursive: true, force: true }) })
 
-  it('a service that asks for `fileSystem` saves a file on the default disk', async () => {
+  it('a service that asks for `cloudFile` saves a file on the default disk', async () => {
     const snippet = codeBlocks('Usage').find((block) => block.includes('class UploadService')) as string
     const { UploadService } = await runSnippet(snippet, modules)
 
     const container = Container.create()
-    container.instance('blueprint', Config.create({ stone: { filesystem: {} } }))
+    container.instance('blueprint', Config.create({ stone: { cloudFile: {} } }))
     new CloudFileServiceProvider(container as any).register()
-    container.make<StorageManager>('storage').registerFactory('local', () => LocalFileSystem.create({ root }))
+    container.make<StorageManager>('cloudFileManager').registerFactory('local', () => LocalFileSystem.create({ root }))
 
     await container.resolve<any>(UploadService).save('avatars/1.txt', 'bytes')
 

@@ -1,3 +1,5 @@
+import type { IContainer } from '@stone-js/core'
+
 /**
  * Options for writing a value to the cache.
  */
@@ -57,9 +59,14 @@ export interface CacheStore {
 }
 
 /**
- * A factory that builds a {@link CacheStore} from disk-like options.
+ * A factory that builds a {@link CacheStore} from a store's options.
+ *
+ * The module keeps one per built-in driver. An application that needs its own declares it on the
+ * store, next to the others, with a `factory` instead of a `driver`. It is called on first use with
+ * the store's configuration and the container the store is built in, so it reaches the application's
+ * own services there. A factory that needs only its configuration can ignore the container.
  */
-export type CacheStoreFactory = (config: CacheStoreConfig) => CacheStore
+export type CacheStoreFactory = (config: CacheStoreConfig, container: IContainer) => CacheStore
 
 /**
  * Built-in driver identifiers. `memory` and `redis` ship now; provider KV follows.
@@ -72,8 +79,13 @@ export type CacheDriver = 'memory' | 'redis' | (string & {})
 export interface CacheStoreConfig {
   /** The store name, used to resolve it via `cacheManager.store(name)`. */
   name: string
-  /** Which driver backs this store. */
-  driver: CacheDriver
+  /** Which driver backs this store. Defaults to `memory`, and ignored when `factory` is given. */
+  driver?: CacheDriver
+  /**
+   * Build the store yourself, instead of naming a driver this package ships. Called on first use
+   * with this configuration and the container the store is built in.
+   */
+  factory?: CacheStoreFactory
   /**
    * A key prefix/namespace applied to every key in this store. The Redis driver joins it to the key
    * with `:` and defaults to `cache` (an empty prefix counts as none), so `clear()` removes the

@@ -79,6 +79,19 @@ describe('reading the body', () => {
     expect(await readRawBody(request)).toBe('{"a":1}')
   })
 
+  it('hands text over as bytes when it declares a charset other than UTF-8, so it is decoded with that one', async () => {
+    const latin1 = new Uint8Array([0x63, 0x61, 0x66, 0xe9]) // "café" in ISO-8859-1
+    const request = (type: string): Request => new Request('http://x/', { method: 'POST', body: latin1, headers: { 'content-type': type } })
+
+    const raw = await readRawBody(request('text/plain; charset=iso-8859-1'))
+
+    expect(raw).toBeInstanceOf(Uint8Array)
+    expect(new TextDecoder('iso-8859-1').decode(raw as Uint8Array)).toBe('café')
+    // UTF-8, written either way, is still decoded for the caller.
+    expect(await readRawBody(new Request('http://x/', { method: 'POST', body: 'café', headers: { 'content-type': 'text/plain; charset="UTF-8"' } }))).toBe('café')
+    expect(await readRawBody(new Request('http://x/', { method: 'POST', body: 'café', headers: { 'content-type': 'text/plain; charset=utf8' } }))).toBe('café')
+  })
+
   it('keeps a binary body as bytes', async () => {
     const bytes = new Uint8Array([1, 2, 3])
     const request = new Request('http://x/', {

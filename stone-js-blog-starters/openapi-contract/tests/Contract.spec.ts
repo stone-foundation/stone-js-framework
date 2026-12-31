@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { readFileSync } from 'node:fs'
-import { clearCache } from '@stone-js/env'
 import { createTestApp, TestResponse } from '@stone-js/testing'
 import { OutgoingHttpResponse } from '@stone-js/http-core'
 import { makeIncomingHttpEvent } from '@stone-js/testing/http'
@@ -27,14 +26,12 @@ const saved: Partial<Record<typeof ENV[number], string>> = {}
 
 beforeEach(() => {
   for (const key of ENV) { saved[key] = process.env[key]; Reflect.deleteProperty(process.env, key) }
-  clearCache()
 })
 
 afterEach(() => {
   for (const key of ENV) {
     if (saved[key] === undefined) { Reflect.deleteProperty(process.env, key) } else { process.env[key] = saved[key] }
   }
-  clearCache()
 })
 
 describe('GET /openapi.json', () => {
@@ -75,14 +72,12 @@ describe('GET /openapi.json', () => {
 
   it('follows PORT when the process listens somewhere else', async () => {
     process.env.PORT = '3000'
-    clearCache()
 
     expect((await document()).servers[0].url).toBe('http://localhost:3000')
   })
 
   it('advertises PUBLIC_URL when clients call another address', async () => {
     process.env.PUBLIC_URL = 'https://api.example.com'
-    clearCache()
 
     expect((await document()).servers[0].url).toBe('https://api.example.com')
   })

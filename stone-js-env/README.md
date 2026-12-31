@@ -69,9 +69,6 @@ The `Options` interface provides configuration options for retrieving environmen
 - **`optional`** (`boolean`): Indicates if the environment variable is optional.
 - **`default`** (`any`): The default value if the environment variable is not set.
 - **`separator`** (`string`): Separator for parsing array or object values (default is `','`).
-- **`tld`** (`boolean`): Indicates if a top-level domain is required for URLs or emails.
-- **`protocol`** (`boolean`): Indicates if a protocol is required for URLs.
-- **`version`** (`IPVersion`): Specifies the IP version if the type is `'host'`.
 
 ### `get<T>(key: string, options?: Options | any): T`
 
@@ -193,12 +190,6 @@ Retrieves and validates the value of the specified environment variable using a 
   - `validator` (function): A custom validation function.
   - `options` (Options | any): Options for retrieving the value.
 - **Returns**: The validated value of the environment variable.
-
-### `clearCache(): void`
-
-**Deprecated.** Reads are no longer cached, so there is nothing to clear. The function stays exported so that code written for the earlier versions keeps working, and does nothing. See [Reading the environment](#reading-the-environment).
-
-- **Returns**: Nothing.
 
 ## Reading the environment
 

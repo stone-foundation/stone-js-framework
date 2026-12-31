@@ -140,6 +140,14 @@ When the store itself fails (a Redis that restarts, a dropped connection) the wo
 | `redis` | `ioredis` | shared/reliable; ready LIST + delayed ZSET + processing LIST |
 | provider | SQS / Pub/Sub / Azure | coming next, wired to the FaaS adapters |
 
+A connection the shipped drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the connection's configuration and the container the connection is built in:
+
+```ts
+{ name: 'sqs', factory: (config, container) => new SqsQueue(container.make('sqsClient')) }
+```
+
+Declare it in `connections`, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A connection with no `driver` is a `memory` one; a connection with neither a known `driver` nor a `factory` is refused with a `QueueError` when the module registers.
+
 ## Documentation
 
 See the [official documentation](https://stonejs.dev/docs/extensions/queue) for the full guide.

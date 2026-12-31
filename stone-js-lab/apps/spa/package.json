@@ -5,7 +5,7 @@
   "description": "Lab app: a React SPA (client-side rendering) with multi-page routing and StoneLink navigation. Same pages as ssr/ssg — only the rendering strategy differs.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",

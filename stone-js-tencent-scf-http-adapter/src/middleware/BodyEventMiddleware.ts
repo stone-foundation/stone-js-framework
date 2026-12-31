@@ -1,7 +1,7 @@
 import typeIs from 'type-is'
 import { IncomingMessage } from 'node:http'
 import { getRawBody, normalizeHeaders, normalizeHttpEvent } from '../event-normalizer'
-import { isMultipart, getCharset, limitRefusalNotice, refusalNotice, resolveBodyLimit, resolveHttpMethodOverride } from '@stone-js/http-core'
+import { isMultipart, getCharset, limitRefusalNotice, refusalNotice, resolveHttpMethodOverride, parseRequestBody, resolveBodyLimit } from '@stone-js/http-core'
 import { IBlueprint, ILogger, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { TencentScfHttpAdapterError } from '../errors/TencentScfHttpAdapterError'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
@@ -20,7 +20,6 @@ const HTTP_UNSUPPORTED_MEDIA_TYPE = 415
  */
 interface HttpBodyOptions {
   limit: string
-  defaultType: string
   defaultCharset: string
 }
 
@@ -134,8 +133,8 @@ export class BodyEventMiddleware {
    * The method a form asks for, when it may have it.
    *
    * It is decided by the one rule of the Node HTTP adapter (`resolveHttpMethodOverride`): only a `POST`
-   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application did not turn it
-   * off with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
+   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application turned it
+   * on with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
    * Taken as it came, a `GET` could turn itself into a `DELETE`.
    *
    * @param rawEvent - The raw event from the platform.
@@ -149,19 +148,17 @@ export class BodyEventMiddleware {
       method,
       headers,
       bodyOverride,
-      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', true)
+      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', false)
     })
   }
 
   /**
-   * Extract a spoofed HTTP method from a parsed body, supporting both JSON objects and
-   * urlencoded bodies (whose fields live on a `URLSearchParams`, not as own properties).
+   * Extract a spoofed HTTP method from a parsed body: the `$method$` field of a JSON object or of a form.
    *
    * @param body - The parsed body.
    * @returns The spoofed method, or undefined.
    */
   private extractSpoofedMethod (body: unknown): string | undefined {
-    if (body instanceof URLSearchParams) { return body.get('$method$') ?? undefined }
     if (typeof body === 'object' && body !== null) { return (body as Record<string, any>).$method$ }
     return undefined
   }
@@ -195,17 +192,17 @@ export class BodyEventMiddleware {
       return {}
     }
 
-    const defaultOptions = { limit: '100kb', defaultType: 'text/plain', defaultCharset: 'utf-8' }
-    const { defaultType, defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
+    const defaultOptions = { limit: '100kb', defaultCharset: 'utf-8' }
+    const { defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
     const limit = resolveBodyLimit({ limit: rawLimit })
-    const encoding = getCharset(message, defaultCharset) as BufferEncoding
-    const type = typeIs(message, ['urlencoded', 'json', 'text', 'bin']) ?? defaultType
+    const charset = getCharset(message, defaultCharset)
 
-    // Decode ONCE to a Buffer. Binary payloads must never round-trip through a lossy UTF-8 string
-    // (which corrupts any non-UTF-8 byte); the limit is measured on the true byte length.
-    const rawBuffer = this.getRawBuffer(rawEvent, encoding)
+    // Text the platform delivered is already text; bytes are only what base64 carried. Binary payloads must
+    // never round-trip through a lossy UTF-8 string, and the limit is measured on the true byte length.
+    const raw = this.getRaw(rawEvent)
+    const size = typeof raw === 'string' ? Buffer.byteLength(raw) : raw.byteLength
 
-    if (rawBuffer.byteLength > limit) {
+    if (size > limit) {
       this.logger.info(limitRefusalNotice({
         limit,
         status: HTTP_PAYLOAD_TOO_LARGE,
@@ -217,57 +214,42 @@ export class BodyEventMiddleware {
       throw new TencentScfHttpAdapterError('Body payload exceeds configured limit.', { statusCode: HTTP_PAYLOAD_TOO_LARGE })
     }
 
-    return this.parseBodyContent(type, rawBuffer, encoding)
+    return this.parseBodyContent(message.headers['content-type'], raw, charset)
   }
 
   /**
-   * Decode the request body into a Buffer, honouring base64 encoding.
+   * What the event carries as a body: its text, or the bytes base64 encoded it with.
    *
    * @param rawEvent - The raw event containing the body.
-   * @param encoding - The charset for a plain-text (non-base64) body.
-   * @returns The body as a Buffer.
+   * @returns The text, or the bytes.
    */
-  private getRawBuffer (rawEvent: TencentScfHttpEvent, encoding: BufferEncoding): Buffer {
+  private getRaw (rawEvent: TencentScfHttpEvent): string | Buffer {
     if (typeof rawEvent.body === 'string') {
-      return rawEvent.isBase64Encoded === true
-        ? Buffer.from(rawEvent.body, 'base64')
-        : Buffer.from(rawEvent.body, encoding)
+      return rawEvent.isBase64Encoded === true ? Buffer.from(rawEvent.body, 'base64') : rawEvent.body
     }
 
     if (typeof rawEvent.body === 'object' && rawEvent.body !== null) {
-      return Buffer.from(JSON.stringify(rawEvent.body), encoding)
+      return JSON.stringify(rawEvent.body)
     }
 
-    return Buffer.alloc(0)
+    return ''
   }
 
   /**
-   * Parse the body content based on the specified type and encoding.
+   * Read the body by its content type: the rule every HTTP adapter shares, written in `@stone-js/http-core`.
    *
-   * @param type - The content type of the body.
-   * @param buffer - The raw body content as a Buffer.
-   * @param encoding - The encoding of the body content.
-   * @returns The parsed body content as an object, string, or Buffer.
-   * @throws {TencentScfHttpAdapterError} If parsing fails: the client sent a body that cannot be read, so it is a 400.
+   * @param contentType - The `Content-Type` of the request.
+   * @param raw - The text or the bytes of the body.
+   * @param charset - The charset to decode bytes with.
+   * @returns The body: an object or array, a plain object (form), a string (text), the bytes (binary) or `{}`.
+   * @throws {TencentScfHttpAdapterError} A body that cannot be read is the client's: `400`, or `415` for a charset that cannot be decoded.
    */
-  private parseBodyContent (type: string | false, buffer: Buffer, encoding: BufferEncoding): unknown {
+  private parseBodyContent (contentType: string | undefined, raw: string | Buffer, charset: string): unknown {
     try {
-      switch (type) {
-        case 'json': {
-          const text = buffer.toString(encoding)
-          return isNotEmpty(text) ? JSON.parse(text) : {}
-        }
-        case 'text':
-          return buffer.toString(encoding)
-        case 'urlencoded':
-          return new URLSearchParams(buffer.toString(encoding))
-        case 'bin':
-          return buffer // Return the raw bytes untouched — no lossy re-encoding.
-        default:
-          return {}
-      }
+      return parseRequestBody(contentType, raw, charset)
     } catch (error: any) {
-      throw new TencentScfHttpAdapterError('Failed to parse request body.', { cause: error, statusCode: HTTP_BAD_REQUEST })
+      const statusCode = typeof error?.statusCode === 'number' ? error.statusCode : HTTP_BAD_REQUEST
+      throw new TencentScfHttpAdapterError('Failed to parse request body.', { cause: error, statusCode })
     }
   }
 }

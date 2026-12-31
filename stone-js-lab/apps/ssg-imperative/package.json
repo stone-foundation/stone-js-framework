@@ -5,7 +5,7 @@
   "description": "React SSG built with the imperative define* API. 1:1 counterpart of apps/ssg.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",

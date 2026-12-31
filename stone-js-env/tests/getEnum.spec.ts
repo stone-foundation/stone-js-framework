@@ -11,7 +11,6 @@ const thrownBy = (fn: () => unknown): unknown => {
 
 describe('Env.getEnum keeps its enumeration', () => {
   beforeEach(() => {
-    Env.clearCache()
     delete process.env.GET_ENUM_VALUE
   })
 
@@ -131,7 +130,6 @@ describe('Env.getEnum keeps its enumeration', () => {
       const asObject = deepFreeze({ enums: ['a', 'b'], default: 'a' })
 
       for (const value of [undefined, 'b']) {
-        Env.clearCache()
         if (value === undefined) delete process.env.GET_ENUM_VALUE
         else process.env.GET_ENUM_VALUE = value
 
@@ -180,7 +178,6 @@ describe('Env.getEnum keeps its enumeration', () => {
 
 describe('Env.getArray, next to getEnum', () => {
   beforeEach(() => {
-    Env.clearCache()
     delete process.env.GET_ENUM_VALUE
   })
 

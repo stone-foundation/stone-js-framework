@@ -22,7 +22,7 @@ export function resolveMethodOverride (
   bodyOverride?: unknown
 ): string | undefined {
   return resolveHttpMethodOverride({
-    allowed: blueprint.get<boolean>('stone.http.allowMethodOverride', true),
+    allowed: blueprint.get<boolean>('stone.http.allowMethodOverride', false),
     method: rawEvent.method,
     headers: rawEvent.headers,
     bodyOverride

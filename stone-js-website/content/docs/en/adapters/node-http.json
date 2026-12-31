@@ -111,7 +111,7 @@
     },
     {
       "type": "p",
-      "text": "The adapter reads the body according to the <code>Content-Type</code> of the request, with nothing to add to your configuration. Your handler reads it with <code>event.getBody()</code>, or one field of it with <code>event.get(name)</code>."
+      "text": "The adapter reads the body according to the <code>Content-Type</code> of the request, with nothing to add to your configuration. Every HTTP adapter reads a body by this one rule, written once in <code>@stone-js/http-core</code>, so the same request gives the same <code>event.body</code> on every platform. Your handler reads it with <code>event.getBody()</code>, or one field of it with <code>event.get(name)</code>."
     },
     {
       "type": "table",
@@ -121,15 +121,15 @@
       ],
       "rows": [
         [
-          "<code>application/json</code>",
-          "the parsed object or array. A body that is not valid JSON, or a JSON scalar such as <code>5</code>, is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
+          "<code>application/json</code> and any <code>+json</code> type (<code>application/vnd.api+json</code>, <code>application/problem+json</code>)",
+          "the parsed object or array. A body that is not valid JSON, a JSON scalar such as <code>5</code> or a key that would poison a prototype (<code>__proto__</code>) is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
         ],
         [
           "<code>application/x-www-form-urlencoded</code>",
-          "a plain object of string fields"
+          "a plain object, one key per field name. A name that comes twice gives an array of its values. Names are not paths: <code>user[name]</code> is the key <code>user[name]</code>, not a nested object"
         ],
         [
-          "<code>text/plain</code>",
+          "<code>text/*</code> (<code>text/plain</code>, <code>text/csv</code>, <code>text/html</code>...)",
           "a string"
         ],
         [
@@ -141,14 +141,14 @@
           "<code>415 Unsupported Media Type</code>, unless the upload middleware is on: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>"
         ],
         [
-          "any other type, or none: <code>text/html</code>, <code>application/xml</code>, <code>image/png</code>, <code>application/vnd.api+json</code>",
+          "any other type, or none (<code>application/xml</code>, <code>image/png</code>...)",
           "<code>{}</code>"
         ]
       ]
     },
     {
       "type": "p",
-      "text": "The untouched payload of the first four is on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body of any other type is not read: the request reaches your handler with an empty body and no raw payload, and nothing says so. Send such a body as one of the types above."
+      "text": "The untouched payload of a JSON, form, text or binary body is on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body of any other type is not read: the request reaches your handler with an empty body and no raw payload, and nothing says so. Send such a body as one of the types above. Text is decoded with the charset the request declares (<code>application/json; charset=iso-8859-1</code>), and with <code>stone.http.body.defaultCharset</code> (<code>utf-8</code> by default) when it declares none."
     },
     {
       "type": "h3",
@@ -172,11 +172,11 @@
     },
     {
       "type": "p",
-      "text": "An HTML form can only send <code>GET</code> and <code>POST</code>. A <code>POST</code> may name the method it stands for, with the <code>X-HTTP-Method-Override</code> header or with a <code>$method$</code> field in a form or JSON body, and the router then sees a <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>. The header wins when both are sent."
+      "text": "An HTML form can only send <code>GET</code> and <code>POST</code>. When the application turns the override on (it is off by default), a <code>POST</code> may name the method it stands for, with the <code>X-HTTP-Method-Override</code> header or with a <code>$method$</code> field in a form or JSON body, and the router then sees a <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>. The header wins when both are sent."
     },
     {
       "type": "p",
-      "text": "Three limits keep it safe. Only a <code>POST</code> can be overridden, so a <code>GET</code> carrying the header stays a <code>GET</code>. The target must be <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>: any other value is ignored. And <code>stone.http.allowMethodOverride = false</code> switches the whole feature off. The Google Cloud Functions HTTP adapter does the same, and the other HTTP adapters do not read the header or the field."
+      "text": "Three limits keep it safe. Only a <code>POST</code> can be overridden, so a <code>GET</code> carrying the header stays a <code>GET</code>. The target must be <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>: any other value is ignored. And it is an opt-in: nothing is overridden until <code>stone.http.allowMethodOverride</code> is <code>true</code>. The Google Cloud Functions, AWS Lambda and Tencent SCF HTTP adapters apply the same rule, and the Fetch, Azure Functions and Alibaba FC HTTP adapters do not read the header or the field."
     },
     {
       "type": "h3",

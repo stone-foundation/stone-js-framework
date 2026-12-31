@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>) implements the same contract. Code against the disk, and swap the driver, local, cloud, in-memory, without touching call sites. <code>@stone-js/filesystem</code> ships the manager as a class, with a <code>local</code> disk rooted at the working directory; enabling <code>@stone-js/cloud-file</code> is what binds it in the container as <code>storage</code>, to inject as below, and adds the cloud disks."
+      "text": "A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>) implements the same contract. Code against the disk, and swap the driver, local, cloud, in-memory, without touching call sites. <code>@stone-js/filesystem</code> ships the manager as a class, with a <code>local</code> disk rooted at the working directory; enabling <code>@stone-js/cloud-file</code> is what binds it in the container as <code>cloudFileManager</code>, to inject as below, and adds the cloud disks."
     },
     {
       "type": "p",

@@ -2,6 +2,7 @@ import proxyAddr from 'proxy-addr'
 import { NextMiddleware } from '@stone-js/core'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { GcpCloudFunctionsHttpAdapterError } from '../../src/errors/GcpCloudFunctionsHttpAdapterError'
+import { FilesEventMiddleware, MetaFilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 import { IncomingEventMiddleware } from '../../src/middleware/IncomingEventMiddleware'
 import { GcpCloudFunctionsHttpAdapterContext, GcpCloudFunctionsHttpAdapterResponseBuilder } from '../../src/declarations'
 import {
@@ -13,7 +14,9 @@ import {
 
 vi.mock('proxy-addr')
 
-vi.mock('@stone-js/http-core', async () => ({
+vi.mock('@stone-js/http-core', async (importOriginal) => ({
+  // The rules that read a body, and the one that tells a multipart request, are the real ones.
+  ...(await importOriginal<typeof import('@stone-js/http-core')>()),
   getProtocol: vi.fn(),
   resolveRequestUrl: vi.fn(),
   isIpTrusted: vi.fn(),
@@ -91,7 +94,8 @@ describe('IncomingEventMiddleware', () => {
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('headers', mockContext.rawEvent?.headers)
   })
 
-  it('adds the framework-parsed body, the raw payload, and a safe method override', async () => {
+  it('adds the framework-parsed body, the raw payload, and a safe method override, once the application turned it on', async () => {
+    mockBlueprint.get.mockImplementation((key: string, defaultValue: any) => key === 'stone.http.allowMethodOverride' ? true : defaultValue)
     vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
     vi.mocked(getProtocol).mockReturnValue('http')
     vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
@@ -100,15 +104,111 @@ describe('IncomingEventMiddleware', () => {
     vi.mocked(CookieCollection.create).mockReturnValue({} as any)
 
     mockContext.rawEvent.method = 'POST'
+    mockContext.rawEvent.headers['content-type'] = 'application/json'
     ;(mockContext.rawEvent as any).body = { $method$: 'DELETE', name: 'x' }
-    ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"name":"x"}')
+    ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"$method$":"DELETE","name":"x"}')
 
     await middleware.handle(mockContext, next)
 
     expect(mockContext.incomingEventBuilder?.addIf).toHaveBeenCalledWith('body', { $method$: 'DELETE', name: 'x' })
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: '{"name":"x"}' })
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: '{"$method$":"DELETE","name":"x"}' })
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'DELETE')
     expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('leaves the method of a POST alone until the application turns the override on', async () => {
+    vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
+    vi.mocked(getProtocol).mockReturnValue('http')
+    vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
+    vi.mocked(proxyAddr.all).mockReturnValue(['127.0.0.1'])
+    vi.mocked(isIpTrusted).mockReturnValue(vi.fn().mockReturnValue(true))
+    vi.mocked(CookieCollection.create).mockReturnValue({} as any)
+
+    mockContext.rawEvent.method = 'POST'
+    mockContext.rawEvent.headers['content-type'] = 'application/json'
+    ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"$method$":"DELETE","name":"x"}')
+
+    await middleware.handle(mockContext, next)
+
+    expect(mockContext.incomingEventBuilder?.add).not.toHaveBeenCalledWith('method', 'DELETE')
+  })
+
+  describe('a request body', () => {
+    beforeEach(() => {
+      vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
+      vi.mocked(getProtocol).mockReturnValue('http')
+      vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
+      vi.mocked(proxyAddr.all).mockReturnValue(['127.0.0.1'])
+      vi.mocked(isIpTrusted).mockReturnValue(vi.fn().mockReturnValue(true))
+      vi.mocked(CookieCollection.create).mockReturnValue({} as any)
+      mockContext.rawEvent.method = 'POST'
+    })
+
+    it('is read from the bytes the framework kept, by the rule every HTTP adapter shares', async () => {
+      mockContext.rawEvent.headers['content-type'] = 'application/vnd.api+json'
+      ;(mockContext.rawEvent as any).body = '{"data":1}'
+      ;(mockContext.rawEvent as any).rawBody = Buffer.from('{"data":1}')
+
+      await middleware.handle(mockContext, next)
+
+      expect(mockContext.incomingEventBuilder?.addIf).toHaveBeenCalledWith('body', { data: 1 })
+    })
+
+    it('is refused with a 400 when it is a JSON scalar', async () => {
+      mockContext.rawEvent.headers['content-type'] = 'application/json'
+      ;(mockContext.rawEvent as any).rawBody = Buffer.from('42')
+
+      await expect(middleware.handle(mockContext, next)).rejects.toThrow(/only an object or an array is accepted/)
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    it('is refused with a 415 when it is multipart and nothing parses uploads, and the log says how to turn it on', async () => {
+      const logger = { info: vi.fn() }
+      middleware = new IncomingEventMiddleware({ blueprint: mockBlueprint, logger: logger as any })
+      mockContext.rawEvent.headers['content-type'] = 'multipart/form-data; boundary=x'
+      mockContext.rawEvent.headers['content-length'] = '5'
+      ;(mockContext.rawEvent as any).rawBody = Buffer.from('--x--')
+
+      const failure = await middleware.handle(mockContext, next).catch((error: any) => error)
+
+      expect(failure.statusCode).toBe(415)
+      expect(failure.expose).toBe(true)
+      expect(failure.message).toMatch(/MetaFilesEventMiddleware/)
+      expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('MetaFilesEventMiddleware'))
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    it('is refused with a 415 without a logger as well', async () => {
+      mockContext.rawEvent.headers['content-type'] = 'multipart/form-data; boundary=x'
+      mockContext.rawEvent.headers['content-length'] = '5'
+
+      await expect(middleware.handle(mockContext, next)).rejects.toThrow(/does not accept multipart/)
+    })
+
+    it('is left to the files middleware when the application registered it', async () => {
+      mockBlueprint.get.mockImplementation((key: string, defaultValue: any) => key === 'stone.adapter.middleware' ? [MetaFilesEventMiddleware] : defaultValue)
+      mockContext.rawEvent.headers['content-type'] = 'multipart/form-data; boundary=x'
+      mockContext.rawEvent.headers['content-length'] = '5'
+      ;(mockContext.rawEvent as any).rawBody = Buffer.from('--x--')
+
+      await middleware.handle(mockContext, next)
+
+      expect(mockContext.incomingEventBuilder?.addIf).toHaveBeenCalledWith('body', {})
+      expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: '--x--' })
+      expect(next).toHaveBeenCalledWith(mockContext)
+    })
+
+    it('is left to a subclass of the files middleware as well', async () => {
+      class MyFiles extends FilesEventMiddleware {}
+      mockBlueprint.get.mockImplementation((key: string, defaultValue: any) => key === 'stone.adapter.middleware' ? [{ module: MyFiles, isClass: true }, { module: () => undefined }] : defaultValue)
+      mockContext.rawEvent.headers['content-type'] = 'multipart/form-data; boundary=x'
+      mockContext.rawEvent.headers['content-length'] = '5'
+
+      await middleware.handle(mockContext, next)
+
+      expect(mockContext.incomingEventBuilder?.addIf).toHaveBeenCalledWith('body', {})
+      expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: undefined })
+    })
   })
 
   it('should extract URL correctly', () => {

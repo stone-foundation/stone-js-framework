@@ -51,7 +51,7 @@ export class Application {}
 
 `@CloudFile()` with no argument enables the module with its default, the `local` disk, exactly as registering `cloudFileBlueprint` does; the `driver` is only needed to choose another one.
 
-Imperative / multi-disk via `stone.filesystem`:
+Imperative / multi-disk via `stone.cloudFile`:
 
 ```ts
 import { defineConfig, defineStoneApp } from '@stone-js/core'
@@ -60,9 +60,9 @@ import { cloudFileBlueprint } from '@stone-js/cloud-file'
 // Enable the module on the manifest, exactly where the decorator sits
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
-// Then configure it. `defineConfig` takes a function: handed a bare `{ filesystem: ... }`
+// Then configure it. `defineConfig` takes a function: handed a bare `{ cloudFile: ... }`
 // object it silently configures nothing.
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
   default: 's3',
   disks: [
     { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
@@ -71,7 +71,7 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesy
 }))
 ```
 
-Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere. The container builds a class by
+Inject the default disk (`cloudFile`) or the manager (`cloudFileManager`) anywhere. The container builds a class by
 handing it itself, so a class names what it needs by destructuring its first parameter, never by declaring it as
 a parameter property:
 
@@ -79,13 +79,13 @@ a parameter property:
 import type { FileSystem } from '@stone-js/filesystem'
 
 export class UploadService {
-  private readonly fileSystem: FileSystem
+  private readonly cloudFile: FileSystem
 
-  constructor ({ fileSystem }: { fileSystem: FileSystem }) {       // the default disk
-    this.fileSystem = fileSystem
+  constructor ({ cloudFile }: { cloudFile: FileSystem }) {       // the default disk
+    this.cloudFile = cloudFile
   }
 
-  async save (path: string, bytes: string | Buffer) { await this.fileSystem.put(path, bytes) }
+  async save (path: string, bytes: string | Buffer) { await this.cloudFile.put(path, bytes) }
 }
 ```
 
@@ -95,7 +95,7 @@ A disk's `root` makes it a confined view of the bucket: `{ name: 'acme', driver:
 
 ```ts
 // issue a short-lived upload URL; the client PUTs the file straight to storage
-const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.png', {
+const { url, method, headers } = await cloudFile.temporaryUploadUrl('avatars/1.png', {
   contentType: 'image/png',
   contentLength: file.size, // the exact size, in bytes, that the client will upload
   expiresIn: 600
@@ -105,7 +105,7 @@ const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.
 await fetch(url, { method, headers, body: file })
 
 // later, a private download URL
-const link = await fileSystem.temporaryUrl('avatars/1.png', { expiresIn: 60 })
+const link = await cloudFile.temporaryUrl('avatars/1.png', { expiresIn: 60 })
 ```
 
 Use `supportsSignedUrls(disk)` (from `@stone-js/filesystem`) to feature-detect before calling.
@@ -126,10 +126,10 @@ Use `supportsSignedUrls(disk)` (from `@stone-js/filesystem`) to feature-detect b
 
 ```ts
 // after the client reports the upload: ask the storage, not the client
-const { size, mimeType } = await fileSystem.stat(key)
+const { size, mimeType } = await cloudFile.stat(key)
 
 if (mimeType !== 'image/png' || size > 5_000_000) {
-  await fileSystem.delete(key) // do not keep what you refuse
+  await cloudFile.delete(key) // do not keep what you refuse
   throw new Error('The uploaded file is not acceptable.')
 }
 ```
@@ -137,6 +137,19 @@ if (mimeType !== 'image/png' || size > 5_000_000) {
 A signature never looks at the bytes either: a file that says it is a PNG is still only a file that says so.
 
 The S3 and Azure rows are tested with the real drivers and SDKs against a local store that checks the signature the way the provider does (Signature Version 4 for S3, a service SAS for Azure). The Google Cloud Storage row is what its SDK signs, read from the signed URL offline. No real S3, R2, MinIO, Spaces, OSS, COS, Google Cloud Storage or Azure account was reached, and S3-compatible stores are assumed to verify signed headers as S3 does.
+
+## Your own disk
+
+A disk the three drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the disk's configuration and the container the disk is built in, so it reaches your own services there:
+
+```ts
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
+  default: 'vault',
+  disks: [{ name: 'vault', factory: (config, container) => new VaultFileSystem(container.make('vaultClient')) }]
+}))
+```
+
+Declare it in the configuration, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A disk with neither a known `driver` nor a `factory` is refused with a `CloudFileError` when the module registers; a disk with no `driver` is a `local` one.
 
 ## S3-compatible stores
 
@@ -156,7 +169,7 @@ const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN
 
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
   default: 's3',
   disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
 }))

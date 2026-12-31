@@ -44,7 +44,7 @@ import { Realtime } from '@stone-js/realtime'
 export class Application {}
 ```
 
-`@Realtime` takes the settings of one connection. Two of its options are not about the connection: `clientUrl` is the WebSocket endpoint the isomorphic client connects to (see [On the frontend](#on-the-frontend)), and its older name `url` still works but is deprecated. Neither is the address of Redis: that is `options` or `client` here, or `url` on a connection of `stone.realtime.connections` below.
+`@Realtime` takes the settings of one connection. One of its options is not about the connection: `clientUrl` is the WebSocket endpoint the isomorphic client connects to (see [On the frontend](#on-the-frontend)). It is not the address of Redis: that is `url`, `options` or `client`, here as in every other module.
 
 `@Realtime()` with no argument enables the module with its defaults, an in-memory connection, exactly as registering `realtimeBlueprint` does; the `driver` is only needed to choose another one.
 
@@ -143,6 +143,14 @@ RealtimeClient.create({ url: 'wss://api.example.com/ws', reconnect: false }) // 
 | `memory`   | built-in       | In-process fan-out. Zero-config default; single node.                              |
 | `redis`    | `ioredis`      | Pub/sub fan-out across every node: each node delivers to the sockets it holds, once.|
 | `provider` | coming next    | Cloud fan-out (EventBridge, Momento, Ably) wired as a driver, never grafted onto core. |
+
+A connection the shipped drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the connection's options and the container the connection is built in:
+
+```ts
+{ name: 'ably', factory: (config, container) => new AblyBroadcaster(container.make('ablyClient')) }
+```
+
+Declare it in `connections`, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A connection with no `driver` is a `memory` one; a connection with neither a known `driver` nor a `factory` is refused with a `RealtimeError` when the module registers.
 
 ### Redis across several nodes
 

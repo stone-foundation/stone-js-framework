@@ -12,20 +12,11 @@ export interface RealtimeOptions extends Partial<RealtimeConnectionOptions> {
    * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
    * It becomes `stone.realtime.clientUrl`, and is kept out of the connection's own options.
    *
-   * This is not where Redis is: to point the `redis` driver at a server, use `options` (`{ host, port }`)
-   * or `client`, or configure `stone.realtime.connections` with a `url`.
+   * This is not where Redis is: `url`, like everywhere else in Stone.js, is the address of the backend
+   * the connection talks to, so `@Realtime({ driver: 'redis', url: 'redis://...' })` points the `redis`
+   * driver at that server (`options` and `client` do too).
    */
   clientUrl?: string
-  /**
-   * The same endpoint as `clientUrl`, under the name it had before. It still sets
-   * `stone.realtime.url`, which the client reads when `clientUrl` is not set.
-   *
-   * It is a client URL, not a Redis URL: `@Realtime({ driver: 'redis', url: 'redis://...' })` does not
-   * configure Redis.
-   *
-   * @deprecated Use `clientUrl`, which says which URL it is.
-   */
-  url?: string
 }
 
 /**
@@ -55,13 +46,12 @@ export const Realtime = <T extends ClassType = ClassType>(options?: RealtimeOpti
     const blueprint = cloneValue(realtimeBlueprint)
 
     if (options !== undefined) {
-      const { url, clientUrl, ...connection } = options
+      const { clientUrl, ...connection } = options
       const driver = connection.driver ?? 'memory'
       const name = connection.name ?? String(driver)
 
       blueprint.stone.realtime.default = name
       blueprint.stone.realtime.connections = [{ ...connection, driver, name }]
-      if (url !== undefined) { blueprint.stone.realtime.url = url }
       if (clientUrl !== undefined) { blueprint.stone.realtime.clientUrl = clientUrl }
     }
 

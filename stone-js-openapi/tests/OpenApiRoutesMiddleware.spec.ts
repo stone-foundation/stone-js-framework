@@ -61,15 +61,15 @@ describe('openApiBlueprint', () => {
   })
 
   it('honours configured paths', async () => {
-    const blueprint = await runMiddleware({ specPath: '/v1/contract.json', docsPath: '/v1/explorer' })
+    const blueprint = await runMiddleware({ route: { json: '/v1/contract.json', docs: '/v1/explorer' } })
     const paths = blueprint.get('stone.router.definitions', []).map((d: any) => d.path)
 
     expect(paths).toEqual(['/v1/contract.json', '/v1/explorer'])
   })
 
   it('serves the contract alone when the explorer is disabled', async () => {
-    // `docsPath: false` is what you want when the explorer is hosted elsewhere, or must not be public.
-    const blueprint = await runMiddleware({ docsPath: false })
+    // `docs: false` is what you want when the explorer is hosted elsewhere, or must not be public.
+    const blueprint = await runMiddleware({ route: { docs: false } })
     const definitions = blueprint.get('stone.router.definitions', [])
 
     expect(definitions).toHaveLength(1)

@@ -1,6 +1,6 @@
 import { ALIBABA_FC_HTTP_PLATFORM } from '../constants'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { BodyLimitError, CookieCollection, resolveBodyLimit } from '@stone-js/http-core'
+import { BodyLimitError, CookieCollection, getCharset, parseRequestBody, resolveBodyLimit } from '@stone-js/http-core'
 import { AlibabaFcHttpAdapterError } from '../errors/AlibabaFcHttpAdapterError'
 import { normalizeRequest, NormalizedRequest } from '../request-normalizer'
 import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from '../declarations'
@@ -10,7 +10,8 @@ import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from
  *
  * FC hands over a plain request object with the body pre-read into a `Buffer`, so this relies only
  * on that shape (no `node:http`, no `proxy-addr`). The untouched request body is exposed as
- * `metadata.rawBody`; JSON and URL-encoded bodies are additionally parsed into `body`.
+ * `metadata.rawBody`; the body is read into `body` by the rule every HTTP adapter shares
+ * (`parseRequestBody`).
  */
 export class IncomingEventMiddleware {
   private readonly logger: ILogger
@@ -79,30 +80,20 @@ export class IncomingEventMiddleware {
   }
 
   /**
-   * Parse JSON / URL-encoded bodies into an object; leave everything else to `metadata.rawBody`.
+   * Read the body by the rule every HTTP adapter shares (`parseRequestBody` of `@stone-js/http-core`):
+   * JSON (an object or an array), a form (a flat object), text, bytes. The untouched payload stays on
+   * `metadata.rawBody` whatever the type.
    *
    * @param normalized - The normalized request.
-   * @returns The parsed body object, or an empty object.
+   * @returns The body.
+   * @throws {BadRequestError} `400` when a JSON body is invalid, a scalar, or carries a key that poisons a prototype.
+   * @throws {HttpError} `415` when the charset of the body is not one that can be decoded.
    */
-  private parseBody (normalized: NormalizedRequest): Record<string, unknown> {
-    if (typeof normalized.rawBody !== 'string') { return {} }
+  private parseBody (normalized: NormalizedRequest): unknown {
+    const contentType = normalized.headers['content-type']
+    const { defaultCharset } = this.blueprint.get<{ defaultCharset?: string }>('stone.http.body', {})
 
-    const contentType = normalized.headers['content-type'] ?? ''
-
-    try {
-      if (contentType.includes('application/json') || contentType.includes('+json')) {
-        const parsed: unknown = JSON.parse(normalized.rawBody)
-        return typeof parsed === 'object' && parsed !== null ? parsed as Record<string, unknown> : { value: parsed }
-      }
-
-      if (contentType.includes('application/x-www-form-urlencoded')) {
-        return Object.fromEntries(new URLSearchParams(normalized.rawBody))
-      }
-    } catch {
-      // A malformed body is left as `metadata.rawBody`; body-less handlers still run.
-    }
-
-    return {}
+    return parseRequestBody(contentType, normalized.rawBody, getCharset(contentType ?? '', defaultCharset ?? 'utf-8'))
   }
 
   /**

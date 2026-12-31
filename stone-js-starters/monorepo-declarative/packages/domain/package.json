@@ -5,6 +5,9 @@
   "description": "The application's domain: entities and behaviour, with no platform in sight.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

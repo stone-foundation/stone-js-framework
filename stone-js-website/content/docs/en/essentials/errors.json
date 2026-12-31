@@ -137,6 +137,10 @@
       "text": "Your own errors can carry one too: any error with a numeric <code>statusCode</code> from 400 to 599 answers with it (<code>class TaskNotFound extends RuntimeError { statusCode = 404 }</code>). The errors of the core, <code>RuntimeError</code>, <code>IntegrationError</code>, <code>SetupError</code> and <code>InitializationError</code>, carry a <code>code</code>, a <code>cause</code> and some <code>metadata</code> but no status, so one thrown as it is answers <strong>500</strong>. The core knows nothing of HTTP: the mapping from error to status belongs to the HTTP layer."
     },
     {
+      "type": "p",
+      "text": "With no handler of your own, a client that asks for JSON reads <code>{ \"error\": \"Not Found\" }</code>: the message, always there. When the error carries a <code>code</code>, a non-empty string such as <code>RATE_LIMIT_EXCEEDED</code>, a client error (<strong>4xx</strong>) adds it, <code>{ \"error\": \"Too Many Requests\", \"code\": \"RATE_LIMIT_EXCEEDED\" }</code>, because a message is written for a person and may change, and a client matches on the code. A server error (<strong>5xx</strong>) never carries it, and says what its status says: the code of a failing system (<code>ECONNREFUSED</code>) and the message stay in the log."
+    },
+    {
       "type": "h3",
       "id": "error-codes",
       "text": "Codes of the module errors"

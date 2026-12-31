@@ -19,11 +19,11 @@ const UPLOAD_KEY = /^uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
  */
 @EventHandler('/uploads')
 export class UploadController {
-  private readonly fileSystem: FileSystem
+  private readonly cloudFile: FileSystem
   private readonly files: Files
 
-  constructor ({ fileSystem, files }: { fileSystem: FileSystem, files: Files }) {
-    this.fileSystem = fileSystem // the default disk, bound by @CloudFile
+  constructor ({ cloudFile, files }: { cloudFile: FileSystem, files: Files }) {
+    this.cloudFile = cloudFile // the default disk, bound by @CloudFile
     this.files = files // your metadata store
   }
 
@@ -47,13 +47,13 @@ export class UploadController {
   async complete (event: IncomingHttpEvent): Promise<FileRecord> {
     const { key, title } = event.getBody<{ key: string, title: string }>({ key: '', title: '' })
 
-    if (typeof key !== 'string' || !UPLOAD_KEY.test(key) || !(await this.fileSystem.exists(key))) {
+    if (typeof key !== 'string' || !UPLOAD_KEY.test(key) || !(await this.cloudFile.exists(key))) {
       throw new BadRequestError('No such upload.')
     }
 
-    const { size, mimeType } = await this.fileSystem.stat(key)
+    const { size, mimeType } = await this.cloudFile.stat(key)
     if (size > MAX_BYTES || !ALLOWED_TYPES.includes(mimeType ?? '')) {
-      await this.fileSystem.delete(key) // do not keep what you refuse
+      await this.cloudFile.delete(key) // do not keep what you refuse
       throw new BadRequestError('The uploaded file is not acceptable.')
     }
 
@@ -62,9 +62,9 @@ export class UploadController {
 
   // The local disk cannot sign anything: that is a server misconfiguration (500), not a bad request.
   private signer (): FileSystem & SignedUrlCapable {
-    if (!supportsSignedUrls(this.fileSystem)) {
+    if (!supportsSignedUrls(this.cloudFile)) {
       throw new Error('The default disk cannot sign URLs. Configure an s3, gcs or azure disk.')
     }
-    return this.fileSystem
+    return this.cloudFile
   }
 }

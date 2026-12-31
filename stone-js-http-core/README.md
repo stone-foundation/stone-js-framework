@@ -64,6 +64,30 @@ response.setHeader('Content-Type', 'application/json')
 
 `queryString` is optional. When it is not given, `event.query` is read from the query of the `url` (`https://example.com/api/resource?param1=value1` gives `param1`), because the URL is the request. When it is given, even empty, it wins: an adapter passes the query as the platform delivered it.
 
+## Reading a request body
+
+Each adapter reads its own transport, but what a handler receives in `event.body` must not depend on where it runs. `parseRequestBody` is that one rule, shared by every HTTP adapter:
+
+```ts
+import { parseRequestBody } from '@stone-js/http-core'
+
+parseRequestBody('application/json', '{"a":1}') // { a: 1 }
+parseRequestBody('application/x-www-form-urlencoded', 'a=1&a=2') // { a: ['1', '2'] }
+parseRequestBody('text/plain', 'hello') // 'hello'
+parseRequestBody('application/xml', '<a/>') // {}
+parseRequestBody('application/json', '5') // throws BadRequestError (400)
+```
+
+| `Content-Type` | Result |
+| -------------- | ------ |
+| `application/json`, any `+json` | the object or array. Invalid JSON, a scalar or a key that would poison a prototype is a `400` that quotes nothing of the body |
+| `application/x-www-form-urlencoded` | a plain object, one key per field name (a repeated name gives an array, names are not paths) |
+| `text/*` | the text |
+| `application/octet-stream` | the bytes |
+| anything else, or no body | `{}` |
+
+`requestBodyKind(contentType)` answers which of these a `Content-Type` announces, for an adapter that has to read a stream differently for each.
+
 ## Learn More
 
 This package is part of the Stone.js ecosystem, a modern JavaScript framework built around the Continuum Architecture.

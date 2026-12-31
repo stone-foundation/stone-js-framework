@@ -4,6 +4,18 @@ import { MixedPipe, PipeType } from '@stone-js/pipeline'
 import { BindingKey, BindingValue, Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
 
 /**
+ * The router has a pipeline of its own, `stone.router.middleware`, the one that runs with a route matched
+ * and can read what the route declares. Declaring the layer is what lets `@Middleware({ layer: 'router' })`
+ * compile for whoever uses the router: the core names no module, and a layer exists for the code that
+ * imports the module that declares it.
+ */
+declare module '@stone-js/core' {
+  interface MiddlewareLayers {
+    router: 'stone.router.middleware'
+  }
+}
+
+/**
  * Parameters passed in a route.
  */
 export type RouteParams = Record<string, unknown>

@@ -5,7 +5,7 @@
   "description": "The Stone.js website and documentation. Built with Stone.js itself (use-react, SSG): the site is the proof.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "sync:version": "node scripts/sync-version.mjs",

@@ -82,14 +82,15 @@ describe('a request body on Cloud Functions, as the Functions Framework hands it
     expect(answer.method).toBe('POST')
   })
 
-  it('does not bound a body the framework has already read, whatever the middleware: the limit is the platform\'s', async () => {
-    // This is why `MetaBodyEventMiddleware` is not in the defaults: with a body already parsed it returns
-    // what the framework made of it, so adding it would bring the method override (which the default
-    // middleware already applies) and not `stone.http.body.limit`.
+  it('bounds the bytes the framework kept by stone.http.body.limit, with or without the body middleware', async () => {
+    // The platform has read the request already, but the adapter reads the bytes it kept on `rawBody` by
+    // the rule every HTTP adapter shares, the limit included: a body over the key is a 413 everywhere.
     const body = JSON.stringify({ note: 'x'.repeat(300) })
 
-    expect((await post(DEFAULTS, body, { body: { limit: '100b' } })).status).toBe(200)
-    expect((await post(WITH_BODY_MIDDLEWARE, body, { body: { limit: '100b' } })).status).toBe(200)
+    expect((await post(DEFAULTS, body, { body: { limit: '100b' } })).status).toBe(413)
+    expect((await post(WITH_BODY_MIDDLEWARE, body, { body: { limit: '100b' } })).status).toBe(413)
+    expect((await post(DEFAULTS, body, { body: { limit: '1kb' } })).status).toBe(200)
+    expect((await post(WITH_BODY_MIDDLEWARE, body, { body: { limit: '1kb' } })).status).toBe(200)
   })
 })
 

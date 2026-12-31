@@ -6,6 +6,9 @@
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "keywords": [
     "Stone.js",
     "examples",

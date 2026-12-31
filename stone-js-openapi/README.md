@@ -78,8 +78,7 @@ Everything under `stone.openapi` is optional:
 | Key | Default | What it does |
 |---|---|---|
 | `info` | `{ title: 'API', version: '1.0.0' }` | Document metadata |
-| `specPath` | `/openapi.json` | Where the JSON document is served |
-| `docsPath` | `/docs` | Where the explorer is served; `false` serves the JSON only |
+| `route` | `{ json: '/openapi.json', docs: '/docs' }` | Where the contract is served, and who may read it. A string is the path of the document; an object names the two routes, each a path, `false` to leave it out (`docs: false` serves the JSON only), or an object with its `path` and any route option (`auth`, `authz`, `rateLimit`, `middleware`) |
 | `routes` | `[]` | Routes to describe |
 | `document` | none | A pre-built document, when your app assembles its own |
 | `servers` | the origin that answered | Server URLs to advertise |
@@ -90,9 +89,23 @@ Everything under `stone.openapi` is optional:
 that release. A `swaggerUi.version` of your own is loaded without a digest, since a digest belongs to one
 release's files.
 
-**The document and the explorer are served to anyone who can reach the application**, and they describe every
-route of the API. The document is rebuilt from the routing table on each request, and nothing is kept between
-two of them.
+**The document and the explorer are served to anyone who can reach the application by default**, and they describe
+every route of the API: the specification of an API is what its clients are written from. The document is rebuilt
+from the routing table on each request, and nothing is kept between two of them.
+
+**To protect them, protect their routes, like any other.** Each of the two routes of `stone.openapi.route` takes,
+next to its `path`, whatever a route definition takes, and this module has no permission option of its own:
+
+```ts
+blueprint.set('stone.openapi.route', {
+  json: { path: '/contract.json', auth: true },  // a signed-in caller reads the document
+  docs: false                                     // and the explorer is not served
+})
+```
+
+A route guard such as `auth: true` needs the module that enforces it: an application that declares one with
+nothing enabled to enforce it does not start, instead of serving the contract to anybody. For a guard of your own,
+give the route a `middleware` that answers `401` or `403`.
 
 **The advertised server URL is the origin that answered**, port included, not a value frozen at build
 time: the same artefact runs behind a local port, a load balancer and an API Gateway stage, and a

@@ -24,7 +24,7 @@ describe('wiring the module up', () => {
     new RateLimitServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(RateLimitManager, expect.any(RateLimitManager))
-    expect(container.alias).toHaveBeenCalledWith(RateLimitManager, ['rateLimit', 'rateLimiter'])
+    expect(container.alias).toHaveBeenCalledWith(RateLimitManager, ['rateLimitManager', 'rateLimit', 'rateLimiter'])
     expect('getInstance' in RateLimitManager).toBe(false)
     expect('setInstance' in RateLimitManager).toBe(false)
   })

@@ -284,8 +284,9 @@ export interface MiddlewareOptions {
    *   itself: nothing executes it until a route attaches it. Use `global: true` (or `layer: 'kernel'`)
    *   for a middleware that must run for every event.
    * - `kernel`: the kernel's own pipeline, the same place `global: true` puts it.
-   * - `router`: after a route has been matched, which is the only layer where a middleware can read
-   *   the route and what it declares.
+   * - `router` (declared by `@stone-js/router`): after a route has been matched, which is the only layer
+   *   where a middleware can read the route and what it declares. Any other module that has a pipeline
+   *   declares its layer the same way: see {@link MiddlewareLayers}.
    *
    * The last one is why this exists. A middleware that needs the matched route, to read a permission
    * or a resource a route declared, had nowhere to be declared from: both branches of the decorator
@@ -293,8 +294,37 @@ export interface MiddlewareOptions {
    * registered from a blueprint. A module is activated by its decorator or by its blueprint, and both
    * must be able to say the same things.
    */
-  layer?: 'app' | 'kernel' | 'router'
+  layer?: MiddlewareLayer
 }
+
+/**
+ * The layers a middleware can be declared on, each with the blueprint key its middleware list lives in.
+ *
+ * The core knows two, its own: `app` and `kernel`. A module that has a pipeline of its own declares its
+ * layer by merging into this interface, and keeps the list in its own namespace, which is where the
+ * core looks for it: the middleware of the layer `name` is the array `stone.<name>.middleware`. The
+ * router does it for `router`, the one pipeline that runs with a route matched:
+ *
+ * ```typescript
+ * declare module '@stone-js/core' {
+ *   interface MiddlewareLayers {
+ *     router: 'stone.router.middleware'
+ *   }
+ * }
+ * ```
+ *
+ * The core names no module this way, and a layer exists for the code that imports the module that
+ * declares it.
+ */
+export interface MiddlewareLayers {
+  app: 'stone.middleware'
+  kernel: 'stone.kernel.middleware'
+}
+
+/**
+ * The name of a layer a middleware can be declared on: the keys of {@link MiddlewareLayers}.
+ */
+export type MiddlewareLayer = keyof MiddlewareLayers
 
 /**
  * Service options.

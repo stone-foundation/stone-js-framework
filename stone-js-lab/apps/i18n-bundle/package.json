@@ -5,7 +5,7 @@
   "description": "Lab app: proves auto-discovered translations survive a bundled artefact run away from its sources, the way a FaaS deploy runs it.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",

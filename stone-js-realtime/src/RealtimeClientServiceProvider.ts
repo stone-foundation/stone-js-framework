@@ -20,15 +20,21 @@ export class RealtimeClientServiceProvider implements IServiceProvider {
   /**
    * Register the realtime client.
    *
-   * @throws {RealtimeError} When `stone.realtime.clientUrl` (or its older name, `url`) is not configured.
+   * @throws {RealtimeError} When `stone.realtime.clientUrl` is not configured.
    */
   register (): Promiseable<void> {
     const config = this.container.make<IBlueprint>('blueprint').get<RealtimeConfig>('stone.realtime', {})
 
-    const url = config.clientUrl ?? config.url
+    const url = config.clientUrl
 
     if (typeof url !== 'string') {
-      throw new RealtimeError('A realtime client requires `stone.realtime.clientUrl` (the WebSocket endpoint).')
+      // `stone.realtime.url` was the old name of `clientUrl`, and is no longer read. Saying so beats a
+      // bare "missing" for whoever still has it in their configuration.
+      const renamed = typeof (config as Record<string, unknown>).url === 'string'
+        ? ' `stone.realtime.url` was renamed `stone.realtime.clientUrl`, and a connection\'s `url` is the address of its backend (Redis).'
+        : ''
+
+      throw new RealtimeError(`A realtime client requires \`stone.realtime.clientUrl\` (the WebSocket endpoint).${renamed}`)
     }
 
     const client = RealtimeClient.create({ url, reconnect: config.reconnect })

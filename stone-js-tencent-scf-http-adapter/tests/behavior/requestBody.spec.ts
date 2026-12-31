@@ -85,8 +85,7 @@ describe('a POST whose JSON body is valid, on the default blueprint', () => {
   it('reaches the handler as form fields when the body is urlencoded', async () => {
     const { bodies } = await call(gatewayEvent('order=A-1&qty=2', { 'Content-Type': 'application/x-www-form-urlencoded' }))
 
-    expect(bodies).toHaveLength(1)
-    expect(Object.fromEntries(bodies[0] as URLSearchParams)).toEqual({ order: 'A-1', qty: '2' })
+    expect(bodies).toEqual([{ order: 'A-1', qty: '2' }])
   })
 
   it('reaches the handler as text when the body is plain text', async () => {

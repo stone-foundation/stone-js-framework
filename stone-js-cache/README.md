@@ -95,6 +95,16 @@ Redis shared with sessions, a queue or another application keeps its own keys. G
 The default key of a decorated method is `Class.method:<fingerprint>`, where the fingerprint is the first 128 bits of
 the SHA-256 of the arguments (32 hex characters). Two different calls never share a key. Pass `key` to choose your own.
 
+## Your own store
+
+A store the shipped drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the store's configuration and the container the store is built in, so it reaches your own services there:
+
+```ts
+{ name: 'kv', factory: (config, container) => new KvCacheStore(container.make('kvClient')) }
+```
+
+Declare it in `stores`, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A store with no `driver` is a `memory` one; a store with neither a known `driver` nor a `factory` is refused with a `CacheError` when the module registers.
+
 ## Decorators
 
 ```ts

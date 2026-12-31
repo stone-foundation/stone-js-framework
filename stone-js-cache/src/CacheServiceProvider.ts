@@ -3,7 +3,7 @@ import { CacheError } from './errors/CacheError'
 import { MemoryCacheStore } from './drivers/MemoryCacheStore'
 import { RedisCacheStore } from './drivers/RedisCacheStore'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { CacheConfig, CacheStoreConfig, CacheStoreFactory } from './declarations'
+import { CacheConfig, CacheStore, CacheStoreConfig, CacheStoreFactory } from './declarations'
 
 /**
  * Built-in store factories, keyed by driver name. `memory` needs nothing; `redis` imports `ioredis`
@@ -57,13 +57,25 @@ export class CacheServiceProvider implements IServiceProvider {
    *
    * @param manager - The cache manager.
    * @param store - The store configuration.
-   * @throws {CacheError} When the store names an unknown driver.
+   * @throws {CacheError} When the store names an unknown driver and gives no `factory`.
    */
   private registerStore (manager: CacheManager, store: CacheStoreConfig): void {
-    const factory = DRIVERS[store.driver]
-    if (factory === undefined) {
-      throw new CacheError(`Unknown cache driver "${String(store.driver)}" for store "${store.name}".`)
+    // A store the application builds itself, declared where the others are. The container is rebuilt
+    // for every event, so a factory registered on the manager during one event is gone for the next.
+    if (typeof store.factory === 'function') {
+      manager.registerFactory(store.name, () => store.factory?.(store, this.container) as CacheStore)
+      return
     }
-    manager.registerFactory(store.name, () => factory(store))
+
+    const driver = store.driver ?? 'memory'
+    const factory = DRIVERS[driver]
+    if (factory === undefined) {
+      throw new CacheError(
+        `Unknown cache driver "${driver}" for store "${store.name}". Ships with "memory" and "redis". ` +
+        'To use another store, declare it with a `factory` instead of a `driver`: ' +
+        '`stores: [{ name: \'mine\', factory: () => myStore }]`.'
+      )
+    }
+    manager.registerFactory(store.name, () => factory(store, this.container))
   }
 }

@@ -55,7 +55,44 @@
     },
     {
       "type": "p",
-      "text": "The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed <code>body</code> and the untouched <code>rawBody</code>. The adapter reads both, so JSON, form and text bodies work with zero configuration: <code>event.body</code> is the parsed value (an object for JSON and form bodies, a string for text), or a <code>Buffer</code> of the exact bytes for a binary body such as <code>application/octet-stream</code>."
+      "text": "The Functions Framework consumes the request stream before your handler runs and keeps the untouched bytes on <code>rawBody</code>. The adapter reads those bytes with the rule every HTTP adapter shares, written once in <code>@stone-js/http-core</code>, so the same request gives the same <code>event.body</code> as on every other platform, whatever the framework's own body parser made of it. It works with zero configuration:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.getBody()</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code> and any <code>+json</code> type (<code>application/vnd.api+json</code>, <code>application/problem+json</code>)",
+          "the parsed object or array. A body that is not valid JSON, a JSON scalar such as <code>5</code> or a key that would poison a prototype (<code>__proto__</code>) is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a plain object, one key per field name. A name that comes twice gives an array of its values. Names are not paths: <code>user[name]</code> is the key <code>user[name]</code>, not a nested object"
+        ],
+        [
+          "<code>text/*</code> (<code>text/plain</code>, <code>text/csv</code>, <code>text/html</code>...)",
+          "a string"
+        ],
+        [
+          "<code>application/octet-stream</code>",
+          "a <code>Buffer</code> with the exact bytes"
+        ],
+        [
+          "<code>multipart/form-data</code>",
+          "<code>415 Unsupported Media Type</code>, unless <code>MetaFilesEventMiddleware</code> is among the adapter middleware"
+        ],
+        [
+          "any other type, or none (<code>application/xml</code>, <code>image/png</code>...)",
+          "<code>{}</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: <code>400</code> for a JSON body that is not valid JSON or is a scalar, <code>413</code> for a body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default), <code>415</code> for a charset nothing can decode or a multipart body nothing parses. Text is decoded with the charset the request declares (<code>application/json; charset=iso-8859-1</code>), and with <code>stone.http.body.defaultCharset</code> (<code>utf-8</code> by default) when it declares none. A request the framework left no bytes for keeps the <code>body</code> it parsed."
     },
     {
       "type": "p",
@@ -64,8 +101,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "The size of the body is bounded by the platform, not by stone.http.body.limit",
-      "body": "The Functions Framework has read and parsed the whole request before your function runs, so <code>stone.http.body.limit</code> has nothing left to bound: the limit of the framework and of the platform is the one that applies. <code>MetaBodyEventMiddleware</code> does not change that for a body the framework has already parsed; it reads the live stream, with the limit and a <code>413</code>, only when the function runs without the framework, in a local invocation. The method override of a form needs neither: the adapter reads the <code>X-HTTP-Method-Override</code> header and the <code>$method$</code> field of the parsed body when <code>stone.http.allowMethodOverride</code> is <code>true</code>."
+      "title": "The platform bounds the body first, and stone.http.body.limit bounds it again",
+      "body": "The Functions Framework has read the whole request before your function runs, so the limit of the framework and of the platform is the first one that applies. The adapter then reads the bytes the framework kept on <code>rawBody</code> and refuses a body larger than <code>stone.http.body.limit</code> with a <code>413</code>, with or without <code>MetaBodyEventMiddleware</code>: lower the key to bound a body more tightly than the platform does. A value that is not a size answers <code>500</code> and the log names the key. <code>MetaBodyEventMiddleware</code> also reads the live stream, with the same limit, when the function runs without the framework, in a local invocation. The method override of a form needs no middleware: the adapter reads the <code>X-HTTP-Method-Override</code> header and the <code>$method$</code> field of the parsed body when <code>stone.http.allowMethodOverride</code> is <code>true</code>."
     },
     {
       "type": "callout",

@@ -3,7 +3,7 @@ import { RealtimeError } from './errors/RealtimeError'
 import { MemoryBroadcaster } from './drivers/MemoryBroadcaster'
 import { RedisBroadcaster } from './drivers/RedisBroadcaster'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { RealtimeConfig, RealtimeConnectionOptions, BroadcasterFactory } from './declarations'
+import { RealtimeConfig, Broadcaster, RealtimeConnectionOptions, BroadcasterFactory } from './declarations'
 
 /**
  * Built-in broadcaster factories, keyed by driver name. `memory` needs nothing; `redis` imports
@@ -54,13 +54,26 @@ export class RealtimeServiceProvider implements IServiceProvider {
    *
    * @param manager - The realtime manager.
    * @param connection - The connection configuration.
-   * @throws {RealtimeError} When the connection names an unknown driver.
+   * @throws {RealtimeError} When the connection names an unknown driver and gives no `factory`.
    */
   private registerConnection (manager: RealtimeManager, connection: RealtimeConnectionOptions): void {
-    const factory = DRIVERS[connection.driver]
-    if (factory === undefined) {
-      throw new RealtimeError(`Unknown realtime driver "${String(connection.driver)}" for connection "${connection.name}".`)
+    // A connection the application builds itself, declared where the others are. The container is
+    // rebuilt for every event, so a factory registered on the manager during one event is gone for
+    // the next.
+    if (typeof connection.factory === 'function') {
+      manager.registerFactory(connection.name, () => connection.factory?.(connection, this.container) as Broadcaster)
+      return
     }
-    manager.registerFactory(connection.name, () => factory(connection))
+
+    const driver = connection.driver ?? 'memory'
+    const factory = DRIVERS[driver]
+    if (factory === undefined) {
+      throw new RealtimeError(
+        `Unknown realtime driver "${driver}" for connection "${connection.name}". Ships with "memory" and ` +
+        '"redis". To use another transport, declare the connection with a `factory` instead of a `driver`: ' +
+        '`connections: [{ name: \'mine\', factory: () => myBroadcaster }]`.'
+      )
+    }
+    manager.registerFactory(connection.name, () => factory(connection, this.container))
   }
 }
