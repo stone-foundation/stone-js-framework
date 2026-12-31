@@ -20,7 +20,7 @@ const DRIVERS: Record<string, ConnectionFactory> = {
  * Wires the emit side of the event bus into the container.
  *
  * Builds an {@link EventBusManager} (with a default `local` connection bound to the container's
- * `EventEmitter`), publishes it process-wide and binds `eventBus` / `eventBusManager`. The listener
+ * `EventEmitter`) and binds it as `eventBus` / `eventBusManager`, for this event only. The listener
  * side is the light key-router from `@stone-js/router` (enabled by `@BusListener()`), so this
  * provider no longer owns a router. The core is never touched: the local driver uses the emitter.
  */
@@ -41,8 +41,6 @@ export class EventBusServiceProvider implements IServiceProvider {
     for (const connection of config.connections ?? []) {
       this.registerConnection(manager, connection)
     }
-
-    EventBusManager.setInstance(manager)
 
     this.container
       .instanceIf(EventBusManager, manager)

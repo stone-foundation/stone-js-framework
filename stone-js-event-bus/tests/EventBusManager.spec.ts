@@ -11,8 +11,6 @@ const refusing = (name: string, reason: string): EventBusConnection => ({
 })
 
 describe('EventBusManager', () => {
-  afterEach(() => { EventBusManager.setInstance(undefined) })
-
   it('resolves a registered connection', () => {
     const manager = EventBusManager.create('local')
     const conn = MemoryEventBus.create('local')
@@ -123,10 +121,4 @@ describe('EventBusManager', () => {
     })
   })
 
-  it('exposes a process-wide default instance', () => {
-    expect(EventBusManager.getInstance()).toBeUndefined()
-    const manager = EventBusManager.create()
-    EventBusManager.setInstance(manager)
-    expect(EventBusManager.getInstance()).toBe(manager)
-  })
 })
