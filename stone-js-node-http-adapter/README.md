@@ -189,7 +189,37 @@ blueprint.set('stone.http.files.upload.limits.fileSize', '5mb')
 blueprint.set('stone.http.limits.maxCookies', 20)
 ```
 
-A request that goes beyond an upload limit is answered **413**, and the temporary files already written for it are removed. `stone.http.limits` (`maxHeaders`, `maxCookies`, `0` to disable a check) is enforced on every request and answers **431**. A host that is not trusted and a cookie whose signature does not verify are answered **400**.
+A request that goes beyond an upload limit is answered **413**, and the temporary files already written for it are removed. A host that is not trusted and a cookie whose signature does not verify are answered **400**.
+
+Every limit a request can go beyond is a default you can change:
+
+| Key                                | Bounds                                                | Default   | Answer |
+| ---------------------------------- | ----------------------------------------------------- | --------- | ------ |
+| `stone.http.limits.maxHeaders`     | The number of headers in a request                    | `100`     | `431`  |
+| `stone.http.limits.maxCookies`     | The number of cookies in a request                    | `50`      | `431`  |
+| `stone.http.body.limit`            | The size of a request body (JSON, form, text, binary) | `'100kb'` | `413`  |
+| `stone.http.files.upload.limits.*` | An upload, see the table above                        | see above | `413`  |
+| A multipart request nothing parses | Uploads are opt-in                                    |           | `415`  |
+
+`0` turns off the header and cookie checks, and nothing else: for a size or a count, write the value you want. The header and cookie limits belong to `@stone-js/http-core` and apply on every HTTP adapter. Node counts every raw header of a request, `Host` included, and answers `431` by itself beyond `server.maxHeadersCount` (`100` by default), before Stone.js sees the request: to accept more headers, raise `maxHeadersCount` in `server` as well as `stone.http.limits.maxHeaders`.
+
+### When a default refuses a request
+
+These are defaults, so a refusal says where the number comes from. Next to the response, the adapter writes one line at the `info` level that names the limit, its key and value, the shortest way to raise it, and the address of the documentation:
+
+```
+Request refused with 431: it carries 51 cookies (limit stone.http.limits.maxCookies: 50). Raise the limit with blueprint.set('stone.http.limits.maxCookies', 100) in a configuration step, or set it to 0 to turn the check off. Documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
+```
+
+The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. It is written for every refusal in the table above (the header and cookie ones by `@stone-js/http-core`, on every HTTP adapter).
+
+It follows the log level of the application (`stone.logger.level`): the default level only shows errors, so the line stays out of the console until the level is lowered to `info`. At the default level you still see the refusal itself, as an error line with its short message.
+
+```ts
+@StoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })
+```
+
+The full description, with both configuration styles, is in the documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
 
 ## Adapter Context Shape
 

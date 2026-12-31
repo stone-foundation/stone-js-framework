@@ -17,7 +17,7 @@ describe('FilesEventMiddleware', () => {
       get: vi.fn(() => ({}))
     }
 
-    middleware = new FilesEventMiddleware({ blueprint: mockBlueprint })
+    middleware = new FilesEventMiddleware({ blueprint: mockBlueprint, logger: { info: vi.fn() } as any })
 
     mockContext = {
       rawEvent: {

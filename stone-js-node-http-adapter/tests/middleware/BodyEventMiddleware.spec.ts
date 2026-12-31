@@ -21,6 +21,7 @@ vi.mock('@stone-js/http-core', async (importOriginal) => ({
 }))
 
 describe('BodyEventMiddleware', () => {
+  let infos: string[]
   let middleware: BodyEventMiddleware
   let mockBlueprint: any
   let mockContext: NodeHttpAdapterContext
@@ -35,7 +36,8 @@ describe('BodyEventMiddleware', () => {
       }))
     }
 
-    middleware = new BodyEventMiddleware({ blueprint: mockBlueprint })
+    infos = []
+    middleware = new BodyEventMiddleware({ blueprint: mockBlueprint, logger: { info: (message: string) => { infos.push(message) } } as any })
 
     mockContext = {
       rawEvent: {
@@ -72,6 +74,7 @@ describe('BodyEventMiddleware', () => {
     expect(isMultipart).toHaveBeenCalledWith(mockContext.rawEvent)
     expect(mockContext.incomingEventBuilder?.add).not.toHaveBeenCalledWith('body', expect.anything())
     expect(next).toHaveBeenCalledWith(mockContext)
+    expect(infos).toEqual([])
   })
 
   it('should refuse a multipart request with 415 when nothing parses it, instead of dropping it', async () => {
@@ -83,6 +86,9 @@ describe('BodyEventMiddleware', () => {
     expect(refusal).toBeInstanceOf(HttpError)
     expect(refusal).toMatchObject({ statusCode: 415, expose: true })
     expect(next).not.toHaveBeenCalled()
+    expect(infos).toHaveLength(1)
+    expect(infos[0]).toContain('Request refused with 415')
+    expect(infos[0]).toContain('MetaFilesEventMiddleware')
   })
 
   it('should parse and add empty object body to the event builder when request has no body', async () => {
