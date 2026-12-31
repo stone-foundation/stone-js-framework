@@ -1,11 +1,11 @@
 {
   "head": {
     "title": "Blueprint: config as a manifest",
-    "description": "The single, immutable manifest of the whole application, built once before any event from your decorators or define* modules."
+    "description": "The single manifest of the whole application, built once before any event from your decorators or define* modules, then only read."
   },
   "eyebrow": "Foundations",
   "title": "Blueprint: config as a manifest",
-  "lead": "The Blueprint is how Stone.js incarnates the setup dimension: one manifest that describes the entire application, assembled once before the first event and then frozen. Everything the framework does at runtime, it reads from here.",
+  "lead": "The Blueprint is how Stone.js incarnates the setup dimension: one manifest that describes the entire application, assembled once before the first event and then only read. Everything the framework does at runtime, it reads from here.",
   "blocks": [
     {
       "type": "h2",
@@ -23,7 +23,7 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "The Blueprint is a config store addressed by dotted <code>stone.*</code> keys. It is built by introspecting your decorators or by merging imperative meta-modules, then made immutable. Adapters, providers, middleware and routes all live here as data."
+          "text": "The Blueprint is a config store addressed by dotted <code>stone.*</code> keys. It is built by introspecting your decorators or by merging imperative meta-modules, then handed to the runtime as settled data. Adapters, providers, middleware and routes all live here as data."
         }
       ]
     },
@@ -53,7 +53,7 @@
     },
     {
       "type": "p",
-      "text": "Inside the app, the config store is injected like any service and read by the same dotted keys. It is read-only; the manifest never changes mid-flight."
+      "text": "Inside the app, the config store is injected like any service and read by the same dotted keys. It is bound under two names, <code>config</code> and <code>blueprint</code>, so <code>{ config }</code> and <code>{ blueprint }</code> both resolve to the same store. By design the manifest does not change after the build, and the framework never writes to it while serving. Nothing enforces that, though: the store is not frozen and <code>set</code> still works at run time, so treat it as read-only. The deliberate exception is a <em>live</em> configuration, which runs again for every event (see <link to=\"/docs/essentials/configuration\">Configuration</link>)."
     },
     {
       "type": "code",

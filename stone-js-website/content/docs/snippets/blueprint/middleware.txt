@@ -48,3 +48,25 @@ export class WithEdgeTuning {
     return next(context)
   }
 }
+=== c05 compile ===
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+// Runs after the steps of default priority (10), and receives its params after `next`.
+@ConfigMiddleware({ priority: 20, params: ['tasks'] })
+export class AnnounceFeature {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>, name: string) {
+    context.blueprint.set('stone.tasks.announced', name)
+    return next(context)
+  }
+}
+=== c06 compile ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+// The same step: the options are the second argument of the helper.
+export const announceFeature = defineBlueprintMiddleware(
+  (context, next, name) => {
+    context.blueprint.set('stone.tasks.announced', name)
+    return next(context)
+  },
+  { priority: 20, params: ['tasks'] }
+)

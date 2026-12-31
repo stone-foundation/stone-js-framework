@@ -47,6 +47,10 @@
       "file": "app/steps.ts"
     },
     {
+      "type": "p",
+      "text": "Each step returns <code>next(context)</code> to hand the manifest on, and runs in priority order, the lowest first (default <code>10</code>, the framework's own steps use <code>0</code> to <code>6</code>). <link to=\"/docs/blueprint/middleware\">Blueprint middleware</link> has the options and the ways a step can break the build."
+    },
+    {
       "type": "h2",
       "id": "why-this-matters-for-the-ecosystem",
       "text": "Why this matters for the ecosystem"
