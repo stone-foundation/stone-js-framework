@@ -5,7 +5,7 @@
   },
   "eyebrow": "Extensions",
   "title": "Cache",
-  "lead": "One cache contract, pluggable backends. <code>@stone-js/cache</code> gives you <code>get</code>/<code>set</code>/<code>remember</code> with TTL and tags, over a memory store (zero-config) or Redis, injected as <code>cache</code>, with decorators to cache method results declaratively. Provider KV follows.",
+  "lead": "One cache contract, pluggable backends. <code>@stone-js/cache</code> gives you <code>get</code>/<code>set</code>/<code>remember</code> with TTL and tags, over an in-process memory store (the default, nothing to configure) or Redis, injected as <code>cache</code>, with decorators to cache method results declaratively. Provider KV follows.",
   "blocks": [
     {
       "type": "h2",
@@ -45,6 +45,10 @@
       "file": "app/Application.ts"
     },
     {
+      "type": "p",
+      "text": "A <code>memory</code> store is always registered, and it is the default one: <code>cacheBlueprint</code> alone gives you a working cache. The decorator takes the store it declares, and <code>driver</code> is required: <code>@Cache({ driver: 'memory' })</code> for the in-process store, as above."
+    },
+    {
       "type": "h3",
       "id": "use-it",
       "text": "Use it"
@@ -74,7 +78,7 @@
     },
     {
       "type": "p",
-      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the hash being a short fingerprint of the arguments as JSON, so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value."
+      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the hash being a 32-bit fingerprint (eight hexadecimal characters) of the arguments as JSON, so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value. Eight characters are a fingerprint, not an identity: two different argument lists can in principle share a key, so give an explicit <code>key</code> to anything whose correctness depends on never mixing two entries. <code>@CacheEvict</code> takes <code>key</code>, <code>tags</code> or <code>all: true</code> (the whole store), and every decorator takes <code>store</code> to name the store it uses."
     },
     {
       "type": "props",
@@ -102,6 +106,55 @@
       "kind": "note",
       "title": "Plug and play",
       "body": "If the cache module is not enabled, the decorators simply call the method, no caching, never a crash. Turn caching on later with one decorator and they start working."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "p",
+      "text": "Everything is under <code>stone.cache</code>, and every key is optional."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "stone.cache.default",
+          "type": "string",
+          "desc": "The store that is injected as <code>cache</code> and answered by <code>cacheManager.store()</code>.",
+          "default": "'memory'"
+        },
+        {
+          "name": "stone.cache.stores",
+          "type": "StoreConfig[]",
+          "desc": "The stores to register: <code>name</code>, <code>driver</code> (<code>'memory'</code> or <code>'redis'</code>), <code>prefix</code> (put in front of every key of the store), <code>ttl</code> (the default time to live of a write that gives none), and for Redis <code>url</code>, <code>client</code> (an <code>ioredis</code> client to reuse) or <code>options</code> (inline <code>ioredis</code> options). The <code>memory</code> store is registered whatever you list.",
+          "default": "[]"
+        }
+      ],
+      "nameHeader": "Key"
+    },
+    {
+      "type": "p",
+      "text": "Every <code>ttl</code> is in <strong>seconds</strong>, in the configuration, in <code>set</code>, <code>remember</code> and the decorators alike, and <code>0</code> or no <code>ttl</code> means the entry does not expire. Beyond <code>get</code>, <code>set</code> and <code>remember</code>, a store answers <code>has</code>, <code>delete</code>, <code>clear</code>, <code>pull</code> (read and delete), <code>add</code> (write only if absent), <code>increment</code>, <code>decrement</code> and <code>invalidateTags</code>."
+    },
+    {
+      "type": "h3",
+      "id": "what-a-store-keeps",
+      "text": "What a store keeps"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>memory</strong> keeps the value itself, not a copy: what <code>get</code> returns is the object that was stored, so changing it changes the cache. It has no size bound and no eviction, only expiry on read, so give it a <code>ttl</code> and do not key it by an open set of values. Its entries belong to the process and outlive any one event: two requests of the same process read the same memory store, and two processes do not.",
+        "<strong>redis</strong> keeps JSON: what you read back is a copy, a <code>Date</code> comes back as a string, and a <code>Map</code> comes back as an empty object. The expiry is Redis's own."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Give a Redis store a prefix",
+      "body": "<code>clear()</code> removes every key of the store that matches its prefix, and a store with no <code>prefix</code> matches every key of the Redis database. <code>@CacheEvict({ all: true })</code> and <code>clear()</code> on a Redis store without a prefix therefore empty the whole database, whatever else lives in it. Always set <code>prefix</code> on a Redis store, as the example above does with <code>prefix: 'app'</code>, and never share a database between the cache and data that must not go."
     },
     {
       "type": "h2",
