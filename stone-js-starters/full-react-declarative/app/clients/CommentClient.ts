@@ -1,4 +1,4 @@
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { AxiosClient } from './AxiosClient'
 import { Comment, CommentInput } from '../models/Comment'
 
@@ -12,7 +12,7 @@ export interface CommentClientOptions {
 /**
  * Comment Client
  */
-@Stone({ alias: 'commentClient' })
+@Service({ alias: 'commentClient' })
 export class CommentClient {
   private readonly path: string
   private readonly client: AxiosClient

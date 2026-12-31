@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm'
 import { posts, users } from '../database/schema'
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { Post, PostCreateModel, PostModel } from '../models/Post'
 
@@ -16,7 +16,7 @@ export interface PostRepositoryOptions {
  *
  * Manages post-related database operations.
  */
-@Stone({ alias: 'postRepository' })
+@Service({ alias: 'postRepository' })
 export class PostRepository {
   private readonly database: LibSQLDatabase
 

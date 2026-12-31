@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, ne } from 'drizzle-orm'
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { UserModel } from '../models/User'
 import { Session } from '../models/Session'
 import { sessions } from '../database/schema'
@@ -17,7 +17,7 @@ export interface SessionRepositoryOptions {
  *
  * Manages session session persistence in the database.
  */
-@Stone({ alias: 'sessionRepository' })
+@Service({ alias: 'sessionRepository' })
 export class SessionRepository {
   private readonly database: LibSQLDatabase
 
