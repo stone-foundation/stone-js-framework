@@ -264,6 +264,8 @@ export interface MetaPage<
 > {
   lazy?: boolean
   layout?: unknown
+  /** The headers the page's `headers` option declared, set before `handle` runs. */
+  headers?: HeadersType
   isClass?: boolean
   isFactory?: boolean
   isComponent?: boolean

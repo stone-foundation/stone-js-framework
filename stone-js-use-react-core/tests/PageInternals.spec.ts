@@ -586,6 +586,79 @@ describe('executeHandler', () => {
   })
 })
 
+describe('executeHandler, what the unwrapping leaves out', () => {
+  let warn: ReturnType<typeof vi.spyOn>
+  const response: any = { setStatus: vi.fn(), setHeaders: vi.fn() }
+  const run = async (result: unknown, ssr = false): Promise<unknown> => {
+    return await executeHandler({} as any, response, { ssr } as any, { handle: vi.fn().mockResolvedValue(result) } as any)
+  }
+
+  beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}) })
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); warn.mockRestore() })
+
+  it('says which keys are left out when `data` wraps the rest, and still hands the page `data`', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(await run({ data: ['a'], total: 1, page: 2 })).toEqual(['a'])
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain('`data`')
+    expect(String(warn.mock.calls[0][0])).toContain('`total`, `page` are left out')
+  })
+
+  it('says which keys are left out when `content` wraps the rest, `data` included', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(await run({ content: 'c', data: 'd', extra: 1 })).toBe('c')
+
+    expect(String(warn.mock.calls[0][0])).toContain('`content`')
+    expect(String(warn.mock.calls[0][0])).toContain('`data`, `extra` are left out')
+  })
+
+  it('falls back to `data` when `content` is null, and says nothing when both are', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(await run({ content: null, data: 'd', extra: 1 })).toBe('d')
+    expect(String(warn.mock.calls[0][0])).toContain('`data`')
+    expect(String(warn.mock.calls[0][0])).toContain('`extra` is left out')
+
+    warn.mockClear()
+    await run({ content: null, data: null, extra: 1 })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('says nothing for the envelope a status wrapper writes, nor for a result that is not wrapped', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    await run({ content: 'c', statusCode: 404, headers: { a: 'b' } })
+    await run({ data: 'd' })
+    await run({ items: [], total: 0 })
+    await run('text')
+    await run(null)
+
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('says nothing for the snapshot a hydrating page reads back: it is not a handler result', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    await executeHandler({} as any, response, { ssr: true, data: 'd', layout: 'default', statusCode: 200 } as any)
+
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('says nothing in production, nor where there is no process to ask', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    await run({ data: ['a'], total: 1 })
+
+    vi.unstubAllEnvs()
+    vi.stubGlobal('process', undefined)
+    await run({ data: ['a'], total: 1 })
+
+    expect(warn).not.toHaveBeenCalled()
+  })
+})
+
 describe('executeHooks', () => {
   it('executes hooks if array is present', async () => {
     const hook1 = vi.fn()

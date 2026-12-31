@@ -65,6 +65,7 @@ export function definePage<U extends ReactIncomingEvent = ReactIncomingEvent> (
               module,
               isComponent: true,
               layout: options?.layout,
+              headers: options?.headers,
               isClass: options?.isClass,
               isFactory: options?.isClass !== true
             }
