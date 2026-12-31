@@ -347,6 +347,9 @@ export const GenerateReactServerFileMiddleware = async (
     'utf-8'
   )
 
+  // Each pattern is written as a call of the entry's own `join`, so it is resolved at start.
+  const ignoredBundleFiles = SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')
+
   // Where the static files are is a fact about the build, not about where the server is started
   // from, so it is written into the entry: the directory this very file ends up in, which is the
   // client output (`index.html`, `assets/`) next to it. `import.meta.url` is read when the server
@@ -367,7 +370,7 @@ import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
       "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);",
       'const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));',
       "blueprint.setIf('stone.http.files.rootDir', __stoneHere);",
-      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')}]);`
+      `blueprint.add('stone.http.files.ignore', [${ignoredBundleFiles}]);`
     ].join('\n    ')
   )
 
