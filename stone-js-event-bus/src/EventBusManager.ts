@@ -8,7 +8,7 @@ export type ConnectionThunk = () => EventBusConnection
 /**
  * Multi-connection event bus.
  *
- * Publishes to one or more target connections (`emit(name, payload, { targets: ['local','cloud'] })`),
+ * Publishes to one or more target connections (`emit(name, payload, { targets: ['local', 'eventbridge'] })`, a target being the name of a connection),
  * so the same domain code reaches in-process listeners in a monolith and a cloud bus when distributed.
  * A process-wide default instance lets adapters (the listener side) reach it without wiring.
  */
@@ -137,11 +137,33 @@ export class EventBusManager implements IEventBus {
     return this.connections.has(name) || this.factories.has(name)
   }
 
-  /** @inheritdoc */
+  /**
+   * @inheritdoc
+   *
+   * Targets are published to one after the other, in order, and every target is attempted: a target
+   * that fails never keeps the next ones from receiving the event. Once all have been tried, `emit`
+   * rejects, with the target's own error when a single target failed, or with an `AggregateError`
+   * (one error per failed target, in target order) when several did. This is the same contract as
+   * the application `EventEmitter`'s listeners.
+   */
   async emit <T = unknown>(name: string, payload?: T, options: EmitOptions = {}): Promise<void> {
     const targets = options.targets ?? this.defaultTargets
+    const failures: Array<{ target: string, error: unknown }> = []
+
     for (const target of targets) {
-      await this.connection(target).emit(name, payload, options)
+      try {
+        await this.connection(target).emit(name, payload, options)
+      } catch (error) {
+        failures.push({ target, error })
+      }
+    }
+
+    if (failures.length === 1) { throw failures[0].error }
+    if (failures.length > 1) {
+      throw new AggregateError(
+        failures.map(({ error }) => error),
+        `${failures.length} event-bus targets failed for event "${name}": ${failures.map(({ target }) => target).join(', ')}.`
+      )
     }
   }
 }

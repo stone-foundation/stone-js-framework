@@ -181,8 +181,9 @@ export class ResourceRouteMiddleware {
    *
    * The route's own option comes first, because when a router is in play a route is the single
    * description of itself. Failing that, the handler's own `@Returns` metadata is read: that form owns
-   * its key and needs no router, so the same module shapes the output of a routed request, a
-   * single-handler service, a CLI command or a browser event.
+   * its key, so the method need not carry a route option. This middleware is registered on the router's
+   * middleware, so both forms are read when the router dispatches to the handler, and neither is read by
+   * an application that has no router.
    *
    * @param event - The incoming event.
    * @returns What was declared, or `undefined`.

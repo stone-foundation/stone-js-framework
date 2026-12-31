@@ -71,3 +71,28 @@ describe('discoverAppModules, driven by the CLI', () => {
     await expect(discoverAppModules({ appDir: 'tests/fixtures/does-not-exist' })).resolves.toEqual([])
   })
 })
+
+describe('discoverAppModules, when an application file cannot be loaded', () => {
+  it('names the file and the way out when Node cannot parse an application file', async () => {
+    const failure = await discoverAppModules({ pattern: 'tests/fixtures/unloadable/syntaxError.js' }).catch((error: unknown) => error) as Error
+
+    expect(failure).toBeInstanceOf(Error)
+    expect(failure.message).toContain('syntaxError.js')
+    expect(failure.message).toContain('Invalid or unexpected token')
+    expect(failure.message).toContain('server.deps.inline')
+  })
+
+  it('keeps the original error as the cause, so nothing Node said is lost', async () => {
+    const failure = await discoverAppModules({ pattern: 'tests/fixtures/unloadable/syntaxError.js' }).catch((error: unknown) => error) as Error
+
+    expect(failure.cause).toBeInstanceOf(SyntaxError)
+    expect((failure.cause as Error).message).toBe('Invalid or unexpected token')
+  })
+
+  it('lets an application file that fails for its own reason fail as it is', async () => {
+    // Not a syntax problem, so nothing to say about the runner: wrapping it would send the reader
+    // after the wrong cause.
+    await expect(discoverAppModules({ pattern: 'tests/fixtures/unloadable/ownError.js' }))
+      .rejects.toThrow(/^this module failed on its own$/)
+  })
+})

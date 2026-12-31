@@ -20,9 +20,9 @@ import {
  * ```ts
  * @ApiResource('user')
  * export class UserResource extends Resource<User> {
- *   constructor ({ posts }: { posts: PostService }) {
- *     super()
- *     this.posts = posts
+ *   constructor (dependencies: ResourceDependencies & { posts: PostService }) {
+ *     super(dependencies)
+ *     this.posts = dependencies.posts
  *   }
  *
  *   schema () {

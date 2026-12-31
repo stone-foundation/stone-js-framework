@@ -194,7 +194,7 @@ export interface NoticeContext {
  *
  *   notify (event, { locale }) {
  *     return {
- *       smtp: { subject: this.i18n.t('consent.subject', { lng: locale }), body: … },
+ *       smtp: { subject: this.i18n.t('consent.subject', { locale }), body: … },
  *       'in-app': { body: … }
  *     }
  *   }

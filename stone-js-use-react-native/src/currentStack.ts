@@ -14,8 +14,18 @@ import { ScreenStack } from './ScreenStack'
  * blueprint, and this is a second door to the same object rather than a second object.
  *
  * It assumes one application per process, which is what a React Native process is.
+ *
+ * **It is kept under a registry key, not in a variable of this module.** This module is compiled into
+ * more than one bundle: the renderer, where the build phase publishes the stack, and the native
+ * navigator (`./navigation`), which is a bundle of its own so that its native dependencies stay
+ * optional, and which reads the stack from the root. A variable would be one per bundle, and the
+ * navigator's would never be filled: the recommended root navigator threw "No screen stack yet" after
+ * the build had published one. The same holds when a package manager installs two copies of this
+ * package. A `Symbol.for` key is the same key in every copy, so every copy reaches the one stack.
  */
-let current: ScreenStack | undefined
+const CURRENT_SCREEN_STACK = Symbol.for('@stone-js/use-react-native/currentScreenStack')
+
+type Registry = Record<symbol, ScreenStack | undefined>
 
 /**
  * Publish the stack the application will use.
@@ -23,7 +33,7 @@ let current: ScreenStack | undefined
  * @param stack - The stack the build phase decided on.
  */
 export function setCurrentScreenStack (stack: ScreenStack): void {
-  current = stack
+  (globalThis as unknown as Registry)[CURRENT_SCREEN_STACK] = stack
 }
 
 /**
@@ -32,5 +42,5 @@ export function setCurrentScreenStack (stack: ScreenStack): void {
  * @returns The stack, or `undefined` before the build phase has run.
  */
 export function getCurrentScreenStack (): ScreenStack | undefined {
-  return current
+  return (globalThis as unknown as Registry)[CURRENT_SCREEN_STACK]
 }

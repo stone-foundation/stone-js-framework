@@ -1,0 +1,5 @@
+{
+  "title": "A console command",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/basic-service-declarative, with the Node console adapter instead of Node HTTP"
+}

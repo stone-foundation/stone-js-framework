@@ -1,3 +1,5 @@
+import { dirname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import multi from '@rollup/plugin-multi-entry'
 import commonjs from '@rollup/plugin-commonjs'
 import typescript from '@rollup/plugin-typescript'
@@ -5,7 +7,47 @@ import nodeResolve from '@rollup/plugin-node-resolve'
 import nodeExternals from 'rollup-plugin-node-externals'
 import { createRollupConfig } from '../rollup.config.base.mjs'
 
-export default createRollupConfig({
+const root = dirname(fileURLToPath(import.meta.url))
+const renderer = join(root, 'dist', 'index.js')
+
+/**
+ * Make the navigator reach the renderer's own modules instead of carrying a copy of them.
+ *
+ * `./navigation` is a bundle of its own, so that `@react-navigation/native` stays optional, and a
+ * bundle of its own inlines every module it imports: the hooks, and with them the module variable
+ * `currentStack` the build phase publishes the screen stack in. That left two copies of the state in
+ * one process. The build phase filled the one inside `dist/index.js`, the navigator read the other,
+ * which nothing ever fills, and the first navigation example of the README stopped at "No screen
+ * stack yet". A copy of the hooks also meant a copy of `UseReactNativeError`, which no `instanceof`
+ * on the renderer's side recognised.
+ *
+ * Everything the navigator imports from outside its own folder is therefore left as an import of
+ * `./index.js`, the file `.` resolves to. Both entry points then share one module, in a bundler that
+ * resolves the package's `exports` and in one that does not, because the specifier is a path next to
+ * the importer and not the package's name. The folder `src/navigation` is the only code that is
+ * bundled into `./navigation`, and it is the only code that needs the optional dependencies.
+ *
+ * @returns A Rollup plugin.
+ */
+function sharesTheRenderer () {
+  const src = join(root, 'src') + sep
+  const own = join(root, 'src', 'navigation') + sep
+
+  return {
+    name: 'stone-share-the-renderer',
+    resolveId (source, importer) {
+      if (importer === undefined || !source.startsWith('.')) { return null }
+
+      const target = resolve(dirname(importer), source) + sep
+
+      return target.startsWith(src) && !target.startsWith(own)
+        ? { id: renderer, external: 'absolute' }
+        : null
+    }
+  }
+}
+
+const configs = createRollupConfig({
   multi,
   commonjs,
   typescript,
@@ -40,3 +82,12 @@ export default createRollupConfig({
     { input: ['src/metro/index.ts'], file: 'dist/metro.js', multiEntry: false }
   ]
 })
+
+// First among the plugins, ahead of the TypeScript one that would resolve `../hooks` to its source. The
+// import is written as a path next to the file that holds it, whichever folder it was found from.
+for (const config of configs.filter(({ output }) => output.some(({ file }) => file === 'dist/navigation.js'))) {
+  config.plugins.unshift(sharesTheRenderer())
+  config.output = config.output.map((output) => ({ ...output, paths: (id) => id === renderer ? './index.js' : id }))
+}
+
+export default configs

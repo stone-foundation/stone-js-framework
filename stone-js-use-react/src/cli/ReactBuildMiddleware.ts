@@ -307,18 +307,32 @@ export const GenerateReactServerFileMiddleware = async (
   // the raw marker for the life of the build.
   const hasEnvFile = generatePublicEnvironmentsFile(context.blueprint, distPath('env'))
 
+  // The document is DATA, so it is written as a string literal and not pasted between two backticks:
+  // as a template literal it was code. A backtick or a backslash in the page (a code sample, a
+  // Windows path in a help text) made `template.mjs` a syntax error and the built server died at
+  // start, and a `${...}` in it was evaluated, in silence, and served as its result.
+  // `JSON.stringify` escapes all of them, and a JSON string is a JavaScript string.
   outputFileSync(
     buildPath('tmp/template.mjs'),
-    `export const indexHtmlTemplate = \`${injectEnvScript(
+    `export const indexHtmlTemplate = ${JSON.stringify(injectEnvScript(
       readFileSync(distPath('.stone/tmp/index.html'), 'utf-8'),
       hasEnvFile ? '/env/environments.js' : undefined
-    )}\`;`,
+    ))};`,
     'utf-8'
   )
 
-  content = `import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
+  // Where the static files are is a fact about the build, not about where the server is started
+  // from, so it is written into the entry: the directory this very file ends up in, which is the
+  // client output (`index.html`, `assets/`) next to it. `import.meta.url` is read when the server
+  // starts, so the value follows `dist/` wherever it is copied to (an image, another machine) and
+  // never depends on the working directory. `setIf`, so an application's own
+  // `stone.http.files.rootDir` still wins. The aliased imports cannot collide with the entry's own.
+  content = `import { dirname as __stoneDirname } from 'node:path';
+import { fileURLToPath as __stoneFileURLToPath } from 'node:url';
+import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
     '// %blueprint%',
-    'blueprint.setIf(\'stone.useReact.htmlTemplateContent\', indexHtmlTemplate);'
+    `blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);
+    blueprint.setIf('stone.http.files.rootDir', __stoneDirname(__stoneFileURLToPath(import.meta.url)));`
   )
 
   outputFileSync(buildPath(filename), content, 'utf-8')

@@ -76,6 +76,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@stone-js/core": "workspace:*",
     "@stone-js/realtime": "workspace:*",
+    "@stone-js/service-container": "workspace:*",
     "@types/node": "^24.0.7",
     "@types/ws": "^8.5.10",
     "@vitest/coverage-v8": "^4.1.12",
