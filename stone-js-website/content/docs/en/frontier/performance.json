@@ -5,7 +5,7 @@
   },
   "eyebrow": "Frontier",
   "title": "Performance & cold starts",
-  "lead": "Performance in Stone.js is mostly structural: the model that keeps your domain portable also keeps it fast. A few deliberate choices, especially around cold starts, are all that is left to you.",
+  "lead": "Performance in Stone.js is mostly structural: the model that keeps your domain portable also keeps it fast. A few deliberate choices, especially around cold starts, are all that is left to you. The figures on this page were measured, with the method and the machine named; none is a promise about yours.",
   "blocks": [
     {
       "type": "h2",
@@ -28,17 +28,17 @@
         {
           "name": "Ephemeral container",
           "type": "per event",
-          "desc": "A fresh, minimal scope per event; nothing long-lived to scan or grow."
+          "desc": "A fresh scope per event, built from what the Blueprint already declares; nothing long-lived to scan or grow."
         },
         {
           "name": "Agnostic core",
           "type": "always",
-          "desc": "No platform shims on the hot path; the adapter does the platform work once, at the edge."
+          "desc": "The kernel never sees a platform type: the adapter does the platform work at the edge, and the same pipeline runs whatever the context."
         },
         {
-          "name": "Sync pipeline path",
-          "type": "hot paths",
-          "desc": "Chains with no async pipe can run synchronously, saving a microtask per step."
+          "name": "Synchronous pipelines",
+          "type": "the primitive",
+          "desc": "<code>Pipeline</code> can run a chain with no async pipe synchronously (<code>pipeline.sync()</code>), saving a microtask per step. It is a capability of the primitive: the kernel's own chains are async and do not use it, so do not expect it on the event path."
         }
       ]
     },
@@ -54,9 +54,9 @@
     {
       "type": "list",
       "items": [
-        "<strong>Keep the bundle lean</strong>: fewer, smaller dependencies load faster. Import server-only code behind server loaders so it never enters the client bundle.",
+        "<strong>Keep the bundle lean</strong>: a function loads its whole server bundle on a cold start, so fewer and smaller dependencies load faster. And keep server-only modules out of the browser bundle by naming them in <code>browser.excludedModules</code> (a server loader also runs in the browser on a client navigation, so a loader is not enough; see <link to=\"/docs/frontier/security#server-only-code\">Security posture</link>).",
         "<strong>Defer heavy work</strong>: open pools and prime caches in an <code>onStart</code> hook, lazily where possible, not at module top-level.",
-        "<strong>Prefer the fetch adapter on the edge</strong>: the Web-standard path is the lightest on isolate-based runtimes.",
+        "<strong>Prefer the fetch adapter on the edge</strong>: isolate-based runtimes speak the Web-standard <code>Request</code> and <code>Response</code>, and that adapter is written to them, with no Node HTTP layer to load.",
         "<strong>Choose SSG where you can</strong>: a pre-rendered page has no server cold start at all; hydrate for interactivity."
       ]
     },
@@ -67,7 +67,63 @@
     },
     {
       "type": "p",
-      "text": "Enable telemetry and watch the spans around real events before optimising. The per-event span tells you where time actually goes; a few meaningful measurements beat intuition, especially across contexts where the cost profile differs."
+      "text": "Enable telemetry and watch real events before optimising, and know what its automatic span covers: the span named <code>stone.event</code> wraps the kernel middleware chain and your handler, so it is the time the event spent in the kernel. It does not include the adapter's work before and after, nor the cold start, and it cannot tell you where the time went <em>inside</em> the handler. For that, put spans of your own around the operations that matter (<link to=\"/docs/extensions/telemetry#what-it-records\">Telemetry</link>). A few meaningful measurements beat intuition, especially across contexts where the cost profile differs."
+    },
+    {
+      "type": "h3",
+      "id": "where-the-cold-start-goes",
+      "text": "Where the cold start goes"
+    },
+    {
+      "type": "p",
+      "text": "The framework's own setup is small next to loading code. To see your application's share, log the process time in an <code>onStart</code> hook, which fires once when the adapter is listening: that number is everything from the start of the process, loading your bundle included."
+    },
+    {
+      "type": "codetabs",
+      "decl": "p01",
+      "imp": "p02"
+    },
+    {
+      "type": "h3",
+      "id": "what-it-costs-measured",
+      "text": "What it costs, measured"
+    },
+    {
+      "type": "p",
+      "text": "A minimal Node HTTP application (core, http-core and the Node HTTP adapter, one handler that answers JSON), unbundled, on an Apple M2 Pro with Node 24.19.0, timed with <code>performance.now()</code> around the lifecycle hooks:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "What",
+        "Measured"
+      ],
+      "rows": [
+        [
+          "Importing the three packages",
+          "about 60 ms"
+        ],
+        [
+          "Assembling the Blueprint (<code>onPreparingBlueprint</code> to <code>onBlueprintPrepared</code>)",
+          "about 0.6 ms"
+        ],
+        [
+          "From the start of setup to listening (<code>onStart</code>)",
+          "about 1.2 ms"
+        ],
+        [
+          "One request, 5,000 in a row over one keep-alive connection from the same machine",
+          "median 0.09 ms, 95th percentile 0.14 ms, 99th 0.19 ms"
+        ],
+        [
+          "A chain of five trivial pipes, run 200,000 times: <code>Pipeline</code> async, then <code>.sync()</code>",
+          "about 1.7 µs and 0.84 µs per chain, a ratio of about 2"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Read the proportions, not the numbers: loading code dominates a cold start and assembling the Blueprint barely registers, which is why the advice above is about the bundle. The request figure is a floor, with no network, no body and a handler that does nothing; yours adds your own work to it."
     },
     {
       "type": "callout",

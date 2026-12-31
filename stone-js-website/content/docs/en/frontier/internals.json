@@ -14,11 +14,11 @@
     },
     {
       "type": "p",
-      "text": "At startup the CLI has already discovered your modules and their metadata. The <code>BlueprintBuilder</code> runs a pipeline of blueprint middleware that reads that metadata (and your <code>define*</code> modules) and composes the Blueprint. It is then frozen. The long-lived adapter is created and starts listening."
+      "text": "At startup the CLI has already discovered your modules and their metadata. The <code>BlueprintBuilder</code> runs a pipeline of blueprint middleware that reads that metadata (and your <code>define*</code> modules) and composes the Blueprint, announcing each step to the lifecycle hooks: <code>onPreparingBlueprint</code> first, <code>onProcessingBlueprintMiddleware</code> as each middleware is entered and <code>onBlueprintMiddlewareProcessed</code> as each is left, <code>onBlueprintPrepared</code> last. Then the long-lived adapter is created, starts listening and fires <code>onStart</code>. From there the Blueprint is only read: setup writes it, events read it. Nothing seals it, so that rule is a convention of the framework and one to keep, not a lock that would stop you."
     },
     {
       "type": "aphorism",
-      "text": "Setup is a pipeline over the manifest. It runs once, and freezes."
+      "text": "Setup is a pipeline over the manifest. It runs once, and events only read what it wrote."
     },
     {
       "type": "h2",
@@ -27,7 +27,7 @@
     },
     {
       "type": "p",
-      "text": "Between setup and the first event sits one decision: which context. When <code>StoneFactory.run()</code> executes, it resolves a single adapter from the stack. The one whose alias matches the current platform, else the one marked <code>default</code>, else the only one present. That resolution is the contextual collapse, and it happens when the app runs, never at build or deploy. The same artifact, started on Node, collapses to the Node adapter; started on Lambda, to the Lambda one."
+      "text": "Between setup and the first event sits one decision: which context. It is taken by the blueprint middleware <code>SetCurrentAdapter</code>, as the application starts, and <code>StoneFactory.run()</code> then builds the adapter it picked. When the stack holds one adapter, that one wins. Otherwise the first of these that exists: the adapter marked <code>current</code>; the one whose <code>alias</code> matches the alias the running platform declared; the one whose <code>platform</code> matches; the one marked <code>default</code>. With none of them the application stops, before any event, with the error <code>STONE_NO_ADAPTER_RESOLVER</code>, which says to register an adapter or to mark one as the default. That resolution is the contextual collapse, and it happens when the app starts, never at build or deploy. The same artifact, started on Node, collapses to the Node adapter; started on Lambda, to the Lambda one."
     },
     {
       "type": "aphorism",
@@ -45,39 +45,53 @@
         {
           "name": "1. Capture",
           "type": "adapter",
-          "desc": "The adapter receives the platform’s raw cause."
+          "desc": "The adapter receives the platform's raw cause. For this one event a fresh kernel, container and event emitter are built."
         },
         {
-          "name": "2. Normalise",
+          "name": "2. Scope",
+          "type": "kernel",
+          "desc": "The providers' <code>register</code> runs into that container, then <code>onInit</code> fires. The container is the context of this event alone."
+        },
+        {
+          "name": "3. Wrap",
           "type": "adapter",
-          "desc": "It builds an IncomingEvent, the intention."
+          "desc": "The adapter middleware pipeline starts around the rest, on the raw cause and the raw response (<code>onProcessingAdapterMiddleware</code> as each is entered, and <code>onAdapterMiddlewareProcessed</code> as each is left on the way back)."
         },
         {
-          "name": "3. Scope",
+          "name": "4. Normalise",
+          "type": "adapter",
+          "desc": "It builds an <code>IncomingEvent</code>, the intention (<code>onBuildingIncomingEvent</code>)."
+        },
+        {
+          "name": "5. Boot",
           "type": "kernel",
-          "desc": "The kernel creates a fresh container and resolves handlers/services into it."
+          "desc": "The providers' <code>boot</code> runs, then <code>onHandlingEvent</code> and <code>onEvent</code> fire."
         },
         {
-          "name": "4. Pipeline",
+          "name": "6. Pipeline",
           "type": "kernel",
-          "desc": "The event flows through the middleware pipeline to the resolved handler."
+          "desc": "The event flows through the kernel middleware pipeline (<code>onProcessingKernelMiddleware</code> as each is entered, <code>onKernelMiddlewareProcessed</code> as each is left on the way back), to the resolved handler."
         },
         {
-          "name": "5. Handle",
+          "name": "7. Handle",
           "type": "domain",
-          "desc": "Your handler runs and returns a value (or throws)."
+          "desc": "<code>onExecutingEventHandler</code> fires and your handler runs and returns a value, or throws: a throw goes to the error handlers (<code>onExecutingErrorHandler</code>)."
         },
         {
-          "name": "6. Resolve",
+          "name": "8. Resolve",
           "type": "kernel",
-          "desc": "The result (or a mapped error) becomes a response."
+          "desc": "The value, or the mapped error, becomes a response (<code>onPreparingResponse</code>, <code>onResponsePrepared</code>, while the kernel middleware unwind), and <code>onEventHandled</code> fires once they are all out."
         },
         {
-          "name": "7. Emit",
+          "name": "9. Emit",
           "type": "adapter",
-          "desc": "The adapter turns the response into a native effect; the container is discarded."
+          "desc": "The adapter middleware unwinds, then the adapter turns the response into a native effect (<code>onBuildingRawResponse</code>), <code>onTerminate</code> fires, and the container is discarded. A failure of the adapter itself goes to <code>onHandlingAdapterError</code>."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "Only <code>onStart</code> and <code>onStop</code> are about the process. Every other hook is about one event, and runs inside that event's own container. See <link to=\"/docs/essentials/hooks\">Hooks</link> for what each receives."
     },
     {
       "type": "h2",
@@ -87,9 +101,9 @@
     {
       "type": "list",
       "items": [
-        "<strong>Pipeline</strong>: both the build phase (step over the manifest) and the middleware chain (step over the event).",
-        "<strong>Container</strong>: the per-event scope created at step 3 and discarded at step 7.",
-        "<strong>Config</strong>: the frozen Blueprint every step reads."
+        "<strong>Pipeline</strong>: the build phase (a step over the manifest), the adapter middleware and the kernel middleware (a step over the event).",
+        "<strong>Container</strong>: the per-event scope created at step 1 and discarded at step 9.",
+        "<strong>Config</strong>: the Blueprint every step reads, written once by setup."
       ]
     },
     {
