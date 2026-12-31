@@ -24,6 +24,7 @@ const snapshot = join(root, '.stone', 'app-context.json')
 
 const KNOWLEDGE_TOOLS = ['stone_search', 'stone_concept', 'stone_modules', 'stone_best_practices', 'stone_gaps', 'stone_brief']
 const APP_TOOLS = ['stone_describes', 'stone_app', 'stone_routes', 'stone_commands', 'stone_adapters', 'stone_providers', 'stone_kernel', 'stone_key_routes', 'stone_config']
+const CHECK_TOOLS = ['stone_check']
 
 /** Start `stone mcp` and connect to it as an agent would. */
 const connect = async (): Promise<Client> => {
@@ -65,7 +66,7 @@ describe('stone mcp, before the app has ever run', () => {
   it('serves the framework knowledge, a read-only view of the app, and your own tool', async () => {
     const { tools } = await client.listTools()
 
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...KNOWLEDGE_TOOLS, ...APP_TOOLS, 'project_notes'].sort())
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...KNOWLEDGE_TOOLS, ...APP_TOOLS, ...CHECK_TOOLS, 'project_notes'].sort())
   })
 
   it('answers project_notes from stone.config.mjs, in the stone mcp process', async () => {
@@ -158,8 +159,9 @@ describe('stone mcp, after the app has run under stone dev', () => {
     expect(app).toMatchObject({ name: 'agent-superpowers', platform: 'node_http' })
     expect(app.counts.routes).toBeGreaterThanOrEqual(2)
     expect(routes).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: '/tasks', handler: expect.stringContaining('TaskController') }),
-      expect.objectContaining({ path: '/mcp', methods: ['POST'] })
+      expect.objectContaining({ path: '/tasks', method: 'GET', handler: 'TaskController@list' }),
+      expect.objectContaining({ path: '/tasks', method: 'POST', handler: 'TaskController@create' }),
+      expect.objectContaining({ path: '/mcp', method: 'POST' })
     ]))
     expect(config).toBe('agent-superpowers')
   })

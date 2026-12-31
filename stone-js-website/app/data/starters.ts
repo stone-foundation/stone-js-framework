@@ -118,5 +118,6 @@ export const STARTERS: StarterFact[] = [
   blogStarter('agent-superpowers', 'agent-superpowers'),
   blogStarter('openapi-contract', 'openapi-from-your-schemas'),
   blogStarter('signed-url-uploads', 'signed-url-file-uploads'),
+  blogStarter('spec-driven', 'spec-driven-development'),
   ...officialMatrix()
 ]

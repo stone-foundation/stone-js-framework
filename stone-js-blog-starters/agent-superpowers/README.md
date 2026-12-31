@@ -44,8 +44,18 @@ npx stone mcp --init
 That writes (or merges into) `.mcp.json` an entry that runs `npx stone mcp`, without touching your
 other servers. **You never start `stone mcp` yourself.** It speaks MCP over stdio: your agent reads
 `.mcp.json`, spawns the process and talks to it through its standard input and output. Restart your
-agent session after the first `--init`. Claude Code reads `.mcp.json`; for another agent, put the same
-entry in its own MCP configuration.
+agent session after the first `--init`.
+
+Name your assistant and the same command also installs its skills and a context file:
+
+```bash
+npx stone mcp --init --claude     # also --cursor, --codex, --copilot, --gemini, --antigravity, --agents, --all
+npx stone mcp --init --claude --dry-run   # prints what it would write, writes nothing
+```
+
+For Claude Code that creates `CLAUDE.md` (your modules, adapters and scripts, and the traps models
+fall into with Stone.js, inside a block the command owns) and `.claude/skills/stone-js*`. Running it
+again changes nothing, and what you wrote around the block stays yours.
 
 The tools are read-only:
 
@@ -53,19 +63,25 @@ The tools are read-only:
 |---|---|
 | `stone_search`, `stone_concept`, `stone_modules`, `stone_best_practices`, `stone_gaps`, `stone_brief` | the framework. `stone_search` is a plain text match: a keyword such as `adapter` finds things, a whole question finds nothing |
 | `stone_describes`, `stone_app`, `stone_routes`, `stone_commands`, `stone_adapters`, `stone_providers`, `stone_kernel`, `stone_key_routes`, `stone_config` | this app, with secret-looking config keys redacted |
+| `stone_check` | what to change in this app: the same findings as `stone check` |
 | `project_notes` | this project: your own tool, declared in `stone.config.mjs` |
 
 ### Run the app once, so it sees your app
 
 The view of your app is a **snapshot**. When the app starts under `stone dev` (also `stone serve` and
 `stone preview`) the build's plugin makes it write its resolved configuration to
-`.stone/app-context.json`, and `stone mcp` reads that file **when it starts**. No port, no extra route,
+`.stone/app-context.json`, and `stone mcp` reads that file **on every call**. No port, no extra route,
 and nothing in a production build.
 
-So run `npm run dev` before your agent starts the server, and restart the MCP server from your agent
-after you change the app. Until then `stone_describes` answers `"source": "console-boot"` and says
-that the other answers describe the CLI's own boot, which has none of your routes. After it, it
-answers `"source": "running-app"` and `stone_routes` lists `/tasks` and `/mcp`.
+So run `npm run dev` once, and again after you change the app: the running MCP server picks the new
+snapshot up without a restart. Until then `stone_describes` answers `"source": "console-boot"` and
+says that the other answers describe the CLI's own boot, which has none of your routes. After it, it
+answers `"source": "running-app"` and `stone_routes` lists `/tasks` and `/mcp`, one entry per method
+and path.
+
+`stone check` runs the same checks from your terminal without starting a server: each finding says
+where it is, what to change and which documentation page to read (`--json` for a machine, `--strict`
+to count warnings as errors; the exit code is 0, 1 on an error, 2 when it could not run).
 
 ### Your own tools
 
@@ -82,13 +98,15 @@ export default defineBuilderConfig({
 })
 ```
 
-They run inside the `stone mcp` process, not inside your app. On 0.8.20 declare them **without
-arguments**: a tool with an `inputSchema` stops `stone mcp` from starting.
+They run inside the `stone mcp` process, not inside your app. A tool may take arguments: give it an
+`inputSchema`, a Zod shape or a JSON Schema, and the agent is told the arguments and they are
+validated before the handler runs.
 
 ### Agent Skills
 
 The package also ships [Agent Skills](https://agentskills.io) (conventions, routing, adapters). The
-tools say what your app declares, the skills say how to build in Stone.js. For Claude Code:
+tools say what your app declares, the skills say how to build in Stone.js. `--init` with an assistant
+flag installs them (see above); without one, copy them yourself. For Claude Code:
 
 ```bash
 mkdir -p .claude/skills
@@ -140,11 +158,12 @@ pin until that changes.
 - **The knowledge is a curated map, not the API reference.** For detail the agent still needs the docs,
   the skills and your code.
 - **The view of your app is a snapshot,** as of the last start under `stone dev`. Redaction goes by key
-  name: a password inside a URL under an ordinary key is not caught. On 0.8.20, `stone_routes` shows the
-  two routes of a controller as children of `/tasks` whose methods read `[max-depth]`.
-- **`/mcp` has no authentication here.** Anyone who can reach the port can call `create-task`, and
-  `tools/list` shows every caller the whole catalogue. Add `@stone-js/auth` and `auth: true` on the
-  routes before you expose it (see the article and the docs below).
+  name: a password inside a URL under an ordinary key is not caught, and a route's own `auth` option
+  reads `[redacted]` for the same reason.
+- **`/mcp` has no authentication here.** Anyone who can reach the port can list the tools and call
+  `create-task`, because no route declares a guard. Add `@stone-js/auth` and `auth: true` on the routes
+  before you expose it: a tool behind `auth` is then listed only to a signed-in caller, and a call
+  without a token is refused (see the article and the docs below).
 - **The store is in memory** (see above).
 
 ## More

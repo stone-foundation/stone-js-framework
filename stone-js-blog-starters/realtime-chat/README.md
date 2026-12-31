@@ -33,17 +33,6 @@ npm install
 npm run dev          # ws://localhost:8080
 ```
 
-> **On 0.8.20, the first socket a freshly started server accepts is not registered** (fix in review:
-> PR #344). It can send, but it joins nothing and hears nothing. So open one throwaway connection
-> first, and stop it:
->
-> ```bash
-> npm run chat -- warmup     # then Ctrl+C
-> ```
->
-> The tests do the same thing. Once a release with the fix is installed, this step is no longer
-> needed.
-
 Then, in two other terminals, join the room and type:
 
 ```bash
@@ -54,19 +43,18 @@ npm run chat -- bob
 Each line you type is sent to the room. Ana's terminal prints what the room says:
 
 ```text
-* conn_2 joined, 1 online
-* conn_3 joined, 2 online
+* conn_1 joined, 1 online
+* conn_2 joined, 2 online
 ana: hello bob
 bob: hi ana
-* conn_3 left, 1 online
+* conn_2 left, 1 online
 ```
 
-Connection ids are counted from the server's start, so `conn_1` was the throwaway one.
+Connection ids are counted from the server's start, so the first socket is `conn_1`.
 
 The server listens on `ws://localhost:8080`, the adapter's default `stone.adapter.url`. To change it,
 pass the option on the decorator, `@NodeWs({ url: 'ws://localhost:3000' })`: the server binds the host
-and port of that URL. It works at run time, but 0.8.20 does not declare `url` in the decorator's options
-type (also fixed by PR #344), so `npm run typecheck` flags it until then.
+and port of that URL (its scheme and path are ignored).
 
 ## The wire protocol
 
@@ -113,37 +101,36 @@ node dist/server.mjs        # or: npm run preview
 
 ## What this does not do
 
-- **One process holds the sockets.** The `memory` driver reaches the sockets of its own Node process.
-  The `redis` driver publishes every broadcast on a Redis channel, for listeners you register with
-  `realtime.on()`, but the Node adapter does not subscribe its sockets to it, so several socket
-  servers behind a load balancer do not share presence or broadcasts.
-- **A gateway app is not an HTTP app.** `@RealtimeGateway` makes the key router the kernel's event
-  handler, and that cannot live in the same app as the HTTP router: adding `@NodeHttp` to the
-  `Application` makes it refuse to start with a `KeyRoutingError`. The socket server and an HTTP API
-  are two apps.
+- **A socket belongs to one node, and so does presence.** The `memory` driver reaches the sockets of
+  its own Node process. The `redis` driver publishes every broadcast on a Redis channel, and each node
+  delivers it, once, to the sockets it holds, so several socket servers behind a load balancer share
+  broadcasts (delivery is at-most-once, as Redis pub/sub is). Presence is read from the connection
+  store, and the default store is memory: `members()` counts the sockets of this node.
+- **A process runs one adapter.** `@RealtimeGateway` and `@Routing()` can live in the same application
+  (an event that carries a routing key goes to the gateway, any other to the path router), so an HTTP
+  API and this gateway can share a codebase. The process still serves one of them: the one its adapter
+  selection picks. The socket server and the HTTP server are two processes, and a memory broadcaster
+  does not cross the line between them. An HTTP adapter next to a gateway without `@Routing()` refuses
+  to start with a `KeyRoutingError` that says to add it.
 - **No access control on channels or connections.** A subscribe frame is recorded before
   `@OnSubscribe` runs, and an error in the handler does not undo it, so a channel name is not a
   secret. The gateway gets the connection and the frame, not the upgrade request, so there are no
-  headers, cookies or query string to authenticate with, and a member is a connection id (`conn_2`,
-  counted from the server's start), not a user. Mapping one to the other is yours.
+  headers, cookies or query string to authenticate with, and a member is a connection id (`conn_1`,
+  `conn_2`, counted from the server's start), not a user. Mapping one to the other is yours.
 - **Live delivery only.** A broadcast reaches the members it finds when it runs. Nothing is queued for
-  a client that is offline or replayed later, and `RealtimeClient` does not reconnect or resubscribe
-  on its own.
+  a client that is offline or replayed later. `RealtimeClient` reconnects with a capped, jittered
+  backoff and listens again to its channels, but what was sent while it was away is gone. Its
+  `connect()` rejects with a `RealtimeError` that names the endpoint when it cannot connect.
 - **Not wired for API Gateway.** `@stone-js/aws-apigw-ws-adapter` needs more wiring than this starter
-  has: a different broadcaster and connection store, and a way to reach the Management API from the
-  gateway. The article lists what it takes.
+  has: a provider that registers the DynamoDB-backed broadcaster as the default, and a gateway that
+  reads it from `realtimeManager.connection()` when it answers. The adapter hands the Management API
+  endpoint of each event to that broadcaster. The article lists what it takes.
 
-## Notes on 0.8.20
+## Notes
 
-Four things in this starter exist because of the installed versions, and each says so where it lives.
-Remove them when you move to a release that has the fix.
-
-- `app/compat.ts` and the `@KeyRouting({ extractor })` line of `app/Application.ts`: `@stone-js/router`
-  and `@stone-js/realtime` 0.8.20 read the socket event the wrong way (`event.get('metadata')`), so no
-  gateway method is ever called. Fix in review: PR #307. The two shims read `event.metadata`, which is
-  right before and after the fix.
-- `stone.config.mjs` keeps `ws` out of the server bundle. Inside it, `ws` is evaluated after the entry
-  has started the adapter, and the server dies at boot with `WebSocketServer is not a constructor`.
 - `vite` is pinned below 8 in `devDependencies`. Vite 8 does not lower the 2023-11 decorators, so
   `npm test` would fail on the first decorated class.
-- The throwaway first connection, described above (PR #344).
+- `app/compat.ts` is no longer used (two shims for a release that read the socket event the wrong way).
+  Delete it.
+- `stone.config.mjs` has nothing to set: `stone build` bundles `ws` and evaluates it before the
+  application starts.

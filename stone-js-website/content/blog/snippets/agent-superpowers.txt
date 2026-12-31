@@ -1,6 +1,6 @@
 === c01 ===
 npm i -D @stone-js/mcp-dev
-npx stone mcp --init
+npx stone mcp --init --claude
 === c02 ===
 agent -> stone_search { "query": "adapter" }
 stone <- [ { "kind": "concept", "title": "Adapter (Integration)", "text": "One package per platform. …" }, … ]

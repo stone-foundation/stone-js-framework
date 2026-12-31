@@ -90,7 +90,7 @@
     },
     {
       "type": "p",
-      "text": "A route can be scoped to a host with <code>domain</code>. A route with a literal host answers on that host, which is how an admin surface stays apart from the tenant one. Declare it on the route itself, as below: in 0.8.20 a <code>domain</code> set on the controller is not applied to its routes, which then answer on every host. A host pattern such as <code>{tenant}.example.com</code> does not match at all on 0.8.20: the route answers <code>404</code> on every host, so it cannot capture a tenant either, which is why the guard reads <code>event.hostname</code>."
+      "text": "A route can be scoped to a host with <code>domain</code>, on the route or on its controller: a controller's host reaches every route in it. A route with a literal host answers on that host, on any port, and nowhere else, which is how an admin surface stays apart from the tenant one. The dots of a domain are dots, so <code>admin.example.com</code> does not answer on <code>admin-example.com</code>. A host pattern such as <code>{tenant}.example.com</code> matches as well, and the route reads the parameter with <code>event.getParam('tenant')</code>. The guard above still reads <code>event.hostname</code>: a pattern says what a host looks like, not whether the tenant exists, and the guard is the one place that decides."
     },
     {
       "type": "code",
@@ -107,7 +107,7 @@
     },
     {
       "type": "p",
-      "text": "The <code>@stone-js/testing</code> package boots the real app in memory and sends an event through the full kernel, so a test can send the same path to several hosts and read what each one gets. Write the host without a port in a test event: one built with a port is compared with the port, and a route's <code>domain</code> then does not match. A real request whose <code>Host</code> header carries a port still matches."
+      "text": "The <code>@stone-js/testing</code> package boots the real app in memory and sends an event through the full kernel, so a test can send the same path to several hosts and read what each one gets."
     },
     {
       "type": "code",
@@ -123,7 +123,7 @@
       "items": [
         "<strong>It routes, it does not isolate your data.</strong> The guard tells every handler which tenant is calling. Keeping one tenant out of another's rows is the job of your queries: every read and write carries the tenant id.",
         "<strong>Nothing is kept between requests.</strong> The tenant lives on one event and is gone with it. A per-tenant cache, quota counter or settings store belongs to a store or driver you choose, and the guard's lookup runs on every request.",
-        "<strong>On 0.8.20 a host is a filter, not part of a route's identity.</strong> The same method and path cannot be declared for two hosts: the router refuses the second as a duplicate and every request then answers <code>500</code>. Give each surface its own paths, as <code>/admin</code> above. The next release counts the host in a route's identity, so two hosts can share a path, and a genuine duplicate stops the application at start instead (pull request #423, merged).",
+        "<strong>A host is part of a route's identity.</strong> The same method and path can be declared for two hosts, and each host reaches its own handler. Two routes that share the method, the path, the host and the protocol are a duplicate, and the application refuses to start, naming both handlers.",
         "<strong>A host is not a credential.</strong> <code>domain</code> keeps the admin routes off the tenant hosts, it does not authenticate anyone. Guard those routes with auth as well.",
         "<strong>The wildcard is infrastructure.</strong> Pointing <code>*.example.com</code> at your deployment, and a certificate that covers it, are DNS and TLS work outside the framework."
       ]

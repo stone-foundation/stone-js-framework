@@ -64,7 +64,7 @@
     },
     {
       "type": "p",
-      "text": "A failed check throws a <code>ValidationError</code>, and the validation module says nothing about HTTP: the status is your application's call, stated once in an error handler. Without one, 0.8.20 answers <code>500</code>. This handler sends the <code>422</code> that the contract above advertises (see <link to=\"/docs/extensions/validation\">Validation</link>)."
+      "text": "A failed check throws a <code>ValidationError</code>, and the validation module says nothing about HTTP: the status is your application's call. An HTTP application with no handler of its own answers <code>422</code> with the message only. This handler adds the issues, in the shape the contract above advertises (see <link to=\"/docs/extensions/validation\">Validation</link>)."
     },
     {
       "type": "code",
@@ -101,8 +101,8 @@
     {
       "type": "list",
       "items": [
-        "<strong>From the router:</strong> paths, methods, path parameters (<code>:id</code> is published as <code>{id}</code>) and the route <code>name</code> as operation id.",
-        "<strong>From the declarations:</strong> the request from <code>validation</code> (a <code>query</code> schema becomes query parameters), the response and its status from <code>resource</code> (or <code>@Returns()</code>) and the response decorator, protection from <code>auth</code> or <code>@Protect()</code>. A route with no resource is published as a plain <code>200</code>.",
+        "<strong>From the router:</strong> paths, methods, path parameters (<code>:id</code> is published as <code>{id}</code>) and the route <code>name</code> as operation id. The module's own routes (<code>/openapi.json</code>, <code>/docs</code>) and the <code>HEAD</code> the router adds to every <code>GET</code> are left out.",
+        "<strong>From the declarations:</strong> the request from <code>validation</code> (a <code>query</code> schema becomes query parameters), the response and its status from <code>resource</code> (or <code>@Returns()</code>) and the response decorator, protection from <code>auth</code> or <code>@Protect()</code>. A route with no resource is published as a plain <code>200</code>. A <code>GET</code> on <code>/tasks</code> next to a <code>GET</code> on <code>/tasks/:id</code> is published as an array of the item.",
         "<strong>What it cannot know</strong> goes under <code>contract</code> on the route: a summary, tags, extra responses. What you write there wins, and <code>contract: false</code> keeps an endpoint out."
       ]
     },
@@ -116,7 +116,7 @@
     },
     {
       "type": "p",
-      "text": "The server URL in the document is the host that answered, and on a local run that is <code>http://localhost</code> without the port. Declare <code>servers</code> when clients should call another address (a proxy, a gateway stage, a local port). The starter does it from the environment: <code>PUBLIC_URL</code> when set, else <code>localhost</code> on <code>PORT</code> (8080 by default)."
+      "text": "The server URL in the document is the origin that answered, port included: <code>http://localhost:8080</code> on a local run. Declare <code>servers</code> when clients should call another address (a proxy, a gateway stage). The starter does it from the environment: <code>PUBLIC_URL</code> when set, else <code>localhost</code> on <code>PORT</code> (8080 by default)."
     },
     {
       "type": "code",
@@ -134,10 +134,9 @@
     {
       "type": "list",
       "items": [
-        "<strong>It does not derive error responses.</strong> State them under <code>contract.responses</code>. A resource describes one item, so state a list as an array there too.",
-        "<strong>Not every validator converts.</strong> Zod 3 and 4, and any schema exposing <code>toJSONSchema()</code>, are converted, and a plain JSON Schema passes through. Valibot is not converted, and its schema object would be embedded as is: describe its payload as JSON Schema under <code>contract.request</code>, which wins over what <code>validation</code> says.",
-        "<strong>It publishes OpenAPI 3.0.3.</strong> A protected route names a <code>bearerAuth</code> scheme (<code>securityScheme</code> renames it) that the document does not define.",
-        "<strong>It lists its own routes.</strong> <code>/openapi.json</code> and <code>/docs</code> appear in <code>paths</code>, and every <code>GET</code> is also published as <code>HEAD</code> with the same <code>operationId</code>, which the OpenAPI specification does not allow (an operation id must be unique).",
+        "<strong>It does not derive error responses.</strong> State them under <code>contract.responses</code>. Nor can it tell a list it has no sign of: a handler that returns many models on a path with no item route below it takes <code>collection: true</code> on its response, and <code>collection: false</code> corrects a list that is not one.",
+        "<strong>Not every validator converts.</strong> Zod 3 and 4, and any schema exposing <code>toJSONSchema()</code>, are converted, and a plain JSON Schema passes through. A library that describes itself through Standard JSON Schema is converted through it. Any other, Valibot for one, is published as <code>{ description, \"x-stone-unconverted\": \"valibot\" }</code>, a valid schema that says it was not described, and the gap is reported on the console. Describe its payload as JSON Schema under <code>contract.request</code>, which wins over what <code>validation</code> says.",
+        "<strong>It publishes OpenAPI 3.0.3.</strong> What a schema brings from a later draft is written the 3.0 way. A protected route names a <code>bearerAuth</code> scheme (<code>securityScheme</code> renames it), and the document defines it as an HTTP bearer scheme.",
         "<strong>The explorer comes from a CDN.</strong> <code>/docs</code> loads Swagger UI from unpkg, so it needs outbound network access."
       ]
     },

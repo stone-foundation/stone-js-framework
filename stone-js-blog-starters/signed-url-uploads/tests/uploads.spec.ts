@@ -67,8 +67,9 @@ describe('POST /uploads/sign', () => {
     expect(url.origin).toBe(process.env.UPLOADS_ENDPOINT)
     expect(url.pathname).toBe(`/uploads/${target.key}`)
     expect(url.searchParams.get('X-Amz-Expires')).toBe('300')
-    // the announced size is signed: S3 refuses a body of another length
+    // the announced size and type are signed: S3 refuses a body of another length or another type
     expect(url.searchParams.get('X-Amz-SignedHeaders')).toContain('content-length')
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toContain('content-type')
   })
 
   it('does not carry the checksum of an empty body in the URL', async () => {
@@ -159,19 +160,28 @@ describe('sign, upload, complete', () => {
     expect(s3.requests).toEqual([])
   })
 
-  it('deletes and refuses an upload of the wrong type: the signature does not stop it on S3', async () => {
+  it('does not accept a body of another type than the one signed', async () => {
     const app = await createTestApp()
     const target = await sign(app, { contentType: 'video/mp4', size: 4 })
 
-    // S3 does not sign Content-Type, so the client can send another one and storage accepts it.
+    // The S3 driver signs the Content-Type it was given: storage refuses any other one.
     const put = await upload(target, 'PK\u0003\u0004', { 'content-type': 'application/zip' })
-    expect(put.status).toBe(200)
-    expect(s3.objects.has(target.key)).toBe(true)
 
-    const response = await post(app, '/uploads/complete', { key: target.key, title: 'x' })
+    expect(put.status).toBe(403)
+    expect(s3.objects.has(target.key)).toBe(false)
+    expect((await post(app, '/uploads/complete', { key: target.key, title: 'x' })).statusCode).toBe(400)
+  })
+
+  it('deletes and refuses an object whose type is not allowed, however it got there', async () => {
+    const app = await createTestApp()
+    const key = `uploads/${crypto.randomUUID()}`
+    // What a disk that cannot bind the type (Azure Blob) would let through: /complete still checks.
+    s3.putVirtual(key, 4, 'application/zip')
+
+    const response = await post(app, '/uploads/complete', { key, title: 'x' })
 
     expect(response.statusCode).toBe(400)
-    expect(s3.objects.has(target.key)).toBe(false)
+    expect(s3.objects.has(key)).toBe(false)
   })
 
   it('deletes and refuses an object larger than the limit', async () => {

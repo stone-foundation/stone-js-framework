@@ -6,8 +6,7 @@ import { makeIncomingHttpEvent } from '@stone-js/testing/http'
  * The whole application, booted in memory and asked real questions, one host at a time.
  *
  * Nothing is mocked: `createTestApp()` discovers `app/**` and the event goes through the same kernel
- * production runs. Hosts are written without a port, because a route's `domain` is compared with the
- * host as it is written.
+ * production runs.
  */
 const app = await createTestApp()
 const get = async (url: string): Promise<TestResponse<OutgoingHttpResponse>> =>
@@ -61,6 +60,11 @@ describe('tenant by subdomain', () => {
     expect(admin.json()).toEqual({ surface: 'admin' })
     expect((await get('http://acme.example.com/admin')).statusCode).toBe(404)
     expect((await get('http://globex.example.com/admin')).statusCode).toBe(404)
+  })
+
+  it('matches the admin host on any port, as a development server receives it', async () => {
+    expect((await get('http://admin.example.com:3000/admin')).json()).toEqual({ surface: 'admin' })
+    expect((await get('http://admin-example.com/admin')).statusCode).toBe(404)
   })
 
   it('never lets a query string choose the tenant', async () => {

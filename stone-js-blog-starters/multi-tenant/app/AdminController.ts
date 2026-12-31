@@ -4,9 +4,8 @@ import { JsonHttpResponse } from '@stone-js/http-core'
 /**
  * AdminController
  *
- * The admin surface lives on its own host. The host is declared on the route itself, not on the
- * controller: in 0.8.20 a `domain` set on a controller is not applied to its routes, which would then
- * answer on every host.
+ * The admin surface lives on its own host. The host is declared on the route here; a `domain` on
+ * the controller would reach every route in it as well.
  *
  * A host is a filter, not a credential. Guard these routes with auth as well.
  */

@@ -4,11 +4,6 @@ import { Routing } from '@stone-js/router'
 import { CloudFile } from '@stone-js/cloud-file'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
-// From @aws-sdk/client-s3 3.729, the signed upload URL carries a checksum of an empty body, which
-// S3 does not accept for a real file. Ask the SDK to compute a checksum only when an operation
-// requires one. A value you set yourself wins. Delete this line once the S3 driver no longer adds it.
-process.env.AWS_REQUEST_CHECKSUM_CALCULATION ??= 'WHEN_REQUIRED'
-
 // Only for an S3-compatible store (Cloudflare R2, MinIO, DigitalOcean Spaces...). Leave it unset for AWS S3.
 const endpoint = getString('UPLOADS_ENDPOINT', '')
 

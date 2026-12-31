@@ -1,6 +1,5 @@
 import { IncomingEvent } from '@stone-js/core'
-import { connectionOf } from './compat'
-import { Broadcaster, RealtimeGateway, OnSubscribe, OnDisconnect, OnEvent } from '@stone-js/realtime'
+import { Broadcaster, RealtimeGateway, OnSubscribe, OnDisconnect, OnEvent, connectionOf } from '@stone-js/realtime'
 
 /** A chat message on the room. */
 export interface ChatMessage {

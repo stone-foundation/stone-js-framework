@@ -40,9 +40,9 @@ what is correct, and the code is judged against it. Read this file, then `specs/
 
 ## Stone.js facts that matter here
 
-- Validate with the route option: `@Post('/', { validation: NewTask })`, with `@Validation()` on the application. Do not use `validate({ body })` as route middleware: on 0.8.20 it answers 500.
-- Read the parsed input with `event.getMetadataValue('validatedBody')`. Do not use `event.get('body')` for input: `get(key)` looks in the route parameters, the body, the query and the metadata, so a client can fill a key you believed was yours. Use `getBody()`, `getQuery()`, `getParam()`, `getUser()`.
-- A failed validation throws `ValidationError`. `app/ValidationErrorHandler.ts` turns it into the `422` the spec describes. Keep it.
+- Validate with the route option: `@Post('/', { validation: NewTask })`, with `@Validation()` on the application. The route option is what the contract and an agent's tool arguments are derived from.
+- Read the parsed input with `event.getMetadataValue('validatedBody')`. Do not use `event.get('body')` for input: `get(key)` looks in the route parameters, the body, the query and the metadata, so a client can fill a key you believed was yours (a request that carries a field named `validatedBody` is refused with a `422`, but do not rely on it). Use `getBody()`, `getQuery()`, `getParam()`, `getUser()`.
+- A failed validation throws `ValidationError`, which answers `422` with a message and no reasons when nothing else handles it. `app/ValidationErrorHandler.ts` adds the reasons per place the spec describes, and the handler of the application wins. Keep it.
 - The container hands a proxy to the constructor: destructure it (`constructor ({ taskService })`), never `constructor (private readonly taskService)`.
 - Decorators are TC39 (2023-11). `tsconfig.json` sets `experimentalDecorators: true` because the published typings need it. Do not change it. Run tests with `npm test` (`stone test`), which sets the decorator semantics for you.
 - A service is `@Service({ alias: 'taskService' })`. Put business rules in plain functions under `app/domain/` so they run the same way from a route, a test or a command.
