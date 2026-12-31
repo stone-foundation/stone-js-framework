@@ -42,6 +42,6 @@ describe('@Telemetry', () => {
     expect((getBlueprint(First, { stone: {} }) as any).stone.telemetry.serviceName).toBe('a')
     expect((getBlueprint(Second, { stone: {} }) as any).stone.telemetry.serviceName).toBe('b')
     // This blueprint ships defaults, so the check is that they are untouched, not that the key is absent.
-    expect(telemetryBlueprint.stone.telemetry).toEqual({ enabled: true, serviceName: 'stone-app' })
+    expect(telemetryBlueprint.stone.telemetry).toEqual({ enabled: true })
   })
 })

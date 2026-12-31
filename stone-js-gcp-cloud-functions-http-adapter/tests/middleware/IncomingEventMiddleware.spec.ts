@@ -89,7 +89,8 @@ describe('IncomingEventMiddleware', () => {
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('headers', mockContext.rawEvent?.headers)
   })
 
-  it('adds the framework-parsed body, the raw payload, and a safe method override', async () => {
+  it('adds the framework-parsed body, the raw payload, and a safe method override, once the application turned it on', async () => {
+    mockBlueprint.get.mockImplementation((key: string, defaultValue: any) => key === 'stone.http.allowMethodOverride' ? true : defaultValue)
     vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
     vi.mocked(getProtocol).mockReturnValue('http')
     vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
@@ -107,6 +108,22 @@ describe('IncomingEventMiddleware', () => {
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: '{"name":"x"}' })
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'DELETE')
     expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('leaves the method of a POST alone until the application turns the override on', async () => {
+    vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
+    vi.mocked(getProtocol).mockReturnValue('http')
+    vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
+    vi.mocked(proxyAddr.all).mockReturnValue(['127.0.0.1'])
+    vi.mocked(isIpTrusted).mockReturnValue(vi.fn().mockReturnValue(true))
+    vi.mocked(CookieCollection.create).mockReturnValue({} as any)
+
+    mockContext.rawEvent.method = 'POST'
+    ;(mockContext.rawEvent as any).body = { $method$: 'DELETE', name: 'x' }
+
+    await middleware.handle(mockContext, next)
+
+    expect(mockContext.incomingEventBuilder?.add).not.toHaveBeenCalledWith('method', 'DELETE')
   })
 
   it('should extract URL correctly', () => {

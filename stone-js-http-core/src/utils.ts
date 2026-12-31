@@ -338,7 +338,7 @@ const OVERRIDABLE_METHODS = new Set(['PUT', 'PATCH', 'DELETE'])
  * condition, any request could turn itself into a `DELETE` and go around the checks that look at the
  * method (CSRF above all). It is honoured only when ALL of these hold:
  *
- * - the application did not turn it off (`stone.http.allowMethodOverride`, `true` by default), and
+ * - the application turned it on (`stone.http.allowMethodOverride`, `false` by default: it is an opt-in), and
  * - the method the request was sent with is `POST`, never an upgrade of a `GET`, and
  * - the method it asks for is `PUT`, `PATCH` or `DELETE`, in any case.
  *

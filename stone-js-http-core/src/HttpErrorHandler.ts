@@ -8,10 +8,23 @@ import {
   methodNotAllowedHttpResponse
 } from './HttpResponse'
 import statuses from 'statuses'
+import { errorStatusCode } from './utils'
 import { HttpError } from './errors/HttpError'
 import { IncomingHttpEvent } from './IncomingHttpEvent'
 import { OutgoingHttpResponse } from './OutgoingHttpResponse'
 import { IntegrationError, ILogger, IErrorHandler } from '@stone-js/core'
+
+/**
+ * The body a client reads when it asks for JSON and the request failed.
+ *
+ * `error` is the message, always there. `code` is the stable identifier of the error (`RATE_LIMIT_EXCEEDED`),
+ * there when the error carries one: it is what a client matches on, because a message is written for a
+ * person and may change. Only a client error (4xx) carries it: what a server error says stays in the log.
+ */
+export interface HttpErrorBody {
+  error: string
+  code?: string
+}
 
 /**
  * HttpErrorHandler options.
@@ -59,8 +72,11 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
 
     const httpError = error as HttpError
     const types = ['json', 'html', 'xml', 'text']
-    const message = (error: string): string | { error: string } => {
-      return event.preferredType(types, 'html') === 'json' ? { error } : error
+    const code = this.clientErrorCode(httpError)
+    const message = (error: string): string | HttpErrorBody => {
+      if (event.preferredType(types, 'html') !== 'json') { return error }
+
+      return code === undefined ? { error } : { error, code }
     }
 
     const response = {
@@ -109,7 +125,7 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
    */
   private fromDeclaredStatus (
     error: HttpError,
-    message: (error: string) => string | { error: string }
+    message: (error: string) => string | HttpErrorBody
   ): () => OutgoingHttpResponse {
     const statusCode = error.statusCode
 
@@ -123,5 +139,21 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
       : error.statusMessage ?? error.message
 
     return () => createHttpResponse(message(text), statusCode, error.headers ?? {})
+  }
+
+  /**
+   * The stable `code` of an error, when a client may read it.
+   *
+   * A code identifies the kind of failure (`RATE_LIMIT_EXCEEDED`) without depending on its wording, so a
+   * client can match on it. It is given for a client error only: the `code` of a server error may be
+   * the one of the system that failed (`ECONNREFUSED`), and that stays in the log with the message.
+   *
+   * @param error - The error that is answered.
+   * @returns The code, or undefined when the error has none or is a server error.
+   */
+  private clientErrorCode (error: HttpError): string | undefined {
+    const { code } = error as { code?: unknown }
+
+    return typeof code === 'string' && code.length > 0 && errorStatusCode(error) < 500 ? code : undefined
   }
 }

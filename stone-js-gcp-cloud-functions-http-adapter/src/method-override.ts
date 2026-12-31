@@ -16,7 +16,7 @@ const OVERRIDABLE_METHODS = new Set(['PUT', 'PATCH', 'DELETE'])
  * DELETE and bypass method-based access/CSRF checks.
  *
  * This gates the override so it is only honoured when ALL hold:
- * - it is explicitly enabled (`stone.http.allowMethodOverride`, default true), and
+ * - it is explicitly enabled (`stone.http.allowMethodOverride`, `false` by default: an opt-in), and
  * - the ORIGINAL method is `POST` (never upgrade a GET), and
  * - the target is a safe, whitelisted method (`PUT`/`PATCH`/`DELETE`).
  *
@@ -32,7 +32,7 @@ export function resolveMethodOverride (
   rawEvent: IncomingMessage,
   bodyOverride?: unknown
 ): string | undefined {
-  if (!blueprint.get<boolean>('stone.http.allowMethodOverride', true)) { return undefined }
+  if (!blueprint.get<boolean>('stone.http.allowMethodOverride', false)) { return undefined }
   if (String(rawEvent.method ?? '').toUpperCase() !== 'POST') { return undefined }
 
   const headerOverride = rawEvent.headers['x-http-method-override']

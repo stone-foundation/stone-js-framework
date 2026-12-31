@@ -79,7 +79,7 @@ export interface ITelemetry {
 export interface TelemetryOptions {
   /** Master switch. Default `true`. */
   enabled?: boolean
-  /** Service name stamped on every record. Default `stone-app`. */
+  /** Service name stamped on every record. Defaults to `stone.name`, the name of the application. */
   serviceName?: string
   /** The exporter. Defaults to the console exporter. */
   exporter?: TelemetryExporter

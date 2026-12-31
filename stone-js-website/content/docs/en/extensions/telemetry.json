@@ -59,8 +59,8 @@
         {
           "name": "stone.telemetry.serviceName",
           "type": "string",
-          "default": "'stone-app'",
-          "desc": "The service name stamped on every record. It is not the application name unless you set it."
+          "default": "stone.name",
+          "desc": "The service name stamped on every record. It is the name of the application (<code>stone.name</code>, the one <code>/version</code> answers) unless you set another."
         },
         {
           "name": "stone.telemetry.exporter",

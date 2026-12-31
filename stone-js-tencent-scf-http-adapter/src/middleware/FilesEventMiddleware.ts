@@ -61,8 +61,8 @@ export class FilesEventMiddleware {
    * The method a form asks for, when it may have it.
    *
    * It is decided by the one rule of the Node HTTP adapter (`resolveHttpMethodOverride`): only a `POST`
-   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application did not turn it
-   * off with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
+   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application turned it
+   * on with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
    * Taken as it came, a `GET` could turn itself into a `DELETE`.
    *
    * @param rawEvent - The raw event from the platform.
@@ -76,7 +76,7 @@ export class FilesEventMiddleware {
       method,
       headers,
       bodyOverride,
-      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', true)
+      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', false)
     })
   }
 

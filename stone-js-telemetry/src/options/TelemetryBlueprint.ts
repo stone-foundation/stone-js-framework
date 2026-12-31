@@ -33,8 +33,7 @@ export interface TelemetryBlueprint extends StoneBlueprint {
 export const telemetryBlueprint: TelemetryBlueprint = {
   stone: {
     telemetry: {
-      enabled: true,
-      serviceName: 'stone-app'
+      enabled: true
     },
     providers: [
       TelemetryServiceProvider
