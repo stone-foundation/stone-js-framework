@@ -20,7 +20,8 @@ vi.mock('yargs', () => ({
   default: vi.fn(() => mockBuilderFn())
 }))
 
-vi.mock('yargs/helpers', () => ({
+vi.mock('yargs/helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('yargs/helpers')>()),
   hideBin: vi.fn(() => [])
 }))
 

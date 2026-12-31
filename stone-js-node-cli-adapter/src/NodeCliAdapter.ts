@@ -15,7 +15,7 @@ import {
   IncomingEventOptions
 } from '@stone-js/core'
 import process, { argv } from 'node:process'
-import { hideBin } from 'yargs/helpers'
+import { hideBin, Parser } from 'yargs/helpers'
 import yargs, { BuilderCallback } from 'yargs'
 import { CommandOptions } from './decorators/Command'
 import { RawResponseWrapper } from './RawResponseWrapper'
@@ -108,7 +108,8 @@ NodeCliAdapterContext
 
     const version = this.blueprint.get<string>('stone.adapter.version', DEFAULT_VERSION)
     const scriptName = this.blueprint.get<string>('stone.adapter.scriptName', 'stone')
-    const executionContext = yargs(hideBin(argv)).help().version(version).scriptName(scriptName)
+    const args = hideBin(argv)
+    const executionContext = yargs(args).help(!this.isDelegatedToWildcard(args)).version(version).scriptName(scriptName)
     const rawEvent = await this.registerAppCommands(executionContext).makeRawEvent(executionContext)
     const response = await this.eventListener(rawEvent, executionContext)
 
@@ -122,6 +123,23 @@ NodeCliAdapterContext
     this.applyExitCode(response)
 
     return response as ExecutionResultType
+  }
+
+  /**
+   * Whether the task typed is one this program does not know, and so is handed to its wildcard command.
+   *
+   * A wildcard command stands for another program (the CLI hands the commands of the application to
+   * the application's own console). What follows the task is that program's to read, `--help` included:
+   * read here, it would print the help of this program, which has nothing to say about the command.
+   *
+   * @param args - The command line, without the node binary and the script.
+   * @returns True when the task is unknown here and a wildcard command is registered.
+   */
+  private isDelegatedToWildcard (args: string[]): boolean {
+    const [task] = Parser(args)._
+    const names = this.commands.flatMap(({ options }) => [options.name, ...[options.alias ?? []].flat()])
+
+    return task !== undefined && names.includes('*') && !names.includes(String(task))
   }
 
   /**

@@ -36,6 +36,8 @@ export interface FixtureSteps {
   build?: string
   dev?: string
   preview?: string
+  /** What `stone <command>` does to prepare the application's own console, the file `.stone/console.mjs`. */
+  console?: string
   /** How `stone dev` supervises the target. Defaults to `self-hosted`. */
   devMode?: 'supervised' | 'self-hosted'
 }
@@ -64,9 +66,10 @@ process.on('SIGTERM', stop)
  * (`CliError`) and nothing is installed: the run uses the code under test and needs no network.
  *
  * @param steps - What the `fixture` target does for each command.
+ * @param extraFiles - More files for the project, by path relative to it.
  * @returns The project directory, symlinks resolved.
  */
-export function createCliProject (steps: FixtureSteps = {}): string {
+export function createCliProject (steps: FixtureSteps = {}, extraFiles: Record<string, string> = {}): string {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'stone-cli-process-')))
   directories.push(dir)
 
@@ -78,6 +81,8 @@ export function createCliProject (steps: FixtureSteps = {}): string {
     'server.mjs': SERVER_SOURCE,
     'stone.config.mjs': `
       import { CliError } from '@stone-js/cli'
+      import { join } from 'node:path'
+      import { mkdirSync, writeFileSync } from 'node:fs'
 
       export default {
         target: 'fixture',
@@ -92,7 +97,7 @@ export function createCliProject (steps: FixtureSteps = {}): string {
             resolver: () => ({
               ${method('build', steps.build)},
               ${method('dev', steps.dev)},
-              ${method('preview', steps.preview)}
+              ${method('preview', steps.preview)}${steps.console === undefined ? '' : `,\n              ${method('console', steps.console)}`}
             })
           }
         }
@@ -100,7 +105,8 @@ export function createCliProject (steps: FixtureSteps = {}): string {
     `
   }
 
-  for (const [file, content] of Object.entries(files)) {
+  for (const [file, content] of Object.entries({ ...files, ...extraFiles })) {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
     writeFileSync(path.join(dir, file), content, 'utf-8')
   }
 
