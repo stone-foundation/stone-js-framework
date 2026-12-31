@@ -278,8 +278,8 @@ rather than code that ships and decides not to run.
 The hook is joined to every entry the build generates, and the one a browser loads is among them. None
 of this package reaches a page: `@stone-js/mcp-dev` is on the default list of
 `stone.builder.browser.excludedModules`, so the import is removed from the browser build, and the
-package has a `browser` export condition that resolves to a stand-in with the same `publishAppContext`
-and no Node code, for a bundler that keeps the import anyway.
+package has a `browser` export condition that resolves to a stand-in for the one function the hook
+calls, with no Node code in it, for a bundler that keeps the import anyway.
 
 A file rather than a dev endpoint, deliberately: the Blueprint is assembled once before the first
 event and then read, so publishing it at boot *is* the value, not a snapshot of something moving. It
