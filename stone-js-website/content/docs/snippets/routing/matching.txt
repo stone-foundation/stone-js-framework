@@ -1,0 +1,114 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler()
+export class TaskController {
+  @Get('/tasks/:id', { rules: { id: /\d+/ } })   // /tasks/42
+  show () { /* ... */ }
+
+  @Get('/tasks/:slug', { rules: { slug: /[a-z-]+/ } })   // /tasks/ship-the-docs
+  showBySlug () { /* ... */ }
+}
+=== c02 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TenantService { dashboard: (tenant: string) => unknown }
+
+// The controller is scoped to a host: every route in it answers on {tenant}.example.com only.
+@EventHandler('/', { domain: '{tenant}.example.com' })
+export class TenantController {
+  private readonly tenants: TenantService
+  constructor ({ tenants }: { tenants: TenantService }) { this.tenants = tenants }
+
+  @Get('/dashboard')
+  dashboard (event: IncomingHttpEvent) {
+    const tenant = event.getParam<string>('tenant', '')      // from the host, not the path
+    return this.tenants.dashboard(tenant)
+  }
+}
+=== c03 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+
+@EventHandler()
+export class HookController {
+  @Post('/hook', { protocolPolicy: 'force-https' })   // only over https
+  receive () { return { received: true } }
+}
+=== c04 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const showTask = () => { /* ... */ }
+const showBySlug = () => { /* ... */ }
+
+export const routes = defineRoutes([
+  [showTask, { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ } }],             // /tasks/42
+  [showBySlug, { path: '/tasks/:slug', method: 'GET', rules: { slug: /[a-z-]+/ } }]   // /tasks/ship-the-docs
+])
+=== c05 compile ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+
+class TenantController {
+  constructor ({ tenants }) { this.tenants = tenants }
+
+  dashboard (event) {
+    const tenant = event.getParam('tenant', '')          // from the host, not the path
+    return this.tenants.dashboard(tenant)
+  }
+}
+
+// The group carries the host, and its children answer on it.
+export const routes = defineRoutes([{
+  path: '/',
+  domain: '{tenant}.example.com',
+  children: [
+    { path: '/dashboard', method: 'GET', handler: defineEventHandler(TenantController, { isClass: true, action: 'dashboard' }) }
+  ]
+}])
+=== c06 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TenantService { dashboard: (tenant: string) => unknown }
+
+@EventHandler('/')
+export class SiteController {
+  @Get('/admin', { domain: 'admin.example.com' })   // only on that exact host
+  admin () { return 'admin' }
+}
+
+// {tenant} matches any label, "admin" included: the rule refuses that one.
+@EventHandler('/', { domain: '{tenant}.example.com', rules: { tenant: /(?!admin\.)[a-z0-9-]+/ } })
+export class TenantController {
+  private readonly tenants: TenantService
+  constructor ({ tenants }: { tenants: TenantService }) { this.tenants = tenants }
+
+  @Get('/dashboard')
+  dashboard (event: IncomingHttpEvent) { return this.tenants.dashboard(event.getParam<string>('tenant', '')) }
+}
+=== c07 skip: framework: TS2769 a factory pair, dashboard = ({ tenants }) => ..., is not assignable to the route pairs of defineRoutes (FactoryEventHandler types its resolver as optional, and a factory pair cannot sit in the same list as a function pair), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const admin = () => 'admin'
+const dashboard = ({ tenants }) => (event) => tenants.dashboard(event.getParam('tenant', ''))
+
+export const routes = defineRoutes([
+  // only on that exact host
+  [admin, { path: '/admin', method: 'GET', domain: 'admin.example.com' }],
+  // {tenant} matches any label, "admin" included: the rule refuses that one
+  [dashboard, {
+    isFactory: true,
+    path: '/dashboard',
+    method: 'GET',
+    domain: '{tenant}.example.com',
+    rules: { tenant: /(?!admin\.)[a-z0-9-]+/ }
+  }]
+])
+=== c08 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const receive = () => ({ received: true })
+
+export const routes = defineRoutes([
+  [receive, { path: '/hook', method: 'POST', protocolPolicy: 'force-https' }]   // only over https
+])

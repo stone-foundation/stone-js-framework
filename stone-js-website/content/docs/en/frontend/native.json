@@ -1,0 +1,256 @@
+{
+  "head": {
+    "title": "Native screens",
+    "description": "The React Native renderer: your pages become screens, the screens form a stack, and navigation goes through the router."
+  },
+  "eyebrow": "Frontend",
+  "title": "Native screens",
+  "lead": "<code>@stone-js/use-react-native</code> is the view dimension on a phone. A resolved route becomes a screen, screens form a stack, and everything a page is made of comes from the same place the web renderer takes it from. There is no native variant of a page to learn.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "a-screen-is-a-page",
+      "text": "A screen is a page"
+    },
+    {
+      "type": "p",
+      "text": "The <code>@Page</code> decorator, layouts, error pages, view providers and the hooks all come from <code>@stone-js/use-react-core</code>, shared with <link to=\"/docs/frontend\">the web renderer</link>. A component imports them from the renderer it runs on, and nothing else changes."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/TaskScreen.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "On a phone there are no meta tags, so <code>head</code> means something slightly different and nothing more: the title is what a navigator shows in its header."
+    },
+    {
+      "type": "h2",
+      "id": "the-stack-as-plain-state",
+      "text": "The stack, as plain state"
+    },
+    {
+      "type": "p",
+      "text": "This is the seam of the whole renderer. A browser has one document and replaces its contents; a phone has a stack of screens, each keeping its own state, with a back gesture that pops the top one. So the renderer does not render: it puts what the kernel resolved onto a stack, and whatever displays screens reacts."
+    },
+    {
+      "type": "aphorism",
+      "text": "The stack is public state, which is what lets you choose who displays it."
+    },
+    {
+      "type": "p",
+      "text": "Keeping it as plain state, with no React and no navigation library in sight, has three consequences worth naming. A first run works with nothing installed. A real navigator can drive itself from the same object without this package depending on it. And the navigation semantics are testable without a device."
+    },
+    {
+      "type": "h2",
+      "id": "showing-the-screens",
+      "text": "Showing the screens"
+    },
+    {
+      "type": "h3",
+      "id": "the-floor",
+      "text": "The floor"
+    },
+    {
+      "type": "p",
+      "text": "<code>StoneNativeApp</code> shows the screen on top of the stack. It is the simplest thing that works, with nothing to install and nothing to link."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "App.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h3",
+      "id": "a-real-navigator",
+      "text": "A real navigator"
+    },
+    {
+      "type": "p",
+      "text": "The platform's own transitions, the swipe-back gesture, the hardware back button, and a screen keeping its own state while another covers it are things only a native navigator gives you, and none of them can be imitated in JavaScript. Two commands and one import away."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "App.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "Nothing about your pages changes. Each screen becomes a native one, keyed by its own identity so the navigator keeps its state as the stack grows, and titled from the page's <code>head</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Behind a subpath, and depending on nothing",
+      "body": "<code>StoneNativeStack</code> lives behind <code>/navigation</code> so React Navigation and its native dependencies stay optional: an application happy with the floor installs none of them, and a bundler never looks for them. The package's main entry imports nothing from them at all."
+    },
+    {
+      "type": "h2",
+      "id": "the-one-thing-worth-understanding",
+      "text": "The one thing worth understanding"
+    },
+    {
+      "type": "p",
+      "text": "There are two stacks and one truth. The router owns navigation, so Stone's stack is the truth and the navigator displays it. A screen can then leave the navigator for two different reasons, and only one of them needs answering."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The user swiped back</strong>, or pressed the hardware button. The navigator removed the screen and the framework knows nothing about it, so its stack still has the screen on top. It gets popped, and the two agree again.",
+        "<strong>The framework popped it already</strong>, through <code>useGoBack</code> or a reset. The navigator is only catching up with a render it was given, and popping again would eat the screen underneath."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Comparing the departing screen's key with what the stack now has on top separates the two exactly, with no flag to keep and no window in which a fast double-back does the wrong thing. That comparison is <code>shouldPopStone</code>, exported next to the component, and it is the part to read before writing your own navigator."
+    },
+    {
+      "type": "h2",
+      "id": "navigating",
+      "text": "Navigating"
+    },
+    {
+      "type": "p",
+      "text": "Navigation goes through the router, so the route is matched, its loader runs and its middleware runs, exactly as they would for a deep link. A screen never renders another screen itself."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/TaskList.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "<code>useGoBack()</code> returns <code>{ goBack, canGoBack }</code>. Wire <code>goBack</code> to your header button and to Android's hardware button, and let the platform leave the application when <code>canGoBack</code> is false. The stack never pops its last screen: an application always displays something, and a back gesture on the first screen is the platform's business."
+    },
+    {
+      "type": "h2",
+      "id": "nothing-lists-your-screens",
+      "text": "Nothing lists your screens"
+    },
+    {
+      "type": "p",
+      "text": "A web application never lists its pages: the build collects them. A native one should not have to either, and the only reason it once did is that collection is a bundler question. The web build asks Vite for <code>import.meta.glob</code>; Metro has no such thing and would not understand one."
+    },
+    {
+      "type": "p",
+      "text": "So the question is answered before any bundler runs. <code>withStone</code> wraps a Metro configuration, collects everything under <code>app/</code> and writes <code>.stone/modules.ts</code>: real static imports, which is what Metro needs to see, extensionless so per-platform files such as <code>HomePage.ios.tsx</code> still win as they would for hand-written code, and sorted so the file is byte-identical between two runs on the same tree."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "metro.config.js",
+      "lang": "js"
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "index.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Why the Metro configuration and not a command",
+      "body": "Metro loads that file whatever brought it up, so <code>expo start</code>, <code>expo run:ios</code> and an EAS build all get the generation without anyone remembering to ask. A command could not make that claim. It runs when Metro starts rather than continuously, so adding a screen to a running dev server means restarting it; editing one needs nothing, Fast Refresh was never involved."
+    },
+    {
+      "type": "p",
+      "text": "Add <code>.stone/</code> to your <code>.gitignore</code>. If you need the file without starting a bundler, for a type-check on a fresh clone or a CI step that does not bundle, <code>writeManifest</code> is exported from the same entry."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "package.json",
+      "lang": "json"
+    },
+    {
+      "type": "h2",
+      "id": "developing-in-a-browser",
+      "text": "Developing in a browser"
+    },
+    {
+      "type": "p",
+      "text": "The fastest loop on a native application is not a simulator, it is a browser tab. Expo serves a React Native application to one through <code>react-native-web</code>, with Fast Refresh, and the same code then runs on a device untouched."
+    },
+    {
+      "type": "code",
+      "snippet": "c10",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "What you get is the real thing: your routes resolve, your loaders run, your screens render, deep links arrive as URLs. What you do not get is anything a browser cannot do, and that is worth knowing before trusting the loop for a given screen. <code>react-native-web</code> covers the core primitives, not every native module, so a screen built on the camera, on secure storage or on a native gesture handler has to be tried on a device. Layout is close but not identical, and performance in a tab says nothing about a phone."
+    },
+    {
+      "type": "h2",
+      "id": "testing",
+      "text": "Testing"
+    },
+    {
+      "type": "p",
+      "text": "Your domain, your routes and your loaders test without a device or a simulator, in the same shape a web application uses. Name the platform, because a native application's renderer registers itself against it, and send the event a phone receives."
+    },
+    {
+      "type": "code",
+      "snippet": "c11",
+      "file": "tests/TaskScreen.spec.ts"
+    },
+    {
+      "type": "p",
+      "text": "A deep link is a URL with your own scheme, and the factory keeps schemes rather than resolving them away, so the route a phone reaches is the route a test reaches. For the native question, what lands on the stack and in what order, supply your own screen stack and navigation source and assert against them: both are configuration, not internals."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "stone.useReactNative.screenStack",
+          "type": "ScreenStack",
+          "desc": "The navigation stack. Created for you during the build phase and shared with the runtime, the response middleware and the components. Set it to supply your own, which is how a test reads what landed."
+        },
+        {
+          "name": "stone.useReact.*",
+          "type": "various",
+          "desc": "Pages, layouts, error pages and view providers are configured under the same keys the web renderer reads, because they are declared the same way and there is no reason for a page to be declared twice."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "React Native adapter",
+          "path": "/docs/adapters/mobile"
+        },
+        {
+          "title": "Mobile context",
+          "path": "/docs/contexts/mobile"
+        },
+        {
+          "title": "Pages",
+          "path": "/docs/frontend/pages"
+        },
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        }
+      ]
+    }
+  ]
+}

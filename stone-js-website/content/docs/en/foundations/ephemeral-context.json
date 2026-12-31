@@ -1,0 +1,65 @@
+{
+  "head": {
+    "title": "The ephemeral context",
+    "description": "A fresh dependency-injection container per event, created for one intention and discarded after. Only the adapter is long-lived."
+  },
+  "eyebrow": "Foundations",
+  "title": "The ephemeral context",
+  "lead": "Each time the domain is applied to an intention, it runs inside a container built for that one event and thrown away afterwards. Nothing you resolve leaks into the next request. This single rule removes most of the state bugs that plague long-lived servers.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "one-container-per-event",
+      "text": "One container per event"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Shared mutable state across requests is the source of the hardest server bugs: leaked user data, order-dependent behaviour, memory that grows request by request. If each event gets its own isolated scope, those bugs cannot form."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "For every incoming event, the kernel spins up a fresh service container, resolves your handlers and services into it, runs them, and discards it. What you register as a singleton lives for that one event, not for the process."
+        }
+      ]
+    },
+    {
+      "type": "aphorism",
+      "text": "Nothing survives the request that should not. The blank slate is the default, not a discipline you enforce."
+    },
+    {
+      "type": "h2",
+      "id": "what-stays-what-goes",
+      "text": "What stays, what goes"
+    },
+    {
+      "type": "p",
+      "text": "The <strong>adapter</strong> is the only long-lived thing: it holds the connection to the platform and builds a new context per cause. The <strong>Blueprint</strong> is built once and read-only. Everything else, the container and everything in it, is per-event."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "why-serverless-fits-perfectly",
+      "text": "Why serverless fits perfectly"
+    },
+    {
+      "type": "p",
+      "text": "The ephemeral model and serverless runtimes are made for each other. A Lambda or a Worker already gives you a short-lived execution per invocation; the per-event container matches that grain exactly. There is nothing long-lived to warm except the adapter, so the domain pays no tax for running on the edge."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Persistence lives outside the event",
+      "body": "Anything that must outlast a request, a database, a cache, a queue, is an external service the container talks to, not state held in the container. The container is a per-event workspace, never the store."
+    }
+  ]
+}

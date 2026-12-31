@@ -1,0 +1,17 @@
+{
+  "notFound": {
+    "meta": {
+      "title": "Page not found",
+      "description": "The address you followed does not match any page of the Stone.js website."
+    },
+    "eyebrow": "Not found",
+    "title": "This route resolves to nothing.",
+    "lede": "The address you followed does not match any page. It may have moved, or it may never have existed.",
+    "actions": {
+      "home": "Back to the home page",
+      "docs": "Read the docs",
+      "modules": "Browse the modules",
+      "blog": "Read the blog"
+    }
+  }
+}

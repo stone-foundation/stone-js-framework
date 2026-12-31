@@ -1,0 +1,192 @@
+{
+  "head": {
+    "title": "Mobile",
+    "description": "Mobile is a context, not a port. The same domain, the same routes, the same loaders, on a phone: React Native and Expo as one more adapter and one more renderer."
+  },
+  "eyebrow": "Contexts",
+  "title": "Mobile",
+  "lead": "A page that answers <code>/tasks/:id</code> behind an HTTP adapter answers it on a phone too. What changes is where the result goes: a browser replaces a document, a phone pushes a screen onto a stack. Everything before that last step is the code you already wrote.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-whole-difference-in-two-files",
+      "text": "The whole difference, in two files"
+    },
+    {
+      "type": "p",
+      "text": "Open a web application's manifest next to a native one. This is not an abridged comparison: it is the entire difference between the two files."
+    },
+    {
+      "type": "codegroup",
+      "files": [
+        {
+          "name": "apps/web/app/Application.ts",
+          "decl": "c01",
+          "imp": "c02"
+        },
+        {
+          "name": "apps/mobile/app/Application.ts",
+          "decl": "c03",
+          "imp": "c04"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Two decorators differ, or two blueprints. The router is the same, the domain is the same line, and nothing else moved. Then open the pages: <code>handle</code> and <code>head</code> are identical, character for character, because answering a route is not a platform question. Only <code>render</code> differs, and only in what it draws with."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c10",
+      "file": "app/TaskScreen.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "aphorism",
+      "text": "If the domain never named the web, it never has to un-name it to run on a phone."
+    },
+    {
+      "type": "h2",
+      "id": "why-mobile-is-the-case-that-proves-the-claim",
+      "text": "Why mobile is the case that proves the claim"
+    },
+    {
+      "type": "p",
+      "text": "Every context Stone.js supports asks the domain for nothing. That is easy to believe for the ones that look alike: a Node server and a Lambda both receive a request and return a response, so an adapter between them is unsurprising. Mobile is the case where the claim could have failed, and it is worth being precise about why."
+    },
+    {
+      "type": "p",
+      "text": "On a phone, <em>the bundler itself changes hands.</em> The web build asks Vite to collect your pages and hands the result to Rollup; a native build hands everything to Metro, which resolves every import statically and has no notion of a glob. The rendering target changes too: there is no document to replace, so a resolved route becomes a screen on a stack rather than markup in a container. And navigation stops being a URL bar: it is a deep link, a gesture, a hardware button."
+    },
+    {
+      "type": "p",
+      "text": "Three of the four dimensions change completely. <link to=\"/docs/foundations/domain-context\">Setup</link> gains a different build, Integration gains a different adapter, Initialization renders into a different place. The fourth, the functional dimension, the part you wrote, does not move."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "This is what “Stone.js is the context” means",
+      "body": "Not that the framework is portable. That the framework <em>is</em> the part that changes, so your code is not. If mobile had required a second version of your domain, the claim would have been marketing. It required two decorators."
+    },
+    {
+      "type": "h2",
+      "id": "what-you-install",
+      "text": "What you install"
+    },
+    {
+      "type": "p",
+      "text": "Two packages, split along the same line as everywhere else in Stone.js: one captures causes, one renders resolutions."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<link to=\"/docs/adapters/mobile\"><code>@stone-js/react-native-adapter</code></link> is the Integration dimension: deep links, in-app navigation and the launch intent become incoming events.",
+        "<link to=\"/docs/frontend/native\"><code>@stone-js/use-react-native</code></link> is the renderer: a resolved route becomes a screen, and the screens form a stack."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Everything a page is made of, the <code>@Page</code> decorator, layouts, error pages, view providers, the hooks, comes from <code>@stone-js/use-react-core</code>, shared with the web renderer. There is no native variant of a page's logic to learn."
+    },
+    {
+      "type": "h2",
+      "id": "one-domain-two-applications",
+      "text": "One domain, two applications"
+    },
+    {
+      "type": "p",
+      "text": "The argument above is testable, and there is a starter that tests it. Scaffold <code>monorepo-declarative</code> and you get three packages: a domain that imports <code>@stone-js/core</code> and nothing else about a platform, a web application, and a native one."
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "Its three test suites sit at three levels, and the cheapest one carries the most. The domain boots nothing and tests plain objects in milliseconds. The web application boots the real kernel and reads the HTML that came back. The mobile one boots the real kernel and asserts what landed on the navigation stack. The web and mobile suites make <em>the same assertions about the same domain</em> through two different contexts, which is the claim stated as code rather than as prose."
+    },
+    {
+      "type": "h2",
+      "id": "what-a-phone-genuinely-adds",
+      "text": "What a phone genuinely adds"
+    },
+    {
+      "type": "p",
+      "text": "Being honest about a claim means naming what it does not cover. Three things about mobile are real work, and none of them is your domain."
+    },
+    {
+      "type": "h3",
+      "id": "the-build-belongs-to-expo",
+      "text": "The build belongs to Expo"
+    },
+    {
+      "type": "p",
+      "text": "Metro and Expo own native bundling: Hermes, per-platform resolution, the native projects, the dev client. Stone.js does not offer a second opinion on any of it. What it does is answer the one question Metro cannot: which modules make up your application. Two lines in <code>metro.config.js</code> collect everything under <code>app/</code> into real static imports before Metro runs, so adding a screen stays adding a file."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "metro.config.js",
+      "lang": "js"
+    },
+    {
+      "type": "h3",
+      "id": "navigation-is-a-platform-feeling",
+      "text": "Navigation is a platform feeling"
+    },
+    {
+      "type": "p",
+      "text": "A stack of screens with the platform's transitions, the swipe-back gesture and the hardware button cannot be imitated in JavaScript. The renderer ships a floor that works with nothing installed, and a real navigator you graduate to. Both are described on the <link to=\"/docs/frontend/native\">native screens</link> page."
+    },
+    {
+      "type": "h3",
+      "id": "a-device-is-a-device",
+      "text": "A device is a device"
+    },
+    {
+      "type": "p",
+      "text": "The fastest development loop for a native application is a browser tab: Expo serves it through <code>react-native-web</code> with Fast Refresh, and the same code then runs on a phone untouched. Use it for the domain, the navigation and most of the interface. Then use a device, because a browser covers the core primitives and not the camera, secure storage or a native gesture handler, and because performance in a tab says nothing about a phone."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The next context costs the same",
+      "body": "Mobile was the hardest case and it cost two decorators. That is the shape of every runtime Stone.js has not met yet: it arrives as an adapter and a renderer, and the application it collapses is the one you already have."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "React Native adapter",
+          "path": "/docs/adapters/mobile"
+        },
+        {
+          "title": "Native screens",
+          "path": "/docs/frontend/native"
+        },
+        {
+          "title": "Domain × Context → Resolution",
+          "path": "/docs/foundations/domain-context"
+        },
+        {
+          "title": "Frontend context",
+          "path": "/docs/contexts/frontend"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+=== c01 compile ===
+import { StoneApp, LogLevel } from '@stone-js/core'
+
+@StoneApp({
+  name: 'tasks',
+  logger: { level: LogLevel.INFO }
+})
+export class Application {}
+// The decorator's options are read into the Blueprint under the stone.* namespace.
+=== c02 compile ===
+import { LogLevel, defineStoneApp } from '@stone-js/core'
+
+// The options are the ones @StoneApp takes, and they land under stone.* all the same.
+export const App = defineStoneApp(
+  { name: 'tasks', logger: { level: LogLevel.INFO } },
+  [/* blueprints */]
+)
+=== c03 compile ===
+import { Service, IBlueprint } from '@stone-js/core'
+
+@Service({ alias: 'tasks' })
+export class TaskService {
+  private readonly pageSize: number
+
+  constructor ({ config }: { config: IBlueprint }) {
+    this.pageSize = config.get('stone.tasks.pageSize', 20)  // key, default
+  }
+}

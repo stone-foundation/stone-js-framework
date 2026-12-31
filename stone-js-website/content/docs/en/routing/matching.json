@@ -1,0 +1,154 @@
+{
+  "head": {
+    "title": "Matching & precedence",
+    "description": "How the router picks a route: method, path specificity, constraints, and host or protocol, plus how to keep ambiguity out of your table."
+  },
+  "eyebrow": "Routing",
+  "title": "Matching & precedence",
+  "lead": "When a cause arrives, the router finds the one route that answers it. Knowing how that choice is made, and how to make it unambiguous, is what keeps a growing route table predictable.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "how-a-route-is-chosen",
+      "text": "How a route is chosen"
+    },
+    {
+      "type": "p",
+      "text": "Matching considers, in effect: the HTTP method, then the path pattern, with more specific patterns preferred over catch-alls, then any constraints (<code>rules</code>) that must hold, and finally host (<code>domain</code>) and protocol (<code>protocolPolicy</code>) if declared. A route that fails any of these is skipped, and the next candidate is tried."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Criterion",
+      "rows": [
+        {
+          "name": "method",
+          "type": "exact",
+          "desc": "The verb must match (or the route must be @Any / list the method)."
+        },
+        {
+          "name": "path specificity",
+          "type": "static > param > catch-all",
+          "desc": "A literal segment beats :param, which beats :rest*."
+        },
+        {
+          "name": "rules",
+          "type": "must pass",
+          "desc": "A parameter constraint that fails removes the route from contention."
+        },
+        {
+          "name": "domain",
+          "type": "host pattern",
+          "desc": "Restrict a route to a host. The pattern is compared with the host and the path, never the scheme; a pattern with no port matches any port."
+        },
+        {
+          "name": "protocolPolicy",
+          "type": "'force-http' | 'force-https'",
+          "desc": "Restrict a route to one protocol, as the adapter reports it (event.isSecure). Unset, both pass."
+        },
+        {
+          "name": "strict",
+          "type": "boolean",
+          "desc": "When on, trailing-slash and case differences stop a match."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "keeping-the-table-unambiguous",
+      "text": "Keeping the table unambiguous"
+    },
+    {
+      "type": "p",
+      "text": "Order-independence is the goal: two routes should never both be able to match the same request. Use constraints to separate look-alike paths, and reserve catch-alls for genuine fallbacks."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c04",
+      "file": "app/routes.ts"
+    },
+    {
+      "type": "p",
+      "text": "Each constraint keeps the other route's URLs out, so these two never compete. One constraint alone would not be enough: <code>/tasks/42</code> would still match the unconstrained route, and when two routes are equally specific, the order they were declared in decides."
+    },
+    {
+      "type": "h2",
+      "id": "domain-subdomain-routing",
+      "text": "Domain & subdomain routing"
+    },
+    {
+      "type": "p",
+      "text": "A route can be scoped to a host, and the host can itself carry parameters. A subdomain parameter turns multi-tenancy into routing: capture the tenant from the host and read it on the event like any other route parameter. A controller or a group can carry the domain, and every route inside it answers on that host only."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c05",
+      "file": "app/TenantRoutes.ts"
+    },
+    {
+      "type": "p",
+      "text": "The pattern is compared with the host and the path of the request, the scheme left out. <code>acme.example.com</code> matches <code>{tenant}.example.com</code> and <code>tenant</code> is <code>acme</code>; <code>example.com</code> alone does not, and neither does <code>a.b.example.com</code>, because a host parameter is one label, up to the next dot. The port is not part of the question unless you ask: a pattern with no port (<code>admin.example.com</code>) matches the host on any port, a development server's <code>admin.example.com:3000</code> included, and a pattern that names one (<code>admin.example.com:3000</code>) matches that port only."
+    },
+    {
+      "type": "p",
+      "text": "Host parameters take constraints too (<code>rules</code>), and a literal host is written the same way without braces. Both are in the next example, which also shows the one trap of a parameterised host: it matches <em>any</em> label, so <code>admin.example.com/dashboard</code> is a tenant named <code>admin</code> unless a rule refuses that name."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/SiteRoutes.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A host is part of a route's identity",
+      "body": "<code>GET /</code> on <code>admin.example.com</code> and <code>GET /</code> on <code>{tenant}.example.com</code> are two routes, and a request on <code>admin.example.com</code> goes to the literal host, whichever of the two was declared first. Two routes with the same method, the same path <em>and</em> the same host are one too many: the application refuses to start, and the error, <code>Duplicate route detected for GET / on acme.example.com</code>, names both handlers."
+    },
+    {
+      "type": "h2",
+      "id": "protocol",
+      "text": "Protocol"
+    },
+    {
+      "type": "p",
+      "text": "A route is restricted to one protocol with <code>protocolPolicy</code>: <code>'force-https'</code> answers secure requests only, <code>'force-http'</code> plain ones only, and a route that declares neither answers both. What counts as secure is <code>event.isSecure</code>, which the adapter sets from the connection. A request the policy refuses is a request no route matches, so it answers 404, like any other path nobody owns."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c08",
+      "file": "app/HookRoutes.ts"
+    },
+    {
+      "type": "p",
+      "text": "To apply one policy to every route, set <code>stone.router.protocolPolicy</code>; a route's own <code>protocolPolicy</code> wins over it."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "protocol is not protocolPolicy",
+      "body": "A route also accepts a <code>protocol</code> option, and it filters nothing: a route declared with <code>{ protocol: 'https' }</code> answers a plain http request all the same. Use <code>protocolPolicy</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A missed match is a 404, not a crash",
+      "body": "If no route matches, the router raises a <code>RouteNotFoundError</code>, which stands for a 404. Add a fallback route (next page) to turn that into a friendly page or a custom payload, or register an error handler for that name (<link to=\"/docs/essentials/errors\">Error handling</link>)."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Parameters & constraints",
+          "path": "/docs/routing/parameters"
+        },
+        {
+          "title": "Misc: fallback & current route",
+          "path": "/docs/routing/misc"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+@Mcp()
+@Routing()
+@NodeHttp()
+@StoneApp()
+export class Application {}
+
+@Get('/', { mcp: 'list-tasks' })
+list () { return this.tasks.list() }
+
+@Post('/', { mcp: 'create-task', validation: NewTask })
+create (event) { return this.tasks.add(event.getBody()) }

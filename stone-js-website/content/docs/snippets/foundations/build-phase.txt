@@ -1,0 +1,23 @@
+=== c01 compile ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+export const withDefaults = defineBlueprintMiddleware((context, next) => {
+  const { blueprint } = context
+  if (!blueprint.has('stone.tasks.pageSize')) {
+    blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+  }
+  return next(context)   // hand it to the next step
+})
+=== c02 compile ===
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+@ConfigMiddleware()
+export class WithDefaults {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>) {
+    const { blueprint } = context
+    if (!blueprint.has('stone.tasks.pageSize')) {
+      blueprint.set('stone.tasks.pageSize', 20)   // refine the manifest
+    }
+    return next(context)   // hand it to the next step
+  }
+}

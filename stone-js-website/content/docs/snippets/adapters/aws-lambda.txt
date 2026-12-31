@@ -1,0 +1,119 @@
+=== c01 ===
+npm i @stone-js/aws-lambda-http-adapter
+=== c02 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@AwsLambdaHttp()   // API Gateway / Function URL HTTP events
+@Routing()
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, awsLambdaHttpAdapterBlueprint]
+)
+=== c04 compile ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+
+@AwsLambda()
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    const records = event.get<Array<{ messageId: string, body: string }>>('Records', [])
+    const failed = records.filter((record) => record.body === 'poison')
+
+    // The returned object is the Lambda response: here, the records to retry
+    return { batchItemFailures: failed.map((record) => ({ itemIdentifier: record.messageId })) }
+  }
+}
+=== c05 ===
+npm run build            # -> dist/ (handler bundle)
+sam deploy --guided
+=== c06 ===
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/                 # the stone build output
+      Handler: server.stone          # dist/server.mjs, which exports the handler as "stone"
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          NODE_ENV: production
+      Events:
+        HttpApi:
+          Type: HttpApi              # API Gateway HTTP API -> @AwsLambdaHttp
+          Properties: { Path: /{proxy+}, Method: ANY }
+=== c07 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.http.body.limit', '1mb')
+  }
+}
+=== c08 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.http.body.limit', '1mb')
+})
+=== c09 ===
+npm i @stone-js/aws-lambda-adapter
+=== c10 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+const handler = async (event) => {
+  const records = event.get('Records', [])
+  const failed = records.filter((record) => record.body === 'poison')
+
+  // The returned object is the Lambda response: here, the records to retry
+  return { batchItemFailures: failed.map((record) => ({ itemIdentifier: record.messageId })) }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [awsLambdaAdapterBlueprint])
+=== c11 skip: framework: TS2353 AwsLambda({ rethrowOnError }) is rejected until #303 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AwsLambdaAdapterAdapterConfig>'), @stone-js/aws-lambda-adapter ===
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { AwsLambda } from '@stone-js/aws-lambda-adapter'
+
+@AwsLambda({ rethrowOnError: false })   // stone.adapter.rethrowOnError
+@StoneApp({ name: 'workers' })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { batchItemFailures: [] }
+  }
+}
+=== c12 compile ===
+import { defineStoneApp, defineConfig } from '@stone-js/core'
+import { AWS_LAMBDA_PLATFORM, awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'
+
+const handler = async (event) => {
+  // Failures are yours to report: nothing rejects the invocation
+  return { batchItemFailures: [] }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [awsLambdaAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint) {
+    if (blueprint.is('stone.adapter.platform', AWS_LAMBDA_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})

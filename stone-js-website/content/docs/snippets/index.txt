@@ -1,0 +1,70 @@
+=== c01 compile ===
+import { Service } from '@stone-js/core'
+
+export interface Task { id: string, title: string, done: boolean }
+
+// A service, injected by its alias. Pure domain: no HTTP, no platform.
+@Service({ alias: 'tasks' })
+export class TaskService {
+  private readonly items = new Map<string, Task>()
+
+  list (done?: boolean): Task[] {
+    const all = [...this.items.values()]
+    return done === undefined ? all : all.filter((t) => t.done === done)
+  }
+
+  add (title: string): Task {
+    const task: Task = { id: crypto.randomUUID(), title, done: false }
+    this.items.set(task.id, task)
+    return task
+  }
+}
+=== c02 compile ===
+import { defineService } from '@stone-js/core'
+
+// A factory service, bound to the alias 'tasks'.
+const TaskService = () => {
+  const items = new Map()
+  return {
+    list: (done) => [...items.values()].filter((t) => done === undefined || t.done === done),
+    add: (title) => {
+      const task = { id: crypto.randomUUID(), title, done: false }
+      items.set(task.id, task)
+      return task
+    }
+  }
+}
+
+export const services = defineService(TaskService, { alias: 'tasks' })
+=== c03 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { Get, Post, EventHandler } from '@stone-js/router'
+import { Task, TaskService } from './TaskService'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/')
+  list (event: IncomingHttpEvent): Task[] {
+    return this.tasks.list(event.get<boolean>('done'))
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent): Task {
+    return this.tasks.add(event.get<string>('title', 'Untitled'))
+  }
+}
+=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+// A factory handler: the container hands it the resolved 'tasks' service.
+// A factory returns one handler function, so each route has its own factory.
+const listTasks = ({ tasks }) => (event) => tasks.list(event.get('done'))
+const createTask = ({ tasks }) => (event) => tasks.add(event.get('title', 'Untitled'))
+
+export const routes = defineRoutes([
+  [listTasks,  { path: '/tasks', method: 'GET',  isFactory: true }],
+  [createTask, { path: '/tasks', method: 'POST', isFactory: true }]
+])

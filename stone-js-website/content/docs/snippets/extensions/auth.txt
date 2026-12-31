@@ -1,0 +1,157 @@
+=== c01 ===
+npm i @stone-js/auth
+=== c02 compile ===
+import { Auth } from '@stone-js/auth'
+import { StoneApp } from '@stone-js/core'
+
+@Auth()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c03 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { authBlueprint } from '@stone-js/auth'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+=== c04 compile ===
+import { getString } from '@stone-js/env'
+import { Configuration, IBlueprint, IConfiguration } from '@stone-js/core'
+
+@Configuration()
+export class AuthConfiguration implements IConfiguration {
+  configure (blueprint: IBlueprint): void {
+    blueprint
+      .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
+      .set('stone.auth.issuer', 'https://your-issuer.example')
+      .set('stone.auth.audience', 'your-api')
+      .set('stone.auth.expiresIn', '1h')
+  }
+}
+=== c05 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+import { EventHandler, Get, Post } from '@stone-js/router'
+
+interface TaskService { list: () => unknown[], add: (title: string) => unknown }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/', { middleware: [requireAuth()] })              // must be authenticated
+  list () { return this.tasks.list() }
+
+  @Post('/', { middleware: [requireScopes('tasks:write')] })  // must hold the scope
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<{ title: string }>({ title: 'Untitled' }).title) }
+}
+=== c06 skip: framework: TS2769 defineRoutes types a route middleware as MixedPipe<IIncomingEvent, unknown>, so requireAuth() (FunctionalMiddleware<IncomingEvent, OutgoingResponse>) is not assignable (IncomingEvent is missing url, host, pathname, method), @stone-js/router ===
+import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { requireAuth, requireScopes } from '@stone-js/auth'
+
+class TaskController {
+  constructor ({ tasks }) { this.tasks = tasks }
+  list () { return this.tasks.list() }
+  create (event) { return this.tasks.add(event.getBody({ title: 'Untitled' }).title) }
+}
+
+export const routes = defineRoutes([
+  { path: '/tasks', method: 'GET', middleware: [requireAuth()],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+  { path: '/tasks', method: 'POST', middleware: [requireScopes('tasks:write')],
+    handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) }
+])
+=== c07 compile ===
+import { requireAuth } from '@stone-js/auth'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+import { EventHandler, Get } from '@stone-js/router'
+
+interface User { id: string }
+interface TaskService { ownedBy: (userId: string) => unknown[] }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/mine', { middleware: [requireAuth()] })
+  mine (event: IncomingHttpEvent) {
+    const user = event.getUser<User>()   // the authenticated principal
+    return this.tasks.ownedBy(user.id)
+  }
+}
+=== c08 compile ===
+import { Auth } from '@stone-js/auth'
+import { StoneApp } from '@stone-js/core'
+
+declare const users: { findById: (id?: string) => Promise<unknown> }   // your user store
+
+@Auth({
+  resolveUser: async (claims) => await users.findById(claims.sub)   // awaited: a store lookup
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c09 compile ===
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface User { id: string }
+
+export const whoAmI = (event: IncomingHttpEvent) => {
+  const user = event.getUser<User>()   // the authenticated principal, or undefined
+  return user
+}
+=== c10 compile ===
+import { getString } from '@stone-js/env'
+import { defineConfig } from '@stone-js/core'
+
+export const AuthConfiguration = defineConfig((blueprint) => {
+  blueprint
+    .set('stone.auth.secret', getString('JWT_SECRET'))     // HMAC (HS256); or publicKey / jwksUri
+    .set('stone.auth.issuer', 'https://your-issuer.example')
+    .set('stone.auth.audience', 'your-api')
+    .set('stone.auth.expiresIn', '1h')
+})
+=== c11 compile ===
+import { Auth } from '@stone-js/auth'
+import { getString } from '@stone-js/env'
+import { StoneApp } from '@stone-js/core'
+
+@Auth({
+  algorithm: 'RS256',
+  privateKey: getString('JWT_PRIVATE_KEY'),   // signs the tokens this application mints
+  publicKey: getString('JWT_PUBLIC_KEY')      // verifies the tokens it receives
+})
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c12 compile ===
+import { getString } from '@stone-js/env'
+import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.algorithm', 'RS256')
+  blueprint.set('stone.auth.privateKey', getString('JWT_PRIVATE_KEY'))   // signs the tokens this application mints
+  blueprint.set('stone.auth.publicKey', getString('JWT_PUBLIC_KEY'))     // verifies the tokens it receives
+})
+=== c13 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+import { requireAuth } from '@stone-js/auth'
+
+const mine = ({ tasks }) => (event) => {
+  const user = event.getUser()             // the authenticated principal
+  return tasks.ownedBy(user.id)
+}
+
+export const routes = defineRoutes([
+  [mine, { path: '/tasks/mine', method: 'GET', isFactory: true, middleware: [requireAuth()] }]
+])
+=== c14 skip: fragment: `users` is your own user store ===
+import { authBlueprint } from '@stone-js/auth'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [authBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.auth.resolveUser', async (claims) => await users.findById(claims.sub))   // awaited: a store lookup
+})

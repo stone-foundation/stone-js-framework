@@ -1,0 +1,16 @@
+import { Page } from '@stone-js/use-react'
+
+@Page('/tasks')
+export class TasksPage {
+  constructor ({ tasks }) { this.tasks = tasks }
+
+  handle () { return this.tasks.list() }
+
+  render ({ data }) {
+    return (
+      <ul>
+        {data.map((t) => <li key={t.id}>{t.title}</li>)}
+      </ul>
+    )
+  }
+}

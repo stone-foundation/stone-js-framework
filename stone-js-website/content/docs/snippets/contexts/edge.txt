@@ -1,0 +1,25 @@
+=== c01 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { Fetch } from '@stone-js/fetch-adapter'
+import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
+
+@Fetch()          // Cloudflare, Deno, Bun, Vercel, Netlify (Web-standard)
+@AwsLambdaHttp()  // ...and AWS Lambda, stacked
+@Routing()
+@StoneApp()
+export class Application {}
+=== c02 compile ===
+import { defineStoneApp } from '@stone-js/core'
+import { routerBlueprint } from '@stone-js/router'
+import { fetchAdapterBlueprint } from '@stone-js/fetch-adapter'
+import { awsLambdaHttpAdapterBlueprint } from '@stone-js/aws-lambda-http-adapter'
+
+export const App = defineStoneApp(
+  { name: 'tasks' },
+  [routerBlueprint, fetchAdapterBlueprint, awsLambdaHttpAdapterBlueprint]
+)
+=== c03 ===
+npm run build            # build for your target
+# deploy the output to Cloudflare, Deno Deploy, Vercel, Netlify, or Lambda
+# the handlers are byte-for-byte the same across all of them

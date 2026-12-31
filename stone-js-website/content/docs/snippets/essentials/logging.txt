@@ -1,0 +1,54 @@
+=== c01 compile ===
+import { ILogger } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { add: (title: string) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+  private readonly logger: ILogger
+
+  constructor ({ tasks, logger }: { tasks: TaskService, logger: ILogger }) {
+    this.tasks = tasks
+    this.logger = logger
+  }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    const task = this.tasks.add(title)
+    this.logger.info('task created', { id: task.id })
+    return task
+  }
+}
+=== c02 compile ===
+import { StoneApp, LogLevel } from '@stone-js/core'
+
+@StoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c03 compile ===
+import { defineLogger, ILogger } from '@stone-js/core'
+
+const write = (level: string) => (message: string, ...context: unknown[]): void =>
+  console.log(JSON.stringify({ level, message, context }))
+
+// Your own backend: anything that implements ILogger.
+class JsonLogger implements ILogger {
+  info = write('info')
+  debug = write('debug')
+  warn = write('warn')
+  error = write('error')
+
+  constructor (readonly options: { level: string }) {}
+}
+
+export const logger = defineLogger(({ blueprint }) => new JsonLogger({
+  level: blueprint.get('stone.logger.level', 'info')
+}), { isFactory: true })
+=== c04 compile ===
+import { LogLevel, defineStoneApp } from '@stone-js/core'
+
+export const App = defineStoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })

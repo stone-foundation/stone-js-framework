@@ -1,0 +1,250 @@
+{
+  "head": {
+    "title": "Store: universal state",
+    "description": "State that crosses the server-to-browser boundary: declared once, resolved from the container, isolated from other requests by default, and hydrated from the render snapshot before the first render."
+  },
+  "eyebrow": "Extensions",
+  "title": "Store: universal state",
+  "lead": "A store holds state your pages and services read. What makes this one worth having in the framework is not the API, which is small on purpose. It is that state has to cross the server-to-browser boundary, and crossing it correctly is not something a store can do from the outside.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-and-enable",
+      "text": "Install and enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Then declare a store, in either paradigm. The name is how it is resolved: <code>store.tasks</code> in the container."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "<code>defineStore</code> only describes a store. It is the module that registers what it is handed, through <code>@Store({ stores })</code> or <code>stone.store.stores</code>. A description given to neither is never created, and <code>store.tasks</code> then fails to resolve."
+    },
+    {
+      "type": "h2",
+      "id": "a-feature-s-store-as-a-class",
+      "text": "A feature's store, as a class"
+    },
+    {
+      "type": "p",
+      "text": "A data declaration is state with no behaviour. A feature usually wants more: the <code>competition</code> module has its client, its service and its store, and the store's actions call the client. Write it as a class extending <code>StateStore</code> and the container builds it, so its constructor is auto-wired like any other class:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/competition/CompetitionStore.ts"
+    },
+    {
+      "type": "p",
+      "text": "Everything a data store gets, a class store gets too: resolved under <code>store.competition</code>, hydrated from the snapshot before the first render, and given the same lifetime, described below. The decorator carries the module's blueprint with it, so declaring the class is the whole setup. Imperatively, <code>storeBlueprint</code> enables the module and <code>stone.store.stores</code> lists what it registers. Name the action methods anything but <code>select</code>, which a class extending <code>StateStore</code> already has."
+    },
+    {
+      "type": "p",
+      "text": "A third form is a factory, which receives the container before the store exists. It has no decorator, since a decorator needs a class, and it goes in the same <code>stone.store.stores</code> list as the others."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/AppConfig.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Actions live with the state they move",
+      "body": "The alternative is a service that reaches into a bag of state it does not own. A class store keeps the transition next to the data and gives it the dependencies it needs, which is what makes <code>store.load()</code> from a page both testable and honest: the store is the only writer of its own state."
+    },
+    {
+      "type": "h2",
+      "id": "reading-and-writing",
+      "text": "Reading and writing"
+    },
+    {
+      "type": "p",
+      "text": "The store is a container binding like any other, so a page reaches it through <code>useContainer()</code> and a service receives it in its constructor. There is no provider to wrap your tree in, and no import that only works on one side of the boundary."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "app/components/TaskList.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "code",
+      "snippet": "c07",
+      "file": "app/TaskService.ts"
+    },
+    {
+      "type": "p",
+      "text": "With the default lifetime, described below, each of these resolves a store of its own: the one the service received and the one the component asks the container for are two stores, and what <code>addTask</code> writes is not what <code>TaskList</code> reads. A store that several parts of one event must share is declared with <code>perRequest: false</code>."
+    },
+    {
+      "type": "h2",
+      "id": "why-this-belongs-to-the-framework",
+      "text": "Why this belongs to the framework"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "State that outlives one runtime has to cross the boundary between them, and whoever owns the boundary owns the crossing. A store bolted on from outside cannot see the channel, so the crossing becomes glue written by hand in every application."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Server rendering already serialises a page's data into the HTML: keyed per request, escaped against injection, read before anything renders. A solved channel. This store does not invent one, it <em>uses</em> that one, which is exactly what a store outside the framework cannot do, because it cannot write into a snapshot it does not know exists."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "hydration-happens-at-registration-before-the-first-render",
+      "text": "Hydration happens at registration, before the first render"
+    },
+    {
+      "type": "p",
+      "text": "The store is filled from the snapshot when it is registered in the container, not in an effect after the tree has mounted. That ordering is the difference between a page that renders its real state immediately and one that renders empty, then flashes. The flash is not a styling problem; it is what hydrating too late looks like."
+    },
+    {
+      "type": "h3",
+      "id": "one-declaration-isolated-by-default",
+      "text": "One declaration, isolated by default"
+    },
+    {
+      "type": "p",
+      "text": "A store that is a module-level singleton leaks state between requests during server rendering: one visitor's data reaching another's page. It is the single most common failure in universal state, and it is invisible until it is not."
+    },
+    {
+      "type": "p",
+      "text": "Here the store lives in the container, which the kernel builds for each event on the server. <code>perRequest</code> decides how long one instance lives inside it, and its name promises less than the first value delivers:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong><code>perRequest: true</code>, the default.</strong> A new store at <strong>every resolution</strong>, built from the declared state, or from the snapshot's when there is one. Nothing one request holds can reach another, and nothing one resolution holds reaches the next: two <code>make('store.tasks')</code> in the same request are two stores, and a write to one is not seen by the other.",
+        "<strong><code>perRequest: false</code>.</strong> One store in the container, shared by every resolution of the same event. On the server the container is rebuilt for each request, so the next request starts from the declared state again: shared within a request, never across requests. In the browser the container lives as long as the page, so one store serves every navigation."
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c10",
+      "imp": "c11",
+      "file": "app/SharedApplication.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "app/anywhere.ts"
+    },
+    {
+      "type": "h3",
+      "id": "serialisation-is-stated-not-guessed",
+      "text": "Serialisation is stated, not guessed"
+    },
+    {
+      "type": "p",
+      "text": "A snapshot carries JSON. A store holding a <code>Map</code>, a <code>Date</code> or a class instance therefore either says how it serialises, or is told that it cannot, because the alternative is <code>[object Object]</code> appearing after hydration, in a place far from the declaration that caused it. <code>dehydrate</code> and <code>hydrate</code> are where that conversion lives when the state is not plain data."
+    },
+    {
+      "type": "h3",
+      "id": "selector-equality-documented-rather-than-folklore",
+      "text": "Selector equality, documented rather than folklore"
+    },
+    {
+      "type": "p",
+      "text": "A selector that builds a fresh object on every call compares unequal to itself, and a component subscribed to it re-renders forever. <code>watch</code> compares before it notifies, so the core does not amplify the mistake, and the rule stays written down here rather than passed around: select values, or memoise what you build."
+    },
+    {
+      "type": "aphorism",
+      "text": "State crosses the boundary once, and arrives before the first paint."
+    },
+    {
+      "type": "h2",
+      "id": "the-api",
+      "text": "The API"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Member",
+      "rows": [
+        {
+          "name": "getState()",
+          "type": "() => State",
+          "desc": "The current state, as a copy."
+        },
+        {
+          "name": "setState(patch)",
+          "type": "(patch | fn) => void",
+          "desc": "Merge a patch, or map the current state."
+        },
+        {
+          "name": "replaceState(state)",
+          "type": "(state) => void",
+          "desc": "Replace it wholesale."
+        },
+        {
+          "name": "select(selector)",
+          "type": "(fn) => Value",
+          "desc": "Read a value out of the state."
+        },
+        {
+          "name": "watch(selector, fn)",
+          "type": "(fn, fn) => stop",
+          "desc": "React to one value changing; compares before notifying."
+        },
+        {
+          "name": "subscribe(fn)",
+          "type": "(fn) => stop",
+          "desc": "React to any change."
+        },
+        {
+          "name": "reset()",
+          "type": "() => void",
+          "desc": "Back to the declared initial state."
+        },
+        {
+          "name": "dehydrate() / hydrate(v)",
+          "type": "() => JSON / (JSON) => void",
+          "desc": "How the state crosses the boundary when it is not plain data."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "No view library required",
+      "body": "The store is agnostic: it holds state and notifies listeners, and knows nothing about React. A React binding is a thin layer on top of <code>watch</code>; the same store serves a view layer that is not React at all, which is the point of keeping it here rather than inside one."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        },
+        {
+          "title": "Data fetching",
+          "path": "/docs/frontend/data"
+        },
+        {
+          "title": "Service container",
+          "path": "/docs/foundations/container"
+        }
+      ]
+    }
+  ]
+}

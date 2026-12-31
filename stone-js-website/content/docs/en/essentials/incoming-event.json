@@ -1,0 +1,249 @@
+{
+  "head": {
+    "title": "Incoming event",
+    "description": "The normalised intention your handler reads. One lookup for a field, an accessor for each source, plus typed getters for the details of an HTTP request."
+  },
+  "eyebrow": "Essentials",
+  "title": "Incoming event",
+  "lead": "The <code>IncomingEvent</code> is the intention, the clean, normalised form of whatever cause arrived. Your handler reads everything it needs from it, and never touches a raw platform request. That is what keeps a handler portable across every context.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "one-lookup-for-a-field",
+      "text": "One lookup for a field"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A handler that reaches into a platform request object is welded to that platform. A handler that reads named values from an intention is not. The event is that intention: a uniform surface over params, query and body."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "<code>event.get(key, default?)</code> looks for a <strong>field named</strong> <code>key</code>. On an HTTP event it searches the route parameters, then the body, then the query, then the metadata, and answers the first it finds. A browser event searches its parameters, query, cookies and metadata, and a message or a command event reads a path inside its metadata. The typed overload <code>event.get&lt;T&gt;(key, default)</code> states the shape you expect."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "To test that a field is there, compare the answer with <code>undefined</code>. There is no <code>has()</code> on the event: a header or a cookie has its own (<code>hasHeader</code>, <code>hasCookie</code>), and the query is a <code>URLSearchParams</code>, so <code>event.query.has('status')</code> asks it directly."
+    },
+    {
+      "type": "h3",
+      "id": "nested-keys",
+      "text": "Nested keys"
+    },
+    {
+      "type": "p",
+      "text": "<code>get</code> reads dotted paths, so you reach into a nested body without unpacking it first. A default guards a missing branch, so deep access never throws on absence."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "what-to-read-and-where",
+      "text": "What to read, and where"
+    },
+    {
+      "type": "p",
+      "text": "<code>get</code> is a lookup by name, so it is the wrong tool whenever you know where the value lives. Each thing the event carries has an accessor of its own:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "You want",
+      "rows": [
+        {
+          "name": "The payload",
+          "type": "event.getBody()",
+          "desc": "The whole parsed body. Not event.get('body'), which looks for a field named body."
+        },
+        {
+          "name": "A route parameter",
+          "type": "event.getParam('id')",
+          "desc": "Only the route parameters, so a value from the body or the query cannot stand in for it, as it can with get(). undefined until a route is resolved."
+        },
+        {
+          "name": "A query value",
+          "type": "event.query.get('status')",
+          "desc": "The parsed query string, a URLSearchParams."
+        },
+        {
+          "name": "The principal",
+          "type": "event.getUser()",
+          "desc": "The authenticated user, once the auth module has authenticated the request. undefined when nobody is."
+        },
+        {
+          "name": "The raw event of the platform",
+          "type": "event.metadata",
+          "desc": "What the adapter kept of the raw cause. On a message adapter such as the generic Lambda adapter, it is the raw event itself. On an HTTP adapter it holds the raw body, and what middleware attach with setMetadataValue (auth, i18n)."
+        },
+        {
+          "name": "A field, wherever it came from",
+          "type": "event.get('title')",
+          "desc": "The lookup above: parameters, body, query, metadata. An HTTP event never reads headers or cookies here: use getHeader and getCookie."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>event.get('metadata')</code> is not <code>event.metadata</code>. It reads a path <em>inside</em> the metadata, so it looks for a field named <code>metadata</code> there, and finds none on an adapter that keeps the raw event as is."
+    },
+    {
+      "type": "h2",
+      "id": "http-details",
+      "text": "HTTP details"
+    },
+    {
+      "type": "p",
+      "text": "When you are on an HTTP context, the event exposes typed getters for the request's details. Reach for these when you genuinely need transport specifics; read domain values with the accessors above."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Member",
+      "rows": [
+        {
+          "name": "event.body",
+          "type": "unknown",
+          "desc": "The parsed request body."
+        },
+        {
+          "name": "event.params",
+          "type": "Record<string, unknown> | undefined",
+          "desc": "Captured path parameters. undefined until a route is resolved."
+        },
+        {
+          "name": "event.query",
+          "type": "query params",
+          "desc": "The parsed query string."
+        },
+        {
+          "name": "event.headers",
+          "type": "headers",
+          "desc": "Request headers."
+        },
+        {
+          "name": "event.cookies",
+          "type": "cookies",
+          "desc": "Parsed cookies (see Cookies)."
+        },
+        {
+          "name": "event.uri / path / pathname",
+          "type": "string",
+          "desc": "The request URL and its parts."
+        },
+        {
+          "name": "event.method",
+          "type": "HttpMethod",
+          "desc": "The HTTP verb."
+        },
+        {
+          "name": "event.getHeader(name, def?)",
+          "type": "(name) => string",
+          "desc": "A single request header."
+        },
+        {
+          "name": "event.getCookie(name, def?)",
+          "type": "(name) => value",
+          "desc": "A single cookie."
+        },
+        {
+          "name": "event.isSecure / isXhr / isAjax",
+          "type": "boolean",
+          "desc": "Common request predicates."
+        },
+        {
+          "name": "event.getFile(name)",
+          "type": "(name) => UploadedFile[] | undefined",
+          "desc": "The files uploaded under one field name, when the body is multipart."
+        },
+        {
+          "name": "event.clone()",
+          "type": "() => IncomingHttpEvent",
+          "desc": "A copy, for safe experimentation."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "content-negotiation",
+      "text": "Content negotiation"
+    },
+    {
+      "type": "p",
+      "text": "When a response should adapt to what the client accepts, ask the event. Each predicate reads the relevant <code>Accept</code> header for you."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Reports.ts"
+    },
+    {
+      "type": "h3",
+      "id": "files-and-uploads",
+      "text": "Files and uploads"
+    },
+    {
+      "type": "p",
+      "text": "Files come from a multipart body, and an adapter does not parse one unless you register its files middleware: <code>MetaFilesEventMiddleware</code>, or the <code>FilesEventMiddleware</code> class behind it. Without it a multipart request reaches your handler with an empty body and no files: <code>getFile</code> answers <code>undefined</code>, <code>filterFiles</code> an empty object, the text fields of the form are gone too, and nothing reports it. With it, the fields are the body and the files are the ones <code>getFile</code> reads."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "The HTTP adapters of AWS Lambda, Google Cloud Functions and Tencent SCF export a middleware of the same name from their own package, registered the same way."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c07",
+      "file": "app/Uploads.ts"
+    },
+    {
+      "type": "h3",
+      "id": "fingerprinting",
+      "text": "Fingerprinting"
+    },
+    {
+      "type": "p",
+      "text": "<code>event.fingerprint()</code> returns a stable hash of the request's identifying traits, handy as a cache key or a rate-limit bucket without inventing your own scheme."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Never trust raw input",
+      "body": "Values on the event are user input until proven otherwise. Put a <code>validate(...)</code> middleware on the route so the handler only runs on well-formed data, and let model binding turn ids into entities."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Query & body",
+          "path": "/docs/routing/query-body"
+        },
+        {
+          "title": "Validation",
+          "path": "/docs/extensions/validation"
+        }
+      ]
+    }
+  ]
+}

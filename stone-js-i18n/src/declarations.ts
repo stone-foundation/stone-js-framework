@@ -21,8 +21,11 @@ export interface TranslateOptions {
   count?: number
   /** Fallback returned when the key is missing. */
   defaultValue?: string
-  /** Namespace to look the key up in (defaults to `defaultNamespace`). */
-  ns?: string
+  /**
+   * Namespace(s) to look the key up in (defaults to the namespaces the translator is bound to, then to
+   * `defaultNamespace`). With a list, the first namespace holding the key wins.
+   */
+  ns?: string | string[]
   /** One-off locale override for this lookup. */
   locale?: Locale
   /** Interpolation values. */
@@ -40,8 +43,28 @@ export interface II18n {
   /** Translate `key`, with interpolation, pluralization and fallback. */
   t: (key: string, options?: TranslateOptions) => string
 
-  /** Whether `key` exists (in the current/overridden locale + namespace). */
-  has: (key: string, options?: { ns?: string, locale?: Locale }) => boolean
+  /** Whether `key` exists (in the current/overridden locale + namespace(s)). */
+  has: (key: string, options?: { ns?: string | string[], locale?: Locale }) => boolean
+
+  /**
+   * A list stored in the catalog (an array, or an object keyed `0`, `1`, ... read in numeric order),
+   * for structured data such as FAQ entries or a row of cards. `[]` when the key is missing or holds
+   * anything else.
+   *
+   * Resolved like {@link II18n.t}: same fallback locale, same namespace order. For structured catalog
+   * data only: interpolation is not applied to the values, and a plain string belongs to `t`. Not to be
+   * confused with {@link II18n.list}, which formats a list of strings with `Intl.ListFormat`.
+   */
+  items: <T = Record<string, string>>(key: string, options?: { ns?: string | string[], locale?: Locale }) => T[]
+
+  /**
+   * An object stored in the catalog, for structured data that is not a list. `{}` when the key is
+   * missing or holds a string or a list.
+   *
+   * Resolved like {@link II18n.t}: same fallback locale, same namespace order. For structured catalog
+   * data only: interpolation is not applied to the values.
+   */
+  object: <T = Record<string, string>>(key: string, options?: { ns?: string | string[], locale?: Locale }) => T
 
   /** The current locale. */
   getLocale: () => Locale
@@ -49,8 +72,16 @@ export interface II18n {
   /** Change the active locale (frontend / single-user contexts). */
   setLocale: (locale: Locale) => Promiseable<void>
 
-  /** A request-scoped translator bound to `locale`, without mutating the shared instance. */
-  forLocale: (locale: Locale) => II18n
+  /** A request-scoped translator bound to `locale`, without mutating the shared instance. Keeps any namespace binding. */
+  forLocale: (locale: Locale) => Translator
+
+  /**
+   * A translator whose `t`, `has`, `items` and `object` default to `ns` (a name, or a list tried in
+   * order: the first namespace holding the key wins), without mutating the shared instance. An explicit
+   * `ns` in a call still wins. Keeps the locale binding, so it composes with {@link II18n.forLocale} in
+   * either order.
+   */
+  forNamespace: (ns?: string | string[]) => Translator
 
   /** Register/merge a namespace bundle at runtime. */
   addResources: (locale: Locale, namespace: string, resources: Translations) => void
@@ -81,6 +112,20 @@ export interface II18n {
 
   /** Format a list (e.g. "a, b and c") with `Intl.ListFormat`. */
   list: (values: Iterable<string>, options?: Intl.ListFormatOptions) => string
+}
+
+/**
+ * A translator you can call: `t('hero.title')` is `t.t('hero.title')`. It is what {@link II18n.forLocale}
+ * and {@link II18n.forNamespace} hand back, so a view reads `t('hero.title')`, `t.items('faq')`, `t.number(3)`
+ * from one object, without remembering a second API. Everything {@link II18n} offers hangs off it, and it
+ * is bound to what it was derived with (a locale, namespaces) without touching the shared instance.
+ *
+ * The service you inject (`constructor ({ i18n })`) is not callable on purpose: it is the manager, and a
+ * container treats a function value as something to call.
+ */
+export interface Translator extends II18n {
+  /** Translate `key`, with interpolation, pluralization and fallback (see {@link II18n.t}). */
+  (key: string, options?: TranslateOptions): string
 }
 
 /**
@@ -143,7 +188,8 @@ export interface I18nOptions extends Omit<LocaleResolutionOptions, 'fallbackLoca
   /** Eager resources; merged over the zero-config `app/i18n` scan. */
   resources?: Resources
   /**
-   * Lazy catalog loaders: a `path -> () => import(...)` map (a non-eager `import.meta.glob`).
+   * Lazy catalog loaders: a `path -> () => import(...)` map (a non-eager `import.meta.glob`, written
+   * relative to the file that contains it, for example `'./i18n/**\/*.json'`).
    * Only the active locale's catalog is imported, on demand, awaited before render (no FOUC).
    */
   loaders?: Record<string, () => Promise<unknown>>

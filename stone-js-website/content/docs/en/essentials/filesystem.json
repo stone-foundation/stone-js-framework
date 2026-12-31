@@ -1,0 +1,177 @@
+{
+  "head": {
+    "title": "Filesystem & storage",
+    "description": "Read and write files through a storage abstraction, handle uploads, and resolve project paths, without hard-coding the platform’s file layout."
+  },
+  "eyebrow": "Essentials",
+  "title": "Filesystem & storage",
+  "lead": "<code>@stone-js/filesystem</code> gives file access the same treatment as everything else: an abstraction you code against, not a platform's raw <code>fs</code>. You get a storage manager with named disks, typed uploaded files, and helpers that resolve project paths so nothing hard-codes a directory layout.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "storage-disks",
+      "text": "Storage disks"
+    },
+    {
+      "type": "p",
+      "text": "A <code>StorageManager</code> exposes named disks; each disk (like <code>LocalFileSystem</code>) implements the same contract. Code against the disk, and swap the driver, local, cloud, in-memory, without touching call sites. <code>@stone-js/filesystem</code> ships the manager as a class, with a <code>local</code> disk rooted at the working directory; enabling <code>@stone-js/cloud-file</code> is what binds it in the container as <code>storage</code>, to inject as below, and adds the cloud disks."
+    },
+    {
+      "type": "p",
+      "text": "On its own, create the manager where you need it:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/reports.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Reports.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-disk-contract",
+      "text": "The disk contract"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Method",
+      "rows": [
+        {
+          "name": "get(path)",
+          "type": "(path) => contents",
+          "desc": "Read a file."
+        },
+        {
+          "name": "put(path, contents)",
+          "type": "(path, data) => void",
+          "desc": "Write a file."
+        },
+        {
+          "name": "exists(path)",
+          "type": "(path) => boolean",
+          "desc": "Whether a file exists."
+        },
+        {
+          "name": "delete(path)",
+          "type": "(path) => void",
+          "desc": "Remove a file."
+        },
+        {
+          "name": "copy / move(from, to)",
+          "type": "(from, to) => void",
+          "desc": "Copy or move a file."
+        },
+        {
+          "name": "files(dir)",
+          "type": "(dir) => string[]",
+          "desc": "List files in a directory."
+        },
+        {
+          "name": "url(path)",
+          "type": "(path) => string",
+          "desc": "A URL for a stored file, where the driver supports it."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "uploaded-files",
+      "text": "Uploaded files"
+    },
+    {
+      "type": "p",
+      "text": "A multipart upload arrives as an <code>UploadedFile</code>, read off the event, which you can inspect and store through a disk. This is the file side of the incoming event, and it needs the adapter's files middleware: without it the request arrives with no files at all. See <link to=\"/docs/essentials/incoming-event\">Incoming event</link> to register it."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c04",
+      "file": "app/Uploads.ts"
+    },
+    {
+      "type": "h2",
+      "id": "path-helpers",
+      "text": "Path helpers"
+    },
+    {
+      "type": "p",
+      "text": "Resolve project locations without assembling paths by hand. Each helper joins its arguments onto a well-known root, so code stays correct wherever the app is built or run."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Helper",
+      "rows": [
+        {
+          "name": "basePath(...p)",
+          "type": "(...string) => string",
+          "desc": "From the project root."
+        },
+        {
+          "name": "appPath(...p)",
+          "type": "(...string) => string",
+          "desc": "From the app/ directory."
+        },
+        {
+          "name": "distPath(...p)",
+          "type": "(...string) => string",
+          "desc": "From the build output."
+        },
+        {
+          "name": "buildPath(...p)",
+          "type": "(...string) => string",
+          "desc": "From the build working directory."
+        },
+        {
+          "name": "tmpPath(...p)",
+          "type": "(...string) => string",
+          "desc": "From a temp directory."
+        },
+        {
+          "name": "getFileHash(path)",
+          "type": "(path) => string",
+          "desc": "A content hash for a file."
+        },
+        {
+          "name": "importModule(path)",
+          "type": "(path) => Promise<mod | undefined>",
+          "desc": "Import a module by path, from the project root. undefined when no file is there; rejects, with the original error, when the file is there but cannot be loaded."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>importModule</code> tells a module that is absent from one that is broken. A path with no file behind it answers <code>undefined</code>, which is what lets you look for an optional file and carry on without it. A file that is there but cannot be loaded, a syntax error, an exception while it is evaluated, an import inside it that cannot be resolved, rejects with the original error, so a broken file is reported and never mistaken for a missing one."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/overrides.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Filesystem is a context capability",
+      "body": "Disk access is a platform capability, not domain logic. Inject the storage manager and keep handlers working with a disk, so a handler that saves a report does not care whether the disk is local in dev and cloud in production."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        },
+        {
+          "title": "Configuration",
+          "path": "/docs/essentials/configuration"
+        }
+      ]
+    }
+  ]
+}

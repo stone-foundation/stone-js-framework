@@ -1,0 +1,131 @@
+{
+  "head": {
+    "title": "Error handling",
+    "description": "Throw meaningful errors from your domain; map them to responses at the edge. Statuses come from the error, not from scattered try/catch."
+  },
+  "eyebrow": "Essentials",
+  "title": "Error handling",
+  "lead": "A handler should state the happy path and throw when the world disagrees. Turning those throws into the right response is the boundary's job, not something you scatter through your logic as try/catch. Errors carry their own meaning; the framework maps it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "throw-do-not-branch",
+      "text": "Throw, do not branch"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Error handling tangled into business logic obscures both. Let the domain throw a meaningful error and stop; let a single place decide how each kind of error becomes a response. The happy path stays legible."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The HTTP layer ships error types that carry a status (<code>NotFoundError</code>, <code>BadRequestError</code>, <code>HttpError</code>, and the like). Throw one and the kernel maps it to the response; an error that declares no status answers 500. Register an <code>@ErrorHandler</code> to customise how a specific error type is rendered."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "custom-error-handlers",
+      "text": "Custom error handlers"
+    },
+    {
+      "type": "p",
+      "text": "Map a specific error type to a specific response by registering a handler. It receives the error and the event and returns whatever the response should be."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/errors.ts"
+    },
+    {
+      "type": "p",
+      "text": "A handler owns the whole answer: what it returns is the response. A plain object answers <strong>200</strong>, an error included, so give the status yourself, as <code>jsonHttpResponse(body, 404)</code> does above."
+    },
+    {
+      "type": "h3",
+      "id": "status-from-the-error",
+      "text": "Status from the error"
+    },
+    {
+      "type": "p",
+      "text": "On an HTTP application the status is read from the error. These errors come from <code>@stone-js/http-core</code> and carry theirs:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Error",
+      "rows": [
+        {
+          "name": "BadRequestError",
+          "type": "400",
+          "desc": "The request cannot be understood."
+        },
+        {
+          "name": "UnauthorizedError",
+          "type": "401",
+          "desc": "No valid credentials."
+        },
+        {
+          "name": "ForbiddenError",
+          "type": "403",
+          "desc": "Credentials are valid, access is not."
+        },
+        {
+          "name": "NotFoundError",
+          "type": "404",
+          "desc": "The thing asked for does not exist."
+        },
+        {
+          "name": "MethodNotAllowedError",
+          "type": "405",
+          "desc": "The route exists, not for that method."
+        },
+        {
+          "name": "HttpError",
+          "type": "any 4xx or 5xx",
+          "desc": "new HttpError(message, statusCode, headers?): any other status."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The router raises two errors of its own, each with the status it stands for: <code>RouteNotFoundError</code> (<strong>404</strong>) when no route matches, and <code>MethodNotAllowedError</code> (<strong>405</strong>) when the path exists under another method. Register an <code>@ErrorHandler</code> for either name to answer differently; on a React context, an error page registered for the name does the same (see <link to=\"/docs/frontend/error-pages\">Error pages</link>)."
+    },
+    {
+      "type": "p",
+      "text": "Your own errors can carry one too: any error with a numeric <code>statusCode</code> from 400 to 599 answers with it (<code>class TaskNotFound extends RuntimeError { statusCode = 404 }</code>). The errors of the core, <code>RuntimeError</code>, <code>IntegrationError</code>, <code>SetupError</code> and <code>InitializationError</code>, carry a <code>code</code>, a <code>cause</code> and some <code>metadata</code> but no status, so one thrown as it is answers <strong>500</strong>. The core knows nothing of HTTP: the mapping from error to status belongs to the HTTP layer."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Error pages, on the frontend",
+      "body": "On a React context, an unhandled error can render a dedicated error page instead of a JSON body: mark a component with <code>@ErrorPage</code>. Same mechanism, a view instead of a payload. See the Frontend section."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "Logging",
+          "path": "/docs/essentials/logging"
+        },
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        }
+      ]
+    }
+  ]
+}

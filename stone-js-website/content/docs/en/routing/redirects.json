@@ -1,0 +1,101 @@
+{
+  "head": {
+    "title": "Redirects & responses",
+    "description": "What a handler returns becomes the response. Return plain data, set a status, or declare a redirect right on the route."
+  },
+  "eyebrow": "Routing",
+  "title": "Redirects & responses",
+  "lead": "A handler returns a value and the framework turns it into a response. Most of the time you return plain data and let the context shape it; when you need control, you set a status, build a response, or declare a redirect on the route itself.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "returning-data",
+      "text": "Returning data"
+    },
+    {
+      "type": "p",
+      "text": "Return an object or array and it becomes the body, serialised by the active context (JSON on an HTTP adapter, a rendered view in the browser). This is the default, and it keeps handlers platform-agnostic."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c04",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "controlling-the-response",
+      "text": "Controlling the response"
+    },
+    {
+      "type": "p",
+      "text": "When you need a specific status or headers, build a response with the HTTP layer's helpers. Throwing a domain error maps to the right status through the error handler, so the common cases stay declarative."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c05",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h2",
+      "id": "redirects",
+      "text": "Redirects"
+    },
+    {
+      "type": "p",
+      "text": "A route can redirect without a handler at all, using the <code>redirect</code> option, or a handler can return a redirect response. Use the route option for static moves (renamed paths), the response for conditional ones."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c06",
+      "file": "app/routes.ts"
+    },
+    {
+      "type": "h2",
+      "id": "redirect-options",
+      "text": "Redirect options"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Form",
+      "rows": [
+        {
+          "name": "redirect: '/path'",
+          "type": "string",
+          "desc": "Redirect to a path (default status 302)."
+        },
+        {
+          "name": "redirect: { location, status }",
+          "type": "object",
+          "desc": "Redirect with an explicit status (301, 307, ...)."
+        },
+        {
+          "name": "redirectHttpResponse(url, status?)",
+          "type": "from the handler",
+          "desc": "Build the redirect at runtime, based on the outcome (302 unless you give a status)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Prefer returning data",
+      "body": "Reach for explicit responses only when you need a specific status, headers, or a redirect. The more handlers return plain data, the more of your domain stays portable across contexts."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Matching & precedence",
+          "path": "/docs/routing/matching"
+        },
+        {
+          "title": "Misc: current route & useRouter",
+          "path": "/docs/routing/misc"
+        }
+      ]
+    }
+  ]
+}

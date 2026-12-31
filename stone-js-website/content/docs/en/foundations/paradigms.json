@@ -1,0 +1,63 @@
+{
+  "head": {
+    "title": "The two paradigms",
+    "description": "Declarative decorators and imperative define* helpers, at strict parity: two ways to write the same app, producing the same Blueprint."
+  },
+  "eyebrow": "Foundations",
+  "title": "The two paradigms",
+  "lead": "Stone.js supports two ways to write everything, declarative decorators and imperative <code>define*</code> helpers, and holds them at strict parity. Neither is a second-class citizen; neither can do something the other cannot. You choose the one that fits how you think.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "two-syntaxes-one-manifest",
+      "text": "Two syntaxes, one manifest"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Favouring one authoring style forces a whole team into it. If two styles compile to the exact same internal representation, the choice becomes ergonomic rather than architectural, and no capability is lost either way."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A decorator writes <code>stone.*</code> keys by introspection; a <code>define*</code> meta-module writes the same keys explicitly. Both feed the one Blueprint. Downstream, the kernel cannot tell which you used, because there is nothing left to tell apart."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "Decorators or define*. Superposed, until you choose. The Blueprint they produce is identical."
+    },
+    {
+      "type": "h2",
+      "id": "when-each-shines",
+      "text": "When each shines"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Declarative</strong>: classes, annotations, introspection. Reads well when the shape of the app is static and you like structure near the code it configures.",
+        "<strong>Imperative</strong>: plain values and <code>define*</code> calls. Shines for dynamic construction, conditional wiring, and factory-heavy or functional codebases."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The switch at the top of this site is the same idea applied to the docs: pick a paradigm and every example follows you. Nothing about the framework changes; only the pen does."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "Decorators without the baggage",
+      "body": "The declarative side uses TC39 stage-3 decorators with <code>Symbol.metadata</code>, never the legacy experimental decorators and never reflect-metadata. That is why injection is by alias, not by type, and why the two paradigms can stay truly equivalent."
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+=== c01 compile ===
+import { IBlueprint, IContainer, Provider } from '@stone-js/core'
+
+// Your own database client.
+class Db {
+  constructor (readonly options: unknown) {}
+  async connect (): Promise<void> {}
+}
+
+@Provider()
+export class DataProvider {
+  private readonly container: IContainer
+  private readonly blueprint: IBlueprint
+
+  constructor ({ container, blueprint }: { container: IContainer, blueprint: IBlueprint }) {
+    this.container = container
+    this.blueprint = blueprint
+  }
+
+  // Phase 1: declare bindings. Do not resolve here.
+  register () {
+    this.container.singleton('db', () => new Db(this.blueprint.get('stone.db')))
+    this.container.alias('db', ['database'])
+  }
+
+  // Phase 2: everything is registered; resolving is now safe.
+  async boot () {
+    await this.container.make<Db>('db').connect()
+  }
+
+  // Optional: skip this provider in contexts where it does not apply.
+  mustSkip () {
+    return this.blueprint.get('stone.db') === undefined
+  }
+}
+=== c02 compile ===
+import { defineServiceProvider } from '@stone-js/core'
+
+// Your own database client.
+class Db {
+  constructor (options) { this.options = options }
+  async connect () {}
+}
+
+const DataProvider = ({ container, blueprint }) => ({
+  register () {
+    container.singleton('db', () => new Db(blueprint.get('stone.db')))
+    container.alias('db', ['database'])
+  },
+  async boot () {
+    await container.make('db').connect()
+  },
+  mustSkip () {
+    return blueprint.get('stone.db') === undefined
+  }
+})
+
+// One export is one module: export each provider on its own, never inside an array.
+export const dataProvider = defineServiceProvider(DataProvider, { isFactory: true })
+=== c03 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class AppConfig {
+  configure (blueprint: IBlueprint): void {
+    // The store is chosen, and the application knows what it chose.
+    blueprint.set('stone.cache', {
+      default: 'shared',
+      stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+    })
+  }
+}
+=== c04 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+import { RateLimitHit } from '@stone-js/rate-limit'
+
+// Your own counter: one row per key, in a table every instance shares.
+const countInMyTable = async (key: string, limit: number, windowMs: number): Promise<RateLimitHit> =>
+  ({ allowed: true, resetAt: Date.now() + windowMs })
+
+@Configuration()
+export class AppConfig {
+  configure (blueprint: IBlueprint): void {
+    blueprint.set('stone.rateLimit', {
+      default: 'table',
+      limiters: [{ name: 'table', factory: () => ({
+        hit: async (key: string, limit: number, windowMs: number) => await countInMyTable(key, limit, windowMs)
+      }) }]
+    })
+  }
+}
+=== c05 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const CacheConfiguration = defineConfig((blueprint) => {
+  // The store is chosen, and the application knows what it chose.
+  blueprint.set('stone.cache', {
+    default: 'shared',
+    stores: [{ name: 'shared', driver: 'redis', url: process.env.REDIS_URL }]
+  })
+})
+=== c06 skip: framework: TS2345 blueprint.set(key, value): argument not assignable to parameter of type 'string' when value holds an arrow function with untyped parameters (key, limit, windowMs) ===
+import { defineConfig } from '@stone-js/core'
+
+// Your own counter: one row per key, in a table every instance shares.
+const countInMyTable = async (key, limit, windowMs) =>
+  ({ allowed: true, resetAt: Date.now() + windowMs })
+
+export const RateLimitConfiguration = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit', {
+    default: 'table',
+    limiters: [{ name: 'table', factory: () => ({
+      hit: async (key, limit, windowMs) => await countInMyTable(key, limit, windowMs)
+    }) }]
+  })
+})

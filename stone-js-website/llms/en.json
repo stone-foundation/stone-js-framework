@@ -1,0 +1,44 @@
+{
+  "site": {
+    "summary": "The Continuum framework. Write your domain once; it lives in superposition across every execution context (server, edge, browser, phone, agents) and collapses into one at runtime. Stone.js is the reference implementation of the Continuum Architecture: an application is an act, Domain times Context resolves into a Resolution. You write the domain; adapters supply the context at runtime, so the same code runs on Node, serverless platforms (AWS Lambda, Azure Functions, Google Cloud Functions, Alibaba Cloud Function Compute, Tencent Cloud SCF), the edge (Cloudflare, Deno, Bun, Vercel, Netlify), the browser, a phone (React Native), and AI agents (through MCP).",
+    "details": [
+      "Two paradigms are supported at strict parity: declarative (TC39 stage-3 decorators with Symbol.metadata) and imperative (define* meta-modules). Three forms everywhere: class, factory, function (the function form never receives the container; providers forbid it). The framework keeps no state between events: a fresh container is built per event, and anything shared between requests belongs to a store or driver the application chooses.",
+      "Every documentation page and every blog article has a Markdown twin: its address followed by .md. Each code sample of the documentation is type-checked in CI, or marked as one that cannot be checked."
+    ]
+  },
+  "sections": {
+    "title": "Sections",
+    "items": [
+      { "title": "Docs", "path": "/docs", "note": "the manual and the architecture course." },
+      { "title": "Starters", "path": "/starters", "note": "ready-to-use templates and community solutions, scaffolded in one command (npm create @stone-js@latest my-app -- --starter <id>); each starter card gives its exact command." },
+      { "title": "Blog", "path": "/blog", "note": "cloud-native architecture solutions, each with a diagram and the Stone.js modules that solve it, most with a ready starter." }
+    ]
+  },
+  "blog": {
+    "title": "Blog posts"
+  },
+  "optional": {
+    "title": "Optional",
+    "items": [
+      { "title": "The documentation in one file", "path": "/llms-full.txt", "note": "every documentation page in reading order, for one read." },
+      { "title": "The Continuum manifesto", "url": "https://evens-stone.github.io/continuum-manifesto/manifesto", "note": "the philosophy behind the framework." }
+    ]
+  },
+  "full": {
+    "title": "{{name}} documentation",
+    "version": "Version: {{version}}, the latest published version of the @stone-js packages.",
+    "generated": "Generated at build time from the pages of {{url}}. Each page below is introduced by its title and its address; the same page is available as Markdown at its address followed by .md.",
+    "url": "URL: {{url}}",
+    "section": "Section: {{section}}"
+  },
+  "twin": {
+    "canonical": "Canonical URL: {{url}}",
+    "docs": "{{name}} documentation, version {{version}}. This is the Markdown twin of the page above.",
+    "blog": "{{name}} blog, published {{date}} by {{author}}. This is the Markdown twin of the article above.",
+    "tags": "Tags: {{tags}}"
+  },
+  "words": {
+    "hooks": "Hooks",
+    "diagram": "Diagram"
+  }
+}

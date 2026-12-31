@@ -1,0 +1,131 @@
+{
+  "head": {
+    "title": "Navigation",
+    "description": "Move between pages with StoneLink or programmatically through the router, using the same routes the server render uses."
+  },
+  "eyebrow": "Frontend",
+  "title": "Navigation",
+  "lead": "Navigation runs on the same universal router as everything else. In the browser it moves between pages without a full reload; on the server it produces the first render. You write links and calls once, and they behave correctly in every rendering mode.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "declarative-stonelink",
+      "text": "Declarative: StoneLink"
+    },
+    {
+      "type": "p",
+      "text": "<code>StoneLink</code> is the link. In SPA and SSR it navigates client-side; where a real navigation is needed, it falls back to one. Give it a path or a generated URL."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "app/pages/Nav.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h2",
+      "id": "programmatic-navigation",
+      "text": "Programmatic navigation"
+    },
+    {
+      "type": "p",
+      "text": "When navigation follows an action, ask the router to navigate. Generate the target by name so the path stays in one place."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "app/pages/NewTask.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h3",
+      "id": "knowing-where-you-are",
+      "text": "Knowing where you are"
+    },
+    {
+      "type": "p",
+      "text": "<code>useRoute()</code> gives the active route, which is how you highlight the current link, read a param, or branch on the page. It updates as navigation happens."
+    },
+    {
+      "type": "h3",
+      "id": "where-the-navigation-actually-happens",
+      "text": "Where the navigation actually happens"
+    },
+    {
+      "type": "p",
+      "text": "Resolving a destination is the same everywhere: a route name plus params becomes a path. Performing it is not. The browser pushes a History entry and announces it, so the adapter hears the change and the kernel resolves the new page. A native application drives a navigation stack instead, and has no History API at all."
+    },
+    {
+      "type": "p",
+      "text": "So only that last step is pluggable, under <code>stone.router.navigator</code>. You will not set it in a web application, where the browser navigator is already the default. A platform integration sets it once, and every <code>navigate()</code> call in your pages keeps working untouched: that is what lets the same pages run on another platform."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c03",
+      "file": "app/config.ts"
+    },
+    {
+      "type": "h2",
+      "id": "scroll-restoration",
+      "text": "Scroll restoration"
+    },
+    {
+      "type": "p",
+      "text": "Client navigation restores scroll position the way users expect: to the top on a new page (or to the <code>#hash</code> target), back to where they were on back/forward. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/client.ts"
+    },
+    {
+      "type": "h2",
+      "id": "view-transitions",
+      "text": "View transitions"
+    },
+    {
+      "type": "p",
+      "text": "Animate between pages with the View Transitions API, a cross-fade, a shared element, without hand-rolling animation state. It is on by default (set <code>stone.useReact.viewTransitions</code> to <code>false</code> to turn it off) and wraps a client navigation only, never the first paint or the hydration. Where the API is absent, the page simply changes. <code>renderWithTransition</code> is the function behind it, for an app that mounts React itself."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/client.ts",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "Both are settings of the React integration, and either can be turned off:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/config.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "SPA feel, server-rendered first paint",
+      "body": "Scroll restoration and transitions give the smooth feel of an SPA, while the first paint still comes fully rendered from the server (or a static file). You give up neither."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Components & links",
+          "path": "/docs/frontend/components"
+        },
+        {
+          "title": "Named routes & URL generation",
+          "path": "/docs/routing/names"
+        },
+        {
+          "title": "Rendering: CSR, SSR, SSG",
+          "path": "/docs/frontend/rendering"
+        }
+      ]
+    }
+  ]
+}

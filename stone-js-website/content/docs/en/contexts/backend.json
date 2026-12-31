@@ -1,0 +1,100 @@
+{
+  "head": {
+    "title": "Backend",
+    "description": "Run the same Tasks domain as an HTTP service on Node and as CLI commands, with no change to the domain."
+  },
+  "eyebrow": "Contexts",
+  "title": "Backend",
+  "lead": "The backend is the context most applications start from, so it is the easiest place to feel what Stone.js does: the server is not the foundation of your app, it is one context your domain can collapse into.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-same-domain",
+      "text": "The same domain"
+    },
+    {
+      "type": "p",
+      "text": "Here is the Tasks handler again, unchanged. It names no server, no request object, no port. It reads intentions from an event and returns values."
+    },
+    {
+      "type": "codegroup",
+      "files": [
+        {
+          "name": "TaskService.ts",
+          "code": "c01"
+        },
+        {
+          "name": "TaskController.ts",
+          "code": "c02"
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "collapse-it-onto-node",
+      "text": "Collapse it onto Node"
+    },
+    {
+      "type": "p",
+      "text": "Only the manifest changes per context. Add the Node HTTP adapter and you have a real HTTP service. Add the CLI adapter alongside it and the very same domain answers to commands too. Neither adapter touches <code>Tasks</code>."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "aphorism",
+      "text": "The server did not define the app. The app accepted the server."
+    },
+    {
+      "type": "h2",
+      "id": "what-the-backend-context-gives-you",
+      "text": "What the backend context gives you"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies.",
+        "<strong>node-cli-adapter</strong>: the same handlers, invoked as commands, for jobs and tooling.",
+        "<strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay identical. It holds the static file middleware too, which a React SSR build registers for you; a backend-only app serves no file (<link to=\"/docs/adapters/node-http#static-files\">Static files</link>)."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "http-core is not Node-specific",
+      "body": "The HTTP request and response model lives in <code>@stone-js/http-core</code>, with no Node vocabulary. That is why the edge and serverless contexts can reuse the exact same handlers: HTTP is a shared layer, not a backend detail."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "One deployment, two causes",
+      "body": "Because adapters stack, a single build can serve HTTP and answer CLI commands at once. The domain is resolved by whichever cause arrives. You are already doing superposition, on your own laptop."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Node HTTP adapter",
+          "path": "/docs/adapters/node-http"
+        },
+        {
+          "title": "Node CLI adapter",
+          "path": "/docs/adapters/node-cli"
+        },
+        {
+          "title": "Application & bootstrap",
+          "path": "/docs/essentials/application"
+        }
+      ]
+    }
+  ]
+}

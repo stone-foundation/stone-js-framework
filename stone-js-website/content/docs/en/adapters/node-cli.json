@@ -1,0 +1,103 @@
+{
+  "head": {
+    "title": "Node CLI adapter",
+    "description": "Turn your domain into command-line tools: define commands with @Command and run them through the stone CLI."
+  },
+  "eyebrow": "Adapters",
+  "title": "Node CLI",
+  "lead": "<code>@stone-js/node-cli-adapter</code> lets the same domain answer command-line invocations. A command is another cause: the adapter normalises argv into an intention, and your handler runs exactly as it would for an HTTP request.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install-enable",
+      "text": "Install & enable"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "defining-a-command",
+      "text": "Defining a command"
+    },
+    {
+      "type": "p",
+      "text": "Mark a class with <code>@Command</code> (or register a <code>defineCommand</code>). It reads arguments off the event with <code>event.get()</code>, resolves services from the container, and prints through the <code>commandOutput</code> service. What <code>handle</code> returns is not printed: a returned <code>OutgoingResponse</code> sets the exit status of the process with its <code>statusCode</code>, and anything else ends it with 0."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/commands/Prune.ts"
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h3",
+      "id": "command-options",
+      "text": "Command options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "desc": "The command name, e.g. \"tasks:prune\"."
+        },
+        {
+          "name": "alias",
+          "type": "string | string[]",
+          "desc": "Alternative name(s)."
+        },
+        {
+          "name": "args",
+          "type": "string | string[]",
+          "desc": "Declared arguments, e.g. \"[days]\" (optional) or \"&lt;id&gt;\" (required)."
+        },
+        {
+          "name": "desc",
+          "type": "string",
+          "desc": "Shown in help output, next to the command. The key is <code>desc</code>, not <code>description</code>: a <code>description</code> is ignored."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Same domain, another cause",
+      "body": "A command handler is an event handler. It shares services, validation and errors with your HTTP routes, so a \"prune\" command and a \"DELETE /tasks\" route can call the very same service method. One domain, two causes."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Node HTTP",
+          "path": "/docs/adapters/node-http"
+        },
+        {
+          "title": "Backend context",
+          "path": "/docs/contexts/backend"
+        },
+        {
+          "title": "CLI reference",
+          "path": "/docs/reference/cli"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "head": {
+    "title": "Event handlers",
+    "description": "The unit of your domain: it receives an intention and returns a result. Written as a class, a factory, or a function."
+  },
+  "eyebrow": "Essentials",
+  "title": "Event handlers",
+  "lead": "A handler is the smallest piece of your domain: it takes an <code>IncomingEvent</code> and returns a result. Everything the framework does, from adapters to middleware, exists to deliver a clean intention to a handler and carry its result back out.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "the-contract",
+      "text": "The contract"
+    },
+    {
+      "type": "p",
+      "text": "A handler receives the event and returns a value (or a response). It reads inputs with <code>event.get()</code> and returns plain data; the context serialises it. That is the whole contract, and it is identical in every runtime."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Hello.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "Intention in, result out. A handler never learns which platform delivered the intention."
+    },
+    {
+      "type": "h2",
+      "id": "the-three-forms",
+      "text": "The three forms"
+    },
+    {
+      "type": "p",
+      "text": "A handler can be any of the three forms, chosen to fit the job:"
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/forms.ts"
+    },
+    {
+      "type": "h3",
+      "id": "multiple-handlers",
+      "text": "Multiple handlers"
+    },
+    {
+      "type": "p",
+      "text": "A minimal app has one handler. Add <code>@Routing()</code> and you can have as many as you like, each bound to its own intention; the router delegates the right event to the right handler. See the Routing section for the full story."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Handlers stay pure",
+      "body": "Keep handlers thin: read the intention, call a service, return data. Push logic into services (injected via the container) and cross-cutting concerns into middleware, so the handler reads as a statement of intent."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Incoming event",
+          "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Outgoing response",
+          "path": "/docs/essentials/outgoing-response"
+        },
+        {
+          "title": "The three forms",
+          "path": "/docs/foundations/forms"
+        },
+        {
+          "title": "Routing",
+          "path": "/docs/routing"
+        }
+      ]
+    }
+  ]
+}

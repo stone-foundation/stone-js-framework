@@ -1,0 +1,65 @@
+{
+  "head": {
+    "title": "Blueprint as a pipeline",
+    "description": "The manifest is not assembled all at once; it is built by a pipeline of steps, each free to read and refine what came before."
+  },
+  "eyebrow": "Foundations",
+  "title": "Blueprint as a pipeline",
+  "lead": "The Blueprint does not spring into existence complete. It is produced by a pipeline that runs once, before any event: a sequence of steps, each handed the manifest so far and free to add to or refine it. This is the build phase, and it is where extensibility lives.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "setup-is-a-chain-of-responsibility",
+      "text": "Setup is a chain of responsibility"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "A configuration built by one monolithic function is closed: to change it, you edit that function. A configuration built by a pipeline is open: to change it, you insert a step. Composition replaces modification."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "The <code>BlueprintBuilder</code> runs a pipeline of blueprint middleware. Every adapter and extension contributes steps that read the current manifest and write their own <code>stone.*</code> keys. The order is deterministic; later steps refine earlier ones."
+        }
+      ]
+    },
+    {
+      "type": "aphorism",
+      "text": "The manifest is not configured. It is composed, one step at a time, before the first event."
+    },
+    {
+      "type": "h2",
+      "id": "a-step-in-the-build",
+      "text": "A step in the build"
+    },
+    {
+      "type": "p",
+      "text": "A blueprint step is a pipe: it receives the build context (the manifest under construction) and calls <code>next</code> to pass it on. It can inspect what previous steps decided and contribute accordingly."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c01",
+      "file": "app/steps.ts"
+    },
+    {
+      "type": "h2",
+      "id": "why-this-matters-for-the-ecosystem",
+      "text": "Why this matters for the ecosystem"
+    },
+    {
+      "type": "p",
+      "text": "Because setup is a pipeline, the core never has to know about the packages that extend it. An adapter adds its steps; an extension adds its steps; a community package adds its steps, all by insertion, none by editing the kernel. The micro-kernel stays tiny while the ecosystem grows around it."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "The same shape, twice",
+      "body": "You will meet this exact pattern again at runtime: middleware is a pipeline over events, just as the build phase is a pipeline over the manifest. One idea, the chain of responsibility, runs the framework from setup to response."
+    }
+  ]
+}

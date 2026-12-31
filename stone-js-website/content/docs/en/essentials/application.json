@@ -1,0 +1,94 @@
+{
+  "head": {
+    "title": "Application & bootstrap",
+    "description": "The manifest class that names your app, its adapters and its app-wide options, and how it boots."
+  },
+  "eyebrow": "Essentials",
+  "title": "Application & bootstrap",
+  "lead": "Every Stone.js app has one manifest: a class marked with <code>@StoneApp</code> (or a <code>defineStoneApp</code> value). It names the app, lists the adapters that give it a context, and sets app-wide options. It is the only file that knows about platforms.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "declaring-the-app",
+      "text": "Declaring the app"
+    },
+    {
+      "type": "p",
+      "text": "The manifest carries no logic of its own. Adapters and blueprints stack on it as decorators (or as an array, imperatively); options go to <code>@StoneApp</code>."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "app-options",
+      "text": "App options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "The application name, used in logs and tooling."
+        },
+        {
+          "name": "logger",
+          "type": "{ level, ... }",
+          "default": "{ level: 'error' }",
+          "desc": "Logger configuration (see Logging)."
+        },
+        {
+          "name": "debug",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Verbose diagnostics and richer error output."
+        },
+        {
+          "name": "providers",
+          "type": "MixedServiceProvider[]",
+          "desc": "Service providers to register."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Global middleware is not an app option. Register it with <code>@Middleware({ global: true })</code> or <code>defineMiddleware</code>, as <link to=\"/docs/middleware/registering\">Registering middleware</link> shows: a <code>middleware</code> key on the manifest is not read, and the middleware it lists never runs."
+    },
+    {
+      "type": "h2",
+      "id": "one-handler-or-a-router",
+      "text": "One handler, or a router"
+    },
+    {
+      "type": "p",
+      "text": "A minimal app can implement a single handler right on the manifest. The moment you need more than one entry point, add <code>@Routing()</code> and delegate to controllers, which is what most apps do."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The manifest is data",
+      "body": "Under the hood, <code>@StoneApp</code> and <code>defineStoneApp</code> both produce the same Blueprint. Nothing downstream can tell which you used; pick the paradigm you prefer."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Blueprint: config as a manifest",
+          "path": "/docs/foundations/blueprint"
+        },
+        {
+          "title": "Event handlers",
+          "path": "/docs/essentials/event-handlers"
+        },
+        {
+          "title": "Configuration",
+          "path": "/docs/essentials/configuration"
+        }
+      ]
+    }
+  ]
+}

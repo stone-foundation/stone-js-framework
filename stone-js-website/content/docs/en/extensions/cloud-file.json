@@ -1,0 +1,195 @@
+{
+  "head": {
+    "title": "Cloud File",
+    "description": "Cloud storage on the agnostic filesystem contract: S3 and S3-compatible drivers, injected as fileSystem, with signed URLs for direct-to-cloud uploads."
+  },
+  "eyebrow": "Extensions",
+  "title": "Cloud File",
+  "lead": "Your domain talks to one agnostic storage contract, never to a cloud SDK. <code>@stone-js/cloud-file</code> supplies the cloud drivers, S3 (and every S3-compatible store: R2, MinIO, Spaces, OSS, COS), Google Cloud Storage and Azure Blob, and wires them into the container, so switching or mixing backends is configuration, not code.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "p",
+      "text": "The provider SDK is never bundled: install the module, then the SDK for the store you use."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Code that depends on a concrete backend is welded to it. Depend on the capability, a file store, and the backend becomes a deployment choice."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Every driver implements the same <code>FileSystem</code> contract from <code>@stone-js/filesystem</code>. The provider registers them lazily (the SDK is only constructed when a disk is first used) and injects the default disk as <code>fileSystem</code>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "inject-the-store",
+      "text": "Inject the store"
+    },
+    {
+      "type": "p",
+      "text": "The default disk is injected as <code>fileSystem</code>; the multi-disk manager as <code>storage</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/UploadService.ts"
+    },
+    {
+      "type": "h2",
+      "id": "signed-urls-upload-straight-to-the-cloud",
+      "text": "Signed URLs: upload straight to the cloud"
+    },
+    {
+      "type": "p",
+      "text": "Large files should not travel through your function. Issue a short-lived signed URL and let the client <code>PUT</code> the bytes straight to the bucket; your handler only ever sees metadata."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/UploadController.ts"
+    },
+    {
+      "type": "p",
+      "text": "The URL carries no <code>x-amz-checksum-*</code> parameter: nothing in it ties the upload to a checksum computed before the file exists. That holds for the client the driver builds; a client you supply signs as you configured it, see <link to=\"/docs/extensions/cloud-file#use-a-client-you-already-built\">Use a client you already built</link>."
+    },
+    {
+      "type": "p",
+      "text": "For a private download, mint a temporary read URL: <code>fileSystem.temporaryUrl(path, { expiresIn: 60 })</code>. Feature-detect with <code>supportsSignedUrls(disk)</code> from <code>@stone-js/filesystem</code> before calling, since the local driver has no signed URLs."
+    },
+    {
+      "type": "h2",
+      "id": "drivers",
+      "text": "Drivers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "s3",
+          "type": "@aws-sdk/client-s3",
+          "desc": "Amazon S3 + S3-compatible: Cloudflare R2, MinIO (forcePathStyle), DigitalOcean Spaces, Alibaba OSS, Tencent COS (set endpoint)."
+        },
+        {
+          "name": "gcs",
+          "type": "@google-cloud/storage",
+          "desc": "Google Cloud Storage. Signed v4 upload/download URLs."
+        },
+        {
+          "name": "azure",
+          "type": "@azure/storage-blob",
+          "desc": "Azure Blob Storage. SAS upload/download URLs (needs accountName + accountKey)."
+        },
+        {
+          "name": "local",
+          "type": "built-in",
+          "desc": "From @stone-js/filesystem; the default disk. No signed URLs."
+        }
+      ]
+    },
+    {
+      "type": "h3",
+      "id": "use-a-client-you-already-built",
+      "text": "Use a client you already built"
+    },
+    {
+      "type": "p",
+      "text": "By default a driver imports its SDK on first use and builds its own client from the options of the disk. An application that already holds a client (built once at start, tuned with its own retries or tracing, or running where the SDK is already loaded, as on AWS Lambda) hands it over as <code>client</code>, and the driver builds none."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "A signed upload URL is signed as the client is configured. In current versions of <code>@aws-sdk/client-s3</code> a client checksums every request body by default (<code>requestChecksumCalculation: 'WHEN_SUPPORTED'</code>), and the signed <code>PUT</code> URL it makes then carries the checksum of an empty body, <code>x-amz-checksum-crc32=AAAAAA==</code>, which no real upload matches. The client the driver builds asks for <code>'WHEN_REQUIRED'</code> and its URLs carry none; a client you supply keeps your choice, so give it <code>requestChecksumCalculation: 'WHEN_REQUIRED'</code> if you sign upload URLs with it, as above."
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "s3",
+          "type": "S3Client",
+          "desc": "From <code>@aws-sdk/client-s3</code>. Without a client: built from <code>region</code>, <code>endpoint</code>, <code>forcePathStyle</code> and <code>credentials</code>."
+        },
+        {
+          "name": "gcs",
+          "type": "Storage",
+          "desc": "From <code>@google-cloud/storage</code>. Without a client: built from <code>projectId</code>, <code>keyFilename</code> and <code>credentials</code>."
+        },
+        {
+          "name": "azure",
+          "type": "BlobServiceClient",
+          "desc": "From <code>@azure/storage-blob</code>. Without a client: built from <code>connectionString</code>, or from <code>accountName</code> and <code>accountKey</code>."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<strong>A client you supply is left entirely alone.</strong> The driver never reconfigures it and never closes it: whoever opened it closes it. The options that only existed to build a client (<code>credentials</code>, <code>connectionString</code>...) are not used. What it spares you depends on the SDK:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>GCS</strong>: the driver never imports <code>@google-cloud/storage</code>.",
+        "<strong>S3</strong>: the driver still loads <code>@aws-sdk/client-s3</code> for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client.",
+        "<strong>Azure</strong>: reading and writing never import <code>@azure/storage-blob</code>. Signed URLs still need <code>accountName</code> and <code>accountKey</code> on the disk, since the SDK does not hand a client's key back."
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "S3-compatible in one line",
+      "body": "Point the S3 driver at any S3-compatible endpoint with <code>endpoint</code> (and <code>forcePathStyle: true</code> for MinIO). Everything else is identical, so one driver covers most of the market."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Filesystem & storage",
+          "path": "/docs/essentials/filesystem"
+        },
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        },
+        {
+          "title": "Service providers",
+          "path": "/docs/foundations/providers"
+        }
+      ]
+    }
+  ]
+}

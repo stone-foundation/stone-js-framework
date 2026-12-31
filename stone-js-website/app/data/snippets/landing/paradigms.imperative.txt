@@ -1,0 +1,10 @@
+const list = ({ tasks }) =>
+  () => tasks.list()
+
+defineRoutes([
+  [list, {
+    isFactory: true,
+    path: '/tasks',
+    method: GET
+  }]
+])

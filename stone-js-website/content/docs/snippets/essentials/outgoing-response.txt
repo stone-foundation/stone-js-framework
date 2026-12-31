@@ -1,0 +1,121 @@
+=== c01 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { find: (id: string) => Task | undefined }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Get('/:id')
+  show (event: IncomingHttpEvent) {
+    return this.tasks.find(event.getParam<string>('id', ''))   // -> 200 + JSON, on an HTTP context
+  }
+}
+=== c02 compile ===
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+
+interface Task { id: string, title: string }
+interface TaskService { add: (title: string) => Task }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  @Post('/')
+  create (event: IncomingHttpEvent) {
+    const { title } = event.getBody<{ title: string }>({ title: '' })
+    const task = this.tasks.add(title)
+    const response = jsonHttpResponse(task, 201)   // explicit status
+    response.setHeader('Location', `/tasks/${task.id}`)
+    return response
+  }
+}
+=== c03 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { EventHandler, Post } from '@stone-js/router'
+import { IncomingHttpEvent } from '@stone-js/http-core'
+
+interface TaskService { add: (title: string) => { id: string, title: string } }
+interface Checks { run: () => Promise<{ ok: boolean }> }
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) { this.tasks = tasks }
+
+  // on the route, when the status is a constant of the endpoint
+  @Post('/', { response: { type: 'json', status: 201 } })
+  create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<{ title: string }>({ title: '' }).title) }
+}
+
+export class HealthHandler {
+  private readonly checks: Checks
+
+  constructor ({ checks }: { checks: Checks }) { this.checks = checks }
+
+  // from the handler, when the status is decided at run time
+  async handle (event: IncomingEvent) {
+    const report = await this.checks.run()
+    return { content: report, statusCode: report.ok ? 200 : 503 }
+  }
+}
+=== c04 compile ===
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+interface Report { hash: string, updatedAt: Date }
+
+export const sendReport = (report: Report) => jsonHttpResponse(report)
+  .setStatus(200)
+  .setHeader('Cache-Control', 'public, max-age=60')
+  .setEtag(report.hash)            // enables 304 on re-request
+  .setLastModified(report.updatedAt)
+=== c05 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const show = ({ tasks }) => (event) =>
+  tasks.find(event.getParam('id', ''))   // -> 200 + JSON, on an HTTP context
+
+export const routes = defineRoutes([
+  [show, { path: '/tasks/:id', method: 'GET', isFactory: true }]
+])
+=== c06 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { jsonHttpResponse } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event) => {
+  const { title } = event.getBody({ title: '' })
+  const task = tasks.add(title)
+  const response = jsonHttpResponse(task, 201)   // explicit status
+  response.setHeader('Location', `/tasks/${task.id}`)
+  return response
+}
+
+export const routes = defineRoutes([
+  [create, { path: '/tasks', method: 'POST', isFactory: true }]
+])
+=== c07 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { defineRoutes } from '@stone-js/router'
+
+const create = ({ tasks }) => (event) =>
+  tasks.add(event.getBody({ title: '' }).title)
+
+const health = ({ checks }) => async () => {
+  const report = await checks.run()
+  return { content: report, statusCode: report.ok ? 200 : 503 }
+}
+
+export const routes = defineRoutes([
+  // on the route, when the status is a constant of the endpoint
+  [create, { path: '/tasks', method: 'POST', isFactory: true, response: { type: 'json', status: 201 } }],
+  // from the handler, when the status is decided at run time
+  [health, { path: '/health', method: 'GET', isFactory: true }]
+])

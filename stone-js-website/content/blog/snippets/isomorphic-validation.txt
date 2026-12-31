@@ -1,0 +1,148 @@
+=== c01 compile ===
+import { z } from 'zod'
+
+export const NewTask = z.object({ title: z.string().min(1).max(120), done: z.boolean().optional() })
+export type NewTaskInput = z.infer<typeof NewTask>
+
+// What the API answers with: the input, completed.
+export interface Task { id: number, title: string, done: boolean }
+=== c02 compile ===
+import { Routing } from '@stone-js/router'
+import { Validation } from '@stone-js/validation'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+import { LogLevel, StoneApp } from '@stone-js/core'
+
+@Validation()
+@Routing()
+@NodeHttp({ default: true })
+@StoneApp({ name: 'IsomorphicValidation', logger: { level: LogLevel.INFO } })
+export class Application {}
+=== c03 compile ===
+import { TaskStore } from './TaskStore'
+import { EventHandler, Get, Post } from '@stone-js/router'
+import { NewTask, NewTaskInput, Task } from './schemas'
+import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+
+@EventHandler('/tasks')
+export class TaskController {
+  private readonly taskStore: TaskStore
+
+  constructor ({ taskStore }: { taskStore: TaskStore }) {
+    this.taskStore = taskStore
+  }
+
+  @Get('/')
+  @JsonHttpResponse(200)
+  list (): Task[] {
+    return this.taskStore.all()
+  }
+
+  @Post('/', { validation: NewTask })         // one schema means the body
+  @JsonHttpResponse(201)
+  create (event: IncomingHttpEvent): Task {
+    // Reached only if the body matched NewTask. This is the parsed value, not the raw body.
+    return this.taskStore.add(event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput)
+  }
+}
+=== c04 compile ===
+import { Service } from '@stone-js/core'
+import { NewTaskInput, Task } from './schemas'
+
+// In the memory of this process, outside the class on purpose: a field on a service would be
+// empty on the next request.
+const rows: Task[] = []
+
+@Service({ alias: 'taskStore' })
+export class TaskStore {
+  add (input: NewTaskInput): Task {
+    const task: Task = { id: rows.length + 1, title: input.title, done: input.done ?? false }
+    rows.push(task)
+    return task
+  }
+
+  all (): Task[] {
+    return [...rows]
+  }
+}
+=== c05 compile ===
+import { JSX, FormEvent, useState } from 'react'
+import { useService } from '@stone-js/use-react'
+import { Validator } from '@stone-js/validation'
+import { NewTask, Task } from '../app/schemas'
+
+export function NewTaskForm ({ onCreated }: { onCreated?: (task: Task) => void }): JSX.Element {
+  const validator = useService<Validator>('validator')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const submit = async (values: unknown): Promise<boolean> => {
+    const result = validator.validate(NewTask, values)   // never throws: inspect result.success
+
+    if (!result.success) {
+      // On the form an issue's path is the field name (title); the API prefixes it with its source (body.title).
+      setErrors(Object.fromEntries(result.issues.map(({ path, message }) => [path.join('.'), message])))
+      return false
+    }
+
+    setErrors({})
+
+    try {
+      const response = await fetch('/tasks', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(result.value)
+      })
+
+      if (!response.ok) {
+        setErrors({ form: 'The server refused the task.' })
+        return false
+      }
+
+      onCreated?.(await response.json() as Task)
+      return true
+    } catch {
+      setErrors({ form: 'The server could not be reached.' })
+      return false
+    }
+  }
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    const form = event.currentTarget
+    void submit(Object.fromEntries(new FormData(form))).then((created) => { if (created) form.reset() })
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      <label htmlFor='title'>New task</label>
+      <input id='title' name='title' aria-invalid={errors.title !== undefined} />
+      {errors.title !== undefined && <p role='alert'>{errors.title}</p>}
+      {errors.form !== undefined && <p role='alert'>{errors.form}</p>}
+      <button type='submit'>Add task</button>
+    </form>
+  )
+}
+=== c06 compile ===
+import { ValidationError } from '@stone-js/validation'
+import { ErrorHandler, IErrorHandler, Promiseable } from '@stone-js/core'
+import { HTTP_UNPROCESSABLE_ENTITY, IncomingHttpEvent } from '@stone-js/http-core'
+
+@ErrorHandler({ error: ['ValidationError'] })
+export class ValidationErrorHandler implements IErrorHandler<IncomingHttpEvent> {
+  handle (error: ValidationError, _event: IncomingHttpEvent): Promiseable<unknown> {
+    return {
+      statusCode: HTTP_UNPROCESSABLE_ENTITY,
+      content: {
+        message: 'The given data failed validation.',
+        errors: error.toIssuesRecord()
+      }
+    }
+  }
+}
+=== c07 ===
+{
+  "message": "The given data failed validation.",
+  "errors": {
+    "body.title": ["Invalid input: expected string, received number"],
+    "body.done": ["Invalid input: expected boolean, received string"]
+  }
+}

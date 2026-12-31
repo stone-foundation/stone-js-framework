@@ -1,0 +1,202 @@
+{
+  "head": {
+    "title": "Write your own adapter",
+    "description": "Open a new context: capture a platform cause, normalise it to an intention, emit the effect, and register it with a blueprint."
+  },
+  "eyebrow": "Extending",
+  "title": "Write your own adapter",
+  "lead": "When a runtime has no first-party adapter, you write one, and your existing domain runs there unchanged. An adapter is the integration dimension: it turns a platform's raw cause into an intention, runs the kernel, and turns the result back into a native effect.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "what-an-adapter-is",
+      "text": "What an adapter is"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "An adapter is a translator at the boundary. Inbound, it turns a raw platform cause into a normalised intention. Outbound, it turns the domain's resolution into a native effect. Nothing inward needs to know the platform exists."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "It is the only long-lived thing in the app. It builds an <code>IncomingEvent</code> from the cause, hands it to the kernel (a fresh container per event), and maps the returned response back to the platform's response type."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "the-three-responsibilities",
+      "text": "The three responsibilities"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Capture</strong> the raw cause the platform delivers (a request, a message, an argv).",
+        "<strong>Normalise</strong> it into an <code>IncomingEvent</code>, the intention the kernel reads.",
+        "<strong>Emit</strong> the kernel's response as the platform's native effect."
+      ]
+    },
+    {
+      "type": "aphorism",
+      "text": "Capture the cause. Collapse it to an intention. Emit the effect. That is a context, in three verbs."
+    },
+    {
+      "type": "h3",
+      "id": "the-shape-of-one",
+      "text": "The shape of one"
+    },
+    {
+      "type": "p",
+      "text": "An adapter extends the abstract <code>Adapter</code> of <code>@stone-js/core</code>. Its constructor is protected, so it is made by a static <code>create(blueprint)</code>, and <code>run()</code> takes no argument: the adapter finds its event handler itself, from the blueprint. What <code>run()</code> returns is whatever the platform expects. A function platform wants the handler it will call once per cause, a server returns the server it started, and the adapter below returns the platform it subscribed to."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "src/MyPlatformAdapter.ts"
+    },
+    {
+      "type": "p",
+      "text": "The adapter only captures the cause and drives the pipeline. Normalising and emitting are the work of its middleware, next section. A failure goes to <code>handleError</code>, which looks an error handler up by the <code>name</code> of the error and falls back on <code>errorHandlers.default</code>."
+    },
+    {
+      "type": "h2",
+      "id": "register-it-with-a-blueprint",
+      "text": "Register it with a blueprint"
+    },
+    {
+      "type": "p",
+      "text": "Adapters graft onto the kernel through a blueprint, never the other way around. Publish a blueprint (and, if you like, a decorator), and your adapter stacks alongside the first-party ones exactly as they stack with each other."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "src/blueprint.ts"
+    },
+    {
+      "type": "p",
+      "text": "An entry of <code>stone.adapters</code> says everything the kernel needs to know about the adapter:"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Key",
+      "rows": [
+        {
+          "name": "platform",
+          "type": "string",
+          "desc": "The name of the platform. It is what an adapter middleware or error handler matches on."
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "desc": "A category for grouping: <code>server</code>, <code>browser</code>, <code>console</code>, <code>native</code> or one of your own. Nothing branches on it."
+        },
+        {
+          "name": "resolver",
+          "type": "(blueprint) => adapter",
+          "desc": "Makes the adapter, with <code>MyPlatformAdapter.create(blueprint)</code>."
+        },
+        {
+          "name": "eventHandlerResolver",
+          "type": "(blueprint) => handler",
+          "desc": "Hands the adapter the event handler to run. <code>defaultKernelResolver</code> is the kernel."
+        },
+        {
+          "name": "middleware",
+          "type": "MetaMiddleware[]",
+          "desc": "The adapter's own pipeline, around the kernel call."
+        },
+        {
+          "name": "errorHandlers",
+          "type": "Record<string, handler>",
+          "desc": "Error handlers by the <code>name</code> of the error; <code>default</code> answers the rest. Without one, a failure is itself an <code>IntegrationError</code>: The error handler for Error is not provided."
+        },
+        {
+          "name": "current / alias / default",
+          "type": "optional",
+          "desc": "How the adapter is chosen when several are stacked: the only one if there is one; else the entry with <code>current: true</code>, then the one whose <code>alias</code> is <code>stone.adapter.alias</code>, then the one whose <code>platform</code> is <code>stone.adapter.platform</code>, then the entry with <code>default: true</code>. See <link to=\"/docs/foundations/adapters\">Adapters</link>."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The blueprint is a value shared by whoever imports it, and an application that registers handlers on its adapter writes into it. The decorator therefore hands the application a copy."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "src/decorator.ts"
+    },
+    {
+      "type": "p",
+      "text": "The application chooses it like any other adapter: a decorator, or the blueprint."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "adapter-level-concerns",
+      "text": "Adapter-level concerns"
+    },
+    {
+      "type": "p",
+      "text": "Some work belongs at the boundary, on the raw cause and response, before the kernel builds an event: raw timing, platform headers, translating a low-level failure. Adapter authors have two public tools for that, distinct from kernel middleware. Give them your <code>platform</code> and they apply to your adapter and to no other."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Helper",
+      "rows": [
+        {
+          "name": "@AdapterMiddleware(options) / defineAdapterMiddleware(fn, options)",
+          "type": "raw pipe",
+          "desc": "Runs on the platform context (raw cause and response), around the kernel call. <code>options</code>: <code>platform</code>, <code>priority</code>."
+        },
+        {
+          "name": "@AdapterErrorHandler(options) / defineAdapterErrorHandler(fn, options)",
+          "type": "boundary errors",
+          "desc": "Maps a failure that happens before or around the kernel into a native response. <code>options.error</code> is required: the name of the error, or a list of names."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "src/boundary.ts"
+    },
+    {
+      "type": "p",
+      "text": "The adapter looks an error handler up by the <code>name</code> of the failure, then falls back on <code>errorHandlers.default</code>. With these two registered, a cause whose <code>text</code> is not a string answers <code>Bad request: A cause needs a text.</code> and the kernel never runs; any other failure answers with the default handler of the blueprint."
+    },
+    {
+      "type": "callout",
+      "kind": "future",
+      "title": "This is how the ecosystem grows",
+      "body": "The core never grows to accommodate a new platform; an adapter does, at the edge, without a change to the kernel. The next runtime the industry invents is a package someone writes, not a release you wait for."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Adapters (concept)",
+          "path": "/docs/foundations/adapters"
+        },
+        {
+          "title": "Create a package or plugin",
+          "path": "/docs/extending/package"
+        },
+        {
+          "title": "The pipeline",
+          "path": "/docs/primitives/pipeline"
+        }
+      ]
+    }
+  ]
+}

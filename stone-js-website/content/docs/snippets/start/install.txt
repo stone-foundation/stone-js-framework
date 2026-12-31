@@ -1,0 +1,20 @@
+=== c01 ===
+node -v   # v20.11 or newer
+=== c02 ===
+npm create @stone-js@latest my-app
+cd my-app && npm run dev
+=== c03 ===
+pnpm create @stone-js@latest my-app
+cd my-app && pnpm dev
+=== c04 ===
+yarn create @stone-js my-app
+cd my-app && yarn dev
+=== c05 ===
+npm run dev      # local dev server, hot reload
+npm run build    # production build for your target
+npm run preview  # serve the production build
+=== c06 ===
+app/            your domain: handlers, services, pages
+  Application.ts  the app manifest (adapters live here)
+assets/         styles and static files
+stone.config.mjs  build and rendering config

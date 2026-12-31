@@ -1,0 +1,31 @@
+=== c01 compile ===
+import { ErrorPage, IErrorPage, ReactIncomingEvent, ErrorPageRenderContext } from '@stone-js/use-react'
+
+@ErrorPage({ error: ['RouteNotFoundError', 'NotFoundError'] })
+export class NotFoundPage implements IErrorPage<ReactIncomingEvent> {
+  render ({ error, statusCode }: ErrorPageRenderContext<Error>) {
+    return (
+      <section className='error'>
+        <h1>{statusCode}</h1>
+        <p>{error.message}</p>
+        <a href='/'>Take me home</a>
+      </section>
+    )
+  }
+}
+=== c02 compile ===
+import { defineErrorPage } from '@stone-js/use-react'
+
+const NotFoundPage = () => ({
+  render: ({ error, statusCode = 500 }) => (
+    <section className='error'>
+      <h1>{statusCode}</h1>
+      <p>{error.message}</p>
+      <a href='/'>Take me home</a>
+    </section>
+  )
+})
+
+// An error page is a factory unless you say it is a class (isClass: true).
+// One export per page: the build collects each export, not the contents of an array.
+export const notFoundPage = defineErrorPage(NotFoundPage, { error: ['RouteNotFoundError', 'NotFoundError'] })

@@ -1,0 +1,70 @@
+{
+  "head": {
+    "title": "Service container & DI",
+    "description": "The per-event container resolves and injects your services by alias, so the domain declares what it needs and never fetches it."
+  },
+  "eyebrow": "Foundations",
+  "title": "Service container & DI",
+  "lead": "The container is where dependency injection happens. It is the ephemeral context in practice: for each event it resolves the services your handlers ask for and hands them in. The domain declares what it needs; it never goes looking.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "depend-on-names-not-construction",
+      "text": "Depend on names, not construction"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "When a class builds its own dependencies, it is welded to their concrete types and their wiring. When it declares them and receives them, it depends only on a contract. Inversion of control is what lets the same domain run against different implementations in different contexts."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "Register a service with <code>@Service({ alias })</code> and it is bound under that name. Any handler or service that destructures the alias in its constructor receives the resolved instance. No <code>new</code>, no imports of implementations, no reflect-metadata."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "aphorism",
+      "text": "Ask for what you need by name. The container decides how to build it, and when."
+    },
+    {
+      "type": "h2",
+      "id": "singletons-are-per-event",
+      "text": "Singletons are per-event"
+    },
+    {
+      "type": "p",
+      "text": "A <code>singleton: true</code> service is created once per container, which means once per event, not once per process. It is the natural default for services that are stateless within a request. Because the container is discarded after the event, singletons cannot leak between requests."
+    },
+    {
+      "type": "h2",
+      "id": "resolving-explicitly",
+      "text": "Resolving explicitly"
+    },
+    {
+      "type": "p",
+      "text": "Destructured injection covers almost everything. When you need the container itself, for dynamic or conditional resolution, it is available and typed."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The function form gets no container",
+      "body": "Class and factory forms receive bindings; the plain function form never does. If a piece of your domain needs the container, it must be a class or a factory. The next pages, providers and the three forms, make that rule precise."
+    }
+  ]
+}

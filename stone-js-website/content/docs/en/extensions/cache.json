@@ -1,0 +1,150 @@
+{
+  "head": {
+    "title": "Cache",
+    "description": "Agnostic caching on one store contract: memory and Redis drivers, remember/tags, cache decorators, and a cacheManager injected in the container."
+  },
+  "eyebrow": "Extensions",
+  "title": "Cache",
+  "lead": "One cache contract, pluggable backends. <code>@stone-js/cache</code> gives you <code>get</code>/<code>set</code>/<code>remember</code> with TTL and tags, over a memory store (zero-config) or Redis, injected as <code>cache</code>, with decorators to cache method results declaratively. Provider KV follows.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "Caching should be a property of the call, not plumbing woven through it. Declare what to cache and for how long; let the store handle the rest."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A single { <code>get</code>, <code>set</code>, <code>remember</code>, <code>invalidateTags</code> }contract backs every driver. The provider binds the manager as <code>cacheManager</code> and the default store as <code>cache</code>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "use-it",
+      "text": "Use it"
+    },
+    {
+      "type": "p",
+      "text": "Inject the default store as <code>cache</code> (or the manager as <code>cacheManager</code>). <code>remember</code> returns the cached value or computes, stores and returns it, and concurrent cold calls share one computation (stampede protection)."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "app/ReportService.ts"
+    },
+    {
+      "type": "h2",
+      "id": "decorators",
+      "text": "Decorators"
+    },
+    {
+      "type": "p",
+      "text": "Cache method results without touching their bodies."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "app/UserService.ts"
+    },
+    {
+      "type": "p",
+      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the hash being a short fingerprint of the arguments as JSON, so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value."
+    },
+    {
+      "type": "props",
+      "nameHeader": "decorator",
+      "rows": [
+        {
+          "name": "@Cacheable",
+          "type": "method",
+          "desc": "Cache the result (cache-aside). Serves the cache on a hit; distinct arguments key distinct entries."
+        },
+        {
+          "name": "@CachePut",
+          "type": "method",
+          "desc": "Always run, then write the result under its key, which has to be the key a reader looks up. Keeps the cache warm after writes."
+        },
+        {
+          "name": "@CacheEvict",
+          "type": "method",
+          "desc": "Invalidate a key, tags, or the whole store after the method runs."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Plug and play",
+      "body": "If the cache module is not enabled, the decorators simply call the method, no caching, never a crash. Turn caching on later with one decorator and they start working."
+    },
+    {
+      "type": "h2",
+      "id": "drivers",
+      "text": "Drivers"
+    },
+    {
+      "type": "props",
+      "nameHeader": "driver",
+      "rows": [
+        {
+          "name": "memory",
+          "type": "built-in",
+          "desc": "In-process Map with TTL, tags and counters. The zero-config default; single process."
+        },
+        {
+          "name": "redis",
+          "type": "ioredis",
+          "desc": "Shared across instances. JSON values, native TTL, tags via Redis sets. Set url / options / client."
+        },
+        {
+          "name": "provider KV",
+          "type": "coming next",
+          "desc": "Cloudflare / Vercel KV, same contract."
+        }
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Service container & DI",
+          "path": "/docs/foundations/container"
+        },
+        {
+          "title": "Service providers",
+          "path": "/docs/foundations/providers"
+        },
+        {
+          "title": "Cloud File (storage)",
+          "path": "/docs/extensions/cloud-file"
+        }
+      ]
+    }
+  ]
+}

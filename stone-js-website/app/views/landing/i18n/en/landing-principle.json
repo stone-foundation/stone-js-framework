@@ -1,0 +1,40 @@
+{
+  "eyebrow": "The principle",
+  "title": "Architecture, borrowed<br/><accent>from quantum mechanics.</accent>",
+  "lead": "Not as decoration: each word below maps to something that ships. Pick one and see the code.",
+  "tabs": {
+    "label": "The four laws"
+  },
+  "laws": {
+    "sup": {
+      "name": "Superposition",
+      "law": "ψ Superposition, in code",
+      "title": "Stack adapters. Collapse at runtime.",
+      "text": "Until your app runs, nothing has decided where it runs. Server, edge, browser, phone: every context is possible at once. Install several adapters, and none has won yet.",
+      "note": "Two adapters in one app: it renders on the server and in the browser.",
+      "contexts": "Possible contexts. None is chosen until it runs.",
+      "bricks": ["server", "lambda", "edge", "browser", "mobile", "cli", "agent"]
+    },
+    "obs": {
+      "name": "Observation",
+      "law": "Observation",
+      "title": "Running it is the measurement.",
+      "text": "When an event arrives, the matching adapter takes it. The possibilities collapse into one real context, and your domain answers in it.",
+      "note": "The adapter turns a raw cause into an event your domain understands, and the response back into a native effect."
+    },
+    "ent": {
+      "name": "Entanglement",
+      "law": "Entanglement",
+      "title": "Two ends, one truth.",
+      "text": "The API and the forms share a source of truth. Change the rule once and every side follows.",
+      "note": "The route and the forms import the same file. See section 02."
+    },
+    "unc": {
+      "name": "Uncertainty",
+      "law": "Uncertainty",
+      "title": "Defer the where. Own the what.",
+      "text": "Pin down where the code runs and you slow down what it can become. So the handler does not know: it imports nothing platform-shaped. You build the what at full speed, and the where stays open.",
+      "note": "Nothing in a handler names a platform."
+    }
+  }
+}

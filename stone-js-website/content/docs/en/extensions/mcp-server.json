@@ -1,0 +1,328 @@
+{
+  "head": {
+    "title": "MCP server",
+    "description": "Expose the routes you already have as tools an AI agent can call, through the chain that already protects them."
+  },
+  "eyebrow": "Extensions",
+  "title": "MCP server",
+  "lead": "Your routes become tools an AI agent can call. One endpoint appears, no route changes, and a tool call arrives at its route as an ordinary request: the same rate limit, the same authentication, the same authorization, the same validation.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "install",
+      "text": "Install"
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
+      "id": "enable-it",
+      "text": "Enable it"
+    },
+    {
+      "type": "principle",
+      "principle": [
+        {
+          "type": "p",
+          "text": "An agent is a caller like any other. What it may do is what the caller it acts for may do, decided where that is already decided."
+        }
+      ],
+      "incarnation": [
+        {
+          "type": "p",
+          "text": "A tool is a route that said so. The module adds one endpoint and derives the tool list from the router; a call is dispatched back into the router, so nothing is described twice and nothing is guarded twice."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "That adds one route, <code>/mcp</code>, and changes nothing else. No route becomes a tool until it says so."
+    },
+    {
+      "type": "h2",
+      "id": "declare-a-tool",
+      "text": "Declare a tool"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/NotesController.ts"
+    },
+    {
+      "type": "p",
+      "text": "The long form states what the short form would otherwise derive:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c10",
+      "file": "app/NotesController.ts"
+    },
+    {
+      "type": "h3",
+      "id": "on-the-handler-instead",
+      "text": "On the handler instead"
+    },
+    {
+      "type": "p",
+      "text": "The same shape as <code>@Validate</code> and <code>@Returns</code>, for an application that writes its declarations on the method."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c11",
+      "file": "app/NotesController.ts"
+    },
+    {
+      "type": "p",
+      "text": "Both are read. The route wins when both are present, because with a router in play a route is the single description of itself."
+    },
+    {
+      "type": "h2",
+      "id": "what-is-derived-and-from-where",
+      "text": "What is derived, and from where"
+    },
+    {
+      "type": "props",
+      "nameHeader": "field",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "Stated as <code>mcp: 'create-note'</code> or <code>mcp.name</code>. Otherwise the route's own <code>name</code>."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "desc": "Stated as <code>mcp.description</code>. Otherwise the route's <code>contract</code> summary or description."
+        },
+        {
+          "name": "inputSchema",
+          "type": "JSON Schema",
+          "desc": "Stated as <code>mcp.inputSchema</code>. Otherwise the route's validation schema, converted; failing that, its path parameters."
+        },
+        {
+          "name": "outputSchema",
+          "type": "JSON Schema",
+          "desc": "Stated as <code>mcp.outputSchema</code>. Otherwise the resource the route publishes, converted. A shape nobody promised is still not sent."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Only an object schema is published",
+      "body": "MCP carries structured output as an object, and a resource answering a bare array is a real thing. Wrapping it would invent a shape the application never declared, so that route gets no <code>outputSchema</code> at all: an agent told a tool returns an object it may not return is worse off than one told nothing, because it will parse against a promise nobody made."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Every source is optional",
+      "body": [
+        {
+          "type": "p",
+          "text": "An application with <code>openapi</code> and <code>validation</code> writes almost nothing. One with neither still gets working tools, built from what a route always has: a path, a method, and its parameters. That degradation is the design, not a fallback, and it is why this module needs no stack to be useful."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A tool with no description is exposed and logged. An agent reading a bare name will guess, and it guesses worst on the routes that write. Set <code>stone.mcp.requireDescription</code> to leave those out instead."
+    },
+    {
+      "type": "h2",
+      "id": "what-happens-on-a-call",
+      "text": "What happens on a call"
+    },
+    {
+      "type": "aphorism",
+      "text": "An agent acts for someone. That someone is the principal."
+    },
+    {
+      "type": "code",
+      "snippet": "c08",
+      "file": "the chain",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "The call is made by the caller who made the request to <code>/mcp</code>. It carries that caller's headers and cookies, so the bearer an agent was given is the bearer the route authenticates, and it carries what the kernel had already established about the caller before any tool was named: who they are, what they may do, their locale. A route that requires a signed-in caller serves a valid one and refuses an anonymous one, and a policy that refuses by identity (a suspended account whose token is still valid) refuses through <code>/mcp</code> exactly as it does over HTTP. Nothing here carries a permission model of its own: a second set of rules would be a second thing to keep in step with the first."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A failed tool is a result, not a broken exchange",
+      "body": "A refused call answers a tool result marked <code>isError</code>, with the reason in words. The agent reads it, explains it, and tries something else. A protocol error would end the conversation over something entirely recoverable."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "refused calls",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "The one protocol error is a tool that does not exist, or that was left out of the list: the agent asked for something it was never offered, and the answer is <code>Unknown tool</code>."
+    },
+    {
+      "type": "h2",
+      "id": "what-a-caller-can-list-and-what-it-can-call",
+      "text": "What a caller can list, and what it can call"
+    },
+    {
+      "type": "p",
+      "text": "Two questions, answered by the same guards. What a caller can <strong>call</strong> is decided by the route behind each tool, as above. What a caller can <strong>list</strong> is decided by the guards that route already declares: <code>tools/list</code> leaves out a tool whose route would turn the caller away before a handler runs, so a caller does not learn the name, the description or the arguments of a tool it may not use."
+    },
+    {
+      "type": "table",
+      "head": [
+        "The route declares",
+        "Listed for"
+      ],
+      "rows": [
+        [
+          "nothing",
+          "everybody"
+        ],
+        [
+          "<code>auth: true</code> or <code>@Protect()</code>",
+          "a signed-in caller"
+        ],
+        [
+          "<code>auth: 'tasks:write'</code>",
+          "a caller who holds the scope"
+        ],
+        [
+          "<code>authz</code> as an ability, or <code>@Can(action, subject)</code>",
+          "a caller whose ability allows it"
+        ],
+        [
+          "<code>authz</code> as a policy, a tool that takes no argument",
+          "a caller the policy accepts"
+        ],
+        [
+          "<code>authz</code> as a policy, a tool that takes arguments",
+          "everybody, because a policy may read the arguments: the call decides"
+        ],
+        [
+          "a middleware you wrote, <code>rateLimit</code>, validation",
+          "everybody: none of them can be asked without the call"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The guards are asked, never copied: the route's own <code>auth</code> and <code>authz</code> middleware run on an event shaped like the tool's call, with the handler left out. They are read from <code>@stone-js/auth</code> and <code>@stone-js/authz</code>, which are optional peers of <code>@stone-js/mcp</code>: when they are not installed, no route can declare what they enforce, and nothing is hidden."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The list narrows what is advertised, it decides nothing about what is allowed",
+      "body": "The call still goes through the route, whatever was listed. A tool left out of the list can still be called by name, and the route answers with its own refusal instead of <code>Unknown tool</code>. A guard that fails instead of answering (a policy that throws) leaves its tool listed, because hiding a tool on an outage would look like a revoked permission. Protecting the endpoint itself, below, hides the whole catalogue from an anonymous caller, and is the first line of defence."
+    },
+    {
+      "type": "h2",
+      "id": "protecting-the-endpoint",
+      "text": "Protecting the endpoint"
+    },
+    {
+      "type": "p",
+      "text": "The endpoint is a route, so it is guarded like one. With <code>auth: true</code> an anonymous caller is answered <code>401</code> and never reaches the list or a tool."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c13",
+      "imp": "c09",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "path",
+          "type": "string",
+          "default": "'/mcp'",
+          "desc": "Where the endpoint is served."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "What the server calls itself. Defaults to the application name."
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "default": "'0.0.0'",
+          "desc": "The version an agent sees."
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "desc": "Handed to the agent once, alongside the tool list. Where to say what the API is for."
+        },
+        {
+          "name": "requireDescription",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Leave out a tool that has no description, instead of exposing it with a warning."
+        },
+        {
+          "name": "route",
+          "type": "object",
+          "desc": "Anything to put on the endpoint route: auth, authz, rateLimit, middleware."
+        },
+        {
+          "name": "filter",
+          "type": "(tool, route, event) => boolean | Promise<boolean>",
+          "desc": "The last word on which tools are exposed, for what a declaration cannot know: an environment, a flag, a caller. It receives the tool, its route and the request being answered, may be asynchronous, and can only remove tools, never bring back one the caller cannot reach. A tool it refuses is left out of the list and cannot be called either: the agent is answered <code>Unknown tool</code>."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "why-there-is-no-stream",
+      "text": "Why there is no stream"
+    },
+    {
+      "type": "p",
+      "text": "An MCP server over HTTP is one POST endpoint: the client posts JSON-RPC, the server answers JSON, the connection closes. A stream is only needed for what a server sends unprompted, progress on a long tool or a server-initiated sampling request, and an API exposing its own routes sends none of them."
+    },
+    {
+      "type": "p",
+      "text": "That is why this runs unchanged on a long-lived Node server, on a Lambda, or at the edge. There is nothing to keep open, and no session to hold."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "OpenAPI",
+          "path": "/docs/extensions/openapi"
+        },
+        {
+          "title": "Authorization",
+          "path": "/docs/extensions/authorization"
+        },
+        {
+          "title": "MCP dev server",
+          "path": "/docs/extensions/mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "eyebrow": "One stack",
+  "title": "Write the rule once.<br/>Enforce it on both ends.",
+  "lead": "One schema checks the form in the browser and rejects the request on the server. Pages and handlers are plain classes. Your frontend and your API keep their own routes, and share what your architecture lets them share.",
+  "points": [
+    {
+      "title": "A schema is just a file.",
+      "text": "The route, the web form and the mobile screen import the same one."
+    },
+    {
+      "title": "One page model.",
+      "text": "@Page, handle, render: on the web with React, on a phone with React Native."
+    },
+    {
+      "title": "Own routes, shared pieces.",
+      "text": "Services, models and schemas are yours to share between the API and the screens."
+    }
+  ],
+  "scene": "A screen on the left and a stack of server slabs on the right, joined by one stone obelisk carrying a single schema",
+  "files": {
+    "label": "Files",
+    "schema": {
+      "tag": "shared",
+      "note": "One file. The route, the web form and the mobile screen all import it, whatever engine you pick."
+    },
+    "api": {
+      "tag": "api",
+      "note": "The module is on once, with @Validation() on your Application. The error knows no HTTP: an error handler gives it a 422."
+    },
+    "web": {
+      "tag": "web",
+      "note": "The same schema, through the same validator service, checks the form before any request leaves."
+    },
+    "mobile": {
+      "tag": "mobile",
+      "note": "The same rule on a phone. Only the components change, not the page model."
+    }
+  }
+}

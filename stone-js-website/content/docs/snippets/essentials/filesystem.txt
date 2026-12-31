@@ -1,0 +1,72 @@
+=== c01 compile ===
+import { FileSystem, StorageManager } from '@stone-js/filesystem'
+
+export class Reports {
+  private readonly disk: FileSystem
+
+  constructor ({ storage }: { storage: StorageManager }) { this.disk = storage.disk('local') }
+
+  async save (name: string, contents: string) {
+    await this.disk.put(`reports/${name}`, contents)
+  }
+
+  async load (name: string) {
+    if (!(await this.disk.exists(`reports/${name}`))) return undefined
+    return this.disk.get(`reports/${name}`)
+  }
+}
+=== c02 compile ===
+import { StorageManager } from '@stone-js/filesystem'
+import { EventHandler, Post } from '@stone-js/router'
+import { BadRequestError, IncomingHttpEvent } from '@stone-js/http-core'
+
+@EventHandler('/uploads')
+export class UploadController {
+  private readonly storage: StorageManager
+
+  constructor ({ storage }: { storage: StorageManager }) { this.storage = storage }
+
+  @Post('/import')
+  async import (event: IncomingHttpEvent) {
+    const [file] = event.getFile('csv') ?? []     // the files of one field: UploadedFile[]
+    if (file === undefined) throw new BadRequestError('A csv file is required')
+    await this.storage.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
+    return { imported: true }
+  }
+}
+=== c03 compile ===
+import { StorageManager } from '@stone-js/filesystem'
+
+const storage = StorageManager.create()   // a 'local' disk, rooted at the working directory
+
+await storage.disk('local').put('reports/today.txt', 'ready')
+const text = await storage.disk('local').getText('reports/today.txt')   // 'ready'
+=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+import { BadRequestError } from '@stone-js/http-core'
+import { defineRoutes } from '@stone-js/router'
+
+const importCsv = ({ storage }) => async (event) => {
+  const [file] = event.getFile('csv') ?? []     // the files of one field: UploadedFile[]
+  if (file === undefined) throw new BadRequestError('A csv file is required')
+  await storage.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
+  return { imported: true }
+}
+
+export const routes = defineRoutes([
+  [importCsv, { path: '/uploads/import', method: 'POST', isFactory: true }]
+])
+=== c05 compile ===
+import { importModule } from '@stone-js/filesystem'
+
+interface Overrides { pageSize: number }
+
+// No file at that path is an answer: undefined, so an optional file can be skipped.
+const overrides = await importModule<Overrides>('app/overrides.mjs')
+const pageSize = overrides?.pageSize ?? 20
+
+// A file that is there but cannot be loaded is a defect, and it rejects with its own error.
+try {
+  await importModule('app/broken.mjs')   // a syntax error, a throw, an import that resolves to nothing
+} catch (error) {
+  console.error('app/broken.mjs is broken:', error)   // report it: it is not an absent file
+}

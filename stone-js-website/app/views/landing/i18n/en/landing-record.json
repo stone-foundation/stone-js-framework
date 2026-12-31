@@ -1,0 +1,35 @@
+{
+  "eyebrow": "The geological record",
+  "title": "Each era buried<br/>the last one's frameworks.",
+  "lead": "A cross-section of thirty years of execution contexts. A framework welded to its era goes down with it. The vein that crosses every stratum is a domain that never collapsed: it stayed in superposition.",
+  "eras": {
+    "agents": {
+      "name": "Agents",
+      "note": "Your app as MCP tools: the runtime that talks back"
+    },
+    "edge": {
+      "name": "Edge",
+      "note": "Workers, isolates, WinterCG"
+    },
+    "serverless": {
+      "name": "Serverless",
+      "note": "Functions, cold starts, pay-per-call"
+    },
+    "containers": {
+      "name": "Containers",
+      "note": "Docker, orchestration"
+    },
+    "node": {
+      "name": "Node",
+      "note": "JavaScript leaves the browser"
+    },
+    "lamp": {
+      "name": "LAMP",
+      "note": "The monolith years"
+    },
+    "cgi": {
+      "name": "CGI",
+      "note": "Where it all began"
+    }
+  }
+}

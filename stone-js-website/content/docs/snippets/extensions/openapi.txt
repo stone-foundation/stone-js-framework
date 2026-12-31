@@ -1,0 +1,110 @@
+=== c01 ===
+npm i @stone-js/openapi
+=== c02 compile ===
+import { OpenApiGenerator } from '@stone-js/openapi'
+
+export const spec = OpenApiGenerator
+  .create({ title: 'Tasks API', version: '1.0.0' })
+  .addServer('https://api.example.com')
+  .build()   // a valid OpenAPI document
+=== c04 compile ===
+import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+@OpenApi({ info: { title: 'Tasks API', version: '1.0.0' } })
+@Routing()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c05 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+import { routerBlueprint } from '@stone-js/router'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [routerBlueprint, openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.openapi.info', { title: 'Tasks API', version: '1.0.0' })
+})
+=== c06 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+import { spec } from './openapi'
+
+@EventHandler('/openapi.json')
+export class OpenApiController {
+  @Get('/')
+  document () { return spec }   // the generated OpenAPI document, as JSON
+}
+=== c07 skip: a file of the reader's own project (./openapi is the listing above) ===
+import { defineRoutes } from '@stone-js/router'
+import { spec } from './openapi'
+
+// A function handler, the plainest form: no container, no class
+export const routes = defineRoutes([
+  [() => spec, { path: '/openapi.json', method: 'GET' }]
+])
+=== c08 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+import { ApiResource, Resource } from '@stone-js/resources'
+
+interface Account { id: number, name: string }
+
+const accountSchema = await loadSchema('account')   // awaited once, where the module loads
+
+@ApiResource('account')
+export class AccountResource extends Resource<Account> {
+  schema () { return accountSchema }               // a value the contract can read
+}
+=== c09 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+import { defineResource } from '@stone-js/resources'
+
+const accountSchema = await loadSchema('account')   // awaited once, where the module loads
+
+export const accountResource = defineResource({
+  schema: accountSchema                            // a value the contract can read
+})
+=== c10 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+@EventHandler('/')
+export class TasksController {
+  @Get('/tasks', { contract: { summary: 'List tasks', tags: ['tasks'] } })
+  list () { return [] }
+
+  @Get('/internal/metrics', { contract: false })   // documented nowhere
+  metrics () { return {} }
+}
+=== c11 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+const list = () => []
+const metrics = () => ({})
+
+export const routes = defineRoutes([
+  [list, { path: '/tasks', method: 'GET', contract: { summary: 'List tasks', tags: ['tasks'] } }],
+  [metrics, { path: '/internal/metrics', method: 'GET', contract: false }]   // documented nowhere
+])
+=== c12 compile ===
+import { OpenApi } from '@stone-js/openapi'
+import { Routing } from '@stone-js/router'
+import { StoneApp } from '@stone-js/core'
+
+@OpenApi({
+  deriveFromRouter: false,
+  routes: [{ path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }]
+})
+@Routing()
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== c13 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { openApiBlueprint } from '@stone-js/openapi'
+import { routerBlueprint } from '@stone-js/router'
+
+export const Application = defineStoneApp({ name: 'my-app' }, [routerBlueprint, openApiBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.openapi.deriveFromRouter', false)
+  blueprint.set('stone.openapi.routes', [
+    { path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }
+  ])
+})

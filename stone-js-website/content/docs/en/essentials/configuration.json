@@ -1,0 +1,171 @@
+{
+  "head": {
+    "title": "Configuration",
+    "description": "Set and read application configuration on the Blueprint: dotted stone.* keys, configuration classes in both paradigms, ordering, and reading values at runtime."
+  },
+  "eyebrow": "Essentials",
+  "title": "Configuration",
+  "lead": "Configuration lives on one manifest, the Blueprint, addressed by dotted <code>stone.*</code> keys. It is assembled once before the first event, so behaviour depends on what the manifest says, never on when a value happened to be set.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "setting-configuration",
+      "text": "Setting configuration"
+    },
+    {
+      "type": "p",
+      "text": "Pass options to <code>@StoneApp</code> (or into <code>defineStoneApp</code>). Keep your own settings under an app namespace so they never collide with framework or module keys."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c01",
+      "imp": "c02",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set keys, not buckets",
+      "body": [
+        {
+          "type": "p",
+          "text": "A bucket a module fills is not yours to replace. <code>blueprint.set('stone.i18n', { … })</code> overwrites the whole thing, including the catalogs the build discovered and injected into it, and the application then behaves as if the module were absent: translations answer their own keys, a named schema is suddenly unknown, a named resource cannot be found. Set the keys one at a time and nothing is lost."
+        },
+        {
+          "type": "code",
+          "snippet": "c03",
+          "file": "app/configurations/AppConfiguration.ts"
+        },
+        {
+          "type": "p",
+          "text": "It applies to every bucket a plugin or a decorator feeds: <code>stone.i18n</code>, <code>stone.validation</code>, <code>stone.resources</code>, <code>stone.openapi</code>. The decorators themselves are safe, because a decorator's blueprint is merged rather than assigned. Dotted keys are the same mechanism, one level down."
+        }
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "configuration-classes",
+      "text": "Configuration classes"
+    },
+    {
+      "type": "p",
+      "text": "Options on <code>@StoneApp</code> are literals: they say what a value is, not how to work it out. Reach for a configuration class as soon as a setting has to be computed, read from the environment, merged from a remote overlay, or as soon as you need to register blueprint middleware. It receives the Blueprint and writes onto it, before any event exists."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/configurations/AppConfiguration.ts"
+    },
+    {
+      "type": "p",
+      "text": "Both forms are the same thing: a module carrying a <code>configure</code> function, found by the same scan. Export it from your app directory and it runs; nothing registers it by hand."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "One name, one job",
+      "body": "<code>defineConfig</code> configures your <strong>application</strong>, and comes from <code>@stone-js/core</code>. The build is configured by <code>defineBuilderConfig</code> from <code>@stone-js/cli</code>, in <code>stone.config.mjs</code>. They used to share the name <code>defineConfig</code>, which read fine in a document and badly in an editor: both packages sit in the same project, so an auto-import could pick the build one inside <code>app/</code> and the app would simply never read what it returned."
+    },
+    {
+      "type": "h3",
+      "id": "ordering-several-configurations",
+      "text": "Ordering several configurations"
+    },
+    {
+      "type": "p",
+      "text": "A real application has more than one: static settings, a remote overlay (SSM, Secrets Manager), one per vendable module. Give them a <code>priority</code> when one depends on what another loads. It is ascending, the lowest runs first, and equal priorities keep their declaration order, so configurations that declare nothing behave exactly as before."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/configurations/RemoteConfiguration.ts"
+    },
+    {
+      "type": "p",
+      "text": "The named steps are <code>Sources</code> (0), <code>App</code> (10) and <code>Module</code> (20), with gaps left so you can slot something between two of them without renumbering."
+    },
+    {
+      "type": "h3",
+      "id": "adjusting-once-everything-is-in-place",
+      "text": "Adjusting once everything is in place"
+    },
+    {
+      "type": "p",
+      "text": "An <code>afterConfigure</code> method runs after <em>every</em> configuration has been applied, not just yours. Use it to settle a value that depends on what modules ended up declaring, instead of guessing a priority high enough to come last."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c08",
+      "imp": "c12",
+      "file": "app/configurations/AppConfiguration.ts"
+    },
+    {
+      "type": "h3",
+      "id": "configuration-that-changes-per-event",
+      "text": "Configuration that changes per event"
+    },
+    {
+      "type": "p",
+      "text": "A configuration marked <code>live</code> is not applied once at startup: the kernel runs it again for each incoming event. That is the deliberate exception to a resolved-once manifest, and it costs work on every request, so keep it for values that genuinely move (a feature-flag service, a per-tenant overlay) rather than for convenience."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c13",
+      "file": "app/configurations/FlagsConfiguration.ts"
+    },
+    {
+      "type": "h2",
+      "id": "reading-configuration",
+      "text": "Reading configuration"
+    },
+    {
+      "type": "p",
+      "text": "The config store is injected like any service and read by the same dotted keys, always with a default so a missing key never surprises you."
+    },
+    {
+      "type": "code",
+      "snippet": "c10",
+      "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "environment-driven-config",
+      "text": "Environment-driven config"
+    },
+    {
+      "type": "p",
+      "text": "Values that differ per deployment come from the environment, read through typed getters and folded into the manifest, so the domain never reads <code>process.env</code> directly."
+    },
+    {
+      "type": "code",
+      "snippet": "c11",
+      "file": "app/config.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Config is resolved once",
+      "body": "The manifest is assembled before the first event and then read. Nothing rewrites it mid-flight, which is what makes configuration a fact rather than a moving target: to change behaviour per deployment, hand the app a different manifest, not mutable state. A <code>live</code> configuration is the one explicit exception, and it announces itself."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Environment",
+          "path": "/docs/essentials/environment"
+        },
+        {
+          "title": "Blueprint: config as a manifest",
+          "path": "/docs/foundations/blueprint"
+        },
+        {
+          "title": "Configuration reference",
+          "path": "/docs/reference/config"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+@Routing()
+@Browser()
+@UseReact()
+@NodeHttp({ default: true })
+@StoneApp()
+export class Application {}

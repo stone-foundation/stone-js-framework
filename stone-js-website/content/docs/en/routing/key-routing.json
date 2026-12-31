@@ -1,0 +1,141 @@
+{
+  "head": {
+    "title": "Key routing (light)",
+    "description": "The event-routing sibling of @Routing(): route events by a key, not a path. One kernel handler for bus events and realtime gateways, tree-shaken away when unused."
+  },
+  "eyebrow": "Routing",
+  "title": "Key routing (light)",
+  "lead": "Not every event has a URL. A cloud bus message or a WebSocket frame is keyed by a name, not a path. <code>@KeyRouting()</code> is the event-routing sibling of <code>@Routing()</code>: it installs a tiny kernel event handler that routes by a <em>key</em> instead of matching a route. Same pattern as the full router (<code>adapter → kernel → handler</code>), a fraction of the size, and tree-shaken away when you do not use it.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "why-a-second-router",
+      "text": "Why a second router"
+    },
+    {
+      "type": "p",
+      "text": "The universal <code>@Routing()</code> carries paths, parameters, constraints, groups and URL generation, everything an HTTP surface needs. An event consumer needs none of that: it maps <code>order.shipped</code> to a handler. Forcing the full router onto a queue worker or a bus consumer is weight with no benefit. <code>@KeyRouting()</code> is that mapping and nothing else, a minimal key-to-handler registry that ships inside the router package."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "They are mutually exclusive",
+      "body": "Both routers provide <code>stone.kernel.eventHandler</code>, so an application uses one or the other. Declaring <code>@Routing()</code> and <code>@KeyRouting()</code> together throws at build time. Tree-shaking keeps the full router out of the bundle when only <code>@KeyRouting()</code> is present."
+    },
+    {
+      "type": "h2",
+      "id": "install-and-enable-it",
+      "text": "Install and enable it"
+    },
+    {
+      "type": "p",
+      "text": "Stack it on any adapter that runs the kernel. Each incoming event is routed by a key read from a configurable property of the raw event the adapter received."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "codetabs",
+      "decl": "c02",
+      "imp": "c03",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "handlers",
+      "text": "Handlers"
+    },
+    {
+      "type": "p",
+      "text": "A handler receives two things: the <strong>payload</strong> and the incoming <strong>event</strong>. What it returns is the response."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/Handlers.ts"
+    },
+    {
+      "type": "h3",
+      "id": "the-routing-key-is-configurable",
+      "text": "The routing key is configurable"
+    },
+    {
+      "type": "p",
+      "text": "The adapter keeps the raw platform event as the incoming event's <code>metadata</code>. The light router reads the key from it, <code>event.metadata[source]</code>, and <code>source</code> names that property: it defaults to <code>detail-type</code>, where cloud buses put the event name. The key must be a string."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The payload</strong> is the raw event's <code>detail</code>, or the whole raw event when it has none.",
+        "<strong>No key, or no handler for it</strong>: nothing is called and the invocation succeeds with an empty response. With <code>strict: true</code> it is rejected instead, with a <code>KeyRoutingError</code>, so the platform sees a failed invocation.",
+        "<strong>Any other shape</strong>: pass a full <code>extractor</code>, which returns the key and the payload."
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Set each key on its own",
+      "body": "Write <code>stone.keyRouting.extractor</code> and <code>stone.keyRouting.strict</code> one by one, as above. <code>blueprint.set('stone.keyRouting', { ... })</code> replaces everything under <code>stone.keyRouting</code>, the handlers you registered included: every key then finds no handler, and with <code>strict</code> every invocation fails. See <link to=\"/docs/essentials/configuration\">Configuration</link>."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "The raw event is event.metadata",
+      "body": "Read it as <code>event.metadata</code>. <code>event.get('metadata')</code> is not the same thing: <code>get(key)</code> reads a path <em>inside</em> the metadata, so that is <code>metadata.metadata</code>, a property no adapter sets. An extractor written with <code>event.get('metadata', {})</code> finds no key, and the event never reaches its handler: without <code>strict</code>, the invocation succeeds with an empty response and nothing says why."
+    },
+    {
+      "type": "h2",
+      "id": "who-uses-it",
+      "text": "Who uses it"
+    },
+    {
+      "type": "props",
+      "nameHeader": "caller",
+      "rows": [
+        {
+          "name": "@stone-js/event-bus",
+          "type": "listener",
+          "desc": "Incoming bus events (@OnBusEvent) route through the light router on any cloud adapter."
+        },
+        {
+          "name": "@stone-js/realtime",
+          "type": "gateways",
+          "desc": "WebSocket adapters feed socket events to the kernel; @On* gateway methods are keyed handlers."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "CLI commands have their own router",
+      "body": "The Node CLI adapter installs its own kernel event handler, which dispatches the commands of <code>stone.adapter.commands</code>. It does not go through the light router, and a console application does not use <code>@KeyRouting()</code>."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "Routing overview",
+          "path": "/docs/routing"
+        },
+        {
+          "title": "Event Bus",
+          "path": "/docs/extensions/event-bus"
+        },
+        {
+          "title": "Realtime",
+          "path": "/docs/extensions/realtime"
+        }
+      ]
+    }
+  ]
+}
