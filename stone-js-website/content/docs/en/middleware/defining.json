@@ -27,6 +27,16 @@
       "text": "The two do the same thing, and the decorator needs <code>global: true</code> to say it: <code>defineMiddleware</code> always registers on the kernel pipeline, which every event goes through, while a bare <code>@Middleware()</code> does not put the class on any pipeline that runs. The check only concerns requests that carry a body, so <code>isMethodSafe()</code> lets GET, HEAD and OPTIONS through. The 415 comes from <code>HttpError</code>, which carries its own status; any other error answers 500."
     },
     {
+      "type": "p",
+      "text": "A middleware that needs something from the container takes it the way every other module does: a class asks for it in its constructor, a factory receives the container and returns the pipe. Either way it is built for the event it serves, like everything in that event's container, so a field on it does not outlive the event."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "app/middleware/AppHeader.ts"
+    },
+    {
       "type": "h3",
       "id": "configurable-middleware",
       "text": "Configurable middleware"

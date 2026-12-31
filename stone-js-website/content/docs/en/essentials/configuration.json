@@ -5,7 +5,7 @@
   },
   "eyebrow": "Essentials",
   "title": "Configuration",
-  "lead": "Configuration lives on one manifest, the Blueprint, addressed by dotted <code>stone.*</code> keys. It is assembled once before the first event, so behaviour depends on what the manifest says, never on when a value happened to be set.",
+  "lead": "Configuration lives on one manifest, the Blueprint, addressed by dotted <code>stone.*</code> keys. It is assembled once before the first event, and the framework only reads it afterwards, so behaviour depends on what the manifest says.",
   "blocks": [
     {
       "type": "h2",
@@ -59,7 +59,7 @@
     },
     {
       "type": "p",
-      "text": "Both forms are the same thing: a module carrying a <code>configure</code> function, found by the same scan. Export it from your app directory and it runs; nothing registers it by hand."
+      "text": "Both forms are the same thing: a module carrying a <code>configure</code> function, found by the same scan. Export it from your app directory and it runs; nothing registers it by hand. The class is built with no argument, and it runs early, while the Blueprint is still being assembled from your modules: the services, middleware and routes your decorators declare are not on it yet, so <code>configure</code> sets keys and cannot read what the decorators add. That is the job of <code>afterConfigure</code>, below."
     },
     {
       "type": "callout",
@@ -93,7 +93,7 @@
     },
     {
       "type": "p",
-      "text": "An <code>afterConfigure</code> method runs after <em>every</em> configuration has been applied, not just yours. Use it to settle a value that depends on what modules ended up declaring, instead of guessing a priority high enough to come last."
+      "text": "An <code>afterConfigure</code> method runs once the Blueprint is assembled, after <em>every</em> configuration has been applied and every declared module has been added, not just yours. Use it to settle a value that depends on what modules ended up declaring, instead of guessing a priority high enough to come last."
     },
     {
       "type": "codetabs",
@@ -115,6 +115,10 @@
       "decl": "c09",
       "imp": "c13",
       "file": "app/configurations/FlagsConfiguration.ts"
+    },
+    {
+      "type": "p",
+      "text": "Three things set a live configuration apart. It is built from the container, so its constructor can ask for services (<code>constructor ({ flags })</code>). Only <code>configure</code> is called: a live configuration has no <code>afterConfigure</code>, and no <code>priority</code> orders it among the others. And it writes onto the same Blueprint the process keeps, not onto a copy made for the event: a key it set at one event is still there at the next. Set the keys at every event, as above, and never count on one disappearing."
     },
     {
       "type": "h2",
@@ -148,7 +152,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Config is resolved once",
-      "body": "The manifest is assembled before the first event and then read. Nothing rewrites it mid-flight, which is what makes configuration a fact rather than a moving target: to change behaviour per deployment, hand the app a different manifest, not mutable state. A <code>live</code> configuration is the one explicit exception, and it announces itself."
+      "body": "The manifest is assembled before the first event and then read. The framework does not rewrite it mid-flight, which is what makes configuration a fact rather than a moving target: to change behaviour per deployment, hand the app a different manifest, not mutable state. A <code>live</code> configuration is the one explicit exception, and it announces itself."
     },
     {
       "type": "seealso",
