@@ -29,7 +29,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
-import { ROOT, DEFAULT_LOCALE, docsPages, blogPosts, loadDocument, codeReferences, isScript } from './lib/content.mjs'
+import { ROOT, DEFAULT_LOCALE, docsPages, blogPosts, loadDocument, codeReferences, isScript, markCompile } from './lib/content.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(name)
@@ -238,8 +238,7 @@ if (MARK_PASSING) {
   const marked = new Map()
   for (const item of toCompile.filter((l) => l.verify.assumed === true && !failures.has(l.key))) {
     const file = path.join(ROOT, 'content', item.kind, 'snippets', `${item.id}.txt`)
-    const text = marked.get(file) ?? fs.readFileSync(file, 'utf8')
-    marked.set(file, text.replace(new RegExp(`^=== ${item.name.replace(/[.]/g, '\\.')} ===$`, 'm'), `=== ${item.name} compile ===`))
+    marked.set(file, markCompile(marked.get(file) ?? fs.readFileSync(file, 'utf8'), item.name))
   }
   for (const [file, text] of marked) fs.writeFileSync(file, text)
   console.log(`check-snippets: marked ${toCompile.filter((l) => l.verify.assumed === true && !failures.has(l.key)).length} listing(s) as compile`)

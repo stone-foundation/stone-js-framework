@@ -18,7 +18,7 @@
     "build:app": "pnpm sync:version && stone build",
     "api": "pnpm sync:version && pnpm build:api",
     "preview": "pnpm sync:version && stone preview",
-    "test": "node --test scripts/markdown.test.mjs",
+    "test": "node --test scripts/*.test.mjs",
     "typecheck": "tsc --noEmit -p .",
     "check:copy": "node scripts/check-copy.mjs",
     "check:layers": "node scripts/check-layers.mjs",

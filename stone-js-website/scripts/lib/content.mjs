@@ -59,6 +59,17 @@ export function parseSnippets (source) {
   return listings
 }
 
+/**
+ * The source of a snippet file with the listing `name` marked `compile`. The header line is found by comparing text, the way
+ * `parseSnippets` reads it, and a listing the file does not hold leaves the source as it is.
+ */
+export function markCompile (source, name) {
+  const lines = source.split('\n')
+  const at = lines.indexOf(`=== ${name} ===`)
+  if (at !== -1) lines[at] = `=== ${name} compile ===`
+  return lines.join('\n')
+}
+
 /** One document of a collection with its listings, or `undefined` when it has none in this locale. */
 export function loadDocument (kind, id, locale = DEFAULT_LOCALE) {
   const file = path.join(ROOT, 'content', kind, locale, `${id}.json`)

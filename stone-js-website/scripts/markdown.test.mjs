@@ -33,6 +33,8 @@ test('inline markup becomes Markdown, entities are decoded, internal links point
   assert.equal(inline('<a href="https://example.org/x" target="_blank">out</a>', ctx), '[out](https://example.org/x)')
   assert.equal(inline('one<br/>two', ctx), 'one  \ntwo')
   assert.equal(inline('a | b<br/>c', ctx, { cell: true }), 'a \\| b<br>c')
+  // a table only unescapes `\|`: a backslash of the code stays one, so a code span shows what the author wrote
+  assert.equal(inline('<code>\\d+ | x</code>', ctx, { cell: true }), '`\\d+ \\| x`')
 })
 
 test('a heading, a list, a table and a callout keep their structure', () => {

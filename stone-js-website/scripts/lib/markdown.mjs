@@ -15,6 +15,12 @@ export const format = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&amp;': '&' }
 const decode = (text) => text.replace(/&(?:lt|gt|amp);/g, (entity) => ENTITIES[entity])
 
+/**
+ * A pipe ends a table cell, so each one inside a cell is escaped. Backslashes stay as they are on
+ * purpose: a table only unescapes `\|`, so doubling a backslash would show up in a code span.
+ */
+const escapePipes = (text) => text.split('|').join('\\|')
+
 /** A code span: a backtick inside the code needs a longer fence around it. */
 function codeSpan (code) {
   const longest = Math.max(0, ...[...code.matchAll(/`+/g)].map((m) => m[0].length))
@@ -34,7 +40,7 @@ export function inline (text, ctx, { cell = false } = {}) {
     .replace(/<strong>([\s\S]*?)<\/strong>/g, '**$1**')
     .replace(/<em>([\s\S]*?)<\/em>/g, '*$1*')
   out = decode(out).replace(/\u0000(\d+)\u0000/g, (_, i) => spans[Number(i)])
-  return cell ? out.replace(/\|/g, '\\|').replace(/\n/g, '<br>') : out
+  return cell ? escapePipes(out).replace(/\n/g, '<br>') : out
 }
 
 /**
@@ -135,8 +141,8 @@ function renderBlock (block, ctx, state) {
       const head = [block.nameHeader ?? labels.blocks.props.name, labels.blocks.props.type, ...(hasDefault ? [labels.blocks.props.default] : []), labels.blocks.props.description]
       const rows = block.rows.map((row) => [
         `${codeSpan(row.name)}${row.required === true ? ` (${labels.blocks.props.required})` : ''}`,
-        codeSpan(row.type).replace(/\|/g, '\\|'),
-        ...(hasDefault ? [row.default === undefined ? '' : codeSpan(row.default).replace(/\|/g, '\\|')] : []),
+        escapePipes(codeSpan(row.type)),
+        ...(hasDefault ? [row.default === undefined ? '' : escapePipes(codeSpan(row.default))] : []),
         inline(row.desc, ctx, { cell: true })
       ])
       return table(head, rows)
