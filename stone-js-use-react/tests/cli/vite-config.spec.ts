@@ -36,6 +36,11 @@ describe('viteConfig', () => {
     expect(viteConfig.build?.rollupOptions?.external).toContain('fs') // from builtins
     expect(viteConfig.build?.rollupOptions?.output?.manualChunks?.('node_modules/react')).toBe('vendor')
     expect(viteConfig.build?.rollupOptions?.output?.manualChunks?.('src/main.ts')).toBeUndefined()
+    // The server renderer is not part of the chunk every page loads.
+    const chunkOf = viteConfig.build?.rollupOptions?.output?.manualChunks as (id: string) => string | undefined
+    expect(chunkOf('/p/node_modules/.pnpm/react-dom@19.3.1/node_modules/react-dom/server.browser.js')).toBeUndefined()
+    expect(chunkOf('\0/p/node_modules/react-dom/cjs/react-dom-server.browser.production.js?commonjs-module')).toBeUndefined()
+    expect(chunkOf('/p/node_modules/react-dom/client.js')).toBe('vendor')
 
     // SSR config
     expect(viteConfig.ssr).toEqual({

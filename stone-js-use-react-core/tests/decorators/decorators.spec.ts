@@ -47,6 +47,18 @@ describe('Page', () => {
     )
   })
 
+  it('carries the headers of its options on the handler, where the page is prepared', () => {
+    Page('/export', { headers: { 'Cache-Control': 'no-store' } })(class {})
+
+    expect(setMetadata).toHaveBeenCalledWith(
+      expect.anything(),
+      REACT_PAGE_KEY,
+      expect.objectContaining({
+        handler: expect.objectContaining({ headers: { 'Cache-Control': 'no-store' } })
+      })
+    )
+  })
+
   it('should respect layout passed in options', () => {
     Page('/login', { layout: 'auth' })(class {})
 

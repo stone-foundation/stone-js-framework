@@ -289,6 +289,8 @@ describe('a value with no string form of its own is left out, never written as "
 
   const withPrimitive = { [Symbol.toPrimitive]: () => 'primitive' }
 
+  afterEach(() => { vi.restoreAllMocks() })
+
   /** Values JavaScript can only write as `[object ...]`, or cannot convert at all. */
   const noForm: Array<[string, unknown]> = [
     ['a plain object', { a: 1 }],
@@ -313,6 +315,9 @@ describe('a value with no string form of its own is left out, never written as "
   const style = (content: unknown): any => ({ styles: [{ content }] })
 
   describe.each(noForm)('%s', (_label, value) => {
+    // Development says that a value was left out; what is left of it is what these assert.
+    beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}) })
+
     it('leaves the attribute out on the server', () => {
       expect(serializeHead(meta(value))).toBe('<meta name="x">')
     })
@@ -368,6 +373,7 @@ describe('a value with no string form of its own is left out, never written as "
   })
 
   it('does not apply the same head twice when the text is an object the page left out', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const doc = newDocument()
     const head = script({ a: 1 })
     applyHeadToDocument(doc, head)
@@ -376,9 +382,98 @@ describe('a value with no string form of its own is left out, never written as "
     expect(mutationsOf(el, () => applyHeadToDocument(doc, head))).toBe(0)
     expect(doc.head.querySelectorAll('script')).toHaveLength(1)
   })
+})
 
-  it('keeps writing a function as its source, as before: it does say how it is written', () => {
-    const fn = (): number => 1
-    expect(serializeHead(meta(fn))).toContain(`content="${String(fn).replace(/>/g, '&gt;')}"`)
+describe('a function is never written as its source code', () => {
+  // What a page must never publish: the text of a function, with whatever it names inside.
+  const leaky = (): string => 'process.env.SECRET_KEY'
+  const meta = (content: unknown): any => ({ metas: [{ name: 'x', content }] })
+  const script = (content: unknown): any => ({ scripts: [{ type: 'application/x-test', content }] })
+  const style = (content: unknown): any => ({ styles: [{ content }] })
+
+  let warn: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}) })
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); warn.mockRestore() })
+
+  it('leaves the attribute out on the server', () => {
+    const html = serializeHead(meta(leaky))
+
+    expect(html).toBe('<meta name="x">')
+    expect(html).not.toContain('SECRET_KEY')
+  })
+
+  it('leaves the attribute out in the live document, as the server does', () => {
+    const doc = newDocument()
+    applyHeadToDocument(doc, meta(leaky))
+
+    expect(doc.head.querySelector('meta[name="x"]')?.hasAttribute('content')).toBe(false)
+    expect(doc.head.innerHTML).not.toContain('SECRET_KEY')
+  })
+
+  it('writes no text for a script or a style, on the server and in the live document', () => {
+    expect(serializeHead(script(leaky))).toBe('<script type="application/x-test"></script>')
+    expect(serializeHead(style(leaky))).toBe('<style></style>')
+
+    const doc = newDocument()
+    applyHeadToDocument(doc, { ...script(leaky), ...style(leaky) })
+
+    expect(doc.head.innerHTML).not.toContain('SECRET_KEY')
+  })
+
+  it('leaves out a class as it does a function: its source is no value either', () => {
+    class Handler {}
+
+    expect(serializeHead(meta(Handler))).toBe('<meta name="x">')
+  })
+
+  it('says so in development, naming the function, and still renders the page', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(serializeHead(meta(leaky))).toBe('<meta name="x">')
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain('leaky')
+    expect(String(warn.mock.calls[0][0])).toContain('left out')
+    expect(String(warn.mock.calls[0][0])).not.toContain('SECRET_KEY')
+  })
+
+  it('names an anonymous function as such', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    serializeHead(meta([() => 1][0]))
+
+    expect(String(warn.mock.calls[0][0])).toContain('anonymous')
+  })
+
+  it('says so for an object that has no string form, which is left out as well', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(serializeHead(meta({ a: 1 }))).toBe('<meta name="x">')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain('left out')
+  })
+
+  it('says nothing in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+
+    serializeHead(meta(leaky))
+    serializeHead(meta({ a: 1 }))
+
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('says nothing, and does not fail, where there is no process to ask (a browser no bundler configured)', () => {
+    vi.stubGlobal('process', undefined)
+
+    expect(serializeHead(meta(leaky))).toBe('<meta name="x">')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('does not warn for a value that is written: a string, a number, a URL', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    serializeHead({ metas: [{ name: 'a', content: 'text' }, { name: 'b', content: 12 }, { name: 'c', content: new URL('https://stone.test/') }] })
+
+    expect(warn).not.toHaveBeenCalled()
   })
 })

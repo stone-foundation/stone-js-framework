@@ -1,10 +1,12 @@
 import { Argv } from 'yargs'
 import spawn from 'cross-spawn'
 import process from 'node:process'
+import { CliError } from '../errors/CliError'
+import { createRequire } from 'node:module'
 import { IncomingEvent } from '@stone-js/core'
+import { basePath } from '@stone-js/filesystem'
 import { ConsoleContext } from '../declarations'
 import { ChildProcess } from 'node:child_process'
-import { nodeModulesPath } from '@stone-js/filesystem'
 import { CommandOptions } from '@stone-js/node-cli-adapter'
 import { ownShutdown, stopChild } from '../shutdown'
 import { isTypescriptApp, setupProcessSignalHandlers } from '../utils'
@@ -73,7 +75,31 @@ export class TypingsCommand {
    * Start Process.
    */
   private startProcess (args: string[] = []): void {
-    this.serverProcess = spawn('node', [nodeModulesPath('.bin/tsc'), '--noEmit'].concat(args), { stdio: 'inherit' })
+    this.serverProcess = spawn('node', [this.resolveChecker(), '--noEmit'].concat(args), { stdio: 'inherit' })
     this.serverProcess.on('exit', (code) => { if (!this.stopping) { process.exit(code ?? 0) } })
+  }
+
+  /**
+   * The script of the TypeScript checker, which `node` runs.
+   *
+   * It is the package's own `bin/tsc`, found the way Node finds any package: first from the project, so
+   * the application is checked by the version it declares, then from this CLI, which depends on
+   * TypeScript itself, so a project that does not list it (the starters do not) is still checked.
+   * `node_modules/.bin/tsc` is not that script: it is a symlink under npm, and a `sh` shim under pnpm
+   * that Node cannot run.
+   *
+   * @returns The absolute path of the checker's script.
+   * @throws CliError when no TypeScript can be found.
+   */
+  private resolveChecker (): string {
+    const script = 'typescript/bin/tsc'
+
+    for (const from of [basePath('package.json'), import.meta.url]) {
+      try {
+        return createRequire(from).resolve(script)
+      } catch {}
+    }
+
+    throw new CliError('The TypeScript compiler was not found: install it with `npm install --save-dev typescript`.')
   }
 }

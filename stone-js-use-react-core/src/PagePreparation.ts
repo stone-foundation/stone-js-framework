@@ -1,5 +1,5 @@
 import { ElementType, ReactNode } from 'react'
-import { IBlueprint, IContainer, ILogger } from '@stone-js/core'
+import { IBlueprint, IContainer, ILogger, isFunction, isNotEmpty } from '@stone-js/core'
 import { mergeHead, resolveLayoutHead, resolveComponent, executeHandler, executeHooks, buildPageComponent, buildAppComponent } from './PageInternals'
 import {
   IPage,
@@ -61,7 +61,14 @@ export async function preparePageParts (
   container: IContainer,
   snapshot: ResponseSnapshotType
 ): Promise<PreparedPage> {
-  const { layout = 'default' } = response.content
+  const { layout = 'default', headers } = response.content
+
+  // The `headers` option of the page, which `handle` can still override (it runs next and sets its own).
+  // A response with no `setHeaders` (a browser's) has no headers to set.
+  if (isNotEmpty(headers) && isFunction((response as { setHeaders?: unknown }).setHeaders)) {
+    (response as { setHeaders: (values: unknown) => unknown }).setHeaders(headers)
+  }
+
   const page = await resolveComponent<IPage<ReactIncomingEvent>>(container, response.content)
   const data = await executeHandler(event as any, response, snapshot, page)
   const componentType = page?.render.bind(page) as (ElementType | undefined)

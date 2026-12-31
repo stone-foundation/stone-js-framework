@@ -36,7 +36,7 @@ export const Page = <T extends ClassType = ClassType>(path: string | string[], o
         path,
         method: GET,
         methods: [],
-        handler: { isClass: true, isComponent: true, layout: options.layout, module: target }
+        handler: { isClass: true, isComponent: true, layout: options.layout, headers: options.headers, module: target }
       }
     )
   })

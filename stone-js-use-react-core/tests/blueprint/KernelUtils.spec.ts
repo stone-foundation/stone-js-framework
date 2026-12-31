@@ -26,6 +26,13 @@ describe('definePage', () => {
     ])
   })
 
+  it('carries the headers of its options on the handler, where the page is prepared', () => {
+    const factory = (): any => ({ render: () => 'component' })
+    const result: any = definePage(factory, { path: '/export', headers: { 'Cache-Control': 'no-store' } })
+
+    expect(result.stone.router.definitions[0].handler.headers).toEqual({ 'Cache-Control': 'no-store' })
+  })
+
   it('defines a class-based page', () => {
     class Page implements IPage<any> {
       render (): ReactNode {

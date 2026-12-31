@@ -33,7 +33,8 @@
     "api:check": "node scripts/api-report.mjs --check",
     "check:dts": "node scripts/check-dts-extensions.mjs",
     "check:exports": "node scripts/check-export-targets.mjs",
-    "smoke:ci": "node scripts/smoke-lab.mjs"
+    "smoke:ci": "node scripts/smoke-lab.mjs",
+    "test:scripts": "node --test scripts/sync-external-versions.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.9",

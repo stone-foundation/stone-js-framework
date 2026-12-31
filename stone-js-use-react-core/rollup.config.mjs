@@ -11,5 +11,8 @@ export default createRollupConfig({
   typescript,
   nodeResolve,
   nodeExternals,
-  extensions: ['.js', '.jsx', '.ts', '.tsx', '.mjs']
+  extensions: ['.js', '.jsx', '.ts', '.tsx', '.mjs'],
+  // `.tsx` as well as `.ts`: the default input is `src/**/*.ts`, which left `StoneClient`, `StonePage`
+  // and `StoneServer` in the declarations and out of the bundle (types, but `undefined` at run time).
+  builds: [{ input: 'src/**/*.{ts,tsx}', file: 'dist/index.js', barrel: {} }]
 })

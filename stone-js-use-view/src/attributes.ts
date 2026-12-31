@@ -57,6 +57,37 @@ function writtenAs (value: WithStringForm): string {
 }
 
 /**
+ * Whether the application is running outside production, where a value the page left out is worth saying.
+ *
+ * Read from `process.env.NODE_ENV`, which a bundler replaces by its literal in a browser build. Where
+ * nothing does and there is no `process` either (a page that loads this module as it is), there is
+ * nobody to tell, and asking must not fail a render.
+ *
+ * @returns True outside production.
+ */
+function isDevelopment (): boolean {
+  try {
+    return process.env.NODE_ENV !== 'production'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Say, in development, that a value was left out of the page, so a head that is missing a tag is not a mystery.
+ *
+ * @param what - What the value is, for the message.
+ */
+function warnLeftOut (what: string): void {
+  if (isDevelopment()) {
+    console.warn(
+      `[@stone-js/use-view] A head value was left out of the page: it is ${what}. ` +
+      'Only strings, numbers, booleans and objects with a string form of their own (a URL, a Date) are written.'
+    )
+  }
+}
+
+/**
  * The string a value of a head descriptor is written as, or `undefined` when there is none to write.
  *
  * A missing value has no string. A string, a number or an object that has a string form of its own
@@ -65,12 +96,23 @@ function writtenAs (value: WithStringForm): string {
  * text carries it, on the server and in the browser alike (and an object with no prototype, which
  * cannot be converted at all, no longer throws).
  *
+ * A function is left out the same way, and never written as its source code: that text would publish
+ * whatever the function names (a key, an internal address) in every page. In development the page
+ * says so, because an object or a function in a head is a mistake the author wants to be told about.
+ *
  * @param value - The value of the descriptor's field.
  * @returns The string to write, or `undefined` for none.
  */
 export function stringFormOf (value: unknown): string | undefined {
-  if (typeof value === 'object' || typeof value === 'function') {
-    return value !== null && hasStringForm(value) ? writtenAs(value) : undefined
+  if (typeof value === 'function') {
+    warnLeftOut(`the function ${value.name === '' ? '(anonymous)' : value.name}`)
+    return undefined
+  }
+  if (typeof value === 'object') {
+    if (value === null) { return undefined }
+    if (hasStringForm(value)) { return writtenAs(value) }
+    warnLeftOut('an object with no string form of its own')
+    return undefined
   }
   // What is left is `undefined` (no value) or a primitive, and a primitive always has a string.
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ||
