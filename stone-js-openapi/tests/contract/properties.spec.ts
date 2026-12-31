@@ -177,7 +177,15 @@ const reverseKeys = (document: Doc): Doc => JSON.parse(JSON.stringify(document),
 
 const SEEDS = Array.from({ length: 250 }, (_, index) => index + 1)
 
-describe('compareContracts: properties of any document', () => {
+/**
+ * Each property walks 250 generated documents: about 300 ms on a developer machine, but on a shared CI runner that
+ * is also running the real builds of this package in parallel, the first one measured over 5 s, the default limit,
+ * and failed the run of `main` with every assertion still true. The limit is a budget for a loaded machine, not a
+ * claim about the speed of `compareContracts`.
+ */
+const LOADED_RUNNER_BUDGET = 60_000
+
+describe('compareContracts: properties of any document', { timeout: LOADED_RUNNER_BUDGET }, () => {
   it('finds no difference between a document and itself, however recursive it is', () => {
     for (const seed of SEEDS) {
       const document = anyDocument(seed)
