@@ -49,7 +49,10 @@ export class RedisRateLimiter implements RateLimiter {
 
   constructor (config: RedisLimiterConfig) {
     this.config = config
-    this.prefix = config.prefix ?? 'ratelimit:'
+    // Joined to the key with a colon like every other Redis-backed module (`<prefix>:<key>`). A prefix
+    // that already ends with one, as the default does, is used as written.
+    const prefix = config.prefix ?? 'ratelimit:'
+    this.prefix = prefix === '' || prefix.endsWith(':') ? prefix : `${prefix}:`
   }
 
   /**
