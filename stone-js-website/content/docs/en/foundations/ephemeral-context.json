@@ -38,13 +38,32 @@
     },
     {
       "type": "p",
-      "text": "The <strong>adapter</strong> is the only long-lived thing: it holds the connection to the platform and builds a new context per cause. The <strong>Blueprint</strong> is built once and then only read. Everything else, the container and everything in it, is per-event."
+      "text": "The <strong>adapter</strong> is the only long-lived thing: it holds the connection to the platform and builds a new context per cause. The <strong>Blueprint</strong> is built once, before the first event, and is only read afterwards. Everything else, the kernel, its container, its event emitter and everything the container holds, is per-event."
     },
     {
       "type": "codetabs",
       "decl": "c01",
       "imp": "c02",
       "file": "app/Tasks.ts"
+    },
+    {
+      "type": "h3",
+      "id": "what-it-means-for-your-code",
+      "text": "What it means for your code"
+    },
+    {
+      "type": "p",
+      "text": "The adapter builds a new <code>Kernel</code> for every event, with a new container and a new event emitter, and the Blueprint it was given. When the event is answered, all three are dropped. So a service, a handler or a middleware instance is created for one event: a field on it starts empty every time, and a singleton is a singleton <strong>of that event</strong> (the container page lists what it already holds)."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/Count.ts"
+    },
+    {
+      "type": "p",
+      "text": "A module-level variable is a different thing: it belongs to the process, not to the container, so every event of that process shares it. In a long-lived Node server it keeps its value, in a function platform it keeps it as long as the instance stays warm, and nothing tells you which. Treat it as a cache you can lose, never as the place where a fact lives."
     },
     {
       "type": "h2",
