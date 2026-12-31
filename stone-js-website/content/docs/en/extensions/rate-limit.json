@@ -87,6 +87,20 @@
     },
     {
       "type": "h3",
+      "id": "a-rule-for-every-route",
+      "text": "A rule for every route"
+    },
+    {
+      "type": "p",
+      "text": "A rule that holds for every route that declares none of its own is the <code>global</code> rule. It is undeclared by default: a limit nobody asked for is a limit nobody sized, and the first thing it breaks is a legitimate burst. A route with a <code>rateLimit</code> of its own is not counted against it."
+    },
+    {
+      "type": "codetabs",
+      "decl": "g01",
+      "imp": "g02"
+    },
+    {
+      "type": "h3",
       "id": "on-the-handler-method",
       "text": "On the handler method"
     },

@@ -43,10 +43,13 @@ import { spec } from './openapi'
 export const routes = defineRoutes([
   [() => spec, { path: '/openapi.json', method: 'GET' }]
 ])
-=== c08 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c08 compile ===
 import { ApiResource, Resource } from '@stone-js/resources'
 
 interface Account { id: number, name: string }
+
+// Your own loader: any asynchronous way of getting a schema.
+declare function loadSchema (name: string): Promise<any>
 
 const accountSchema = await loadSchema('account')   // awaited once, where the module loads
 
@@ -54,8 +57,11 @@ const accountSchema = await loadSchema('account')   // awaited once, where the m
 export class AccountResource extends Resource<Account> {
   schema () { return accountSchema }               // a value the contract can read
 }
-=== c09 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c09 compile ===
 import { defineResource } from '@stone-js/resources'
+
+// Your own loader: any asynchronous way of getting a schema.
+const loadSchema = async (name) => ({ name })
 
 const accountSchema = await loadSchema('account')   // awaited once, where the module loads
 

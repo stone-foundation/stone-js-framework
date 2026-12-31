@@ -29,10 +29,14 @@ it('renders the home page', async () => {
 
   expect(response.html()).toContain('<h1>Tasks</h1>')
 })
-=== c04 skip: fragment: a member or statement shown outside its class or file ===
-const app = await createTestApp({
-  bindings: { clock: { now: () => '2026-01-01T00:00:00.000Z' } }
-})
+=== c04 compile ===
+import { createTestApp } from '@stone-js/testing'
+
+export async function bootWithAFixedClock () {
+  return await createTestApp({
+    bindings: { clock: { now: () => '2026-01-01T00:00:00.000Z' } }
+  })
+}
 === c05 compile ===
 import { defineBuilderConfig } from '@stone-js/cli'
 

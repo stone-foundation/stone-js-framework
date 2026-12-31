@@ -44,8 +44,12 @@ const create = ({ tasks }) => (event) => {
   const { body } = validateEvent(event, { body: NewTask })   // throws ValidationError on mismatch, answers what the schema parsed
   return tasks.add(body)
 }
-=== c06 skip: fragment: a member or statement shown outside its class or file ===
+=== c06 compile ===
 import { NewTask } from '../Tasks'
+
+// Your own form state.
+declare const formValues: unknown
+declare function setErrors (issues: unknown[]): void
 
 const result = NewTask.safeParse(formValues)
 if (!result.success) setErrors(result.error.issues)
@@ -91,17 +95,26 @@ export class ListQuerySchema implements IValidationSchema {
 }
 
 // Anywhere: @Get('/tasks', { validation: 'listQuery' }) or @Validate('listQuery')
-=== c10 skip: fragment: a member or statement shown outside its class or file ===
-validate({
+=== c10 compile ===
+import { z } from 'zod'
+import { validate } from '@stone-js/validation'
+
+const NewTask = z.object({ title: z.string().min(1).max(120) })
+
+export const rules = validate({
   params: z.object({ id: z.string().uuid() }),
   query: z.object({ page: z.coerce.number().default(1) }),
   body: NewTask
 })
-=== c11 skip: fragment: a member or statement shown outside its class or file ===
+=== c11 compile ===
+import { z } from 'zod'
 import { fromZod, fromStandard } from '@stone-js/validation'
 
-const NewTask = fromZod(zodSchema)          // wrap a Zod schema
-const Filter = fromStandard(anyStandard)    // wrap any Standard Schema
+const zodSchema = z.object({ title: z.string() })
+declare const anyStandard: Parameters<typeof fromStandard>[0]   // a Valibot or ArkType schema, for instance
+
+export const NewTask = fromZod(zodSchema)          // wrap a Zod schema
+export const Filter = fromStandard(anyStandard)    // wrap any Standard Schema
 === c12 compile ===
 import { z } from 'zod'
 import { Validator } from '@stone-js/validation'
@@ -222,3 +235,41 @@ export const validationErrorHandler = defineErrorHandler(
   (error) => jsonHttpResponse({ errors: error.toIssuesRecord() }, 422),   // { "body.title": ["..."] }
   { error: 'ValidationError' }
 )
+=== v01 compile ===
+import { z } from 'zod'
+import { StoneApp } from '@stone-js/core'
+import { IValidationSchema, Validation, ValidationSchema } from '@stone-js/validation'
+
+@ValidationSchema('createUser')
+export class CreateUserSchema implements IValidationSchema {
+  private readonly z: typeof z
+
+  constructor ({ zod }: { zod: typeof z }) { this.z = zod }
+
+  rules () {
+    return { body: this.z.object({ email: this.z.string().email() }) }
+  }
+}
+
+@Validation({ engines: { zod: z } })   // the application names the engine, the module imports none
+@StoneApp({ name: 'my-app' })
+export class Application {}
+=== v02 compile ===
+import { z } from 'zod'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { validationBlueprint } from '@stone-js/validation'
+
+export class CreateUserSchema {
+  constructor ({ zod }) { this.z = zod }
+
+  rules () {
+    return { body: this.z.object({ email: this.z.string().email() }) }
+  }
+}
+
+export const Application = defineStoneApp({ name: 'my-app' }, [validationBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.validation.engines', { zod: z })
+  blueprint.set('stone.validation.schemas', { createUser: CreateUserSchema })
+})
