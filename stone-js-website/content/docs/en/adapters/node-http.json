@@ -106,6 +106,52 @@
     },
     {
       "type": "h3",
+      "id": "request-bodies",
+      "text": "Request bodies"
+    },
+    {
+      "type": "p",
+      "text": "The adapter reads the body according to the <code>Content-Type</code> of the request, with nothing to add to your configuration. Your handler reads it with <code>event.getBody()</code>, or one field of it with <code>event.get(name)</code>."
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.getBody()</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code>",
+          "the parsed object or array. A body that is not valid JSON, or a JSON scalar such as <code>5</code>, is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a plain object of string fields"
+        ],
+        [
+          "<code>text/plain</code>",
+          "a string"
+        ],
+        [
+          "<code>application/octet-stream</code>",
+          "a <code>Buffer</code> with the exact bytes"
+        ],
+        [
+          "<code>multipart/form-data</code>",
+          "<code>415 Unsupported Media Type</code>, unless the upload middleware is on: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>"
+        ],
+        [
+          "any other type, or none: <code>text/html</code>, <code>application/xml</code>, <code>image/png</code>, <code>application/vnd.api+json</code>",
+          "<code>{}</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The untouched payload of the first four is on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body of any other type is not read: the request reaches your handler with an empty body and no raw payload, and nothing says so. Send such a body as one of the types above."
+    },
+    {
+      "type": "h3",
       "id": "request-body-size",
       "text": "Request body size"
     },
@@ -340,6 +386,44 @@
       "kind": "important",
       "title": "Outside a React SSR build, name the directory",
       "body": "If you register <code>StaticFileMiddleware</code> (<code>MetaStaticFileMiddleware</code>) yourself and set no <code>stone.http.files.rootDir</code>, it falls back on the process's working directory: started from the project root, it serves the project, <code>package.json</code> included. That default belongs to <code>@stone-js/http-core</code>; the SSR build avoids it by setting the key, so in any other application set it explicitly."
+    },
+    {
+      "type": "h3",
+      "id": "what-is-served",
+      "text": "What is served, and what is not"
+    },
+    {
+      "type": "p",
+      "text": "The middleware serves a file only when it is under <code>stone.http.files.rootDir</code>. Three more keys decide what the answer is:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Default",
+        "Effect"
+      ],
+      "rows": [
+        [
+          "<code>stone.http.files.download.dotfiles</code>",
+          "<code>'ignore'</code>",
+          "A path with a segment that starts with a dot (<code>/.env</code>, <code>/.git/config</code>) is not served. <code>'ignore'</code> passes the request on as if no file existed, <code>'deny'</code> answers <code>403 Forbidden</code>, and <code>'allow'</code> serves it."
+        ],
+        [
+          "<code>stone.http.files.ignore</code>",
+          "<code>[]</code>",
+          "Globs, relative to the root directory, of files that exist but are never served (<code>private/**</code>, <code>*.map</code>). The request is passed on as if the file did not exist."
+        ],
+        [
+          "<code>stone.http.files.defaultCompressionEncoding</code>",
+          "<code>.br</code> and <code>.brotli</code> to <code>br</code>, <code>.gz</code> and <code>.gzip</code> to <code>gzip</code>",
+          "Pre-compressed files. When the request accepts an encoding and <code>app.js.br</code> or <code>app.js.gz</code> sits next to <code>app.js</code>, the compressed file is sent with its <code>Content-Encoding</code>, the type of <code>app.js</code> and <code>Vary: Accept-Encoding</code>."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A request the middleware does not answer goes on to the rest of the application, so a path that matches no file ends as a <code>404</code> from your routes."
     },
     {
       "type": "h2",
