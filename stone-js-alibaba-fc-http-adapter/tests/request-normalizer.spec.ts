@@ -64,6 +64,21 @@ describe('resolveUrl', () => {
     expect(url.host).toBe('localhost')
     expect(url.pathname).toBe('/p')
   })
+
+  it('refuses a host that is not a host with the error a 400 is made from, instead of splicing it into the URL', () => {
+    // Spliced as it came, some of these threw a `TypeError` (a 500) and the others were rewritten
+    // into a different host: `evil.com/path` became `evil.com`, `user@evil.com` kept its credentials.
+    for (const host of ['ex ample', '[', 'a b:80', '', 'evil.com/path', 'user@evil.com', 'example.com:abc', 'evil.com?x=1']) {
+      expect(() => resolveUrl(fcRequest({ clientIP: '9.9.9.9' }), { host }), `Host: ${JSON.stringify(host)}`)
+        .toThrow(expect.objectContaining({ name: 'BadRequestError', statusCode: 400 }))
+    }
+  })
+
+  it('keeps a host that is valid, with its port, as an IPv6 literal, in any case', () => {
+    expect(resolveUrl(fcRequest(), { host: 'localhost:9000' }).host).toBe('localhost:9000')
+    expect(resolveUrl(fcRequest(), { host: '[::1]:8080' }).host).toBe('[::1]:8080')
+    expect(resolveUrl(fcRequest(), { host: 'LOCALHOST' }).host).toBe('localhost')
+  })
 })
 
 describe('normalizeRequest', () => {

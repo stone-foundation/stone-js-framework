@@ -1,4 +1,4 @@
-import { join, relative, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import contentDisposition from 'content-disposition'
 import { File } from '@stone-js/filesystem'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
@@ -6,6 +6,34 @@ import { BinaryFileResponse } from '../BinaryFileResponse'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
 import { ForbiddenError } from '../errors/ForbiddenError'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+
+/**
+ * A path as it is compared: absolute, with `/` as its separator on every platform.
+ *
+ * @param path - Any path.
+ * @returns The path to compare.
+ */
+const normalize = (path: string): string => resolve(path).split('\\').join('/')
+
+/**
+ * A path or pattern as a case-insensitive regular expression over normalized paths.
+ *
+ * `*` stands for any run of characters inside one path segment, `**` for any run across segments,
+ * and everything else is literal. Case does not matter because the file systems this runs on
+ * (macOS, Windows) answer to `/SERVER.MJS` for `server.mjs`: a rule that was case-sensitive would be
+ * one capital letter away from not applying.
+ *
+ * @param pattern - An absolute path, with or without `*` and `**`.
+ * @returns The expression a path normalized by `normalize` is matched with.
+ */
+const toMatcher = (pattern: string): RegExp => {
+  const source = normalize(pattern)
+    .split('**')
+    .map((part) => part.split('*').map((text) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&')).join('[^/]*'))
+    .join('.*')
+
+  return new RegExp(`^${source}$`, 'i')
+}
 
 /**
  * What a request for a static file is answered with.
@@ -22,10 +50,17 @@ interface StaticTarget {
 /**
  * Kernel Middleware for serving static files from a directory.
  * If a static file is found, it serves the file; otherwise, the request is passed to the next middleware.
+ *
+ * Two kinds of file are never served from that directory: the ones `stone.http.files.ignore` names
+ * (paths or patterns, relative to the root unless absolute), and dotfiles (`.env`, `.git/`, anything
+ * below the root with a segment that starts with a dot) unless `stone.http.files.download.dotfiles`
+ * is `'allow'`, the same option the response uses to stream a file. Both answer as a file that does
+ * not exist, except that `dotfiles: 'deny'` answers 403.
  */
 export class StaticFileMiddleware {
   private readonly logger: ILogger
   private readonly rootDir: string
+  private readonly ignored: RegExp[]
   private readonly blueprint: IBlueprint
 
   /**
@@ -37,6 +72,9 @@ export class StaticFileMiddleware {
     this.logger = logger
     this.blueprint = blueprint
     this.rootDir = blueprint.get('stone.http.files.rootDir', process.cwd())
+    this.ignored = blueprint
+      .get<string[]>('stone.http.files.ignore', [])
+      .map((pattern) => toMatcher(resolve(this.rootDir, pattern)))
   }
 
   /**
@@ -49,7 +87,7 @@ export class StaticFileMiddleware {
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
     if (this.asksForDotfile(event)) {
-      if (this.blueprint.get<string>('stone.http.files.download.dotfiles', 'ignore') === 'deny') {
+      if (this.dotfiles() === 'deny') {
         throw new ForbiddenError(`Access to "${event.pathname}" is forbidden.`)
       }
 
@@ -76,6 +114,20 @@ export class StaticFileMiddleware {
   }
 
   /**
+   * What the application decided for dotfiles: `'ignore'` (the default), `'allow'` or `'deny'`.
+   *
+   * It is the `dotfiles` option of `stone.http.files.download`, read off that object the way the
+   * response reads its own download options.
+   *
+   * @returns The policy for dotfiles.
+   */
+  private dotfiles (): string {
+    const { dotfiles = 'ignore' } = this.blueprint.get<{ dotfiles?: string }>('stone.http.files.download', {})
+
+    return dotfiles
+  }
+
+  /**
    * Whether the request asks for a dotfile, and the application did not allow it.
    *
    * A part of the path of the request that starts with a dot (`/.env`, `/.git/config`, `/a/.hidden`)
@@ -90,7 +142,7 @@ export class StaticFileMiddleware {
    * @returns `true` when the request names a dotfile and the application did not allow it.
    */
   private asksForDotfile (event: IncomingHttpEvent): boolean {
-    if (this.blueprint.get<string>('stone.http.files.download.dotfiles', 'ignore') === 'allow') {
+    if (this.dotfiles() === 'allow') {
       return false
     }
 
@@ -130,12 +182,29 @@ export class StaticFileMiddleware {
   }
 
   /**
+   * Whether a file under the root is one `stone.http.files.ignore` names, so this middleware never serves it.
+   *
+   * It is decided on the path the request resolved to, not on the one it was written with, so
+   * `/./server.mjs`, `/assets/../server.mjs` and `/SERVER.MJS` are the same file as `/server.mjs`.
+   *
+   * @param filePath - The path of the file the request resolved to.
+   * @returns True for a file that is ignored.
+   */
+  private isIgnored (filePath: string): boolean {
+    const target = normalize(filePath)
+
+    return this.ignored.some((matcher) => matcher.test(target))
+  }
+
+  /**
    * Determine the file to serve, prioritizing compressed versions if supported by the client.
    *
    * `stone.http.files.defaultCompressionEncoding` maps the extension of a compressed copy to the
    * encoding it is served under: the copy is looked for (`app.js` -> `app.js.gz`) when the client's
    * `Accept-Encoding` names that encoding, in the order of the key, and that encoding is the
    * `Content-Encoding` of the answer.
+   *
+   * A file the application ignores is not served, and neither is its compressed copy.
    *
    * @param event - The incoming HTTP event.
    * @returns The file to serve, and what it is a copy of when it is a compressed one.
@@ -148,8 +217,8 @@ export class StaticFileMiddleware {
       { '.br': 'br', '.brotli': 'br', '.gzip': 'gzip', '.gz': 'gzip' }
     )
 
-    // Ensure the file is within the root directory
-    if (!file.isPathPrefix(this.rootDir)) {
+    // Ensure the file is within the root directory, and is one that is meant to be served
+    if (!file.isPathPrefix(this.rootDir) || this.isIgnored(filePath)) {
       const none = File.create('', false)
       return { file: none, requested: none }
     }

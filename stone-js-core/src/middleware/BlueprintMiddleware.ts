@@ -76,7 +76,9 @@ export const MainEventHandlerMiddleware = async (
     isEmpty((eventHandler as { module?: ClassType }).module?.prototype?.handle))
   ) {
     throw new SetupError(
-      'No main event handler found. Every Stone.js app must define one main event handler.'
+      'No main event handler found. Every Stone.js app must define one main event handler: ' +
+      'a class with a `handle` method declared under `@StoneApp()`, or a handler set on `stone.kernel.eventHandler`.',
+      { code: 'STONE_NO_EVENT_HANDLER', metadata: { docs: '/docs/essentials/event-handlers', where: 'stone.kernel.eventHandler' } }
     )
   }
 

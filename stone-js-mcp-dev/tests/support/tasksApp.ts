@@ -83,6 +83,10 @@ export async function bootTasksApp (platform: string = 'node_http', modules: unk
       TaskController,
       UserController,
       ...modules,
+      // The `create` route declares `validation`, which only @stone-js/validation enforces. This fixture is
+      // read by the introspection tools, not served, so it says that nothing enforces it here instead of
+      // enabling a module: an application that declares what no enabled module enforces does not start.
+      { stone: { router: { enforcedOptions: ['validation'] } } },
       // The same hook `@stone-js/mcp-dev` injects into a development build.
       { stone: { lifecycleHooks: { onStart: [({ blueprint }: any) => { captured.blueprint = blueprint; publishAppContext(blueprint, root) }] } } }
     ] as any

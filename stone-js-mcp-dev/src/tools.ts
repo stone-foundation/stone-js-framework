@@ -1,19 +1,20 @@
 import { z } from 'zod'
 import { generateLlmsFullTxt } from './llms'
+import { renderPitfalls } from './pitfalls'
 import { McpToolDef, ReportToolsOptions } from './declarations'
 import { getConcept, knowledgeBase, searchKnowledge } from './knowledge'
 
 /**
  * The Stone.js framework-knowledge tools served by `stone mcp`. They are registered on the MCP
  * server automatically; point your coding agent at it and it can query the framework in real time
- * (concepts, modules, best-practices, gaps) instead of scanning every package.
+ * (concepts, modules, pitfalls, best-practices, gaps) instead of scanning every package.
  */
 export const stoneMcpTools: McpToolDef[] = [
   {
     name: 'stone_search',
-    description: 'Search the Stone.js knowledge base (concepts, modules, best-practices, gaps).',
+    description: 'Search the Stone.js knowledge base (concepts, modules, pitfalls, best-practices, gaps).',
     inputSchema: {
-      query: z.string().describe('What to look for, matched against concepts, modules, best practices and gaps.')
+      query: z.string().describe('What to look for, matched against concepts, modules, pitfalls, best practices and gaps.')
     },
     handler: (args) => searchKnowledge(String(args.query ?? ''))
   },
@@ -36,8 +37,12 @@ export const stoneMcpTools: McpToolDef[] = [
   },
   {
     name: 'stone_best_practices',
-    description: 'List Stone.js conventions and anti-patterns, each with its rationale.',
-    handler: () => knowledgeBase.bestPractices
+    description: 'List the mistakes a model makes when it writes Stone.js from memory (never X, always Y, why, evidence), then the framework conventions. Call it before you write code.',
+    handler: () => ({
+      pitfalls: knowledgeBase.pitfalls,
+      text: renderPitfalls(knowledgeBase.pitfalls).join('\n'),
+      conventions: knowledgeBase.bestPractices
+    })
   },
   {
     name: 'stone_gaps',
@@ -46,7 +51,7 @@ export const stoneMcpTools: McpToolDef[] = [
   },
   {
     name: 'stone_brief',
-    description: 'Return the full agent brief (llms-full.txt): concepts, modules, best-practices, gaps.',
+    description: 'Return the full agent brief (llms-full.txt): concepts, modules, pitfalls, best-practices, gaps.',
     handler: () => generateLlmsFullTxt()
   }
 ]

@@ -32,6 +32,19 @@ export interface CommandOptions {
   desc?: string
 
   /**
+   * Whether the command's standard output belongs to a protocol rather than to a person.
+   *
+   * A command that serves a protocol over stdio (an MCP or language server, a JSON-RPC peer) or whose
+   * output another program reads must be the only writer on stdout: one stray line before or between
+   * its messages is a parse error for the program on the other end. Declaring it here lets whatever
+   * prints around commands (the Stone CLI's banner is one) keep out of the way, without knowing which
+   * command it is. Anything such a command wants a person to read belongs on stderr.
+   *
+   * Defaults to `false`.
+   */
+  reservesStdout?: boolean
+
+  /**
    * A map of additional options for the command, where the key is the option name
    * and the value is its description.
    */

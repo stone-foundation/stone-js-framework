@@ -27,6 +27,10 @@ describe('McpCommand', () => {
     expect(option).toHaveBeenCalledWith('quiet', expect.any(Object))
   })
 
+  it('declares that it reserves stdout, because stdout carries the protocol', () => {
+    expect(mcpCommandOptions.reservesStdout).toBe(true)
+  })
+
   it('with --init writes .mcp.json and does NOT start the server', async () => {
     const spy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
     const container = makeContainer()
@@ -59,6 +63,19 @@ describe('McpCommand', () => {
     expect(arg.quiet).toBe(false)
     expect(arg.name).toBeUndefined()
     expect(arg.tools.every((t: any) => t.name.startsWith('stone_'))).toBe(true)
+  })
+
+  it('offers the agent stone_check beside the introspection tools, and before the application\'s own', async () => {
+    const own = { name: 'own_tool', handler: () => 'x' }
+    const container = makeContainer({ tools: [own] })
+    const event = { getMetadataValue: vi.fn((_k: string, fb: unknown) => fb) } as any
+
+    await new McpCommand(container).handle(event)
+
+    const names = (startMcpDevServer as any).mock.calls[0][0].tools.map((t: any) => t.name)
+    expect(names).toContain('stone_check')
+    expect(names.indexOf('stone_check')).toBeLessThan(names.indexOf('own_tool'))
+    expect(names.filter((name: string) => name === 'stone_check')).toHaveLength(1)
   })
 
   it('with --init says so when .mcp.json already registers the server', async () => {

@@ -25,6 +25,16 @@ describe('CloudFile', () => {
     expect(bp.stone.providers).toHaveLength(1)
   })
 
+  it('carries a client the application built into the disk, as the very same object', () => {
+    // A class instance, like every SDK client: the blueprint keeps it by reference, never a copy.
+    class AppClient { send (): void {} }
+    const client = new AppClient()
+
+    CloudFile({ driver: 's3', bucket: 'uploads', client })(class {})
+
+    expect(lastBlueprint().stone.filesystem.disks[0].client).toBe(client)
+  })
+
   it('honours a custom disk name', () => {
     CloudFile({ driver: 's3', name: 'media', bucket: 'b' })(class {})
     const bp = lastBlueprint()

@@ -1,6 +1,7 @@
 class     CallableDispatcher
 class     ClassDispatcher
 class     ComponentDispatcher
+class     CompositeRoutingEventHandler
 class     KeyRouter
 class     KeyRouterError
 class     KeyRoutingError
@@ -77,6 +78,7 @@ function  defineKeyHandler
 function  defineKeyRoute
 function  defineRoute
 function  defineRoutes
+function  GuardedRouteOptionsMiddleware
 function  hostMatcher
 function  methodMatcher
 function  protocolMatcher
@@ -85,6 +87,7 @@ function  SetRouterEventHandlerMiddleware
 function  uriMatcher
 interface AnyOptions
 interface CommandOptions
+interface CompositeRoutingEventHandlerOptions
 interface ControllerOptions
 interface DeleteOptions
 interface DependencyResolver
@@ -93,6 +96,7 @@ interface EventHandlerOptions
 interface FallbackOptions
 interface GenerateOptions
 interface GetOptions
+interface GuardedRouteOption
 interface HeadContext
 interface HTMLLinkDescriptor
 interface HTMLMetaDescriptor

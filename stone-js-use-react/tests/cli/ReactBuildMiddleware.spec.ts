@@ -13,7 +13,8 @@ import {
   BuildReactServerAppMiddleware,
   GenerateIndexHtmlFileMiddleware,
   GeneratePublicEnvFileMiddleware,
-  GenerateReactServerFileMiddleware
+  GenerateReactServerFileMiddleware,
+  stylesheetLink
 } from '../../src/cli/ReactBuildMiddleware'
 import { generateImperativeLazyPages, generateDeclarativeLazyPages } from '../../src/cli/react-utils'
 import { stoneCliBlueprint, generatePublicEnvironmentsFile, isDeclarative, isLazyViews, isTypescriptApp, checkAppLevelDecoratorsInTsx } from '@stone-js/cli'
@@ -234,7 +235,8 @@ describe('ReactBuildMiddleware', () => {
 
   it('should fallback to reactHtmlEntryPointTemplate', async () => {
     vi.mocked(isTypescriptApp).mockReturnValue(false)
-    vi.mocked(existsSync).mockReturnValue(false)
+    // No `index.html` of its own, but the entry stylesheet is there.
+    vi.mocked(existsSync).mockImplementation((path) => String(path).endsWith('assets/css/index.css'))
     context.blueprint.get.mockReturnValue('assets/css/index.css')
 
     const result = await GenerateIndexHtmlFileMiddleware(context, mockNext)
@@ -243,6 +245,17 @@ describe('ReactBuildMiddleware', () => {
     expect(outputFileSync).toHaveBeenCalled()
     const [, content] = vi.mocked(outputFileSync).mock.calls[0]
     expect(content).toContain('<html><script type="module" src="index.mjs"></script><link rel="stylesheet" href="./base/assets/css/index.css" /></html>')
+  })
+
+  it('should link no stylesheet when the application has none', async () => {
+    vi.mocked(isTypescriptApp).mockReturnValue(false)
+    vi.mocked(existsSync).mockReturnValue(false)
+    context.blueprint.get.mockReturnValue('assets/css/index.css')
+
+    await GenerateIndexHtmlFileMiddleware(context, mockNext)
+
+    const [, content] = vi.mocked(outputFileSync).mock.calls[0]
+    expect(content).toBe('<html><script type="module" src="index.mjs"></script></html>')
   })
 
   it('should build client using vite with merged config', async () => {
@@ -434,9 +447,12 @@ describe('GenerateReactServerFileMiddleware', () => {
     expect(serverContent).toContain('import { indexHtmlTemplate }')
     expect(serverContent).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent'")
     // The static root is the directory of the built entry, read when the server starts, and only a default.
-    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', __stoneDirname(__stoneFileURLToPath(import.meta.url)))")
-    expect(serverContent).toContain("import { dirname as __stoneDirname } from 'node:path'")
+    expect(serverContent).toContain("import { dirname as __stoneDirname, join as __stoneJoin } from 'node:path'")
     expect(serverContent).toContain("import { fileURLToPath as __stoneFileURLToPath } from 'node:url'")
+    expect(serverContent).toContain('const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));')
+    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', __stoneHere);")
+    // The bundle that sits beside them is not served: added to what the application configures.
+    expect(serverContent).toContain("blueprint.add('stone.http.files.ignore', [__stoneJoin(__stoneHere, 'server.mjs*'), __stoneJoin(__stoneHere, 'assets/server-*.mjs*')]);")
     expect(serverContent).not.toContain('%pattern%')
     expect(serverContent).not.toContain('%printUrls%')
   })
@@ -472,5 +488,34 @@ describe('GenerateReactServerFileMiddleware', () => {
     // No blueprint marker in a hand-written entry, so nothing is injected into it: it serves no static
     // files until it sets `stone.http.files.rootDir`, rather than the working directory.
     expect(serverContent).not.toContain("blueprint.setIf('stone.http.files.rootDir'")
+  })
+})
+
+describe('stylesheetLink', () => {
+  const blueprint: any = { get: vi.fn((_key: string, fallback: string) => fallback) }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('links the entry stylesheet when the file is there', () => {
+    vi.mocked(existsSync).mockReturnValue(true)
+
+    expect(stylesheetLink(blueprint)).toBe('<link rel="stylesheet" href="./base//assets/css/index.css" />')
+    expect(existsSync).toHaveBeenCalledWith('./base//assets/css/index.css')
+  })
+
+  it('links the stylesheet the application configured', () => {
+    vi.mocked(existsSync).mockReturnValue(true)
+    blueprint.get.mockReturnValueOnce('styles/app.css')
+
+    expect(stylesheetLink(blueprint)).toBe('<link rel="stylesheet" href="./base/styles/app.css" />')
+    expect(blueprint.get).toHaveBeenCalledWith('stone.builder.input.mainCSS', '/assets/css/index.css')
+  })
+
+  it('links nothing when there is no such file: a link to a path on the build machine is not a link', () => {
+    vi.mocked(existsSync).mockReturnValue(false)
+
+    expect(stylesheetLink(blueprint)).toBe('')
   })
 })

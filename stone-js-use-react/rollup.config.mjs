@@ -13,15 +13,18 @@ export default createRollupConfig({
   nodeExternals,
   extensions: ['.js', '.jsx', '.ts', '.tsx', '.mjs'],
   builds: [
-    { input: ['src/**/*.{ts,tsx}', '!src/server/**/*', '!src/cli/**/*'], file: 'dist/browser.js' },
+    { input: ['src/**/*.{ts,tsx}', '!src/server/**/*', '!src/cli/**/*', '!src/testing/**/*'], file: 'dist/browser.js' },
     {
-      input: ['src/**/*.{ts,tsx}', '!src/browser/**/*', '!src/cli/**/*'],
+      input: ['src/**/*.{ts,tsx}', '!src/browser/**/*', '!src/cli/**/*', '!src/testing/**/*'],
       file: 'dist/index.js',
-      barrel: { exclude: ['server/', 'cli/'] }
+      barrel: { exclude: ['server/', 'cli/', 'testing/'] }
     },
     // The build-time plugin (`./cli`). Never part of the runtime bundles: it reads the filesystem
     // and drives Vite, and a browser has no business seeing either. `multiEntry: false` because
     // auto-discovery reads this bundle's default export.
-    { input: ['src/cli/index.ts'], file: 'dist/cli.js', multiEntry: false }
+    { input: ['src/cli/index.ts'], file: 'dist/cli.js', multiEntry: false },
+    // The test entry (`./testing`). Never part of the runtime bundles either: it imports Testing Library
+    // and the test harness, which an application has no business shipping.
+    { input: ['src/testing/index.ts'], file: 'dist/testing.js', multiEntry: false }
   ]
 })

@@ -19,13 +19,22 @@ time.
 
 ## Install
 
-Skills are read from your agent's skills directory. Copy (or symlink) the ones you want:
+Let `stone mcp --init` do it. Name your assistant and the skills are copied into its skills folder,
+next to the MCP server entry and a context file that says when to open each skill:
 
 ```bash
-# Claude Code (project scope)
+npx stone mcp --init --claude   # .claude/skills/ and CLAUDE.md
+npx stone mcp --init --cursor   # .cursor/skills/ and .cursor/rules/stone-js.mdc
+npx stone mcp --init --agents   # .agents/skills/ and AGENTS.md
+```
+
+`--codex`, `--copilot`, `--gemini`, `--antigravity` and `--all` are there too: the
+[package README](../README.md#install-for-your-assistant-in-one-command) lists the folder each one
+uses and what the command will and will not touch. The command needs a version newer than 0.8.20.
+
+By hand, each skill is a self-contained folder, so copying the folder is all that is needed:
+
+```bash
 mkdir -p .claude/skills
 cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
 ```
-
-Other agents use their own directory (`.cursor/skills`, `.github/skills`, …); see your agent's
-docs. Each skill is a self-contained folder, so copying the folder is all that is needed.

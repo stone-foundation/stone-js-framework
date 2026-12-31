@@ -9,6 +9,7 @@ import DotenvExpand from 'dotenv-expand'
 import { ChildProcess } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import Dotenv, { DotenvPopulateInput } from 'dotenv'
+import { isPlainObject } from '@stone-js/config'
 import { CliError } from './errors/CliError'
 import { findClassDecoratorNames } from './source-scan'
 import { readSourceDeclarations, SourceDeclarations } from './class-scan'
@@ -208,11 +209,25 @@ export function setupProcessSignalHandlers (getServerProcess: () => ChildProcess
 export const defineBuilderConfig = (config: Partial<BuilderConfig>): Partial<BuilderConfig> => config
 
 /**
+ * Whether the merge of `stone.config` into the builder defaults may rebuild a value: plain objects
+ * and arrays, which are data. Anything else (an instance of a class, a Date, a Map) is something
+ * that is what it is by its prototype, and a rebuilt copy is a plain object that has lost it.
+ *
+ * @param value - The value the merge is about to copy.
+ * @returns True for plain objects and arrays.
+ */
+const isMergeable = (value: unknown): boolean => Array.isArray(value) || isPlainObject(value)
+
+/**
  * Get the Stone.js builder configuration.
  *
  * A project with no `stone.config` gets the defaults. A `stone.config` that is there but cannot be
  * loaded (a syntax error, an exception while it runs, an import inside it that is missing) is an
  * error, and it names the file: the defaults would run a build the developer did not ask for.
+ *
+ * `stone.config` is merged into the defaults, plain objects recursively and arrays by concatenation.
+ * What is not plain data is handed over as it is, so a Zod schema, a validator or any other object a
+ * setting carries reaches the code that reads it still being what it was.
  *
  * @returns The Stone.js builder configuration.
  * @throws {CliError} When a `stone.config` file exists and cannot be loaded.
@@ -231,7 +246,7 @@ export const getStoneBuilderConfig = async (): Promise<BuilderConfig> => {
 
     const config = Object.values(module ?? {}).shift()
     if (isNotEmpty<BuilderConfig>(config)) {
-      return deepmerge<BuilderConfig>(builder, config)
+      return deepmerge<BuilderConfig>(builder, config, { isMergeableObject: isMergeable })
     }
   }
 

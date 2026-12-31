@@ -20,7 +20,8 @@ const DEFAULT_EXPIRES_IN = 900
  *
  * Implements the agnostic {@link FileSystem} contract plus {@link SignedUrlCapable} against
  * `@google-cloud/storage`. The SDK is imported **lazily** and is an optional peer dependency, so
- * this module carries no GCS weight until a GCS disk is actually used.
+ * this module carries no GCS weight until a GCS disk is actually used. An application that already
+ * built its own `Storage` hands it over as `client`, and the driver imports nothing.
  */
 export class GcsFileSystem implements FileSystem, SignedUrlCapable {
   readonly name: string
@@ -223,9 +224,14 @@ export class GcsFileSystem implements FileSystem, SignedUrlCapable {
   /**
    * Mint a short-lived signed target to upload to `path` (direct-to-storage `PUT`).
    *
+   * The V4 signature binds the object, the `PUT` method and the expiry, and the `Content-Type` header
+   * when `contentType` is given: the client must send the value in the returned `headers`. It does
+   * not bind the size: `contentLength` is not used by this driver, so the application checks the
+   * size (and anything it did not sign) on the object once it is uploaded.
+   *
    * @param path - The destination object path.
-   * @param options - Expiry and the content type to bind into the signature.
-   * @returns The signed upload target.
+   * @param options - Expiry, and the content type to bind into the signature.
+   * @returns The signed upload target: the client must send the returned `headers` unchanged.
    */
   async temporaryUploadUrl (path: string, options: TemporaryUploadUrlOptions = {}): Promise<SignedUpload> {
     const expiresIn = options.expiresIn ?? this.expiresIn
@@ -299,11 +305,17 @@ export class GcsFileSystem implements FileSystem, SignedUrlCapable {
   }
 
   /**
-   * Lazily build (and memoize) the GCS bucket handle.
+   * The GCS bucket handle: from the application's own client when one was supplied (the SDK is then
+   * never imported), otherwise built lazily from the disk options (and memoized).
    *
    * @returns The bucket handle.
    */
   private async bucket (): Promise<any> {
+    const configured: any = this.options.client
+
+    // A client the application built is the application's to manage, connection included.
+    if (configured !== undefined && configured !== null) { return configured.bucket(this.bucketName) }
+
     this.bucketPromise = this.bucketPromise ?? this.sdk().then(({ Storage }) => new Storage({
       projectId: this.options.projectId,
       keyFilename: this.options.keyFilename,

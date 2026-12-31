@@ -27,7 +27,7 @@ const containerWith = (stores: any[], snapshot?: Record<string, unknown>): any =
     competitionClient: { list: () => ['worlds', 'nationals'] },
     has: (key: string) => key === 'snapshot' && snapshot !== undefined,
     make: (key: string) => {
-      if (key === 'blueprint') return { get: (_k: string, f: unknown) => ({ stores }) ?? f }
+      if (key === 'blueprint') return { get: (_k: string, _f: unknown) => ({ stores }) }
       if (key === 'snapshot') return { get: (k: string, f: unknown) => (snapshot as any)?.[k] ?? f }
       return bindings[key]?.build()
     },
@@ -99,7 +99,7 @@ describe('what defineStore declares, form by form', () => {
   })
 
   it('wraps a class as a meta store, defaulting the name to the class name', () => {
-    const declared = defineStore(CompetitionStore, {}) as MetaStore
+    const declared = defineStore(CompetitionStore, {}) as unknown as MetaStore
 
     expect(declared).toMatchObject({ name: 'CompetitionStore', module: CompetitionStore, isClass: true })
   })
@@ -167,7 +167,7 @@ describe('against the real container, not a stand-in', () => {
     const container: any = Container.create()
     container.instance('competitionClient', { list: () => ['real-worlds'] })
     container.instance('blueprint', {
-      get: (_key: string, fallback: unknown) => ({ stores: [defineStore(CompetitionStore, { name: 'competition' })] }) ?? fallback
+      get: (_key: string, _fallback: unknown) => ({ stores: [defineStore(CompetitionStore, { name: 'competition' })] })
     })
 
     const { StoreServiceProvider } = await import('../src/StoreServiceProvider')

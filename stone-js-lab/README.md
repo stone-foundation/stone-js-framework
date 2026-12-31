@@ -46,6 +46,13 @@ same pages, same service, only the wiring differs.
 
 All six build with `stone build`; the SSR/SSG outputs are verified to contain real rendered markup.
 
+### Pages and a controller in one application: `apps/ssr-mixed`
+
+Server-rendered pages **and** a JSON controller (`GET /tasks`) in the same application, the shape most
+real ones end up with. It is the application the smoke gate (`pnpm run smoke:ci`) builds to check that
+one server answers both, that every stylesheet and script a page links is served, and that the server
+does not hand out its own bundle, whether it is started from the project root or from `dist`.
+
 ### Observability — `apps/security-dashboard`
 
 A live **security & runtime metrics dashboard** that consumes `@stone-js/telemetry`. The telemetry

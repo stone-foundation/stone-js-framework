@@ -1,6 +1,9 @@
 // Mocks
+const listenForShutdown = vi.fn()
+
 vi.mock('../../dist/index.js', () => ({
-  stoneCliBlueprint: 'cli-blueprint'
+  stoneCliBlueprint: 'cli-blueprint',
+  listenForShutdown
 }))
 
 const run = vi.fn()
@@ -46,51 +49,16 @@ describe('stone.mjs (CLI entrypoint)', () => {
     expect(exitSpy).toHaveBeenCalledWith(1)
   })
 
-  describe('signals', () => {
-    const SHUTDOWN_OWNER = Symbol.for('@stone-js/cli.shutdownOwner')
-    let listeners: Map<string, Function>
+  it('hands the signals to the shutdown handling before anything runs', async () => {
+    // What a signal does is decided and tested in `src/shutdown.ts`, and proven on a real process in
+    // `tests/process/signals.spec.ts`. The entry point only has to install it first, so a build that is
+    // interrupted at any moment ends the way an interrupted build does.
+    const order: string[] = []
+    listenForShutdown.mockImplementationOnce(() => { order.push('listen') })
+    vi.mocked(run).mockImplementationOnce(async () => { order.push('run') })
 
-    const attach = async (): Promise<void> => {
-      listeners = new Map()
-      vi.spyOn(process, 'on').mockImplementation(((event: string, cb: Function) => {
-        listeners.set(event, cb)
-        return process
-      }) as any)
+    await import('../../bin/stone.mjs')
 
-      await import('../../bin/stone.mjs')
-    }
-
-    afterEach(() => {
-      vi.restoreAllMocks()
-    })
-
-    it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('exits on %s when no command is shutting itself down', async (signal) => {
-      await attach()
-      vi.spyOn(process, 'listeners').mockReturnValue([])
-
-      expect(process.on).toHaveBeenCalledWith(signal, expect.any(Function))
-
-      listeners.get(signal)?.()
-      expect(exitSpy).toHaveBeenCalledWith(0)
-    })
-
-    it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('does not exit first on %s when a command owns the shutdown (it would orphan what it supervises)', async (signal) => {
-      await attach()
-      const owner = Object.assign(() => {}, { [SHUTDOWN_OWNER]: true })
-      vi.spyOn(process, 'listeners').mockReturnValue([listeners.get(signal) as any, owner])
-
-      listeners.get(signal)?.()
-
-      expect(exitSpy).not.toHaveBeenCalled()
-    })
-
-    it('exits when the owner is gone: a second signal is an impatient user', async () => {
-      await attach()
-      vi.spyOn(process, 'listeners').mockReturnValue([listeners.get('SIGINT') as any])
-
-      listeners.get('SIGINT')?.()
-
-      expect(exitSpy).toHaveBeenCalledWith(0)
-    })
+    expect(order).toEqual(['listen', 'run'])
   })
 })

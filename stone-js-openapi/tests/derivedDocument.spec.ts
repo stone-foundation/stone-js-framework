@@ -48,6 +48,11 @@ const Routes = defineRoutes([
 const Configuration = defineConfig((blueprint: IBlueprint) => {
   blueprint.set('stone.resources.registry', { task: new TaskResource() })
   blueprint.set('stone.openapi.info', { title: 'Tasks', version: '1.0.0' })
+  // The routes declare `auth` and `validation` so that the document describes them, and nothing here
+  // enforces them: this suite reads the derived document, it never calls a guarded route. The
+  // application says so, the way a real one that is guarded by a gateway would, or the startup
+  // refuses routes that declare what no enabled module enforces.
+  blueprint.add('stone.router.enforcedOptions', ['auth', 'validation'])
 })
 
 const boot = async (extra: Array<(blueprint: IBlueprint) => void> = []): Promise<(method: string, url: string) => Promise<any>> => {

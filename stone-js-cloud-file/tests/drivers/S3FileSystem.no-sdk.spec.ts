@@ -9,4 +9,13 @@ describe('S3FileSystem without @aws-sdk/client-s3', () => {
     await expect(S3FileSystem.create({ bucket: 'b' }).exists('a.txt')).rejects.toThrow(/@aws-sdk\/client-s3/)
     await expect(S3FileSystem.create({ bucket: 'b' }).exists('a.txt')).rejects.toThrow(CloudFileError)
   })
+
+  it('still asks for it when the application supplies its own client: the SDK is where the commands are', async () => {
+    // A client takes commands, and the command classes are the SDK's. The one that built the client
+    // has the SDK loaded already, so this import costs nothing there; here it is plainly missing.
+    const client = { send: vi.fn() }
+
+    await expect(S3FileSystem.create({ bucket: 'b', client } as any).exists('a.txt')).rejects.toThrow(/@aws-sdk\/client-s3/)
+    expect(client.send).not.toHaveBeenCalled()
+  })
 })

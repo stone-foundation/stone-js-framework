@@ -200,12 +200,13 @@ suite('stone dev stops its child (real processes)', () => {
     await expectCleanShutdown(childPid, other.pid as number)
   }, 90_000)
 
-  it('a second signal makes the parent leave at once, and still not without its child', async () => {
+  it('a second signal does not make the parent leave without its child, whatever it takes to stop it', async () => {
     const other = bystander()
     const parent = run([bin, 'dev'], { IGNORE_SIGTERM: '1' })
     const childPid = await pidOf(pidFile)
 
-    // The impatient second Ctrl+C: the parent leaves at once, and must not leave the child behind.
+    // The impatient second Ctrl+C is ignored while the stop is under way (the stop is bounded: the child
+    // is killed after `killTimeout`), and the parent must not leave the child behind in any case.
     const exited = new Promise<void>((resolve) => parent.once('exit', () => resolve()))
     parent.kill('SIGTERM')
     parent.kill('SIGTERM')

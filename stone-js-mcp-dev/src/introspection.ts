@@ -364,8 +364,15 @@ function collectRoutes (definitions: unknown, parent: RouteRecord | undefined, w
   }
 }
 
-/** Every route the application answers, one entry per method and path. */
-function listRoutes (source: ContextReader): RouteRecord[] {
+/**
+ * Every route the application answers, one entry per method and path.
+ *
+ * Read by `stone_routes`, and by `stone check`, so that the two describe the same routes.
+ *
+ * @param source - The blueprint, or a reader over a published snapshot.
+ * @returns The entries, in declaration order.
+ */
+export function listRoutes (source: ContextReader): Array<Record<string, unknown>> {
   const walk: RouteWalk = {
     routes: [],
     prefix: String(source.get('stone.router.prefix', '')),

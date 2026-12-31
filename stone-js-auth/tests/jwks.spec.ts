@@ -2,8 +2,8 @@ import { Authenticator } from '../src/Authenticator'
 
 // Isolate this file with a fully mocked `jose` so the remote-JWKS path is exercised without a
 // network call. (The other suites use the real `jose`.)
-const createRemoteJWKSet = vi.fn(() => vi.fn())
-const jwtVerify = vi.fn(async () => ({ payload: { sub: 'remote-user', scope: 'read' } }))
+const createRemoteJWKSet = vi.fn((..._args: unknown[]) => vi.fn())
+const jwtVerify = vi.fn(async (..._args: unknown[]) => ({ payload: { sub: 'remote-user', scope: 'read' } }))
 
 vi.mock('jose', () => ({
   createRemoteJWKSet: (...args: unknown[]) => createRemoteJWKSet(...args),

@@ -269,6 +269,32 @@ export function injectEnvScript (html: string, src?: string): string {
 }
 
 /**
+ * What the server build writes, as patterns relative to the folder it writes to: the entry, the
+ * chunks it loads, and their source maps. The names are the ones `BuildReactServerAppMiddleware`
+ * gives them.
+ */
+const SERVER_BUNDLE_PATTERNS: readonly string[] = ['server.mjs*', 'assets/server-*.mjs*']
+
+/**
+ * The link to the application's entry stylesheet, or nothing when the application has none.
+ *
+ * The template used to link `stone.builder.input.mainCSS` unconditionally, as an absolute path on the
+ * disk of whoever ran the build. Vite rewrites that to the hashed asset when the file exists, and
+ * leaves it exactly as written when it does not: an application without `assets/css/index.css`
+ * (the conventional place, not a required one) shipped a `<link href="/Users/…/index.css">` in its
+ * `index.html` and in the server's template, which no browser can load and which names the
+ * developer's directories. The entry stylesheet is optional; a link to nothing is not.
+ *
+ * @param blueprint - The blueprint.
+ * @returns The `<link>` tag, or an empty string.
+ */
+export function stylesheetLink (blueprint: IBlueprint): string {
+  const path = basePath(blueprint.get('stone.builder.input.mainCSS', '/assets/css/index.css'))
+
+  return existsSync(path) ? `<link rel="stylesheet" href="${path}" />` : ''
+}
+
+/**
  * Generates a server file for all modules in the application.
  *
  * @param context The console context.
@@ -327,12 +353,22 @@ export const GenerateReactServerFileMiddleware = async (
   // starts, so the value follows `dist/` wherever it is copied to (an image, another machine) and
   // never depends on the working directory. `setIf`, so an application's own
   // `stone.http.files.rootDir` still wins. The aliased imports cannot collide with the entry's own.
-  content = `import { dirname as __stoneDirname } from 'node:path';
+  //
+  // The bundle is beside the assets too: the client and the server are written to the same folder, so
+  // the server also served `server.mjs`, the chunks it loads and their source maps. The server build
+  // names its output (`entryFileNames` and `chunkFileNames` in `BuildReactServerAppMiddleware`) and
+  // writes nothing else, so these patterns are all of it, and never a client asset. They are added,
+  // not set: what the application configures stays, and an `ignore` of its own adds to them.
+  content = `import { dirname as __stoneDirname, join as __stoneJoin } from 'node:path';
 import { fileURLToPath as __stoneFileURLToPath } from 'node:url';
 import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
     '// %blueprint%',
-    `blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);
-    blueprint.setIf('stone.http.files.rootDir', __stoneDirname(__stoneFileURLToPath(import.meta.url)));`
+    [
+      "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);",
+      'const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));',
+      "blueprint.setIf('stone.http.files.rootDir', __stoneHere);",
+      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')}]);`
+    ].join('\n    ')
   )
 
   outputFileSync(buildPath(filename), content, 'utf-8')
@@ -352,10 +388,9 @@ export const GenerateIndexHtmlFileMiddleware = async (
   next: NextPipe<ConsoleContext, IBlueprint>
 ): Promise<IBlueprint> => {
   const jsEntryPoint = isTypescriptApp(context.blueprint, context.event) ? 'index.ts' : 'index.mjs'
-  const cssEntryPoint = context.blueprint.get('stone.builder.input.mainCSS', '/assets/css/index.css')
 
   const mainjs = `<script type="module" src="${jsEntryPoint}"></script>`
-  const mainCSS = `<link rel="stylesheet" href="${basePath(cssEntryPoint)}" />`
+  const mainCSS = stylesheetLink(context.blueprint)
 
   let content = existsSync(basePath('index.html'))
     ? readFileSync(basePath('index.html'), 'utf-8')

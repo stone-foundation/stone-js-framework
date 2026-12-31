@@ -240,3 +240,45 @@ describe('the decorator semantics the generated config pins', () => {
     })
   })
 })
+
+describe('TestCommand, when a signal arrives during a watch', () => {
+  const signals = ['SIGINT', 'SIGTERM'] as const
+  let before: Record<string, Function[]>
+
+  beforeEach(() => {
+    before = Object.fromEntries(signals.map((signal) => [signal, process.listeners(signal)]))
+  })
+
+  afterEach(() => {
+    signals.forEach((signal) => {
+      process.listeners(signal).filter((listener) => !before[signal].includes(listener)).forEach((listener) => process.off(signal, listener as () => void))
+    })
+  })
+
+  it('stops the runner, waits for it, and ends with 0: a watch ends when the developer ends it', async () => {
+    // A runner that stays up until it is asked to stop, as a watch does. Its exit is what the command is
+    // waiting for, so the process must not leave before it happens.
+    const runner: any = new EventEmitter()
+    runner.exitCode = null
+    runner.signalCode = null
+    runner.kill = vi.fn(() => true)
+    spawnMock.mockImplementation(() => runner)
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+
+    const running = new TestCommand(makeContext()).handle(makeEvent({ watch: true }))
+    await vi.waitFor(() => { expect(spawnMock).toHaveBeenCalled() })
+
+    process.emit('SIGINT')
+
+    expect(runner.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(exit).not.toHaveBeenCalled()
+
+    runner.exitCode = 0
+    runner.emit('exit', 0, null)
+    runner.emit('close', 0)
+
+    await vi.waitFor(() => { expect(exit).toHaveBeenCalledWith(0) })
+    await running
+    exit.mockRestore()
+  })
+})

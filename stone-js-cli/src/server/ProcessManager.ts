@@ -1,5 +1,6 @@
 import spawn from 'cross-spawn'
 import { ChildProcess } from 'node:child_process'
+import { ownShutdown, stopChild } from '../shutdown'
 
 /**
  * Options for a {@link ProcessManager}.
@@ -9,30 +10,18 @@ export interface ProcessManagerOptions {
   command: string
   /** The command arguments. */
   args: string[]
+  /** The directory to run the command in. Defaults to the current one. */
+  cwd?: string
   /** Milliseconds to wait for a graceful exit before force-killing. Default 5000. */
   killTimeout?: number
-  /** Called when the supervised child exits on its own (not during a managed restart/stop). */
-  onExit?: (code: number | null) => void
+  /**
+   * Called when the supervised child exits on its own (not during a managed restart/stop).
+   *
+   * A child that a signal ended has no exit code: `code` is `null` and `signal` says which signal it
+   * was, which is the only way to tell a server that was stopped from one that was killed.
+   */
+  onExit?: (code: number | null, signal: NodeJS.Signals | null) => void
 }
-
-/**
- * The signals that end a dev session: Ctrl+C, a process manager's stop, a closed terminal.
- */
-const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
-
-/**
- * Marks the signal handler that tears the child down, so the entry point (`bin/stone.mjs`) knows
- * that someone is already doing it and must not exit underneath it.
- *
- * A registry symbol, not an export: the entry point is a plain script that runs before any command
- * exists, and a shared name is all the two have to agree on. `bin/stone.mjs` reads the same key.
- */
-const SHUTDOWN_OWNER = Symbol.for('@stone-js/cli.shutdownOwner')
-
-/**
- * How long to wait for a process to report its death after `SIGKILL`, which it cannot refuse.
- */
-const KILL_REPORT_TIMEOUT = 1000
 
 /**
  * Supervises a single long-running child process for the dev server.
@@ -42,10 +31,10 @@ const KILL_REPORT_TIMEOUT = 1000
  * sends `SIGTERM`, **waits for the child's `exit` event** (force-killing with `SIGKILL` after a
  * timeout), and only then spawns the replacement.
  *
- * It owns the shutdown too, so that nothing the session started outlives it: on `SIGINT`,
- * `SIGTERM` or `SIGHUP` it stops the child, waits until it is gone, and only then lets the process
- * exit; and whatever way the process leaves (a second signal, `process.exit`, a crash), a child
- * still running is killed on the way out. It only ever signals the processes it spawned.
+ * It owns the shutdown too (see {@link ownShutdown}), so that nothing the session started outlives
+ * it: on `SIGINT`, `SIGTERM` or `SIGHUP` it stops the child, waits until it is gone, and only then
+ * lets the process exit with `0`; and whatever way the process leaves (`process.exit`, a crash), a
+ * child still running is killed on the way out. It only ever signals the processes it spawned.
  */
 export class ProcessManager {
   private child?: ChildProcess
@@ -85,13 +74,13 @@ export class ProcessManager {
   start (): void {
     if (this.stopped) { return }
     this.bindSignals()
-    const child = spawn(this.options.command, this.options.args, { stdio: 'inherit' })
+    const child = spawn(this.options.command, this.options.args, { stdio: 'inherit', cwd: this.options.cwd })
 
     this.child = child
     this.alive.add(child)
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
       this.alive.delete(child)
-      if (!this.restarting && !this.stopped) { this.options.onExit?.(code) }
+      if (!this.restarting && !this.stopped) { this.options.onExit?.(code, signal ?? null) }
     })
   }
 
@@ -126,24 +115,10 @@ export class ProcessManager {
     const child = this.child
     this.child = undefined
 
-    if (child === undefined || child.exitCode !== null || child.killed) { return }
+    if (child === undefined) { return }
 
     this.restarting = true
-    this.termination = new Promise<void>((resolve) => {
-      let reported: NodeJS.Timeout | undefined
-      const timer = setTimeout(() => {
-        reported = setTimeout(resolve, KILL_REPORT_TIMEOUT)
-        child.kill('SIGKILL')
-      }, this.options.killTimeout ?? 5000)
-
-      child.once('exit', () => {
-        clearTimeout(timer)
-        clearTimeout(reported)
-        resolve()
-      })
-
-      child.kill('SIGTERM')
-    }).finally(() => {
+    this.termination = stopChild(child, this.options.killTimeout).finally(() => {
       this.restarting = false
       this.termination = undefined
     })
@@ -152,24 +127,18 @@ export class ProcessManager {
   }
 
   /**
-   * Bind the shutdown once, so the child is always cleaned up when the session ends.
+   * Take over the process's stop, once, so the child is always cleaned up when the session ends.
    *
-   * The signal handlers run `stop()` and exit once it has resolved, which is what makes the child
-   * gone, and the port free, before the parent is. They are `once`: a second signal is an impatient
-   * user, and is left to the entry point, which exits at once. The `exit` handler is what keeps that
-   * (and every other way out) from orphaning the child.
+   * The signal handlers belong to {@link ownShutdown}: a handler of our own that exits would race
+   * the entry point's, which ends the process at once and leaves the child running. What is left to
+   * this manager is the net under it: the `exit` handler is what keeps every other way out (a crash,
+   * a `process.exit`) from orphaning the child.
    */
   private bindSignals (): void {
     if (this.signalsBound) { return }
     this.signalsBound = true
 
-    const shutdown = (): void => {
-      void this.stop().finally(() => process.exit(0))
-    }
-
-    Object.assign(shutdown, { [SHUTDOWN_OWNER]: true })
-
-    SHUTDOWN_SIGNALS.forEach((signal) => process.once(signal, shutdown))
+    ownShutdown(async () => await this.stop())
     process.once('exit', () => this.killRemaining())
   }
 
@@ -178,8 +147,17 @@ export class ProcessManager {
    *
    * Synchronous, because it runs inside an `exit` handler, where nothing asynchronous completes.
    * That rules out a graceful stop and a wait: this is the net under `stop()`, not a replacement.
+   *
+   * It never raises. A handler of `exit` that throws replaces the way the process was leaving by an
+   * uncaught exception, and one child that cannot be killed must not spare the others.
    */
   private killRemaining (): void {
-    this.alive.forEach((child) => child.kill('SIGKILL'))
+    this.alive.forEach((child) => {
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // Nothing left to do for this one: the process is already on its way out.
+      }
+    })
   }
 }

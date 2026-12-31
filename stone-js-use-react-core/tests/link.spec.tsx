@@ -84,9 +84,11 @@ describe('resolving a link', () => {
   it('compares a named link by name and parameters', () => {
     currentRoute = { params: { id: '42' }, getOption: (k: string) => (k === 'name' ? 'notes.show' : undefined) }
 
-    expect(harness({ name: 'notes.show', params: { id: 42 } }).link.isCurrent).toBe(true)
-    expect(harness({ name: 'notes.show', params: { id: 7 } }).link.isCurrent).toBe(false)
-    expect(harness({ name: 'notes.index' }).link.isCurrent).toBe(false)
+    // A link naming parameters is current when it points at the path displayed, because the route's
+    // own parameters are bound after the navigation is announced and cannot be trusted by then.
+    expect(harness({ name: 'notes.show', params: { id: 42 } }, '/notes/42').link.isCurrent).toBe(true)
+    expect(harness({ name: 'notes.show', params: { id: 7 } }, '/notes/42').link.isCurrent).toBe(false)
+    expect(harness({ name: 'notes.index' }, '/notes/42').link.isCurrent).toBe(false)
   })
 
   it('is current for every parameter value when it names none', () => {

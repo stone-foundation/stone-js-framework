@@ -1,4 +1,5 @@
 import { stoneMcpTools, createReportTools } from '../src/tools'
+import { pitfalls, renderPitfalls } from '../src/pitfalls'
 
 const tool = (name: string): any => stoneMcpTools.find((t) => t.name === name)
 
@@ -18,11 +19,28 @@ describe('stoneMcpTools', () => {
     expect(await tool('stone_search').handler({})).toEqual([])
   })
 
-  it('stone_modules / best_practices / gaps / brief return content', async () => {
+  it('stone_modules / gaps / brief return content', async () => {
     expect((await tool('stone_modules').handler({})).length).toBeGreaterThan(10)
-    expect((await tool('stone_best_practices').handler({})).length).toBeGreaterThan(0)
     expect((await tool('stone_gaps').handler({})).length).toBeGreaterThan(0)
     expect(String(await tool('stone_brief').handler({}))).toContain('# Stone.js')
+  })
+
+  it('stone_best_practices returns the pitfalls, as entries and as the text the context file carries, then the conventions', async () => {
+    const result: any = await tool('stone_best_practices').handler({})
+
+    expect(result.pitfalls).toEqual(pitfalls)
+    expect(result.text).toBe(renderPitfalls(pitfalls).join('\n'))
+    for (const entry of pitfalls) {
+      expect(result.text, entry.id).toContain(entry.never)
+      expect(result.text, entry.id).toContain(entry.always)
+      expect(result.text, entry.id).toContain(entry.why)
+    }
+    expect(result.conventions.length).toBeGreaterThan(0)
+    expect(result.conventions.every((entry: any) => typeof entry.rule === 'string' && typeof entry.why === 'string')).toBe(true)
+  })
+
+  it('stone_brief carries the same pitfalls', async () => {
+    expect(String(await tool('stone_brief').handler({}))).toContain(renderPitfalls(pitfalls).join('\n'))
   })
 })
 

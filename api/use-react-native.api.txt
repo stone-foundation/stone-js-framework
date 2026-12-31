@@ -97,7 +97,9 @@ function  useEventEmitter
 function  useGoBack
 function  useHead
 function  useLink
+function  useLocation
 function  useNavigate
+function  usePathname
 function  useRawEvent
 function  useRoute
 function  useRouter
@@ -110,6 +112,7 @@ interface AdapterErrorPageOptions
 interface AdapterErrorPageRenderContext
 interface AdapterPageLayoutRenderContext
 interface BrowserResponseContent
+interface CurrentLocation
 interface ErrorPageHeadContext
 interface ErrorPageOptions
 interface ErrorPageRenderContext

@@ -1,6 +1,5 @@
-import { FunctionalPipe } from '@stone-js/pipeline'
 import { defineCommand } from '../../src/blueprint/BlueprintUtils'
-import { BlueprintContext, ClassType, IBlueprint, IncomingEvent, isMetaFunctionModule } from '@stone-js/core'
+import { BlueprintContext, ClassType, FunctionalMiddleware, IBlueprint, IncomingEvent, isMetaFunctionModule } from '@stone-js/core'
 
 // Mocks
 const mockOptions = {
@@ -26,7 +25,7 @@ describe('defineCommand', () => {
     const partial = defineCommand(handler, mockOptions)
 
     const middleware = partial.stone?.blueprint?.middleware[0]
-    isMetaFunctionModule<FunctionalPipe>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
+    isMetaFunctionModule<FunctionalMiddleware>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
 
     expect(blueprint.add).toHaveBeenCalledWith(
       'stone.adapter.commands',
@@ -55,7 +54,7 @@ describe('defineCommand', () => {
     })
 
     const middleware = partial.stone?.blueprint?.middleware[0]
-    isMetaFunctionModule<FunctionalPipe>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
+    isMetaFunctionModule<FunctionalMiddleware>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
 
     expect(blueprint.add).toHaveBeenCalledWith(
       'stone.adapter.commands',
@@ -84,7 +83,7 @@ describe('defineCommand', () => {
     })
 
     const middleware = partial.stone?.blueprint?.middleware[0]
-    isMetaFunctionModule<FunctionalPipe>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
+    isMetaFunctionModule<FunctionalMiddleware>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
 
     expect(blueprint.add).toHaveBeenCalledWith(
       'stone.adapter.commands',
@@ -110,7 +109,7 @@ describe('defineCommand', () => {
     })
 
     const middleware = partial.stone?.blueprint?.middleware[0]
-    isMetaFunctionModule<FunctionalPipe>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
+    isMetaFunctionModule<FunctionalMiddleware>(middleware) && await middleware.module({ blueprint } as unknown as BlueprintContext<IBlueprint, ClassType>, next)
 
     expect(blueprint.add).not.toHaveBeenCalled()
   })
