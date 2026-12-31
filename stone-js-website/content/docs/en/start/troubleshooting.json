@@ -274,12 +274,37 @@
     },
     {
       "type": "h3",
-      "id": "is-it-production-ready",
-      "text": "Is it production-ready?"
+      "id": "can-i-use-it-in-production",
+      "text": "Can I use it in production?"
     },
     {
       "type": "p",
-      "text": "The framework is in beta ahead of a 1.0. See the versioning policy for what stability the current line promises before you adopt it for a critical workload."
+      "text": "Stone.js is used in production. What a version promises depends on where it sits on the way to 1.0, and the version badge in the header says which row applies to the release published today:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Version",
+        "What it promises"
+      ],
+      "rows": [
+        [
+          "Before 0.9.0",
+          "The API is not frozen. A patch release can still change how something behaves, so pin the version you test against."
+        ],
+        [
+          "0.9.0 to 1.0.0",
+          "The API is frozen. Only fixes are published, so a patch release adds no name, no option and no command, and removes none."
+        ],
+        [
+          "1.0.0 and after",
+          "The stable line. Semantic versioning applies to everything the stability policy lists as public."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md\">stability policy</a> lists what is public, the three tiers, and how a deprecation is announced."
     },
     {
       "type": "seealso",

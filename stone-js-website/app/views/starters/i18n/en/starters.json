@@ -94,7 +94,7 @@
     "continuum-showcase": {
       "title": "Continuum Showcase",
       "description": "A React app that exercises the head, Open Graph and structured-data APIs.",
-      "about": "A small test bed for the frontend features of the 1.0 line: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime."
+      "about": "A small test bed for the frontend head features: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime."
     },
     "basic-react-native-declarative": {
       "title": "Basic · React Native · declarative",

@@ -36,10 +36,18 @@
   },
   "announcement": {
     "region": "Announcement",
-    "badge": "1.0",
-    "headline": "Stone.js 1.0 is out.",
-    "detail": "The Continuum Architecture, stable and in production.",
-    "cta": "Read the release notes",
-    "close": "Dismiss the announcement"
+    "close": "Dismiss the announcement",
+    "frozen": {
+      "badge": "0.9",
+      "headline": "The Stone.js API is frozen.",
+      "detail": "Only fixes until 1.0.0, the stable version.",
+      "cta": "Read the migration guide"
+    },
+    "stable": {
+      "badge": "1.0",
+      "headline": "Stone.js 1.0 is out.",
+      "detail": "The Continuum Architecture, stable and in production.",
+      "cta": "Read the release notes"
+    }
   }
 }

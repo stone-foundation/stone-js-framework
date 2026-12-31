@@ -5,7 +5,11 @@
   "items": [
     {
       "q": "Is Stone.js ready for production?",
-      "a": "Yes. Stone.js 1.0 is the stable line, versioned with strict semantic versioning. Noowow, a large product, is built entirely on it: backend, web frontend and mobile app. Every release is published to npm with provenance, and every bug fix ships with a behavioural test."
+      "a": {
+        "unfrozen": "It is used in production, with one caveat: the API is not frozen yet, so a patch release can still change how something behaves. Pin the version you test against. Stone.js 0.9.0 will freeze the API and 1.0.0 will be the stable version. Noowow, a large product, is built entirely on it: backend, web frontend and mobile app. Every release is published to npm with provenance, and every bug fix ships with a behavioural test.",
+        "frozen": "It is used in production, and the API is frozen: from 0.9.0 until 1.0.0 only fixes are published, and 1.0.0 will be the stable version, with semantic versioning from there. Noowow, a large product, is built entirely on it: backend, web frontend and mobile app. Every release is published to npm with provenance, and every bug fix ships with a behavioural test.",
+        "stable": "Yes. Stone.js 1.x is the stable line, versioned with strict semantic versioning. Noowow, a large product, is built entirely on it: backend, web frontend and mobile app. Every release is published to npm with provenance, and every bug fix ships with a behavioural test."
+      }
     },
     {
       "q": "Is it JavaScript or TypeScript?",
