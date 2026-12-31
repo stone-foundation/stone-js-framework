@@ -147,5 +147,5 @@ export interface RealtimeConfig {
    * Whether the isomorphic client reconnects when it loses its connection, and how: see
    * {@link RealtimeClientOptions.reconnect}. On by default; `false` turns it off.
    */
-  reconnect?: RealtimeClientOptions['reconnect']
+  reconnect?: NonNullable<RealtimeClientOptions['reconnect']>
 }

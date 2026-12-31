@@ -111,13 +111,171 @@
     },
     {
       "type": "p",
-      "text": "The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code> unless you change it. A larger body is answered <code>413 Payload Too Large</code> before your handler runs. Set the key in a configuration step."
+      "text": "The body of a request is read up to <code>stone.http.body.limit</code>, <code>100kb</code> unless you change it. A larger body is answered <code>413 Payload Too Large</code> before your handler runs. Set the key in a configuration step. The other request limits are listed under Request limits, below."
     },
     {
       "type": "codetabs",
       "decl": "c07",
       "imp": "c08",
       "file": "app/BodyLimitConfiguration.ts"
+    },
+    {
+      "type": "h2",
+      "id": "request-limits",
+      "text": "Request limits"
+    },
+    {
+      "type": "p",
+      "text": "A request that goes beyond a limit is refused before your handler runs. These limits are defaults, set so that an application that never thought about them is still protected, and every one of them is yours to change."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Bounds",
+        "Default",
+        "Answer"
+      ],
+      "rows": [
+        [
+          "<code>stone.http.limits.maxHeaders</code>",
+          "The number of headers in a request",
+          "<code>100</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
+          "<code>stone.http.limits.maxCookies</code>",
+          "The number of cookies in a request",
+          "<code>50</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
+          "<code>stone.adapter.server.maxHeadersCount</code>",
+          "The number of raw headers Node accepts, <code>Host</code> included. It is Node's own limit, and it refuses before the one above",
+          "<code>100</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
+          "<code>stone.adapter.server.maxHeaderSize</code>",
+          "The size of all the headers of a request, in bytes. Node's own limit too",
+          "<code>16384</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
+          "<code>stone.http.body.limit</code>",
+          "The size of a request body: JSON, form, text or binary",
+          "<code>100kb</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.fileSize</code>",
+          "The size of one uploaded file",
+          "<code>10mb</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.fieldSize</code>",
+          "The size of the value of one form field of an upload",
+          "<code>1mb</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.files</code>",
+          "The number of files in an upload",
+          "<code>20</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.fields</code>",
+          "The number of form fields in an upload",
+          "<code>1000</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.parts</code>",
+          "The number of parts of an upload, files and form fields together",
+          "<code>1020</code>",
+          "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "<code>stone.http.files.upload.limits.fieldNameSize</code>",
+          "The length of a field name, in bytes",
+          "<code>100</code>",
+          "None: a multipart field name is never cut or refused for it"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Sizes are a number of bytes or a string such as <code>'512kb'</code>, <code>'10mb'</code> or <code>'1.5gb'</code>, in any case. Counts are numbers. A limit you leave out keeps its default, and a value that cannot be read stops the application at start instead of lifting the limit. <code>0</code> turns off the header and cookie checks of Stone.js and nothing else: for a size or a count, write the value you want."
+    },
+    {
+      "type": "p",
+      "text": "Uploads are opt-in. A <code>multipart/form-data</code> request is parsed only when <code>MetaFilesEventMiddleware</code> is among the adapter's middleware, <code>@NodeHttp({ middleware: [MetaFilesEventMiddleware] })</code>, because a parsed file stays on disk until your application moves or deletes it. Without it the request is refused with <code>415 Unsupported Media Type</code> and a message that says how to turn the parser on: it is never answered <code>200</code> with an empty body. The temporary files already written for a refused upload are removed."
+    },
+    {
+      "type": "p",
+      "text": "The header and cookie limits belong to <code>@stone-js/http-core</code>, so they apply on every HTTP adapter. The body, upload and <code>415</code> refusals are the Node HTTP adapter's: the page of another adapter says which of these keys it reads."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Node refuses the headers first",
+      "body": "Two limits bound the headers, and Node's comes first. Node counts every raw header of a request, <code>Host</code> included, and refuses with <code>431</code>, before Stone.js sees the request, when the count goes beyond <code>stone.adapter.server.maxHeadersCount</code> (<code>100</code>) or when the headers together are larger than <code>stone.adapter.server.maxHeaderSize</code> (<code>16384</code> bytes). Node reports both the same way, so the line in the log names both keys. The answer is the one Node writes by itself, byte for byte. To accept more headers, raise <code>maxHeadersCount</code> as well as <code>stone.http.limits.maxHeaders</code>; to accept larger ones, raise <code>maxHeaderSize</code>."
+    },
+    {
+      "type": "h3",
+      "id": "raise-a-limit",
+      "text": "Raise a limit"
+    },
+    {
+      "type": "p",
+      "text": "Set the key you need in a configuration step, which runs after the blueprints merge. Set one key at a time: the defaults of the keys you leave alone stay in force."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c11",
+      "imp": "c12",
+      "file": "app/RequestLimitsConfiguration.ts"
+    },
+    {
+      "type": "h3",
+      "id": "request-limits-log",
+      "text": "The line in the log"
+    },
+    {
+      "type": "p",
+      "text": "A default that refuses a request says so. Next to the refusal, Stone.js writes one line at the <code>info</code> level: the status, what the request did, the key that holds the limit and its value, the shortest way to raise it, and the address of this section."
+    },
+    {
+      "type": "code",
+      "snippet": "c15",
+      "file": "log",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. The Node HTTP adapter writes it for every refusal above, including the refusal of the headers that Node makes itself, and the header and cookie limits of Stone.js write it on every HTTP adapter."
+    },
+    {
+      "type": "p",
+      "text": "When it is Node that refuses the headers, the line says so and names the two keys Node reads: it cannot tell a request with too many headers from one with headers that are too large, and neither can the line. The thresholds are Node's, they are set under <code>stone.adapter.server</code>, and the line quotes the values in force."
+    },
+    {
+      "type": "code",
+      "snippet": "c16",
+      "file": "log",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "Whether you see it depends on the log level. <code>stone.logger.level</code> is <code>error</code> by default, which shows errors only, so the line stays out of the console until you lower the level to <code>info</code>. At the default level you still see the refusal itself, as an error line with its short message, for instance <code>Too many cookies (51 &gt; 50).</code>; the <code>info</code> line is the one that says where the number comes from."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c13",
+      "imp": "c14",
+      "file": "app/Application.ts"
     },
     {
       "type": "h2",
@@ -242,6 +400,14 @@
         {
           "title": "Incoming event",
           "path": "/docs/essentials/incoming-event"
+        },
+        {
+          "title": "Logging",
+          "path": "/docs/essentials/logging"
+        },
+        {
+          "title": "Configuration reference",
+          "path": "/docs/reference/config"
         }
       ]
     }

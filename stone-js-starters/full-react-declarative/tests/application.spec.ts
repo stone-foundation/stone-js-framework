@@ -228,34 +228,19 @@ describe('Private pages', () => {
 describe('When the API refuses or fails', () => {
   const token = { accessToken: 'test-token', createdAt: Date.now(), expiresIn: 3600 }
 
-  it('answers 401 and the unauthorized page when the API does not accept the token', async () => {
-    apiStatus = 401
+  // One case per way the API can refuse or fail: what it answers, and the page the visitor is given instead.
+  it.each([
+    [401, 'the unauthorized page when the API does not accept the token', 'I think you&#x27;re an alien! Eh ?'],
+    [403, 'the forbidden page when the API forbids what was asked', 'I think you&#x27;re not supposed to be here! Eh ?'],
+    [500, 'the default error page when the API fails', 'Oops! Something went wrong!']
+  ])('answers %i and %s', async (status, _outcome, text) => {
+    apiStatus = status
     const app = await createTestApp()
 
     const response = await app.send(getAs('/posts/7', token))
 
-    expect(response.statusCode).toBe(401)
-    expect(response.html()).toContain('I think you&#x27;re an alien! Eh ?')
-  })
-
-  it('answers 403 and the forbidden page when the API forbids what was asked', async () => {
-    apiStatus = 403
-    const app = await createTestApp()
-
-    const response = await app.send(getAs('/posts/7', token))
-
-    expect(response.statusCode).toBe(403)
-    expect(response.html()).toContain('I think you&#x27;re not supposed to be here! Eh ?')
-  })
-
-  it('answers 500 and the default error page when the API fails', async () => {
-    apiStatus = 500
-    const app = await createTestApp()
-
-    const response = await app.send(getAs('/posts/7', token))
-
-    expect(response.statusCode).toBe(500)
-    expect(response.html()).toContain('Oops! Something went wrong!')
+    expect(response.statusCode).toBe(status)
+    expect(response.html()).toContain(text)
   })
 })
 

@@ -85,12 +85,18 @@ describe('a mixed application (@UseReact() and controllers)', () => {
       expect(response.json()).toEqual({ error: 'The queue is down.', code: 'queue_down' })
     })
 
-    it('keeps the JSON 404 of a route that does not exist', async () => {
-      const response = await ask('GET', '/nothing-here', { accept: JSON_TYPE })
+    // A GET with `Accept: application/json`: the status, a JSON body, and the error the client is told.
+    it.each([
+      ['keeps the JSON 404 of a route that does not exist', '/nothing-here', 404, 'Not Found'],
+      ['answers an error nothing handled with the status the error declared', '/probe/teapot', 418, "I'm a Teapot"],
+      ['gives a client error the message its error meant for the client', '/probe/conflict', 409, 'That title is already taken.'],
+      ['answers a failing page route with JSON too: nothing about the route makes a page the better answer', '/page-broken', 500, 'Internal Server Error']
+    ])('%s', async (_title, url, status, error) => {
+      const response = await ask('GET', url, { accept: JSON_TYPE })
 
-      expect(response.statusCode).toBe(404)
+      expect(response.statusCode).toBe(status)
       expect(contentType(response)).toContain('application/json')
-      expect(response.json()).toEqual({ error: 'Not Found' })
+      expect(response.json()).toEqual({ error })
     })
 
     it('answers an error nothing handled with a JSON 500 that says nothing about the cause', async () => {
@@ -102,22 +108,6 @@ describe('a mixed application (@UseReact() and controllers)', () => {
       expect(response.text()).not.toContain('secret internal detail')
     })
 
-    it('answers an error nothing handled with the status the error declared', async () => {
-      const response = await ask('GET', '/probe/teapot', { accept: JSON_TYPE })
-
-      expect(response.statusCode).toBe(418)
-      expect(contentType(response)).toContain('application/json')
-      expect(response.json()).toEqual({ error: "I'm a Teapot" })
-    })
-
-    it('gives a client error the message its error meant for the client', async () => {
-      const response = await ask('GET', '/probe/conflict', { accept: JSON_TYPE })
-
-      expect(response.statusCode).toBe(409)
-      expect(contentType(response)).toContain('application/json')
-      expect(response.json()).toEqual({ error: 'That title is already taken.' })
-    })
-
     it('keeps the message of a server error to itself, whatever status it declared', async () => {
       const response = await ask('GET', '/probe/unavailable', { accept: JSON_TYPE })
 
@@ -125,14 +115,6 @@ describe('a mixed application (@UseReact() and controllers)', () => {
       expect(contentType(response)).toContain('application/json')
       expect(response.json()).toEqual({ error: 'Internal Server Error' })
       expect(response.text()).not.toContain('db-primary')
-    })
-
-    it('answers a failing page route with JSON too: nothing about the route makes a page the better answer', async () => {
-      const response = await ask('GET', '/page-broken', { accept: JSON_TYPE })
-
-      expect(response.statusCode).toBe(500)
-      expect(contentType(response)).toContain('application/json')
-      expect(response.json()).toEqual({ error: 'Internal Server Error' })
     })
 
     it('still renders a page route that works, because a page has no other representation', async () => {
@@ -196,36 +178,18 @@ describe('a mixed application (@UseReact() and controllers)', () => {
       expect(response.html()).toContain('<html')
     })
 
-    it('gets the HTML error page for a route that does not exist', async () => {
-      const response = await ask('GET', '/nothing-here', { accept: BROWSER })
+    // A GET with the `Accept` of a browser: the status, an HTML body, and what that body holds.
+    it.each([
+      ['gets the HTML error page for a route that does not exist', '/nothing-here', 404, '<html'],
+      ['gets the HTML error page for an error nothing handled', '/probe/boom', 500, '<html'],
+      ['gets the HTML error page when a page route fails', '/page-broken', 500, '<html'],
+      ['gets the page', '/', 200, '<h1>Home</h1>']
+    ])('%s', async (_title, url, status, markup) => {
+      const response = await ask('GET', url, { accept: BROWSER })
 
-      expect(response.statusCode).toBe(404)
+      expect(response.statusCode).toBe(status)
       expect(contentType(response)).toContain('text/html')
-      expect(response.html()).toContain('<html')
-    })
-
-    it('gets the HTML error page for an error nothing handled', async () => {
-      const response = await ask('GET', '/probe/boom', { accept: BROWSER })
-
-      expect(response.statusCode).toBe(500)
-      expect(contentType(response)).toContain('text/html')
-      expect(response.html()).toContain('<html')
-    })
-
-    it('gets the HTML error page when a page route fails', async () => {
-      const response = await ask('GET', '/page-broken', { accept: BROWSER })
-
-      expect(response.statusCode).toBe(500)
-      expect(contentType(response)).toContain('text/html')
-      expect(response.html()).toContain('<html')
-    })
-
-    it('gets the page', async () => {
-      const response = await ask('GET', '/', { accept: BROWSER })
-
-      expect(response.statusCode).toBe(200)
-      expect(contentType(response)).toContain('text/html')
-      expect(response.html()).toContain('<h1>Home</h1>')
+      expect(response.html()).toContain(markup)
     })
 
     it('gets HTML even from a page that sends a JSON body, because it said it wants HTML', async () => {

@@ -26,6 +26,7 @@ vi.mock('node:https', async (importOriginal) => {
     ...actual,
     createServer: vi.fn(() => ({
       once: vi.fn().mockReturnThis(),
+      on: vi.fn().mockReturnThis(),
       listen: vi.fn((_, __, cb) => cb?.()),
       close: vi.fn()
     }))
@@ -84,6 +85,7 @@ describe('NodeHttpAdapter', () => {
     mockServer = {
       close: vi.fn((cb) => cb()),
       once: vi.fn().mockReturnThis(),
+      on: vi.fn().mockReturnThis(),
       listen: vi.fn((port, host, cb) => cb()),
       closeIdleConnections: vi.fn(),
       closeAllConnections: vi.fn()

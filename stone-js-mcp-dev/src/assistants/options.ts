@@ -35,6 +35,52 @@ function unknownOptions (metadata: Record<string, unknown>): string[] {
   return Object.keys(metadata).filter((key) => !key.startsWith('_') && !KNOWN_OPTIONS.has(key) && !(kebab(key) in metadata && kebab(key) !== key))
 }
 
+/** The switches and assistant flags that were given, which is what the checks below reason about. */
+interface GivenFlags {
+  named: AssistantId[]
+  all: boolean
+  dryRun: boolean
+  force: boolean
+}
+
+/** `--dry-run` and `--force`, whichever were given, in that order. */
+const switchesOf = ({ dryRun, force }: GivenFlags): string[] => [...(dryRun ? ['dry-run'] : []), ...(force ? ['force'] : [])]
+
+/** Without `--init`, an option of the install means nothing: say so rather than ignore it. */
+function refuseStrayFlags (given: GivenFlags): void {
+  const stray = [...given.named, ...(given.all ? ['all'] : []), ...switchesOf(given)]
+  if (stray.length === 0) { return }
+
+  throw new McpDevError(`${flags(stray)} only ${stray.length > 1 ? 'apply' : 'applies'} together with --init.`)
+}
+
+/** An option that `stone mcp` does not declare is a typo, not something to ignore. */
+function refuseUnknownOptions (event: FlagSource): void {
+  const unknown = unknownOptions(event.metadata ?? {})
+  if (unknown.length === 0) { return }
+
+  throw new McpDevError(`Unknown option ${flags(unknown)} for stone mcp --init. Name an assistant with ${ASSISTANT_FLAGS}, and add --dry-run or --force if you want.`)
+}
+
+/**
+ * `stone mcp --init claude`: a word where a flag belongs. Registering `.mcp.json` alone would look
+ * like success while the skills and the context file the person asked for were never written.
+ */
+function refuseStrayWords (event: FlagSource): void {
+  const words = event.getMetadataValue<unknown[]>('_extra', []).map(String)
+  if (words.length === 0) { return }
+
+  throw new McpDevError(`Unexpected argument${words.length > 1 ? 's' : ''} ${words.join(', ')}. Name an assistant with ${ASSISTANT_FLAGS}, and add --dry-run or --force if you want.`)
+}
+
+/** `--dry-run` and `--force` change an install, and with no assistant named there is none to change. */
+function refuseSwitchesWithoutAssistant (given: GivenFlags): void {
+  const switches = switchesOf(given)
+  if (switches.length === 0) { return }
+
+  throw new McpDevError(`${flags(switches)} ${switches.length > 1 ? 'apply' : 'applies'} to an assistant install: name an assistant with ${ASSISTANT_FLAGS}.`)
+}
+
 /**
  * Read what `stone mcp --init` was asked to install, and refuse combinations that mean nothing.
  *
@@ -52,28 +98,19 @@ export function readInitRequest (event: FlagSource): InitRequest | undefined {
   const dryRun = on('dry-run') || on('dryRun')
   const force = on('force')
   const all = on('all')
+  const given = { named, all, dryRun, force }
 
   if (!on('init')) {
-    const stray = [...named, ...(all ? ['all'] : []), ...(dryRun ? ['dry-run'] : []), ...(force ? ['force'] : [])]
-    if (stray.length > 0) { throw new McpDevError(`${flags(stray)} only ${stray.length > 1 ? 'apply' : 'applies'} together with --init.`) }
+    refuseStrayFlags(given)
     return undefined
   }
 
-  const unknown = unknownOptions(event.metadata ?? {})
-  if (unknown.length > 0) {
-    throw new McpDevError(`Unknown option ${flags(unknown)} for stone mcp --init. Name an assistant with ${ASSISTANT_FLAGS}, and add --dry-run or --force if you want.`)
-  }
-
-  // `stone mcp --init claude`: a word where a flag belongs. Registering `.mcp.json` alone would look
-  // like success while the skills and the context file the person asked for were never written.
-  const words = event.getMetadataValue<unknown[]>('_extra', []).map(String)
-  if (words.length > 0) {
-    throw new McpDevError(`Unexpected argument${words.length > 1 ? 's' : ''} ${words.join(', ')}. Name an assistant with ${ASSISTANT_FLAGS}, and add --dry-run or --force if you want.`)
-  }
+  refuseUnknownOptions(event)
+  refuseStrayWords(event)
 
   if (all && named.length > 0) { throw new McpDevError(`--all already installs for every assistant: remove ${flags(named)}.`) }
   if (!all && named.length === 0) {
-    if (dryRun || force) { throw new McpDevError(`${flags([...(dryRun ? ['dry-run'] : []), ...(force ? ['force'] : [])])} ${dryRun && force ? 'apply' : 'applies'} to an assistant install: name an assistant with ${ASSISTANT_FLAGS}.`) }
+    refuseSwitchesWithoutAssistant(given)
     return undefined
   }
 

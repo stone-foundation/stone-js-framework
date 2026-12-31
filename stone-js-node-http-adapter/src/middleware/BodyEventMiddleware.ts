@@ -4,8 +4,8 @@ import rawBody from 'raw-body'
 import bodyParser from 'co-body'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
-import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { HttpError, isMultipart, getCharset } from '@stone-js/http-core'
+import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice } from '@stone-js/http-core'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
@@ -28,6 +28,11 @@ interface HttpBodyOptions {
  */
 export class BodyEventMiddleware {
   /**
+   * The logger the refusals by a default limit are explained to.
+   */
+  private readonly logger: ILogger
+
+  /**
    * The blueprint for resolving configuration and dependencies.
    */
   private readonly blueprint: IBlueprint
@@ -35,9 +40,10 @@ export class BodyEventMiddleware {
   /**
    * Create a BodyEventMiddleware.
    *
-   * @param {blueprint} options - Options for creating the BodyEventMiddleware.
+   * @param options - The blueprint and the logger.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -83,7 +89,8 @@ export class BodyEventMiddleware {
    * not a default. This middleware leaves such a request alone, since it is not the one that parses it,
    * and when nothing else did either the handler received no body and no file, and the client was
    * answered `200`: an upload lost without a word. It is refused with `415` instead, and the error
-   * says how to turn the parser on.
+   * says how to turn the parser on. The application is told the same thing in the log, at the `info` level,
+   * with the address of the documentation.
    *
    * A request that something upstream has already read (an Express-style parser in `serverMiddleware`)
    * is not this case: the application handles uploads, only not here.
@@ -93,6 +100,13 @@ export class BodyEventMiddleware {
    */
   private assertMultipartIsParsed (message: IncomingMessage): void {
     if (message.readableDidRead || this.hasFilesParser()) { return }
+
+    this.logger.info(refusalNotice({
+      status: 415,
+      reason: 'it is a multipart/form-data request and no middleware parses uploads',
+      advice: 'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/node-http-adapter) to the adapter ' +
+        'middleware, and bound them with stone.http.files.upload.limits.'
+    }))
 
     throw Object.assign(
       new HttpError(
@@ -157,9 +171,31 @@ export class BodyEventMiddleware {
           return { body: {} }
       }
     } catch (error: any) {
+      this.explainBodyTooLarge(error, limit)
       // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste.
       throw new NodeHttpAdapterError(`Failed to parse the request body: ${String(error?.message ?? error)}`, { cause: error })
     }
+  }
+
+  /**
+   * Tell the application, in the log, that its body limit refused a request.
+   *
+   * The body parsers say `entity.too.large` for a body beyond `stone.http.body.limit`, which is `100kb`
+   * unless the application changed it. Any other parsing failure (invalid JSON) is the client's, not a limit.
+   *
+   * @param error - What the body parser threw.
+   * @param limit - The body limit, in bytes.
+   */
+  private explainBodyTooLarge (error: any, limit: number): void {
+    if (error?.type !== 'entity.too.large') { return }
+
+    this.logger.info(limitRefusalNotice({
+      limit,
+      status: 413,
+      unit: 'bytes',
+      key: 'stone.http.body.limit',
+      what: 'the body is too large'
+    }))
   }
 }
 

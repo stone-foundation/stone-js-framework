@@ -46,9 +46,10 @@ export async function runCheck (options: RunCheckOptions): Promise<RunCheckResul
     return { output: options.json ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report), code: exitCodeOf(report) }
   } catch (error) {
     const reason = error instanceof McpDevError ? error : undefined
+    const fix = (reason?.metadata as { fix?: unknown } | undefined)?.fix
     const report = failedReport(
       error instanceof Error ? error.message : String(error),
-      String((reason?.metadata as { fix?: unknown } | undefined)?.fix ?? DEFAULT_FIX),
+      typeof fix === 'string' ? fix : DEFAULT_FIX,
       options.strict
     )
 

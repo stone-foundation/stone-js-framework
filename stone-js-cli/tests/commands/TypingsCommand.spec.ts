@@ -128,6 +128,16 @@ describe('TypingsCommand', async () => {
     expect(spawnMock).not.toHaveBeenCalled()
   })
 
+  it('rejects, rather than throws, when the checker cannot be started: the caller only has to await it', async () => {
+    spawnMock.mockImplementation(() => { throw new Error('spawn failed') })
+
+    const cmd = new TypingsCommand(context)
+    let answer: Promise<void> | undefined
+
+    expect(() => { answer = cmd.handle(event) }).not.toThrow()
+    await expect(answer).rejects.toThrowError('spawn failed')
+  })
+
   it('should define correct CLI metadata', () => {
     expect(typingsCommandOptions.name).toBe('typings')
     // `-t` belongs to `stone test`, the command typed all day; typings answers to `-ty`.

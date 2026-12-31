@@ -47,7 +47,7 @@ function hash (bytes: Buffer): string {
 /** One line of a skill's front matter, without quotes. */
 function frontMatterValue (text: string, key: string): string | undefined {
   const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? ''
-  const line = new RegExp(`^${key}:[ \\t]*(.*?)[ \\t]*$`, 'm').exec(block)?.[1]
+  const line = new RegExp(String.raw`^${key}:[ \t]*(.*?)[ \t]*$`, 'm').exec(block)?.[1]
   if (line === undefined || line.length === 0 || /^[>|]/.test(line)) { return undefined }
   return /^(["']).*\1$/.test(line) ? line.slice(1, -1) : line
 }
@@ -119,6 +119,84 @@ function readStamp (text: string | undefined): Record<string, string> | undefine
   }
 }
 
+/** What the steps of planning one skill share: where it goes, what is there, and the plan being made. */
+interface SkillPlanning {
+  skill: Skill
+  path: string
+  force: boolean
+  entry: ReportEntry
+  plan: Plan
+  /** The bytes a file of the skill has in the project now, or `undefined` when it is not there. */
+  current: (file: string) => Buffer | undefined
+  /** The hashes the stamp recorded, when the folder is one this command installed. */
+  recorded: Record<string, string> | undefined
+}
+
+/** A folder in the skill's place that this command did not install: left alone, with what to do about it. */
+function leaveAlone ({ skill, entry, plan, current }: SkillPlanning): Plan {
+  const identical = skill.files.every((file) => current(file.path)?.equals(file.bytes) === true)
+
+  entry.outcome = 'skipped'
+  entry.notes.push(identical
+    ? 'it holds the files this skill ships but was not installed by stone mcp --init; --force takes it over'
+    : 'it exists and was not installed by stone mcp --init; --force replaces the files this skill ships')
+  return plan
+}
+
+/**
+ * Plan the files the skill ships: write what is missing, and what changed unless the developer edited
+ * it since (the stamp holds the hash that was installed), which `force` overrides.
+ *
+ * @param planning - The skill being planned.
+ * @param files - The hash to record for each file; a file the developer keeps records what they have.
+ * @returns The writes.
+ */
+function planShippedFiles ({ skill, path, force, entry, current, recorded }: SkillPlanning, files: Record<string, string>): PlannedWrite[] {
+  const writes: PlannedWrite[] = []
+
+  for (const file of skill.files) {
+    const bytes = current(file.path)
+    const target = `${path}/${file.path}`
+    files[file.path] = hash(file.bytes)
+
+    if (bytes === undefined) {
+      writes.push({ path: target, content: file.bytes })
+    } else if (!bytes.equals(file.bytes)) {
+      const untouched = recorded?.[file.path] === hash(bytes)
+      if (untouched || force) {
+        writes.push({ path: target, content: file.bytes })
+      } else {
+        // Keep what the developer has, and keep remembering it is theirs.
+        files[file.path] = recorded?.[file.path] ?? hash(bytes)
+        entry.notes.push(`${file.path} was edited here and was kept; --force replaces it`)
+      }
+    }
+  }
+
+  return writes
+}
+
+/** Plan the removal of what an earlier install wrote and the skill no longer ships, unless it was edited since. */
+function planStaleFiles ({ skill, path, entry, plan, current, recorded }: SkillPlanning, files: Record<string, string>): void {
+  for (const [file, installed] of Object.entries(recorded ?? {})) {
+    const bytes = skill.files.some((shipped) => shipped.path === file) ? undefined : current(file)
+    if (bytes === undefined) { continue }
+
+    if (hash(bytes) === installed) {
+      plan.removes.push(`${path}/${file}`)
+    } else {
+      entry.notes.push(`${file} is no longer shipped, but it was edited here and was kept`)
+      files[file] = installed
+    }
+  }
+}
+
+/** The text of the stamp: who installed the folder, which version, and the hash of each file, in a stable order. */
+function stampOf (version: string, files: Record<string, string>): string {
+  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => byName(a, b)))
+  return `${JSON.stringify({ installedBy: INSTALLED_BY, version, files: sorted }, null, 2)}\n`
+}
+
 /**
  * Decide what installing one skill into one folder does: write what is missing or changed, never
  * remove anything but a file this command installed that nobody edited.
@@ -150,52 +228,23 @@ export function planSkill (
     return plan
   }
 
-  const recorded = readStamp(sandbox.readText(`${path}/${STAMP_FILE}`))
-  const current = (file: string): Buffer | undefined => sandbox.readBytes(`${path}/${file}`)
-
-  if (kind === 'dir' && recorded === undefined && !context.force) {
-    const identical = skill.files.every((file) => current(file.path)?.equals(file.bytes) === true)
-    entry.outcome = 'skipped'
-    entry.notes.push(identical
-      ? 'it holds the files this skill ships but was not installed by stone mcp --init; --force takes it over'
-      : 'it exists and was not installed by stone mcp --init; --force replaces the files this skill ships')
-    return plan
+  const planning: SkillPlanning = {
+    skill,
+    path,
+    force: context.force,
+    entry,
+    plan,
+    current: (file) => sandbox.readBytes(`${path}/${file}`),
+    recorded: readStamp(sandbox.readText(`${path}/${STAMP_FILE}`))
   }
+
+  if (kind === 'dir' && planning.recorded === undefined && !context.force) { return leaveAlone(planning) }
 
   const files: Record<string, string> = {}
-  const writes: PlannedWrite[] = []
+  const writes = planShippedFiles(planning, files)
+  planStaleFiles(planning, files)
 
-  for (const file of skill.files) {
-    const bytes = current(file.path)
-    const target = `${path}/${file.path}`
-    files[file.path] = hash(file.bytes)
-
-    if (bytes === undefined) {
-      writes.push({ path: target, content: file.bytes })
-    } else if (!bytes.equals(file.bytes)) {
-      const untouched = recorded?.[file.path] === hash(bytes)
-      if (untouched || context.force) {
-        writes.push({ path: target, content: file.bytes })
-      } else {
-        // Keep what the developer has, and keep remembering it is theirs.
-        files[file.path] = recorded?.[file.path] ?? hash(bytes)
-        entry.notes.push(`${file.path} was edited here and was kept; --force replaces it`)
-      }
-    }
-  }
-
-  for (const [file, installed] of Object.entries(recorded ?? {})) {
-    const bytes = skill.files.some((shipped) => shipped.path === file) ? undefined : current(file)
-    if (bytes === undefined) { continue }
-    if (hash(bytes) === installed) {
-      plan.removes.push(`${path}/${file}`)
-    } else {
-      entry.notes.push(`${file} is no longer shipped, but it was edited here and was kept`)
-      files[file] = installed
-    }
-  }
-
-  const stamp = `${JSON.stringify({ installedBy: INSTALLED_BY, version: context.version, files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => byName(a, b))) }, null, 2)}\n`
+  const stamp = stampOf(context.version, files)
   if (sandbox.readText(`${path}/${STAMP_FILE}`) !== stamp) { writes.push({ path: `${path}/${STAMP_FILE}`, content: stamp }) }
 
   plan.writes.push(...writes)

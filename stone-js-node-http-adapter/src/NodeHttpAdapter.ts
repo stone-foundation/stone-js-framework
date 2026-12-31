@@ -1,4 +1,5 @@
 import {
+  refusalNotice,
   IncomingHttpEvent,
   OutgoingHttpResponse,
   resolveUploadLimits,
@@ -22,11 +23,12 @@ import {
 } from '@stone-js/core'
 import chalk from 'chalk'
 import connect from 'connect'
+import { Duplex } from 'node:stream'
 import { networkInterfaces } from 'node:os'
 import { createServer as createHttpsServer } from 'node:https'
 import { ServerResponseWrapper } from './ServerResponseWrapper'
 import { NodeHttpAdapterError } from './errors/NodeHttpAdapterError'
-import { createServer, IncomingMessage, ServerResponse } from 'node:http'
+import { createServer, IncomingMessage, ServerResponse, maxHeaderSize, STATUS_CODES } from 'node:http'
 
 /* eslint-disable @typescript-eslint/no-misused-promises */
 /**
@@ -128,6 +130,44 @@ function hasTlsMaterial (options: Record<string, unknown>): boolean {
  */
 function inUrlForm (host: string): string {
   return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
+}
+
+/**
+ * What Node answers by itself to a request it cannot parse, by the error it tells apart; every other
+ * error is a `400`.
+ *
+ * Node answers this way only while nobody listens to `clientError`, and the adapter does: it has to
+ * write this answer in Node's place, so the table is Node's own (`socketOnError`, in `_http_server`),
+ * and the tests compare the bytes with the ones a server nobody listens to writes.
+ */
+const NODE_CLIENT_ERROR_STATUS = new Map([
+  ['HPE_HEADER_OVERFLOW', 431],
+  ['HPE_CHUNK_EXTENSIONS_OVERFLOW', 413],
+  ['ERR_HTTP_REQUEST_TIMEOUT', 408]
+])
+
+/**
+ * The bytes Node writes to the socket of a request it refuses: a status line, `Connection: close`,
+ * and no body.
+ *
+ * @param status - The status of the answer.
+ * @returns The answer.
+ */
+function clientErrorAnswer (status: number): Buffer {
+  return Buffer.from(`HTTP/1.1 ${status} ${STATUS_CODES[status] as string}\r\nConnection: close\r\n\r\n`, 'ascii')
+}
+
+/**
+ * Whether a response is already being written to the socket.
+ *
+ * Writing an answer after the first bytes of another one would corrupt what the client reads, which
+ * is why Node does not, and why neither does the adapter.
+ *
+ * @param socket - The socket of the connection.
+ * @returns True when the headers of the response in flight have been sent.
+ */
+function hasStartedAnswering (socket: Duplex): boolean {
+  return (socket as { _httpMessage?: { _headerSent?: boolean } })._httpMessage?._headerSent === true
 }
 
 /**
@@ -341,7 +381,65 @@ NodeHttpAdapterContext
       server.maxRequestsPerSocket = options.maxRequestsPerSocket
     }
 
+    server.on('clientError', (error: Error & { code?: string }, socket: Duplex) => this.answerClientError(error, socket))
+
     return server
+  }
+
+  /**
+   * Answers a request Node could not parse, exactly as Node does, and says why when it was the
+   * headers it refused.
+   *
+   * Node refuses such a request itself, before any application code sees it, and writes nothing to
+   * the log: a client got a `431` and the person who runs the application had no way to know which
+   * limit to raise. Listening to `clientError` is the way to know, and **it takes Node's own answer
+   * away**, so the answer is written here with the very bytes Node writes (a `431` for the headers,
+   * a `413`, a `408`, a `400` for the rest), only on a socket that can be written to and where no
+   * response has started, and the connection is closed after it.
+   *
+   * @param error - The parse error Node raised.
+   * @param socket - The socket of the connection the request came on.
+   *
+   * @protected
+   */
+  protected answerClientError (error: Error & { code?: string }, socket: Duplex): void {
+    if (socket.writable && !hasStartedAnswering(socket)) {
+      socket.write(clientErrorAnswer(NODE_CLIENT_ERROR_STATUS.get(String(error.code)) ?? 400))
+
+      if (error.code === 'HPE_HEADER_OVERFLOW') { this.explainHeaderOverflow() }
+    }
+
+    socket.destroy(error)
+  }
+
+  /**
+   * Writes, at the `info` level, which limit refused the headers of a request and how to raise it.
+   *
+   * Node reports the same error whether the headers are too many or too large, so the line names
+   * both limits, and only the one that is not turned off. It carries no header and no value of the
+   * request. A line that cannot be written changes nothing: the request has been answered, and a
+   * logger that throws must not take down a connection that is already closing.
+   *
+   * @protected
+   */
+  protected explainHeaderOverflow (): void {
+    try {
+      const count = this.server.maxHeadersCount ?? 0
+      const size = this.blueprint.get<Record<string, number>>('stone.adapter.server', {}).maxHeaderSize ?? maxHeaderSize
+      const tooLarge = `too large (limit stone.adapter.server.maxHeaderSize: ${size} bytes)`
+
+      this.logger.info(refusalNotice({
+        status: 431,
+        reason: count > 0
+          ? `Node itself refused the headers, which are too many (limit stone.adapter.server.maxHeadersCount: ${count}) or ${tooLarge}`
+          : `Node itself refused the headers, which are ${tooLarge}`,
+        advice: count > 0
+          ? `Raise the one that applies with blueprint.set('stone.adapter.server.maxHeadersCount', ${count * 2}) or blueprint.set('stone.adapter.server.maxHeaderSize', ${size * 2}) in a configuration step, and raise stone.http.limits.maxHeaders along with the first one.`
+          : `Raise it with blueprint.set('stone.adapter.server.maxHeaderSize', ${size * 2}) in a configuration step.`
+      }))
+    } catch {
+      // Nothing to do: see above.
+    }
   }
 
   /**

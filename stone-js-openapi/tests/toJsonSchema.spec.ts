@@ -284,6 +284,24 @@ describe('a schema written for a later draft than the document declares', () => 
     })
   })
 
+  it('writes the keys of the document in the same order, since tools read it as text', () => {
+    const input = {
+      title: 'T',
+      type: ['string', 'null'],
+      examples: ['a'],
+      const: 'x',
+      minimum: 0,
+      exclusiveMinimum: 1,
+      properties: { p: { const: 1, examples: [2], type: ['number', 'null'] } }
+    }
+
+    expect(JSON.stringify(toJsonSchema(input as any))).toBe(
+      '{"title":"T","type":"string","minimum":1,"exclusiveMinimum":true,' +
+      '"properties":{"p":{"type":"number","nullable":true,"example":2,"enum":[1]}},' +
+      '"nullable":true,"example":"a","enum":["x"]}'
+    )
+  })
+
   it('also fixes what a schema engine brought, such as an example a Zod schema carries', () => {
     const json: any = toJsonSchema(z.object({ title: z.string().meta({ examples: ['write the contract'] }) }) as any)
 

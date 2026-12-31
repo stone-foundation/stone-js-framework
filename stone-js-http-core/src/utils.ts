@@ -4,7 +4,6 @@ import send from 'send'
 import Busboy from 'busboy'
 import typeIs from 'type-is'
 import { tmpdir } from 'node:os'
-import { once } from 'node:events'
 import contentType from 'content-type'
 import { randomUUID } from 'node:crypto'
 import { extname, join } from 'node:path'
@@ -13,20 +12,13 @@ import { rm } from 'node:fs/promises'
 import { createWriteStream, type WriteStream } from 'node:fs'
 import { IncomingHttpHeaders, IncomingMessage, OutgoingMessage } from 'node:http'
 import { StreamFileOptions } from './declarations'
-import { HttpError } from './errors/HttpError'
+import { UploadLimitError, UploadLimitName } from './errors/UploadLimitError'
 import { NotFoundError } from './errors/NotFoundError'
 import { BadRequestError } from './errors/BadRequestError'
 import { OutgoingHttpResponse } from './OutgoingHttpResponse'
 import { InternalServerError } from './errors/InternalServerError'
 import { File, UploadedFile, FilesystemError } from '@stone-js/filesystem'
 
-/**
- * Decorator response callback.
- *
- * @param target - The target function.
- * @param responseCallback - The response callback.
- * @returns The function with the response callback.
- */
 /**
  * Record, on the class, the status the decorated method answers with.
  *
@@ -47,9 +39,21 @@ export function declareResponseStatus (
   addMetadata(context, RESPONSE_KEY, { action: context.name, statusCode })
 }
 
+/**
+ * Decorator response callback.
+ *
+ * The callback may answer with the response itself or with a promise of it: the wrapper awaits it
+ * either way, so a callback that merely builds a response does not have to be `async`. A factory that
+ * throws is no different from one that rejects: the caller of the decorated method receives a rejected
+ * promise in both cases, because the throw happens inside the wrapper's own `async` function.
+ *
+ * @param target - The target function.
+ * @param responseCallback - Builds the response from what the target returned.
+ * @returns The function with the response callback.
+ */
 export function decoratorResponseCallback<TTarget, TFunction, UReturn extends OutgoingHttpResponse> (
   target: TTarget,
-  responseCallback: (content: any) => Promise<UReturn>
+  responseCallback: (content: any) => UReturn | Promise<UReturn>
 ): TFunction {
   return async function (this: TTarget, ...args: any[]): Promise<UReturn> {
     const content = await (target as Function).apply(this, args)
@@ -365,7 +369,7 @@ export function resolveUploadLimits (limits: Record<string, unknown> = {}): Reco
  * @param options - The options for file upload limits.
  * @returns A promise that resolves with the uploaded files and fields.
  * @throws {SetupError} When a configured limit cannot be read.
- * @throws {HttpError} `413` when the request goes beyond a limit.
+ * @throws {UploadLimitError} `413` when the request goes beyond a limit, naming the limit it went beyond.
  */
 export async function getFilesUploads (
   event: IncomingMessage | { headers: IncomingHttpHeaders, body: unknown },
@@ -383,6 +387,16 @@ export async function getFilesUploads (
     const busboy = Busboy({ headers: event.headers, ...options, limits })
     const result: { files: Record<string, UploadedFile[]>, fields: Record<string, string> } = { files: {}, fields: {} }
 
+    // The moment a stream is closed, however it got there. `once(stream, 'close')` is not that: it
+    // rejects as soon as the stream emits `error`, and a stream destroyed while a chunk is still being
+    // written does emit one (`ERR_STREAM_DESTROYED`), before it closes. That rejection belonged to nobody
+    // once the upload had failed, so it surfaced as an unhandled one after the client was answered, and
+    // the cleanup that awaited it stopped waiting before the stream had closed.
+    // The error of a stream is handled where the stream is listened to, below.
+    const closing = async (stream: WriteStream): Promise<void> => {
+      await new Promise<void>((resolve) => stream.once('close', () => resolve()))
+    }
+
     // Best-effort removal of every temp file already written, so a failed/aborted upload never
     // leaks files on disk (combined with the limits above, prevents disk exhaustion). A stream is
     // closed first: a file is created when its stream opens, which may be after the failure, and a
@@ -390,12 +404,12 @@ export async function getFilesUploads (
     const removeQuietly = async (path: string): Promise<void> => { await rm(path, { force: true }).catch(() => {}) }
     const closeStream = async (stream: WriteStream): Promise<void> => {
       if (stream.closed) { return }
-      const closed = once(stream, 'close')
+      const closed = closing(stream)
       stream.destroy()
       await closed
     }
     const cleanup = async (): Promise<void> => {
-      await Promise.all(writeStreams.map(async (stream) => await closeStream(stream).catch(() => {})))
+      await Promise.all(writeStreams.map(closeStream))
       await Promise.all(createdFiles.map(removeQuietly))
     }
     const fail = (error: Error): void => {
@@ -405,7 +419,8 @@ export async function getFilesUploads (
       if (event instanceof IncomingMessage) { event.unpipe(busboy) }
       void cleanup().finally(() => reject(error))
     }
-    const tooLarge = (message: string): void => fail(new HttpError(message, 413))
+    // The limit that was crossed travels with the error: the adapter tells the application which key to raise.
+    const tooLarge = (limit: UploadLimitName, message: string): void => fail(new UploadLimitError(message, limit, limits[limit]))
 
     busboy
       .on('field', (fieldname, value, info) => {
@@ -413,7 +428,7 @@ export async function getFilesUploads (
         // field was silently truncated. (A multipart field name is never cut: `fieldNameSize` bounds
         // the names of urlencoded forms only.)
         if (info.valueTruncated) {
-          tooLarge(`Form field "${fieldname}" exceeds the allowed size limit.`)
+          tooLarge('fieldSize', `Form field "${fieldname}" exceeds the allowed size limit.`)
         } else {
           result.fields[fieldname] = value
         }
@@ -430,7 +445,7 @@ export async function getFilesUploads (
         createdFiles.push(filepath)
         writeStreams.push(writeStream)
 
-        const writePromise = once(writeStream, 'close').then(() => {
+        const writePromise = closing(writeStream).then(() => {
           // A file of a failed upload is removed: nothing is left to hand to the application.
           if (!failed) { result.files[fieldname].push(UploadedFile.createFile(filepath, filename, mimeType)) }
         })
@@ -440,13 +455,13 @@ export async function getFilesUploads (
         file.pipe(writeStream)
 
         // Busboy emits `limit` on the file stream when `fileSize` is exceeded: reject loudly.
-        file.on('limit', () => tooLarge(`Uploaded file "${filename}" exceeds the allowed size limit.`))
+        file.on('limit', () => tooLarge('fileSize', `Uploaded file "${filename}" exceeds the allowed size limit.`))
         file.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
         writeStream.on('error', error => fail(new FilesystemError(error.message, { cause: error })))
       })
-      .on('filesLimit', () => tooLarge('Too many files uploaded.'))
-      .on('fieldsLimit', () => tooLarge('Too many form fields.'))
-      .on('partsLimit', () => tooLarge('Too many multipart parts.'))
+      .on('filesLimit', () => tooLarge('files', 'Too many files uploaded.'))
+      .on('fieldsLimit', () => tooLarge('fields', 'Too many form fields.'))
+      .on('partsLimit', () => tooLarge('parts', 'Too many multipart parts.'))
       .on('error', (error: any) => fail(new FilesystemError(error.message, { cause: error })))
       .on('close', () => {
         Promise

@@ -25,6 +25,6 @@ import { methodDecoratorLegacyWrapper } from '@stone-js/core'
 export const OkHttpResponse = <T extends Function = Function>(headers: HeadersType = {}): MethodDecorator => {
   return methodDecoratorLegacyWrapper<T>(<TFunction>(target: T, context: ClassMethodDecoratorContext<T>): TFunction => {
     declareResponseStatus(context as ClassMethodDecoratorContext, HTTP_OK)
-    return decoratorResponseCallback(target, async (content: any) => okHttpResponse(content, headers))
+    return decoratorResponseCallback(target, (content: any) => okHttpResponse(content, headers))
   })
 }

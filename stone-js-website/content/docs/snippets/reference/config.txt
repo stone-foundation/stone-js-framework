@@ -11,7 +11,6 @@ export default defineBuilderConfig({
 === c03 compile ===
 import { getString } from '@stone-js/env'
 import { Configuration, IBlueprint } from '@stone-js/core'
-import { RequestLimitsMiddleware } from '@stone-js/http-core'
 
 @Configuration()
 export class HttpConfiguration {
@@ -22,13 +21,11 @@ export class HttpConfiguration {
       .set('stone.http.proxies.trustedIp', ['10.0.0.0/8'])
       .set('stone.http.hosts.trusted', ['tasks.example.com', /\.tasks\.example\.com$/])
       .set('stone.http.limits.maxHeaders', 60)
-      .add('stone.kernel.middleware', { module: RequestLimitsMiddleware, isClass: true })
   }
 }
 === c04 compile ===
 import { getString } from '@stone-js/env'
 import { defineConfig } from '@stone-js/core'
-import { RequestLimitsMiddleware } from '@stone-js/http-core'
 
 export const HttpConfiguration = defineConfig((blueprint) => {
   blueprint
@@ -37,7 +34,6 @@ export const HttpConfiguration = defineConfig((blueprint) => {
     .set('stone.http.proxies.trustedIp', ['10.0.0.0/8'])
     .set('stone.http.hosts.trusted', ['tasks.example.com', /\.tasks\.example\.com$/])
     .set('stone.http.limits.maxHeaders', 60)
-    .add('stone.kernel.middleware', { module: RequestLimitsMiddleware, isClass: true })
 })
 === c05 compile ===
 import { StoneApp } from '@stone-js/core'

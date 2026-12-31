@@ -524,6 +524,88 @@ describe('Codex project configuration (TOML)', () => {
     expect(result.text).toContain('[mcp_servers.stone]')
   })
 
+  it.each([
+    ['[mcp_servers]\n'],
+    ['  [ mcp_servers ]\n'],
+    ['\t[mcp_servers]\nstone = {}\n'],
+    ['mcp_servers = {}\n'],
+    ['  mcp_servers=1\n'],
+    ['mcp_servers\t=\t{}\n'],
+    ['mcp_servers.stone.command = "x"\n'],
+    ['mcp_servers . stone = { command = "x" }\n'],
+    ['mcp_servers."stone".command = "x"\n'],
+    ["mcp_servers.'stone'.command = \"x\"\n"],
+    ['mcp_servers."stone" = { command = "x" }\n'],
+    ["  mcp_servers . 'stone' . command = \"x\"\n"],
+    ['model = "x"\nmcp_servers."stone".args = ["a"]\n'],
+    ['mcp_servers.stone={}\n'],
+    ['[mcp_servers.stone.env]\nA = "1"\n'],
+    ['[ mcp_servers . stone . env ]\n'],
+    ['[mcp_servers."stone".env]\n'],
+    ["[mcp_servers.'stone'.env]\n"],
+    ['model = "x"\n\n[mcp_servers]\n']
+  ])('leaves alone a file with %j, which the block would collide with, and shows the entry', (own) => {
+    const root = makeProject({ '.codex/config.toml': own })
+
+    const result = run(root, ['codex'])
+
+    expect(readFileSync(join(root, '.codex/config.toml'), 'utf-8')).toBe(own)
+    expect(result.entries.find((entry) => entry.path === '.codex/config.toml')).toMatchObject({ outcome: 'skipped' })
+    expect(result.text).toContain('it declares mcp_servers in a shape that is not merged automatically')
+  })
+
+  it.each([
+    ['[mcp_servers.stone]\ncommand = "x"\n'],
+    ['[ mcp_servers . stone ]\ncommand = "x"\n'],
+    ['\t[mcp_servers."stone"]\n'],
+    ["[mcp_servers.'stone']\n"],
+    ['[mcp_servers.stone] # mine\n']
+  ])('keeps a file that declares the stone server itself, %j, and says nothing about it', (own) => {
+    const root = makeProject({ '.codex/config.toml': own })
+
+    const result = run(root, ['codex'])
+
+    expect(readFileSync(join(root, '.codex/config.toml'), 'utf-8')).toBe(own)
+    expect(result.entries.find((entry) => entry.path === '.codex/config.toml')).toMatchObject({ outcome: 'unchanged', notes: [] })
+  })
+
+  it.each([
+    ['[mcp_servers.mine]\ncommand = "node"\n'],
+    ['# [mcp_servers]\n# mcp_servers = {}\n'],
+    ['mcp_servers_extra = 1\n'],
+    ['[mcp_servers.stonex]\n'],
+    ['[mcp_servers.stone_x]\n'],
+    ['mcp_servers.stonex = 1\n'],
+    ['mcp_servers.stone_x = 1\n'],
+    ['mcp_servers."stonex".command = "x"\n'],
+    ["mcp_servers.'stone_x'.command = \"x\"\n"],
+    ['mcp_servers."other".command = "x"\n'],
+    ['mcp_servers."Stone".command = "x"\n'],
+    ['key = "mcp_servers.\\"stone\\".command"\n'],
+    ['key = "mcp_servers = {}"\n'],
+    ['']
+  ])('appends its block to a file that holds %j, which does not collide', (other) => {
+    const root = makeProject({ '.codex/config.toml': other })
+
+    const result = run(root, ['codex'])
+
+    const text = readFileSync(join(root, '.codex/config.toml'), 'utf-8')
+    expect(text.startsWith(other)).toBe(true)
+    expect(text).toContain('[mcp_servers.stone]')
+    expect(result.entries.find((entry) => entry.path === '.codex/config.toml')).toMatchObject({ outcome: 'updated' })
+  })
+
+  it('rewrites a block of its own even when what follows it would collide', () => {
+    const root = makeProject({ '.codex/config.toml': 'model = "x"\n' })
+    run(root, ['codex'], { version: '0.8.1' })
+    const withBlock = readFileSync(join(root, '.codex/config.toml'), 'utf-8')
+    writeFileSync(join(root, '.codex/config.toml'), `${withBlock}\n[mcp_servers]\n`)
+
+    run(root, ['codex'], { version: '0.8.2' })
+
+    expect(readFileSync(join(root, '.codex/config.toml'), 'utf-8')).toBe(`${withBlock.replace('version 0.8.1', 'version 0.8.2')}\n[mcp_servers]\n`)
+  })
+
   it('rewrites only its own block when the version changes, and refuses a damaged one', () => {
     const root = makeProject({ '.codex/config.toml': 'model = "x"\n' })
     run(root, ['codex'], { version: '0.8.1' })

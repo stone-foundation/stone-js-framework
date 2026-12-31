@@ -219,6 +219,138 @@ describe('what the rules find when the application cannot be assembled', () => {
     expect(snapshot.failure).toEqual({ name: 'Error', message: 'plain text' })
   })
 
+  it('keeps the metadata of an error as the plain data it would be in a file: what JSON cannot hold is dropped or written as JSON writes it', async () => {
+    const error = Object.assign(new Error('boom'), {
+      metadata: { docs: '/docs/x', skipped: undefined, run: () => 1, when: new Date(0), nested: { gone: undefined, list: [1, undefined, 'a'] } }
+    })
+
+    const snapshot = await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw error } })
+
+    expect(snapshot.failure?.metadata).toEqual({ docs: '/docs/x', when: '1970-01-01T00:00:00.000Z', nested: { list: [1, null, 'a'] } })
+    expect(Object.keys(snapshot.failure?.metadata ?? {})).toEqual(['docs', 'when', 'nested'])
+  })
+
+  describe('when the metadata of the error cannot be written as JSON', () => {
+    const failing = async (metadata: unknown): Promise<CheckSnapshot> =>
+      await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw Object.assign(new Error('boom'), { metadata }) } })
+
+    it('still answers, and keeps the entries that can be written, when one refers to itself', async () => {
+      const looped: Record<string, unknown> = { kind: 'loop' }
+      looped.self = looped
+
+      const snapshot = await failing({ docs: '/docs/x', where: 'stone.x', cause: looped, nested: { keep: [1, 2] } })
+
+      expect(snapshot.complete).toBe(false)
+      expect(snapshot.failure).toEqual({ name: 'Error', message: 'boom', metadata: { docs: '/docs/x', where: 'stone.x', nested: { keep: [1, 2] } } })
+      expect(check(snapshot, bare)[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', docs: '/docs/x', where: 'stone.x' })
+    })
+
+    it('still answers when the metadata is itself the thing that refers to itself', async () => {
+      const metadata: Record<string, unknown> = { docs: '/docs/y' }
+      metadata.metadata = metadata
+
+      expect((await failing(metadata)).failure?.metadata).toEqual({ docs: '/docs/y' })
+    })
+
+    it('still answers, and keeps the other entries, when one is a BigInt', async () => {
+      const snapshot = await failing({ docs: '/docs/z', where: 'stone.z', size: 10n })
+
+      expect(snapshot.failure?.metadata).toEqual({ docs: '/docs/z', where: 'stone.z' })
+    })
+
+    it('still answers, and keeps the other entries, when reading one throws', async () => {
+      const metadata = { docs: '/docs/g' }
+      Object.defineProperty(metadata, 'broken', { enumerable: true, get: () => { throw new Error('a getter that throws') } })
+
+      expect((await failing(metadata)).failure?.metadata).toEqual({ docs: '/docs/g' })
+    })
+
+    it('keeps nothing of metadata that has nothing JSON can hold, and still says it had some', async () => {
+      const looped: Record<string, unknown> = {}
+      looped.self = looped
+
+      expect((await failing({ looped, big: 1n, run: () => 1 })).failure?.metadata).toEqual({})
+    })
+  })
+
+  describe('when what was thrown cannot be read', () => {
+    const NO_TEXT = 'a thrown value with no text form'
+    const thrown = async (value: unknown): Promise<CheckSnapshot> => await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw value } })
+    /** An object whose property throws when it is read. */
+    const withGetter = (key: string, rest: Record<string, unknown> = {}): Record<string, unknown> =>
+      Object.defineProperty({ ...rest }, key, { enumerable: true, get: () => { throw new Error(`reading ${key} throws`) } })
+
+    it.each([
+      ['an object with no prototype', () => Object.create(null)],
+      ['an object whose toString throws', () => ({ toString: () => { throw new Error('toString throws') } })],
+      ['an object whose Symbol.toPrimitive throws', () => ({ [Symbol.toPrimitive]: () => { throw new Error('toPrimitive throws') } })],
+      ['an object whose toString and valueOf give no primitive', () => ({ toString: () => ({}), valueOf: () => ({}) })]
+    ])('still answers, with a message that says there is no text, for %s', async (_label, make) => {
+      const snapshot = await thrown(make())
+
+      expect(snapshot.complete).toBe(false)
+      expect(snapshot.failure).toEqual({ name: 'Error', message: NO_TEXT })
+      expect(check(snapshot, bare)[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', message: `The application could not be assembled: ${NO_TEXT}`, where: 'Error' })
+    })
+
+    it.each([
+      ['null', null, 'null'],
+      ['undefined', undefined, 'undefined'],
+      ['a number', 42, '42'],
+      ['a symbol', Symbol('s'), 'Symbol(s)']
+    ])('still answers when what was thrown is %s, which has no properties to read', async (_label, value, message) => {
+      expect((await thrown(value)).failure).toEqual({ name: 'Error', message })
+    })
+
+    it('keeps the rest of the error when the name throws when read', async () => {
+      const error = withGetter('name', { message: 'boom', code: 'STONE_NO_EVENT_HANDLER', metadata: { docs: '/docs/n' } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'Error', message: 'boom', code: 'STONE_NO_EVENT_HANDLER', metadata: { docs: '/docs/n' } })
+    })
+
+    it('keeps the rest of the error when the message throws when read, and writes what String() gives of it', async () => {
+      const error = withGetter('message', { name: 'RouterError', code: 'STONE_X' })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: '[object Object]', code: 'STONE_X' })
+    })
+
+    it('says there is no text when the message throws on an Error, whose own text reads it again', async () => {
+      const error = Object.defineProperty(new TypeError('boom'), 'message', { get: () => { throw new Error('reading message throws') } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'TypeError', message: NO_TEXT })
+    })
+
+    it('keeps the rest of the error when the code throws when read', async () => {
+      const error = withGetter('code', { name: 'RouterError', message: 'boom', metadata: { where: '/w' } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: 'boom', metadata: { where: '/w' } })
+    })
+
+    it('keeps the rest of the error when the metadata throws when read, and has no metadata', async () => {
+      const error = withGetter('metadata', { name: 'RouterError', message: 'boom', code: 'STONE_X' })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: 'boom', code: 'STONE_X' })
+    })
+
+    it.each(['docs', 'where'])('keeps the other entry of the metadata when %s throws when read, and the finding falls back for the one that is missing', async (key) => {
+      const other = key === 'docs' ? 'where' : 'docs'
+      const metadata = withGetter(key, { [other]: other === 'docs' ? '/docs/kept' : 'stone.kept' })
+
+      const snapshot = await thrown(Object.assign(new Error('boom'), { metadata }))
+      const finding = check(snapshot, bare)[0]
+
+      expect(snapshot.failure?.metadata).toEqual({ [other]: other === 'docs' ? '/docs/kept' : 'stone.kept' })
+      expect(finding.docs).toBe(key === 'docs' ? '/docs/start/troubleshooting' : '/docs/kept')
+      expect(finding.where).toBe(key === 'where' ? 'Error' : 'stone.kept')
+    })
+
+    it('still answers when every property of what was thrown throws, as a proxy can make them', async () => {
+      const everything = new Proxy({}, { get: () => { throw new Error('every read throws') } })
+
+      expect((await thrown(everything)).failure).toEqual({ name: 'Error', message: NO_TEXT })
+    })
+  })
+
   it('does not start an adapter, however the application is declared', async () => {
     const listened: string[] = []
     const snapshot = await bootForCheck({
@@ -327,6 +459,21 @@ describe('what the rules do with the unusual', () => {
     expect(findings[0].message).toContain('(an adapter with no platform and broker)')
   })
 
+  it.each([
+    ['a name', 'node', 'node'],
+    ['a number', 7, '7'],
+    ['a boolean', true, 'true'],
+    ['nothing', null, 'an adapter with no platform'],
+    ['an object, which has no name to give', { name: 'node' }, 'an adapter with no platform'],
+    ['a list', ['node'], 'an adapter with no platform'],
+    ['a function', () => 'node', 'an adapter with no platform'],
+    ['a symbol', Symbol('node'), 'an adapter with no platform']
+  ])('names an adapter whose platform is %s as %j', (_label, platform, named) => {
+    const findings = check(snapshotOf({ adapters: [{ platform }, { platform: 'broker' }], adapter: {} }), bare)
+
+    expect(findings[0].message).toContain(`(${named} and broker)`)
+  })
+
   it('reads an adapters value that is not a list as no adapters', () => {
     expect(check(snapshotOf({ adapters: 'none' }), bare).map((finding) => finding.code)).toEqual(['STONE_CHECK_NO_ADAPTER'])
   })
@@ -339,6 +486,28 @@ describe('what the rules do with the unusual', () => {
     const findings = check({ complete: false, failure: { name: 'RangeError', message: 'out of range', metadata: { docs: '', where: 7 } } }, bare)
 
     expect(findings[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', docs: '/docs/start/troubleshooting', where: 'RangeError' })
+  })
+
+  it.each(['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'])('does not take the error code %j, a member every object has, for one it knows', (code) => {
+    const findings = check({ complete: true, failure: { name: 'Error', message: 'boom', code } }, bare)
+
+    expect(findings).toEqual([{
+      code: 'STONE_CHECK_BOOT_FAILED',
+      severity: 'error',
+      message: 'The application could not be assembled: boom',
+      fix: 'Fix the error the message names, then run `stone check` again.',
+      docs: '/docs/start/troubleshooting',
+      where: 'Error'
+    }])
+  })
+
+  it.each([
+    ['STONE_ROUTER_DUPLICATE_ROUTE', 'STONE_CHECK_DUPLICATE_ROUTE'],
+    ['STONE_ROUTER_NO_HANDLER', 'STONE_CHECK_ROUTE_WITHOUT_HANDLER'],
+    ['STONE_NO_EVENT_HANDLER', 'STONE_CHECK_NO_EVENT_HANDLER'],
+    ['STONE_LEGACY_DECORATORS', 'STONE_CHECK_LEGACY_DECORATORS']
+  ])('still knows the error code %s', (code, finding) => {
+    expect(check({ complete: true, failure: { name: 'Error', message: 'boom', code } }, bare)[0].code).toBe(finding)
   })
 
   it('names the route a handler is missing from when the router says which, and falls back when it does not', () => {

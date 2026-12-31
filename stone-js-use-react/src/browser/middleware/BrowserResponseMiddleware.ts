@@ -91,7 +91,7 @@ export class BrowserResponseMiddleware {
     }
 
     if (isNotEmpty(content?.component)) {
-      return await this.dispatchComponentToOutlet(content.component)
+      return this.dispatchComponentToOutlet(content.component)
     }
 
     throw new UseReactError('Invalid content provided for rendering.')
@@ -130,7 +130,7 @@ export class BrowserResponseMiddleware {
    *
    * @param component - The component to dispatch.
    */
-  private async dispatchComponentToOutlet (component: ReactNode): Promise<void> {
+  private dispatchComponentToOutlet (component: ReactNode): void {
     window.dispatchEvent(new CustomEvent(STONE_PAGE_EVENT_OUTLET, { detail: component }))
   }
 }

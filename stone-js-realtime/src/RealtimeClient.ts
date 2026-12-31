@@ -270,6 +270,16 @@ export class RealtimeClient implements Broadcaster {
   }
 
   /**
+   * The error an attempt that did not reach `open` ends with.
+   *
+   * @param cause - What the socket reported, when it reported anything.
+   * @returns A {@link RealtimeError} naming the endpoint and, when known, why.
+   */
+  private connectFailure (cause?: unknown): Error {
+    return new RealtimeError(`Could not connect to ${this.options.url}${detail(cause)}.`, { cause: cause instanceof Error ? cause : undefined })
+  }
+
+  /**
    * Wait for a socket to be ready: open, and the channels asked for again.
    *
    * @param socket - The socket just created.
@@ -282,7 +292,7 @@ export class RealtimeClient implements Broadcaster {
       // Only ever called for the socket that is current: every handler checks that first.
       const fail = (cause?: unknown): void => {
         this.socket = undefined
-        reject(new RealtimeError(`Could not connect to ${this.options.url}${detail(cause)}.`, { cause: cause instanceof Error ? cause : undefined }))
+        reject(this.connectFailure(cause))
       }
 
       const onOpen = (): void => {
@@ -419,7 +429,10 @@ function detail (cause: unknown): string {
   const { message, code, reason } = (cause ?? {}) as { message?: unknown, code?: unknown, reason?: unknown }
 
   if (typeof message === 'string' && message !== '') { return ` (${message})` }
-  if (typeof code === 'number') { return ` (closed with code ${code}${typeof reason === 'string' && reason !== '' ? `: ${reason}` : ''})` }
+  if (typeof code === 'number') {
+    const why = typeof reason === 'string' && reason !== '' ? `: ${reason}` : ''
+    return ` (closed with code ${code}${why})`
+  }
 
   return ''
 }

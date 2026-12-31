@@ -118,6 +118,13 @@ describe('StaticFileMiddleware: files that are never served', () => {
     expect(await serve('/aab1.txt', { 'stone.http.files.ignore': ['a+b(1).txt'] })).toBe(join(root, 'aab1.txt'))
   })
 
+  it('reads a backslash in a pattern as the separator it is on Windows', async () => {
+    write('assets/server-1.mjs')
+
+    expect(await serve('/assets/server-1.mjs', { 'stone.http.files.ignore': ['assets\\server-*.mjs'] })).toBeUndefined()
+    expect(await serve('/assets/server-1.mjs', { 'stone.http.files.ignore': ['assets\\other-*.mjs'] })).toBe(join(root, 'assets/server-1.mjs'))
+  })
+
   it('decides on the file the request resolved to, not on how the request spelled it', async () => {
     const settings = { 'stone.http.files.ignore': ['server.mjs*', 'assets/server-*.mjs*'] }
 

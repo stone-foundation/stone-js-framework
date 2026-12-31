@@ -76,4 +76,25 @@ describe('EnsureStoneProjectHook', () => {
       'This is not a Stone project. Please run this command in a Stone project directory.'
     )
   })
+
+  it('answers with a promise, never a throw, when the hook fails: the caller only has to await it', async () => {
+    event.get.mockReturnValue(undefined)
+    readJsonSync.mockReturnValue({ dependencies: {} })
+    pathExistsSync.mockReturnValue(false)
+
+    let answer: Promise<void> | undefined
+    expect(() => { answer = EnsureStoneProjectHook({ event }) }).not.toThrow()
+
+    expect(answer).toBeInstanceOf(Promise)
+    await expect(answer).rejects.toThrowError('This is not a Stone project.')
+  })
+
+  it('rejects, rather than throws, when the event cannot be read', async () => {
+    event.get.mockImplementation(() => { throw new Error('the event is gone') })
+
+    let answer: Promise<void> | undefined
+    expect(() => { answer = EnsureStoneProjectHook({ event }) }).not.toThrow()
+
+    await expect(answer).rejects.toThrowError('the event is gone')
+  })
 })

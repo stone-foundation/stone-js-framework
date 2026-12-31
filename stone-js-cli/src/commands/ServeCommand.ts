@@ -50,7 +50,7 @@ export const serveCommandOptions: CommandOptions = {
  * ends from one of them was stopped, which is what a dev server is for. Any other signal (`SIGKILL`
  * from the out-of-memory killer or a `kill -9`, `SIGABRT`, `SIGSEGV`, ...) is something ending it.
  */
-const STOP_SIGNALS: Array<NodeJS.Signals | null> = ['SIGINT', 'SIGTERM']
+const STOP_SIGNALS: ReadonlySet<NodeJS.Signals> = new Set<NodeJS.Signals>(['SIGINT', 'SIGTERM'])
 
 /**
  * The serve command class.
@@ -154,7 +154,7 @@ export class ServeCommand {
     // First launch prints the URLs (server.dev set printUrls=true); then we watch for changes.
     // If the server crashes on its own, keep the watcher alive so the next edit restarts it.
     this.launch(entry, process.argv.slice(2), (code, signal) => {
-      if (signal !== null && !STOP_SIGNALS.includes(signal)) {
+      if (signal !== null && !STOP_SIGNALS.has(signal)) {
         this.reporter.warn(`Server was killed by ${signal}. Waiting for changes to restart…`)
       } else if (code !== null && code !== 0) {
         this.reporter.warn(`Server exited (code ${code}). Waiting for changes to restart…`)
@@ -188,7 +188,7 @@ export class ServeCommand {
    * @returns The exit status of the CLI.
    */
   private statusOfExit (code: number | null, signal: NodeJS.Signals | null): number {
-    if (signal === null || STOP_SIGNALS.includes(signal)) { return code ?? 0 }
+    if (signal === null || STOP_SIGNALS.has(signal)) { return code ?? 0 }
 
     this.reporter.error(`The dev server was killed by ${signal}.`)
 

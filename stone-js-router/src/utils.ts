@@ -135,7 +135,7 @@ export const domainRegex = (options: RegexPatternOptions, flags: string = 'i'): 
  * @returns The pattern, with an optional port when it names none.
  */
 const withOptionalPort = (pattern: string): string => {
-  return /:\d+$/.test(pattern) ? pattern : `${pattern}(?::\\d+)?`
+  return /:\d+$/.test(pattern) ? pattern : String.raw`${pattern}(?::\d+)?`
 }
 
 /**
@@ -182,7 +182,7 @@ export const buildDomainPattern = (constraint?: Partial<RouteSegmentConstraint>,
  * @returns The regex source matching that text, character for character.
  */
 const literalHost = (suffix: string): string => {
-  return suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return suffix.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
 
 /**

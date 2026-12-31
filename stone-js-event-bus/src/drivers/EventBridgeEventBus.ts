@@ -74,8 +74,10 @@ export class EventBridgeEventBus implements EventBusConnection {
       const entries = result?.Entries ?? []
       const { ErrorCode, ErrorMessage } = entries.find((entry) => entry?.ErrorCode !== undefined) ?? {}
       const reason = [ErrorCode, ErrorMessage].filter((part) => part !== undefined).join(': ')
+      // A response that counts a failure without naming the error still refuses the event, with no reason to add.
+      const because = reason === '' ? '' : `: ${reason}`
       throw new EventBusError(
-        `EventBridge refused the event "${name}" on bus "${this.busName}"${reason === '' ? '' : `: ${reason}`}`,
+        `EventBridge refused the event "${name}" on bus "${this.busName}"${because}`,
         { code: ErrorCode, metadata: { ErrorCode, ErrorMessage, Entries: entries } }
       )
     }

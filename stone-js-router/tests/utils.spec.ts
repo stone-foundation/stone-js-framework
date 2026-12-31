@@ -132,6 +132,11 @@ describe('Utils Tests', () => {
       expect(pinned?.test('a.localhost:4000')).toBe(false)
       expect(pinned?.test('a.localhost')).toBe(false)
     })
+
+    it('should write the optional port as `(?::\\d+)?`, once, after a host that names no port', () => {
+      expect(domainRegex({ ...mockOptions, domain: 'example.com' })?.source).toBe(String.raw`^example\.com(?::\d+)?$`)
+      expect(domainRegex({ ...mockOptions, domain: 'example.com:3000' })?.source).toBe(String.raw`^example\.com:3000$`)
+    })
   })
 
   describe('buildDomainPattern', () => {
@@ -161,6 +166,15 @@ describe('Utils Tests', () => {
 
     it('should leave the port of a suffix that names one as it is (the optional port is added by the regex)', () => {
       expect(buildDomainPattern({ suffix: 'localhost:3000' })).toBe('localhost:3000')
+    })
+
+    it('should put a backslash in front of every regex metacharacter of a literal host, and only there', () => {
+      // The characters are written out so the exact source is pinned, not just what it happens to match.
+      const suffix = String.raw`a.b$c(d)[e]|f*g+h?i^j{2}k\l-m`
+      const expected = String.raw`a\.b\$c\(d\)\[e\]\|f\*g\+h\?i\^j\{2\}k\\l-m`
+
+      expect(buildDomainPattern({ suffix })).toBe(expected)
+      expect(new RegExp(`^${expected}$`).test(suffix)).toBe(true)
     })
   })
 

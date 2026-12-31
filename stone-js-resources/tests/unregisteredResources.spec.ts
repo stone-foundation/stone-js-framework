@@ -212,6 +212,36 @@ describe('what resolves, or may still be registered, starts and shapes', () => {
     expect((await get(app, '/api/users/1')).content).toEqual({ id: 1, name: 'Ada' })
   })
 
+  it('words the whole refusal exactly: the routes, their groups, the names that exist and what to do', () => {
+    // Read from the blueprint alone, so the message is the only thing under test.
+    const names = Object.fromEntries(Array.from({ length: 13 }, (_, index) => [`res${String(index).padStart(2, '0')}`, user]))
+    const blueprint = Config.create({
+      stone: {
+        resources: { registry: names },
+        router: {
+          definitions: [
+            { path: '/api', children: [{ path: '/users//:id', methods: ['GET', 'HEAD'], handler: () => 1, resource: 'usr' }] },
+            { path: '/me', method: 'POST', handler: () => 2, resource: 'me' },
+            { path: '/health', handler: () => 3, resource: 'status' }
+          ]
+        }
+      }
+    })
+
+    let error: Error | undefined
+    try { refuseUnregisteredResources({ blueprint } as never) } catch (e) { error = e as Error }
+
+    expect(error?.message).toBe(
+      'Some routes name a resource that is not registered, so each would answer 500 to every request:\n' +
+      '  - GET, HEAD /api/users/:id names `resource: \'usr\'`.\n' +
+      '  - POST /me names `resource: \'me\'`.\n' +
+      '  - GET /health names `resource: \'status\'`.\n' +
+      'Registered: res00, res01, res02, res03, res04, res05, res06, res07, res08, res09, res10, res11, and 1 more.\n' +
+      'Register the name (`@ApiResource(\'name\')` on a resource class, or ' +
+      '`blueprint.set(\'stone.resources.registry\', { name: … })`), or declare the resource inline on the route.'
+    )
+  })
+
   it('starts an application that declares no resource, with or without a route', async () => {
     await expect(start(defineRoutes([[() => 'ok', { path: '/healthy', method: 'GET' }]] as never))).resolves.toBeDefined()
     await expect(start()).resolves.toBeDefined()

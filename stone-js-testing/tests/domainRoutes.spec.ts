@@ -62,15 +62,13 @@ const send = async (url: string): Promise<{ status: number, body: any }> => {
 }
 
 describe('a route with a domain, on a real HTTP event', () => {
-  it('binds the host parameter and the path parameter together, over https', async () => {
-    const { status, body } = await send('https://acme.example.com/dashboard/42')
-
-    expect(status).toBe(200)
-    expect(body).toMatchObject({ route: 'tenant-dashboard', tenant: 'acme', id: '42' })
-  })
-
-  it('binds them the same over http', async () => {
-    const { status, body } = await send('http://acme.example.com/dashboard/42')
+  // The same route and the same parameters, reached by an address written three ways.
+  it.each([
+    ['binds the host parameter and the path parameter together, over https', 'https://acme.example.com/dashboard/42'],
+    ['binds them the same over http', 'http://acme.example.com/dashboard/42'],
+    ['matches a host written in capitals, which the URL lowercases', 'https://ACME.EXAMPLE.COM/dashboard/42']
+  ])('%s', async (_title, address) => {
+    const { status, body } = await send(address)
 
     expect(status).toBe(200)
     expect(body).toMatchObject({ route: 'tenant-dashboard', tenant: 'acme', id: '42' })
@@ -89,13 +87,6 @@ describe('a route with a domain, on a real HTTP event', () => {
     expect(status).toBe(200)
     expect(body.route).toBe('admin-dashboard')
     expect(body.tenant).toBeUndefined()
-  })
-
-  it('matches a host written in capitals, which the URL lowercases', async () => {
-    const { status, body } = await send('https://ACME.EXAMPLE.COM/dashboard/42')
-
-    expect(status).toBe(200)
-    expect(body).toMatchObject({ route: 'tenant-dashboard', tenant: 'acme', id: '42' })
   })
 
   it('accepts a trailing slash', async () => {

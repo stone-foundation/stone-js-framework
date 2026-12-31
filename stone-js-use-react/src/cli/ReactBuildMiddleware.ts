@@ -347,6 +347,9 @@ export const GenerateReactServerFileMiddleware = async (
     'utf-8'
   )
 
+  // Each pattern is written as a call of the entry's own `join`, so it is resolved at start.
+  const ignoredBundleFiles = SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')
+
   // Where the static files are is a fact about the build, not about where the server is started
   // from, so it is written into the entry: the directory this very file ends up in, which is the
   // client output (`index.html`, `assets/`) next to it. `import.meta.url` is read when the server
@@ -367,7 +370,7 @@ import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
       "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);",
       'const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));',
       "blueprint.setIf('stone.http.files.rootDir', __stoneHere);",
-      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')}]);`
+      `blueprint.add('stone.http.files.ignore', [${ignoredBundleFiles}]);`
     ].join('\n    ')
   )
 
@@ -576,7 +579,7 @@ const PRINT_URLS_ENV = 'STONE_PRINT_URLS'
  */
 function announcedOrigin (output: string): string | undefined {
   // `FORCE_COLOR` wraps the URL in escape sequences even on a pipe.
-  const text = output.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
+  const text = output.replace(new RegExp(String.raw`${String.fromCodePoint(27)}\[[0-9;]*m`, 'g'), '')
   const candidate = /Local:\s+(https?:\/\/\S+)/.exec(text)?.[1] ?? /https?:\/\/(?:\[[0-9a-f:.]+\]|[^\s:/]+):\d+\S*/i.exec(text)?.[0]
 
   if (candidate === undefined) { return undefined }

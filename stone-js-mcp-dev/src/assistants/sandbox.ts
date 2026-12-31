@@ -56,7 +56,8 @@ export class Sandbox {
     const absolute = this.resolve(path)
     if (!existsSync(absolute)) { return 'none' }
     const stat = lstatSync(realpathSync(absolute))
-    return stat.isDirectory() ? 'dir' : stat.isFile() ? 'file' : 'other'
+    if (stat.isDirectory()) { return 'dir' }
+    return stat.isFile() ? 'file' : 'other'
   }
 
   /** The text of a file, or `undefined` when it does not exist. */

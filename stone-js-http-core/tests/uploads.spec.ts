@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { readdirSync, rmSync } from 'node:fs'
 import { SetupError } from '@stone-js/core'
 import { HttpError } from '../src/errors/HttpError'
+import { UploadLimitError } from '../src/errors/UploadLimitError'
 import { getFilesUploads, resolveUploadLimits } from '../src/utils'
 
 /**
@@ -140,6 +141,29 @@ describe('getFilesUploads', () => {
   ])('refuses a request with more %s than the limit', async (_name, limits, request) => {
     await expect(getFilesUploads(request, { prefix: PREFIX, limits })).rejects.toMatchObject({ statusCode: 413 })
     expect(leftovers()).toEqual([])
+  })
+
+  it.each([
+    ['fileSize', { fileSize: '1kb' }, 1024, multipart({}, [{ field: 'doc', name: 'big.txt', content: 'x'.repeat(2000) }]), 'Uploaded file "big.txt" exceeds the allowed size limit.'],
+    ['fieldSize', { fieldSize: '100b' }, 100, multipart({ note: 'y'.repeat(500) }), 'Form field "note" exceeds the allowed size limit.'],
+    ['files', { files: 1 }, 1, multipart({}, [{ field: 'a', name: 'a.txt', content: '1' }, { field: 'b', name: 'b.txt', content: '2' }]), 'Too many files uploaded.'],
+    ['fields', { fields: 1 }, 1, multipart({ a: '1', b: '2' }), 'Too many form fields.'],
+    ['parts', { parts: 1 }, 1, multipart({ a: '1', b: '2' }), 'Too many multipart parts.']
+  ])('names the %s limit that refused the request, and its value, on the error', async (limit, limits, maximum, request, message) => {
+    const refusal = await getFilesUploads(request, { prefix: PREFIX, limits }).catch((error: unknown) => error)
+
+    expect(refusal).toBeInstanceOf(UploadLimitError)
+    expect(refusal).toMatchObject({ limit, maximum, statusCode: 413, message })
+  })
+
+  it('answers as the HttpError it was: same name, same status, same status message', async () => {
+    // Error handlers are matched by name, so the refusal must keep answering to `HttpError`.
+    const request = multipart({ a: '1', b: '2' })
+
+    const refusal = await getFilesUploads(request, { prefix: PREFIX, limits: { fields: 1 } }).catch((error: unknown) => error)
+
+    expect(refusal).toBeInstanceOf(HttpError)
+    expect(refusal).toMatchObject({ name: 'HttpError', statusCode: 413, statusMessage: 'Payload Too Large' })
   })
 
   it('does not rewrite the options it is given', async () => {

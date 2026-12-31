@@ -85,6 +85,127 @@ function constructorName (value: object): string {
   return typeof name === 'string' && name.length > 0 ? name : 'Object'
 }
 
+/** What one {@link sanitize} call carries from value to value: its bounds, what is left of its budget, where it has been. */
+interface SanitizeState {
+  /** Deepest nesting walked. */
+  maxDepth: number
+  /** Most values kept (and what each entry of the root gets when `budgetPerEntry` is set). */
+  maxNodes: number
+  /** Longest string kept, in characters. */
+  maxString: number
+  /** Whether every entry of the root value has its own budget of values. */
+  budgetPerEntry: boolean
+  /** How many values may still be kept. */
+  budget: number
+  /** Receives one entry for everything that was cut or replaced. */
+  truncated: Truncation[]
+  /** The containers being walked, with where each sits, to spot one that contains itself. */
+  ancestors: Map<object, string>
+}
+
+/** Say that a value was cut or replaced. */
+function recordCut (state: SanitizeState, path: string, reason: Truncation['reason'], detail: string): void {
+  state.truncated.push({ path, reason, detail })
+}
+
+/** Where a value sits, for a message: the root has no path, so it is named. */
+const labelOf = (path: string): string => path.length > 0 ? path : '(root)'
+
+/** The path of an entry of a record, under the path of the record. */
+const entryPath = (path: string, key: string): string => path.length > 0 ? `${path}.${key}` : key
+
+/** A string, shortened when it is longer than the bound, and the cut reported. */
+function boundedText (state: SanitizeState, value: string, path: string): string {
+  if (value.length <= state.maxString) { return value }
+  recordCut(state, path, 'string', `${String(value.length)} characters, ${String(state.maxString)} kept`)
+  return `${value.slice(0, state.maxString)}…[truncated: ${String(value.length - state.maxString)} more characters]`
+}
+
+/** What a value that is not an object is written as: a string is bounded, a function is a label, the rest are as they are. */
+function scalarForm (state: SanitizeState, current: unknown, path: string): unknown {
+  switch (typeof current) {
+    case 'string': return boundedText(state, current, path)
+    case 'bigint': return `${String(current)}n`
+    case 'symbol': return current.toString()
+    case 'function': return `[Function: ${current.name.length > 0 ? current.name : 'anonymous'}]`
+    default: return current
+  }
+}
+
+/** The items of an array, as many as the budget allows, with a marker for the ones left out. */
+function walkItems (state: SanitizeState, items: unknown[], path: string, depth: number): unknown[] {
+  const out: unknown[] = []
+  for (const [index, item] of items.entries()) {
+    if (state.budget <= 0) {
+      recordCut(state, path, 'size', `${String(index)} of ${String(items.length)} items kept`)
+      out.push(`[truncated: ${String(items.length - index)} more items]`)
+      break
+    }
+    out.push(walkValue(state, item, `${path}[${String(index)}]`, depth + 1))
+  }
+  return out
+}
+
+/** The entries of a record, as many as the budget allows, with a marker for the ones left out. */
+function walkEntries (state: SanitizeState, record: Record<string, unknown>, path: string, depth: number): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  const entries = Object.entries(record)
+  for (const [index, [key, val]] of entries.entries()) {
+    if (depth === 0 && state.budgetPerEntry) { state.budget = state.maxNodes }
+    if (state.budget <= 0) {
+      recordCut(state, path, 'size', `${String(index)} of ${String(entries.length)} entries kept`)
+      out['[truncated]'] = `${String(entries.length - index)} more entries`
+      break
+    }
+    // A secret is never walked, so nothing inside it can leak and none of it is counted.
+    out[key] = SECRET_KEY.test(key) ? '[redacted]' : walkValue(state, val, entryPath(path, key), depth + 1)
+  }
+  return out
+}
+
+/** An array or a bare record: followed, unless it is one already being followed or sits too deep. */
+function walkContainer (state: SanitizeState, current: object, path: string, depth: number): unknown {
+  const seenAt = state.ancestors.get(current)
+  if (seenAt !== undefined) {
+    recordCut(state, path, 'circular', seenAt)
+    return `[circular: ${seenAt}]`
+  }
+
+  if (depth >= state.maxDepth) {
+    recordCut(state, path, 'depth', `nesting deeper than ${String(state.maxDepth)}`)
+    return `[truncated: nesting deeper than ${String(state.maxDepth)}]`
+  }
+
+  state.ancestors.set(current, labelOf(path))
+
+  try {
+    return Array.isArray(current)
+      ? walkItems(state, current, path, depth)
+      : walkEntries(state, current as Record<string, unknown>, path, depth)
+  } finally {
+    state.ancestors.delete(current)
+  }
+}
+
+/** What an object is written as: `null` as it is, a `RegExp` or a `Date` as text, an instance of a class as its label, and a container is followed. */
+function objectForm (state: SanitizeState, current: object | null, path: string, depth: number): unknown {
+  if (current === null) { return current }
+  if (current instanceof RegExp) { return current.toString() }
+  if (current instanceof Date) { return Number.isNaN(current.getTime()) ? 'Invalid Date' : current.toISOString() }
+  if (!Array.isArray(current) && !isPlainObject(current)) { return `[${constructorName(current)}]` }
+
+  return walkContainer(state, current, path, depth)
+}
+
+/** One value of a {@link sanitize} walk, counted against the budget. */
+function walkValue (state: SanitizeState, current: unknown, path: string, depth: number): unknown {
+  state.budget--
+
+  return typeof current === 'object'
+    ? objectForm(state, current, path, depth)
+    : scalarForm(state, current, path)
+}
+
 /**
  * Produce a JSON-safe, secret-redacted copy of a config value.
  *
@@ -103,86 +224,17 @@ function constructorName (value: object): string {
  * @returns A serializable value.
  */
 export function sanitize (value: unknown, options: SanitizeOptions = {}): unknown {
-  const maxDepth = options.maxDepth ?? MAX_DEPTH
   const maxNodes = options.maxNodes ?? MAX_NODES
-  const maxString = options.maxString ?? MAX_STRING
-  const truncated = options.truncated ?? []
-  const ancestors = new Map<object, string>()
-  let budget = maxNodes
 
-  const cut = (path: string, reason: Truncation['reason'], detail: string): void => { truncated.push({ path, reason, detail }) }
-  const label = (path: string): string => path.length > 0 ? path : '(root)'
-
-  const text = (value: string, path: string): string => {
-    if (value.length <= maxString) { return value }
-    cut(path, 'string', `${String(value.length)} characters, ${String(maxString)} kept`)
-    return `${value.slice(0, maxString)}…[truncated: ${String(value.length - maxString)} more characters]`
-  }
-
-  const walk = (current: unknown, path: string, depth: number): unknown => {
-    budget--
-
-    switch (typeof current) {
-      case 'string': return text(current, path)
-      case 'bigint': return `${String(current)}n`
-      case 'symbol': return current.toString()
-      case 'function': return `[Function: ${current.name.length > 0 ? current.name : 'anonymous'}]`
-      case 'object': break
-      default: return current
-    }
-
-    if (current === null) { return current }
-    if (current instanceof RegExp) { return current.toString() }
-    if (current instanceof Date) { return Number.isNaN(current.getTime()) ? 'Invalid Date' : current.toISOString() }
-
-    const isArray = Array.isArray(current)
-    if (!isArray && !isPlainObject(current)) { return `[${constructorName(current)}]` }
-
-    const seenAt = ancestors.get(current)
-    if (seenAt !== undefined) {
-      cut(path, 'circular', seenAt)
-      return `[circular: ${seenAt}]`
-    }
-
-    if (depth >= maxDepth) {
-      cut(path, 'depth', `nesting deeper than ${String(maxDepth)}`)
-      return `[truncated: nesting deeper than ${String(maxDepth)}]`
-    }
-
-    ancestors.set(current, label(path))
-
-    try {
-      if (isArray) {
-        const items: unknown[] = []
-        for (const [index, item] of current.entries()) {
-          if (budget <= 0) {
-            cut(path, 'size', `${String(index)} of ${String(current.length)} items kept`)
-            items.push(`[truncated: ${String(current.length - index)} more items]`)
-            break
-          }
-          items.push(walk(item, `${path}[${String(index)}]`, depth + 1))
-        }
-        return items
-      }
-
-      const out: Record<string, unknown> = {}
-      const entries = Object.entries(current as Record<string, unknown>)
-      for (const [index, [key, val]] of entries.entries()) {
-        if (depth === 0 && options.budgetPerEntry === true) { budget = maxNodes }
-        if (budget <= 0) {
-          cut(path, 'size', `${String(index)} of ${String(entries.length)} entries kept`)
-          out['[truncated]'] = `${String(entries.length - index)} more entries`
-          break
-        }
-        out[key] = SECRET_KEY.test(key) ? '[redacted]' : walk(val, path.length > 0 ? `${path}.${key}` : key, depth + 1)
-      }
-      return out
-    } finally {
-      ancestors.delete(current)
-    }
-  }
-
-  return walk(value, options.path ?? '', 0)
+  return walkValue({
+    maxNodes,
+    maxDepth: options.maxDepth ?? MAX_DEPTH,
+    maxString: options.maxString ?? MAX_STRING,
+    budgetPerEntry: options.budgetPerEntry === true,
+    budget: maxNodes,
+    truncated: options.truncated ?? [],
+    ancestors: new Map<object, string>()
+  }, value, options.path ?? '', 0)
 }
 
 /** Remove `undefined` and empty arrays from an object, so tool output stays terse. */
@@ -200,7 +252,7 @@ function clean (obj: Record<string, unknown>): Record<string, unknown> {
 type RouteRecord = Record<string, unknown>
 
 /** What a route entry shows as a field of its own. Anything else a definition carries is an option. */
-const ROUTE_FIELDS = ['name', 'path', 'method', 'methods', 'handler', 'middleware', 'excludeMiddleware', 'children', 'prefix']
+const ROUTE_FIELDS = new Set(['name', 'path', 'method', 'methods', 'handler', 'middleware', 'excludeMiddleware', 'children', 'prefix'])
 
 /** Most levels of groups inside groups followed. A safety net: the router itself stops at `maxDepth`. */
 const MAX_GROUP_DEPTH = 64
@@ -277,8 +329,11 @@ function handlerName (route: RouteRecord): string | undefined {
 
   const { action, isClass } = route.handler as { action?: unknown, isClass?: unknown }
   const name = moduleName(route.handler)
+  const actionName = typeof action === 'string' ? action : undefined
 
-  return isClass === true || typeof action === 'string' ? `${name}@${typeof action === 'string' ? action : 'handle'}` : name
+  // A class, or a handler that names its action, is told by the action it runs; any other is just its name.
+  if (isClass !== true && actionName === undefined) { return name }
+  return `${name}@${actionName ?? 'handle'}`
 }
 
 /**
@@ -290,7 +345,7 @@ function handlerName (route: RouteRecord): string | undefined {
  * @returns The terse, serializable entry.
  */
 function routeEntry (route: RouteRecord, method: unknown, prefix: string): RouteRecord {
-  const options = Object.fromEntries(Object.entries(route).filter(([key]) => !ROUTE_FIELDS.includes(key)))
+  const options = Object.fromEntries(Object.entries(route).filter(([key]) => !ROUTE_FIELDS.has(key)))
   const own = route.prefix === false ? undefined : (route.prefix ?? prefix)
   const name = typeof route.name === 'string' ? route.name.split('.').filter((part) => part.length > 0).join('.') : ''
 
@@ -313,6 +368,31 @@ interface RouteWalk {
   composable: string[]
   /** The entries, in declaration order. */
   routes: RouteRecord[]
+}
+
+/**
+ * List the routes one route (a path of a definition, already folded into its group) makes: one entry
+ * per method when it is a route, or the routes of its children when it is a group.
+ *
+ * @param group - The definition.
+ * @param path - One of the paths the definition answers.
+ * @param parent - The group enclosing the definition, already merged.
+ * @param walk - What does not change during the walk, and where the entries go.
+ * @param ancestors - The groups being walked, to spot one that contains itself.
+ */
+function collectRoute (group: RouteRecord, path: unknown, parent: RouteRecord | undefined, walk: RouteWalk, ancestors: object[]): void {
+  const own: RouteRecord = { ...group, path }
+  const merged = parent === undefined ? own : mergeRoute(parent, own, walk.composable)
+  const children = asList(group.children)
+
+  if (children.length === 0) {
+    const methods = asList([merged.method, merged.methods]).filter(isFilled)
+    for (const method of methods.length > 0 ? methods : ['GET']) { walk.routes.push(routeEntry(merged, method, walk.prefix)) }
+  } else if (ancestors.length >= MAX_GROUP_DEPTH) {
+    walk.routes.push({ path: canonicalPath(merged.path), note: `route groups nested deeper than ${String(MAX_GROUP_DEPTH)}: the routes inside are not listed` })
+  } else {
+    collectRoutes(children, merged, walk, [...ancestors, group])
+  }
 }
 
 /**
@@ -347,20 +427,7 @@ function collectRoutes (definitions: unknown, parent: RouteRecord | undefined, w
       continue
     }
 
-    for (const path of asList(group.path).filter(isFilled)) {
-      const own: RouteRecord = { ...group, path }
-      const merged = parent === undefined ? own : mergeRoute(parent, own, walk.composable)
-      const children = asList(group.children)
-
-      if (children.length === 0) {
-        const methods = asList([merged.method, merged.methods]).filter(isFilled)
-        for (const method of methods.length > 0 ? methods : ['GET']) { walk.routes.push(routeEntry(merged, method, walk.prefix)) }
-      } else if (ancestors.length >= MAX_GROUP_DEPTH) {
-        walk.routes.push({ path: canonicalPath(merged.path), note: `route groups nested deeper than ${String(MAX_GROUP_DEPTH)}: the routes inside are not listed` })
-      } else {
-        collectRoutes(children, merged, walk, [...ancestors, group])
-      }
-    }
+    for (const path of asList(group.path).filter(isFilled)) { collectRoute(group, path, parent, walk, ancestors) }
   }
 }
 

@@ -80,6 +80,12 @@ function summarize (entries: ReportEntry[], dryRun: boolean): string {
     .join(', ')
 }
 
+/** What the last line of the report says the run came to. */
+function outcomeOf (entries: ReportEntry[], refused: boolean, dryRun: boolean): string {
+  if (refused) { return dryRun ? 'refused, a real run would write nothing' : 'refused, nothing was written' }
+  return `${dryRun ? 'dry run, nothing was written: ' : ''}${summarize(entries, dryRun)}`
+}
+
 /**
  * Install what an AI assistant needs to help build with Stone.js, inside the project root: the MCP
  * server entry in the assistant's own project file, the skills the installed package ships, and a
@@ -169,7 +175,7 @@ export function initForAssistants (options: AssistantInitOptions): AssistantInit
   const lines = [`mcp: ${dryRun ? 'dry run for' : 'installing for'} ${targets.map((target) => target.id).join(', ')}${dryRun ? ', nothing will be written' : ''}`]
   // A refusal writes nothing, so what the other lines say is what a run would have done.
   entries.forEach((entry) => lines.push(...describe(entry, dryRun || refused)))
-  lines.push(`mcp: ${refused ? (dryRun ? 'refused, a real run would write nothing' : 'refused, nothing was written') : `${dryRun ? 'dry run, nothing was written: ' : ''}${summarize(entries, dryRun)}`}`)
+  lines.push(`mcp: ${outcomeOf(entries, refused, dryRun)}`)
   targets.forEach((target) => { if (target.note !== undefined) { lines.push(`mcp: ${target.note}`) } })
   if (!dryRun && !refused && entries.some((entry) => entry.outcome === 'created' || entry.outcome === 'updated')) {
     lines.push('mcp: restart your assistant session so it picks the new files up')

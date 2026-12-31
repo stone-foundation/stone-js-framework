@@ -107,6 +107,20 @@ describe('knowledge base', () => {
     expect(kinds.size).toBeGreaterThan(1)
   })
 
+  it.each(['stone', 'edge', ' EDGE ', 'continuum', 'never', 'orm', 'why', 'a', 'zzzz-nothing'])('lists what %j matches by kind, each kind in the order it is written, with the titles and texts it shows', (query) => {
+    const q = query.trim().toLowerCase()
+    const has = (text: string): boolean => text.toLowerCase().includes(q)
+    const expected = [
+      ...knowledgeBase.concepts.filter((c) => has(c.id) || has(c.title) || has(c.summary)).map((c) => ({ kind: 'concept', title: c.title, text: c.summary })),
+      ...knowledgeBase.modules.filter((m) => has(m.package) || has(m.summary)).map((m) => ({ kind: 'module', title: m.package, text: m.summary })),
+      ...knowledgeBase.pitfalls.filter((p) => has(p.id) || has(p.never) || has(p.always) || has(p.why)).map((p) => ({ kind: 'pitfall', title: `Never: ${p.never}`, text: `Always: ${p.always} Why: ${p.why}` })),
+      ...knowledgeBase.bestPractices.filter((b) => has(b.rule) || has(b.why)).map((b) => ({ kind: 'best-practice', title: b.rule, text: b.why })),
+      ...knowledgeBase.gaps.filter((g) => has(g.name) || has(g.note)).map((g) => ({ kind: 'gap', title: g.name, text: g.note }))
+    ]
+
+    expect(searchKnowledge(query)).toEqual(expected)
+  })
+
   it('matches concepts, pitfalls, best-practices and gaps too', () => {
     expect(searchKnowledge('continuum').some((r) => r.kind === 'concept')).toBe(true)
     expect(searchKnowledge('experimentalDecorators').some((r) => r.kind === 'pitfall')).toBe(true)

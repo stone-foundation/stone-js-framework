@@ -40,25 +40,43 @@ describe('spec:check', () => {
   beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'spec-check-')) })
   afterEach(() => { rmSync(root, { recursive: true, force: true }) })
 
-  it('passes when every criterion has a test and every test cites a criterion', () => {
-    const run = check("it('AC-1: first', () => {})\nit('AC-2: second', () => {})\n")
+  // What the check answers for one acceptance test file: its exit status, and a line of its report.
+  it.each<[string, string | undefined, number, string]>([
+    [
+      'passes when every criterion has a test and every test cites a criterion',
+      "it('AC-1: first', () => {})\nit('AC-2: second', () => {})\n",
+      0,
+      '2/2 criteria covered'
+    ],
+    [
+      'fails and names a criterion that has no test',
+      "it('AC-1: first', () => {})\n",
+      1,
+      'AC-2 (the second behaviour) has no test'
+    ],
+    [
+      'fails and names a test that cites an id the spec does not define',
+      "it('AC-1: first', () => {})\nit('AC-2: second', () => {})\nit('AC-7: stray', () => {})\n",
+      1,
+      'cites AC-7, which specs/001-demo.md does not define'
+    ],
+    [
+      'fails on an `only` that would stop the other tests from running',
+      "it.only('AC-1: first', () => {})\nit('AC-2: second', () => {})\n",
+      1,
+      '`only` on "AC-1: first"'
+    ],
+    [
+      'fails when a spec has no acceptance test file at all',
+      undefined,
+      1,
+      'has no acceptance test file. Expected tests/acceptance/demo.spec.ts'
+    ]
+  ])('%s', (_title, testSource, status, reported) => {
+    const run = check(testSource)
 
-    expect(run.status).toBe(0)
-    expect(run.output).toContain('2/2 criteria covered')
-  })
-
-  it('fails and names a criterion that has no test', () => {
-    const run = check("it('AC-1: first', () => {})\n")
-
-    expect(run.status).toBe(1)
-    expect(run.output).toContain('AC-2 (the second behaviour) has no test')
-  })
-
-  it('fails and names a test that cites an id the spec does not define', () => {
-    const run = check("it('AC-1: first', () => {})\nit('AC-2: second', () => {})\nit('AC-7: stray', () => {})\n")
-
-    expect(run.status).toBe(1)
-    expect(run.output).toContain('cites AC-7, which specs/001-demo.md does not define')
+    expect(run.status).toBe(status)
+    expect(run.output).toContain(reported)
   })
 
   it('does not count a skipped test, a todo or a commented-out test', () => {
@@ -67,20 +85,6 @@ describe('spec:check', () => {
     expect(run.status).toBe(1)
     expect(run.output).toContain('AC-1 is skipped or marked todo')
     expect(run.output).toContain('AC-2 (the second behaviour) has no test')
-  })
-
-  it('fails on an `only` that would stop the other tests from running', () => {
-    const run = check("it.only('AC-1: first', () => {})\nit('AC-2: second', () => {})\n")
-
-    expect(run.status).toBe(1)
-    expect(run.output).toContain('`only` on "AC-1: first"')
-  })
-
-  it('fails when a spec has no acceptance test file at all', () => {
-    const run = check(undefined)
-
-    expect(run.status).toBe(1)
-    expect(run.output).toContain('has no acceptance test file. Expected tests/acceptance/demo.spec.ts')
   })
 
   it('cannot run without a specs directory', () => {

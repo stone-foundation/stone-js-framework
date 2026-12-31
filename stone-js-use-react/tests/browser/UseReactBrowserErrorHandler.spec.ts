@@ -42,6 +42,18 @@ describe('UseReactBrowserErrorHandler', () => {
     expect(result).toBe(context.rawResponseBuilder)
   })
 
+  it('rejects, rather than throws, when what was thrown is not an object: the adapter only has to await it', async () => {
+    Logger.getInstance = vi.fn().mockReturnValue({ error: vi.fn() })
+
+    const handler = new UseReactBrowserErrorHandler({ blueprint })
+    let answer: Promise<unknown> | undefined
+
+    // `throw undefined` reaches the error handler as is, and has no message to log.
+    expect(() => { answer = handler.handle(undefined, context) }).not.toThrow()
+    await expect(answer).rejects.toThrowError(TypeError)
+    expect(context.rawResponseBuilder.add).not.toHaveBeenCalled()
+  })
+
   it('calls buildAdapterErrorComponent and renderReactApp inside render()', async () => {
     const App = (): string => 'ErrorComponent'
     error.statusCode = undefined

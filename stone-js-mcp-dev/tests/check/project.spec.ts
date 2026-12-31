@@ -169,6 +169,55 @@ describe('readProject: sources', () => {
     expect(readProject(root).reflectMetadataFiles).toEqual(['app/a.ts', 'app/b.ts', 'app/c.js'])
   })
 
+  it.each([
+    ["import 'reflect-metadata'", true],
+    ['import "reflect-metadata"', true],
+    ["import 'reflect-metadata';", true],
+    ["import x from 'reflect-metadata'", true],
+    ["import * as Reflect from 'reflect-metadata'", true],
+    ["import { a, b } from \"reflect-metadata\"", true],
+    ["import {\n  a,\n  b\n} from 'reflect-metadata'", true],
+    ["  \t import 'reflect-metadata'", true],
+    ["export const a = 1\n\nimport 'reflect-metadata'", true],
+    ["import x from 'other'\nimport 'reflect-metadata'", true],
+    ["import {a}\nimport b from 'reflect-metadata'", true],
+    ["import  x  from  'reflect-metadata'", true],
+    ["import 'reflect-metadata\"", true],
+    ["import x from 'other'", false],
+    ["import x from 'reflect-metadata-extra'", false],
+    ["import 'reflect-metadat'", false],
+    ["const a = 1; import 'reflect-metadata'", false],
+    ["a import 'reflect-metadata'", false],
+    ['// import \'reflect-metadata\'', false],
+    ["import x; from 'reflect-metadata'", false],
+    ["important 'reflect-metadata'", false],
+    ["import'reflect-metadata'", false],
+    ["import x from'reflect-metadata'", false],
+    ["import from 'reflect-metadata'", false],
+    ["import 'reflect-metadata", false],
+    ['', false]
+  ])('tells whether %j imports reflect-metadata', (source, imports) => {
+    const root = makeProject({ 'app/a.ts': source })
+
+    expect(readProject(root).reflectMetadataFiles).toEqual(imports ? ['app/a.ts'] : [])
+  })
+
+  it.each([
+    ['blank lines', '\n'.repeat(100_000)],
+    ['indented blank lines', ' \n'.repeat(50_000)],
+    ['lines that open an import and never close it', 'import x\n'.repeat(50_000)],
+    ['an import followed by a wall of spaces', `import ${' '.repeat(50_000)}`],
+    ['imports and spaces', `${'import x\n'.repeat(25_000)}${' '.repeat(25_000)}`]
+  ])('reads a file of %s without backtracking over it, and still finds the import at its end', (_label, filler) => {
+    const root = makeProject({ 'app/hostile.ts': filler, 'app/real.ts': `${filler}\nimport 'reflect-metadata'\n` })
+
+    const started = performance.now()
+    const { reflectMetadataFiles } = readProject(root)
+
+    expect(performance.now() - started).toBeLessThan(2_000)
+    expect(reflectMetadataFiles).toEqual(['app/real.ts'])
+  }, 30_000)
+
   it('skips the folders that never hold the application\'s source', () => {
     const root = makeProject({
       'app/node_modules/pkg/index.ts': decorated,

@@ -78,10 +78,14 @@ describe('RealtimeClient connecting and reconnecting', () => {
       const client = clientFor({ reconnect: false })
       const connecting = client.connect()
       await flush()
-      ScriptedSocket.last.emit('error', new Error('connect ECONNREFUSED 127.0.0.1:9'))
+      const socketError = new Error('connect ECONNREFUSED 127.0.0.1:9')
+      ScriptedSocket.last.emit('error', socketError)
 
       await expect(connecting).rejects.toThrow('Could not connect to wss://x (connect ECONNREFUSED 127.0.0.1:9).')
       await expect(connecting).rejects.toBeInstanceOf(RealtimeError)
+      // An Error, not a bare value: a caller reads `.message` and `.cause` off whatever rejects.
+      await expect(connecting).rejects.toBeInstanceOf(Error)
+      await expect(connecting).rejects.toHaveProperty('cause', socketError)
       expect(client.connected).toBe(false)
     })
 

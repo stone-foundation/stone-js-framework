@@ -27,18 +27,67 @@ export function isUnset (value: unknown): value is undefined | null {
   return value === undefined || value === null
 }
 
+/** An object that says how it is written as a string, by something other than JavaScript's default. */
+interface WithStringForm {
+  toString: () => string
+}
+
+/**
+ * Whether an object has a string form of its own: a `toString` other than the default one, or a
+ * `Symbol.toPrimitive`. A `URL`, a `Date` or an array have one; a plain object, a class instance that
+ * does not define one and an object with no prototype have none.
+ *
+ * @param value - The object.
+ * @returns True when writing the object as a string gives more than `[object Object]`.
+ */
+function hasStringForm (value: object): value is WithStringForm {
+  if (Symbol.toPrimitive in value) { return true }
+  const toString: unknown = Reflect.get(value, 'toString')
+  return typeof toString === 'function' && toString !== Object.prototype.toString
+}
+
+/**
+ * The string a value of a head descriptor is written as, or `undefined` when there is none to write.
+ *
+ * A missing value has no string. A string, a number or an object that has a string form of its own
+ * (a `URL`, say) is that string. An object that has none would be written as JavaScript's default,
+ * `[object Object]`, which no page means: it is the same as a missing value, so no attribute and no
+ * text carries it, on the server and in the browser alike (and an object with no prototype, which
+ * cannot be converted at all, no longer throws).
+ *
+ * @param value - The value of the descriptor's field.
+ * @returns The string to write, or `undefined` for none.
+ */
+export function stringFormOf (value: unknown): string | undefined {
+  if (typeof value === 'object' || typeof value === 'function') {
+    return value !== null && hasStringForm(value) ? String(value) : undefined
+  }
+  return isUnset(value) ? undefined : String(value)
+}
+
+/**
+ * The text of an inline `<script>` or `<style>`: its content as a string, and nothing when it has none.
+ *
+ * @param content - The `content` of the descriptor.
+ * @returns The text to write.
+ */
+export function headText (content: unknown): string {
+  return stringFormOf(content) ?? ''
+}
+
 /**
  * What a `<meta>`, `<link>`, `<script>` or `<style>` attribute is written as.
  *
  * A missing value and `false` leave the attribute out, `true` writes it as a boolean attribute
- * (`<script async>`), anything else is its string.
+ * (`<script async>`), anything else is its string (see {@link stringFormOf}: an object with no string
+ * form of its own leaves the attribute out as well).
  *
  * @param value - The attribute value.
  * @returns `undefined` to leave the attribute out, `true` for a boolean attribute, or the string to write.
  */
 export function headAttributeValue (value: unknown): string | true | undefined {
   if (isUnset(value) || value === false) { return undefined }
-  return value === true ? true : String(value)
+  return value === true ? true : stringFormOf(value)
 }
 
 /**

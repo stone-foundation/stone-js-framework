@@ -55,7 +55,7 @@ function linkFor (name: string, prefix: string): Link {
 
 /** Escape what a Redis glob pattern would read as a wildcard, so that a prefix matches only itself. */
 function literal (text: string): string {
-  return text.replace(/[\\*?[\]]/g, '\\$&')
+  return text.replace(/[\\*?[\]]/g, String.raw`\$&`)
 }
 
 /**

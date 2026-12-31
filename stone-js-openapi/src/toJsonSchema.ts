@@ -227,22 +227,38 @@ function asOpenApi30 (schema: JsonSchema): JsonSchema {
   }
 
   nullableTypes(next)
-
-  if ('examples' in next) {
-    const [first] = Array.isArray(next.examples) ? next.examples : []
-    delete next.examples
-    if (first !== undefined && next.example === undefined) { next.example = first }
-  }
-
-  if ('const' in next) {
-    next.enum ??= [next.const]
-    delete next.const
-  }
+  singleExample(next)
+  constAsEnum(next)
 
   exclusiveBound(next, 'exclusiveMinimum', 'minimum', (exclusive, bound) => exclusive >= bound)
   exclusiveBound(next, 'exclusiveMaximum', 'maximum', (exclusive, bound) => exclusive <= bound)
 
   return sameMembers(schema, next) ? schema : next
+}
+
+/**
+ * Replace `examples` by the `example` 3.0 has: the first of them, unless the schema already gives one.
+ *
+ * @param schema - The schema, rewritten in place (it is a copy).
+ */
+function singleExample (schema: JsonSchema): void {
+  if (!('examples' in schema)) { return }
+
+  const [first] = Array.isArray(schema.examples) ? schema.examples : []
+  delete schema.examples
+  if (first !== undefined && schema.example === undefined) { schema.example = first }
+}
+
+/**
+ * Replace `const` by the one-value `enum` 3.0 has, unless the schema already lists its values.
+ *
+ * @param schema - The schema, rewritten in place (it is a copy).
+ */
+function constAsEnum (schema: JsonSchema): void {
+  if (!('const' in schema)) { return }
+
+  schema.enum ??= [schema.const]
+  delete schema.const
 }
 
 /** The schemas of a `properties` map, said the 3.0 way; the same map when none changed. */
@@ -258,12 +274,23 @@ function mapList (members: JsonSchema[]): JsonSchema[] {
 }
 
 /**
+ * The types a schema's `type` lists, when it says something 3.0 cannot: a list, or `null` alone.
+ *
+ * @param type - The `type` of the schema.
+ * @returns The listed types, or `undefined` for a `type` that 3.0 says as it is.
+ */
+function listedTypes (type: unknown): string[] | undefined {
+  if (Array.isArray(type)) { return type as string[] }
+  return type === 'null' ? ['null'] : undefined
+}
+
+/**
  * Replace a `type` that 3.0 cannot say: a list, or `null`.
  *
  * @param schema - The schema, rewritten in place (it is a copy).
  */
 function nullableTypes (schema: JsonSchema): void {
-  const listed = Array.isArray(schema.type) ? schema.type as string[] : schema.type === 'null' ? ['null'] : undefined
+  const listed = listedTypes(schema.type)
 
   if (listed === undefined) { return }
 

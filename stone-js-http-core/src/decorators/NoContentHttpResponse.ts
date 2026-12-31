@@ -25,6 +25,6 @@ import { methodDecoratorLegacyWrapper } from '@stone-js/core'
 export const NoContentHttpResponse = <T extends Function = Function>(headers: HeadersType = {}): MethodDecorator => {
   return methodDecoratorLegacyWrapper<T>(<TFunction>(target: T, context: ClassMethodDecoratorContext<T>): TFunction => {
     declareResponseStatus(context as ClassMethodDecoratorContext, HTTP_NO_CONTENT)
-    return decoratorResponseCallback(target, async () => noContentHttpResponse(headers))
+    return decoratorResponseCallback(target, () => noContentHttpResponse(headers))
   })
 }

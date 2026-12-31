@@ -20,6 +20,7 @@ import {
 import { escapeHtml, serializeHead, sanitizeAttrName, serializeAttributes, replacePlaceholder } from './head'
 import {
   isUnset,
+  headText,
   splitClassTokens,
   joinClassValues,
   liveAttributeValue,
@@ -155,7 +156,7 @@ function replaceAttributes (el: Element, descriptor: object, textKey?: string): 
  * @returns True when the element had to change.
  */
 function syncText (el: Element, content: unknown): boolean {
-  const text = isUnset(content) ? '' : String(content)
+  const text = headText(content)
   if (el.textContent === text) { return false }
   el.textContent = text
   return true
@@ -282,7 +283,7 @@ export function applyLink (document: Document, link: LinkDescriptor): void {
  */
 function findScript (document: Document, script: ScriptDescriptor, taken: ReadonlySet<Element>): HTMLScriptElement | undefined {
   const wanted = wantedAttributes(script, 'content')
-  const text = isUnset(script.content) ? '' : String(script.content)
+  const text = headText(script.content)
 
   const managed = isUnset(script.src)
     // `data-stone-head=""` is what scripts carry; JSON-LD blocks carry `"true"` and are not scripts of the head.
@@ -348,7 +349,7 @@ export function applyScript (document: Document, script: ScriptDescriptor): void
  * @param style - The style descriptor.
  */
 export function applyStyle (document: Document, style: StyleDescriptor): void {
-  const text = isUnset(style.content) ? '' : String(style.content)
+  const text = headText(style.content)
   const existing = Array.from(document.head.querySelectorAll<HTMLStyleElement>(`style[${STONE_HEAD_ATTR}]`))
     .find(s => s.textContent === text)
 
@@ -400,7 +401,7 @@ function applyBase (document: Document, base: NonNullable<HeadContext['base']>):
 export function applyJsonLd (document: Document, data: Record<string, unknown>): void {
   const json = JSON.stringify(data)
   // The server writes `<` as `\u003C` in a block, so a block it wrote (and that was taken over) holds that text.
-  const served = json.replace(/</g, String.raw`\u003C`)
+  const served = json.replaceAll('<', String.raw`\u003C`)
   const present = Array.from(document.head.querySelectorAll(`script[type="application/ld+json"][${STONE_HEAD_ATTR}="true"]`))
 
   if (present.some(el => el.textContent === json || el.textContent === served)) { return }
@@ -428,7 +429,12 @@ const ADDED_CLASS_TOKENS = Symbol.for('@stone-js/use-view:added-class-tokens')
  */
 function addedClassTokens (): WeakMap<Element, string[]> {
   const registry = globalThis as unknown as Record<symbol, WeakMap<Element, string[]> | undefined>
-  return (registry[ADDED_CLASS_TOKENS] ??= new WeakMap<Element, string[]>())
+  const existing = registry[ADDED_CLASS_TOKENS]
+  if (existing !== undefined) { return existing }
+
+  const created = new WeakMap<Element, string[]>()
+  registry[ADDED_CLASS_TOKENS] = created
+  return created
 }
 
 /**
@@ -447,15 +453,15 @@ function applyClassTokens (element: Element, value: string): void {
   const wanted = splitClassTokens(value)
   const added = addedClassTokens()
   const previous = added.get(element)
-  const live = Array.from(element.classList)
+  const live = new Set(element.classList)
 
-  const stale = (previous ?? []).filter(token => live.includes(token) && !wanted.includes(token))
-  const missing = wanted.filter(token => !live.includes(token))
+  const stale = (previous ?? []).filter(token => live.has(token) && !wanted.includes(token))
+  const missing = wanted.filter(token => !live.has(token))
 
   if (stale.length > 0) { element.classList.remove(...stale) }
   if (missing.length > 0) { element.classList.add(...missing) }
 
-  added.set(element, wanted.filter(token => previous === undefined || previous.includes(token) || !live.includes(token)))
+  added.set(element, wanted.filter(token => previous === undefined || previous.includes(token) || !live.has(token)))
 }
 
 /**
@@ -559,6 +565,71 @@ const OPENING_TAG: Record<'html' | 'body', RegExp> = {
 const isSpace = (char: string | undefined): boolean => char === ' ' || char === '\t' || char === '\n' || char === '\f' || char === '\r'
 
 /**
+ * The offset of the first character at or after `from` that is not whitespace.
+ *
+ * @param html - The HTML string.
+ * @param from - Where to start.
+ * @returns The offset (the end of the string when only whitespace is left).
+ */
+function skipSpaces (html: string, from: number): number {
+  let at = from
+  while (isSpace(html[at])) { at++ }
+  return at
+}
+
+/**
+ * The offset where an attribute name ends: at whitespace, `/`, `>` or `=`, or at the end of the string.
+ *
+ * @param html - The HTML string.
+ * @param from - Where to start, after the first character of the name.
+ * @returns The offset just after the name.
+ */
+function endOfAttributeName (html: string, from: number): number {
+  let at = from
+  while (at < html.length && !isSpace(html[at]) && html[at] !== '/' && html[at] !== '>' && html[at] !== '=') { at++ }
+  return at
+}
+
+/**
+ * Read the value that may follow an attribute name: after an `=` (whitespace allowed on both sides),
+ * double-quoted, single-quoted or unquoted. An attribute with no `=` has no value and ends with its name.
+ *
+ * @param html - The HTML string.
+ * @param nameEnd - The offset just after the attribute name.
+ * @returns The value as written and the offset just after the attribute, or `undefined` for a quote that never closes.
+ */
+function readAttributeValue (html: string, nameEnd: number): { value: string, end: number } | undefined {
+  const equals = skipSpaces(html, nameEnd)
+  if (html[equals] !== '=') { return { value: '', end: nameEnd } }
+
+  const cursor = skipSpaces(html, equals + 1)
+  const quote = html[cursor]
+
+  if (quote === '"' || quote === "'") {
+    const close = html.indexOf(quote, cursor + 1)
+    return close === -1 ? undefined : { value: html.slice(cursor + 1, close), end: close + 1 }
+  }
+
+  let end = cursor
+  while (end < html.length && !isSpace(html[end]) && html[end] !== '>') { end++ }
+  return { value: html.slice(cursor, end), end }
+}
+
+/**
+ * Read the attribute that begins at an offset of an opening tag.
+ *
+ * @param html - The HTML string.
+ * @param start - The offset of the first character of the attribute.
+ * @returns The attribute, or `undefined` when its value opens a quote that never closes.
+ */
+function readAttribute (html: string, start: number): TemplateAttribute | undefined {
+  // The first character of the name is taken whatever it is, so a stray `=` starts a name as it does in a browser.
+  const nameEnd = endOfAttributeName(html, start + 1)
+  const read = readAttributeValue(html, nameEnd)
+  return read === undefined ? undefined : { name: html.slice(start, nameEnd), value: read.value, start, end: read.end }
+}
+
+/**
  * Locate the first opening tag of an element in an HTML string and read its attributes.
  *
  * The scan follows the HTML tokenizer's rules for an opening tag: an attribute value may be
@@ -584,35 +655,11 @@ function parseOpeningTag (html: string, tag: 'html' | 'body'): OpeningTag | unde
     if (char === '>') { return { attributesStart, end: at, attributes } }
     if (isSpace(char) || char === '/') { at++; continue }
 
-    // The name. Its first character is taken whatever it is, so a stray `=` starts a name as it does in a browser.
-    const start = at++
-    while (at < html.length && !isSpace(html[at]) && html[at] !== '/' && html[at] !== '>' && html[at] !== '=') { at++ }
-    const name = html.slice(start, at)
+    const attribute = readAttribute(html, at)
+    if (attribute === undefined) { return undefined }
 
-    // The value, if an `=` follows (whitespace allowed on both sides).
-    let cursor = at
-    while (isSpace(html[cursor])) { cursor++ }
-    let value = ''
-    let end = at
-
-    if (html[cursor] === '=') {
-      cursor++
-      while (isSpace(html[cursor])) { cursor++ }
-      const quote = html[cursor]
-      if (quote === '"' || quote === "'") {
-        const close = html.indexOf(quote, cursor + 1)
-        if (close === -1) { return undefined }
-        value = html.slice(cursor + 1, close)
-        end = close + 1
-      } else {
-        end = cursor
-        while (end < html.length && !isSpace(html[end]) && html[end] !== '>') { end++ }
-        value = html.slice(cursor, end)
-      }
-      at = end
-    }
-
-    attributes.push({ name, value, start, end })
+    attributes.push(attribute)
+    at = attribute.end
   }
 
   return undefined
@@ -642,12 +689,117 @@ function serializeAttribute (name: string, value: string): string {
  * @returns The replacement attribute, or `undefined` when the head adds no token (so the template's own text stays).
  */
 function mergeClass (attribute: TemplateAttribute, headValue: string): string | undefined {
-  const tokens = new Set(splitClassTokens(attribute.value).map(t => t.replace(/"/g, '&quot;')))
+  const tokens = new Set(splitClassTokens(attribute.value).map(t => t.replaceAll('"', '&quot;')))
   const known = tokens.size
 
   for (const token of splitClassTokens(headValue)) { tokens.add(escapeHtml(token)) }
 
   return tokens.size === known ? undefined : `${attribute.name}="${[...tokens].join(' ')}"`
+}
+
+/**
+ * The attributes a head asks to write on an element, by lower-case name, each with the spelling it was
+ * given. A value that is missing (`undefined` or `null`) is not written, so the template's own stays;
+ * two spellings of `class` are joined, the later one's tokens after the earlier one's.
+ *
+ * @param attributes - The head's attribute map.
+ * @returns The name as spelled and the value, by lower-case name.
+ */
+function wantedElementAttributes (attributes: NonNullable<HeadContext['htmlAttributes']>): Map<string, [string, string]> {
+  const wanted = new Map<string, [string, string]>()
+
+  for (const [name, value] of Object.entries(attributes)) {
+    const key = sanitizeAttrName(name).toLowerCase()
+    if (key === '' || isUnset(value)) { continue }
+
+    const earlier = wanted.get(key)
+    wanted.set(key, [name, key === 'class' && earlier !== undefined ? joinClassValues(earlier[1], value) : value])
+  }
+
+  return wanted
+}
+
+/**
+ * Group the attributes of an opening tag by lower-case name, in source order.
+ *
+ * @param attributes - The attributes of the tag.
+ * @returns The attributes that share a name, by that name.
+ */
+function groupByName (attributes: TemplateAttribute[]): Map<string, TemplateAttribute[]> {
+  const present = new Map<string, TemplateAttribute[]>()
+
+  for (const attribute of attributes) {
+    const key = attribute.name.toLowerCase()
+    const same = present.get(key)
+    if (same === undefined) { present.set(key, [attribute]) } else { same.push(attribute) }
+  }
+
+  return present
+}
+
+/**
+ * The text replacement that removes an attribute the template repeats, with the space before it.
+ *
+ * @param html - The HTML string.
+ * @param repeat - The repeated attribute.
+ * @returns The replacement.
+ */
+function removalOf (html: string, repeat: TemplateAttribute): Splice {
+  let start = repeat.start
+  while (isSpace(html[start - 1])) { start-- }
+  return { start, end: repeat.end, text: '' }
+}
+
+/**
+ * Decide what the head changes in the opening tag: which attributes of the template are replaced or
+ * removed, and which ones the template does not have and are added.
+ *
+ * @param html - The HTML string.
+ * @param wanted - The attributes the head asks for.
+ * @param present - The attributes of the template's tag, by lower-case name.
+ * @returns The replacements over the tag and the attributes to add at its end.
+ */
+function planElementEdits (
+  html: string,
+  wanted: Map<string, [string, string]>,
+  present: Map<string, TemplateAttribute[]>
+): { splices: Splice[], added: Array<[string, string]> } {
+  const splices: Splice[] = []
+  const added: Array<[string, string]> = []
+
+  for (const [key, [name, value]] of wanted) {
+    const [first, ...repeats] = present.get(key) ?? []
+    if (first === undefined) { added.push([name, value]); continue }
+
+    const text = key === 'class' ? mergeClass(first, value) : serializeAttribute(name, value)
+    if (text !== undefined) { splices.push({ start: first.start, end: first.end, text }) }
+
+    // A name the template repeats is invalid and ignored after its first use: remove the repeats.
+    for (const repeat of repeats) { splices.push(removalOf(html, repeat)) }
+  }
+
+  return { splices, added }
+}
+
+/**
+ * Write the planned edits into the HTML string: the replacements in source order, then the added
+ * attributes at the end of the opening tag.
+ *
+ * @param html - The HTML string.
+ * @param open - The opening tag the edits are for.
+ * @param edits - The replacements and the attributes to add.
+ * @returns The HTML string with the tag edited.
+ */
+function writeElementEdits (html: string, open: OpeningTag, edits: ReturnType<typeof planElementEdits>): string {
+  let out = ''
+  let cursor = 0
+
+  for (const splice of edits.splices.sort((a, b) => a.start - b.start)) {
+    out += html.slice(cursor, splice.start) + splice.text
+    cursor = splice.end
+  }
+
+  return out + html.slice(cursor, open.end) + serializeAttributes(Object.fromEntries(edits.added)) + html.slice(open.end)
 }
 
 /**
@@ -671,53 +823,13 @@ function mergeClass (attribute: TemplateAttribute, headValue: string): string | 
 function mergeElementAttributes (html: string, tag: 'html' | 'body', attributes: HeadContext['htmlAttributes']): string {
   if (attributes === undefined) { return html }
 
-  // An attribute without a value (`undefined` or `null`) is not written, so the template's own stays.
-  const wanted = new Map<string, [string, string]>()
-  for (const [name, value] of Object.entries(attributes)) {
-    const key = sanitizeAttrName(name).toLowerCase()
-    if (key === '' || isUnset(value)) { continue }
-
-    const earlier = wanted.get(key)
-    wanted.set(key, [name, key === 'class' && earlier !== undefined ? joinClassValues(earlier[1], value) : value])
-  }
+  const wanted = wantedElementAttributes(attributes)
   if (wanted.size === 0) { return html }
 
   const open = parseOpeningTag(html, tag)
   if (open === undefined) { return html }
 
-  const present = new Map<string, TemplateAttribute[]>()
-  for (const attribute of open.attributes) {
-    const key = attribute.name.toLowerCase()
-    const same = present.get(key)
-    if (same === undefined) { present.set(key, [attribute]) } else { same.push(attribute) }
-  }
-
-  const splices: Splice[] = []
-  const added: Array<[string, string]> = []
-
-  for (const [key, [name, value]] of wanted) {
-    const [first, ...repeats] = present.get(key) ?? []
-    if (first === undefined) { added.push([name, value]); continue }
-
-    const text = key === 'class' ? mergeClass(first, value) : serializeAttribute(name, value)
-    if (text !== undefined) { splices.push({ start: first.start, end: first.end, text }) }
-
-    // A name the template repeats is invalid and ignored after its first use: remove the repeats, with the space before each.
-    for (const repeat of repeats) {
-      let start = repeat.start
-      while (isSpace(html[start - 1])) { start-- }
-      splices.push({ start, end: repeat.end, text: '' })
-    }
-  }
-
-  let out = ''
-  let cursor = 0
-  for (const splice of splices.sort((a, b) => a.start - b.start)) {
-    out += html.slice(cursor, splice.start) + splice.text
-    cursor = splice.end
-  }
-
-  return out + html.slice(cursor, open.end) + serializeAttributes(Object.fromEntries(added)) + html.slice(open.end)
+  return writeElementEdits(html, open, planElementEdits(html, wanted, groupByName(open.attributes)))
 }
 
 /**

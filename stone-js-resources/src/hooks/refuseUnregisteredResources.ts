@@ -78,7 +78,10 @@ function describeRoute (definition: DefinitionLike, ancestors: string[]): string
   const methods = [...new Set([definition.method, definition.methods].flat().filter((method) => typeof method === 'string'))]
 
   // A route that names no method answers GET, as the route mapper reads it.
-  return `${methods.length === 0 ? 'GET' : methods.join(', ')} ${`/${[...ancestors, own].join('/')}`.replace(/\/{2,}/g, '/')}`
+  const verbs = methods.length === 0 ? 'GET' : methods.join(', ')
+  const path = `/${[...ancestors, own].join('/')}`.replace(/\/{2,}/g, '/')
+
+  return `${verbs} ${path}`
 }
 
 /**
@@ -151,9 +154,8 @@ export function refuseUnregisteredResources ({ blueprint }: AdapterHookListenerC
 
   const known = Object.keys(registry).sort((a, b) => a.localeCompare(b))
   const listed = known.slice(0, LISTED_NAMES).join(', ')
-  const registered = known.length === 0
-    ? 'No resource is registered.'
-    : `Registered: ${listed}${known.length > LISTED_NAMES ? `, and ${known.length - LISTED_NAMES} more` : ''}.`
+  const overflow = known.length > LISTED_NAMES ? `, and ${known.length - LISTED_NAMES} more` : ''
+  const registered = known.length === 0 ? 'No resource is registered.' : `Registered: ${listed}${overflow}.`
 
   throw new SetupError(
     'Some routes name a resource that is not registered, so each would answer 500 to every request:\n' +

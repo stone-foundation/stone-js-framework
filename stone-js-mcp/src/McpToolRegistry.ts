@@ -52,7 +52,7 @@ interface OpenApiDerivations {
  * announce and call a `GET` and a `POST` keep the two in step. Private: this package exports every
  * file, and a list of methods is not an API.
  */
-const BODY_METHODS = ['POST', 'PUT', 'PATCH']
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH'])
 
 /** The named fields of an object schema. */
 const propertiesOf = (schema: JsonSchema): Record<string, unknown> =>
@@ -64,6 +64,15 @@ const requiredOf = (schema: JsonSchema): string[] => Array.isArray(schema.requir
 /** A route middleware that decides from what its route declares, which is what makes it safe to ask. */
 interface DeclaredGuard {
   handle: (event: IncomingHttpEvent, next: (event: IncomingHttpEvent) => Promise<unknown>) => Promise<unknown>
+}
+
+/**
+ * What a guard is given as `next` when it is only being asked a question: the handler it would reach
+ * is nothing, so the event comes straight back. It stays a promise, as a real `next` always is, for a
+ * guard that chains on it.
+ */
+async function handlerOfNothing (event: IncomingHttpEvent): Promise<IncomingHttpEvent> {
+  return await Promise.resolve(event)
 }
 
 /** A guard class, and the declaration on a route that it enforces. */
@@ -208,7 +217,7 @@ export class McpToolRegistry {
 
       // A guard that lets the request through calls `next`; the handler is what `next` would run,
       // and here it is nothing.
-      await instance?.handle(probeFor(found), async (event) => event)
+      await instance?.handle(probeFor(found), handlerOfNothing)
 
       return true
     } catch (error: any) {
@@ -451,7 +460,7 @@ export class McpToolRegistry {
 
     try {
       const sources = openapi.readValidation(schema) ?? {}
-      const carriesBody = BODY_METHODS.includes((route.getOption<string>('method') ?? 'GET').toUpperCase())
+      const carriesBody = BODY_METHODS.has((route.getOption<string>('method') ?? 'GET').toUpperCase())
       const filled = carriesBody ? 'body' : 'query'
       const fromPath = this.fromPathParams(route)
       const properties = { ...propertiesOf(fromPath) }

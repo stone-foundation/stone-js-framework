@@ -1,7 +1,9 @@
 import { HttpError } from '../errors/HttpError'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
-import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { limitRefusalNotice } from '../limits'
+import { HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE } from '../constants'
+import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /**
  * Kernel middleware that rejects requests carrying too many headers or cookies.
@@ -15,18 +17,24 @@ import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
  * starts from: configuring `stone.http.limits` is all an application does to have it enforced. An
  * event that is not an HTTP one (a console command, a message) has no headers to count and goes through.
  *
+ * The limits are defaults, so a refusal says so: next to the `431` it writes one `info` line that names the
+ * key of the limit that was crossed, how to raise it and where the documentation is (see `limitRefusalNotice`).
+ * The default log level of an application shows errors only: `stone.logger.level` at `info` shows the line.
+ *
  * @template TEvent - The incoming HTTP event type.
  * @template UResponse - The outgoing HTTP response type.
  */
 export class RequestLimitsMiddleware {
+  private readonly logger: ILogger
   private readonly blueprint: IBlueprint
 
   /**
    * Create a RequestLimitsMiddleware.
    *
-   * @param blueprint - The configuration blueprint.
+   * @param options - The configuration blueprint and the logger the refusals are written to.
    */
-  constructor ({ blueprint }: { blueprint: IBlueprint }) {
+  constructor ({ blueprint, logger }: { blueprint: IBlueprint, logger: ILogger }) {
+    this.logger = logger
     this.blueprint = blueprint
   }
 
@@ -49,18 +57,38 @@ export class RequestLimitsMiddleware {
     if (maxHeaders > 0) {
       const headerCount = Object.keys(event.headers).length
       if (headerCount > maxHeaders) {
-        throw new HttpError(`Too many request headers (${headerCount} > ${maxHeaders}).`, 431)
+        this.explain({ what: 'headers', key: 'stone.http.limits.maxHeaders', seen: headerCount, limit: maxHeaders })
+        throw new HttpError(`Too many request headers (${headerCount} > ${maxHeaders}).`, HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE)
       }
     }
 
     if (maxCookies > 0) {
       const cookieCount = Object.keys(event.cookies.all()).length
       if (cookieCount > maxCookies) {
-        throw new HttpError(`Too many cookies (${cookieCount} > ${maxCookies}).`, 431)
+        this.explain({ what: 'cookies', key: 'stone.http.limits.maxCookies', seen: cookieCount, limit: maxCookies })
+        throw new HttpError(`Too many cookies (${cookieCount} > ${maxCookies}).`, HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE)
       }
     }
 
     return await next(event)
+  }
+
+  /**
+   * Tell the application, in the log and not to the client, which default limit just refused a request.
+   *
+   * Only the counts and the key are written: never a header name, a cookie or a value of the request.
+   *
+   * @param refusal - What was counted (`headers` or `cookies`), the configuration key of the limit, how many
+   * the request carried and what the limit allows.
+   */
+  private explain ({ what, key, seen, limit }: { what: string, key: string, seen: number, limit: number }): void {
+    this.logger.info(limitRefusalNotice({
+      key,
+      limit,
+      canDisable: true,
+      what: `it carries ${seen} ${what}`,
+      status: HTTP_REQUEST_HEADER_FIELDS_TOO_LARGE
+    }))
   }
 }
 

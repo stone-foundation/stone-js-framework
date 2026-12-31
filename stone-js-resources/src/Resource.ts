@@ -58,7 +58,7 @@ export abstract class Resource<
   PrincipalType = unknown
 > implements IResource<Model, Output, EventType, PrincipalType> {
   protected checker: IContractChecker
-  protected onViolation: ContractViolationPolicy
+  protected onViolation: ContractViolationPolicy = 'throw'
 
   /**
    * @param dependencies - Auto-wired services.
@@ -75,7 +75,6 @@ export abstract class Resource<
    */
   constructor ({ contractChecker }: ResourceDependencies = {}) {
     this.checker = contractChecker ?? ContractChecker.create()
-    this.onViolation = 'throw'
   }
 
   /**

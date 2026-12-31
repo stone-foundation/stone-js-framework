@@ -23,10 +23,15 @@ interface Reply {
 
 interface Booted {
   server: Server
+  /** What was logged at the `error` level. */
   logs: string[]
+  /** What was logged at the `info` level. */
+  infos: string[]
 }
 
 interface BootOptions {
+  /** The `stone.logger` settings of an application that keeps the real logger, which writes to the console. Left out, a recording logger is used. */
+  consoleLogger?: Record<string, unknown>
   http?: Record<string, unknown>
   middleware?: unknown[]
   kernelMiddleware?: unknown[]
@@ -58,10 +63,11 @@ async function withoutProcessHandlers<T> (start: () => Promise<T>): Promise<T> {
 }
 
 /** Boot an application on a real Node HTTP server whose handler echoes what it received. */
-async function boot ({ http = {}, middleware = [], kernelMiddleware = [], serverMiddleware = [] }: BootOptions = {}): Promise<Booted> {
+async function boot ({ consoleLogger = undefined, http = {}, middleware = [], kernelMiddleware = [], serverMiddleware = [] }: BootOptions = {}): Promise<Booted> {
   const logs: string[] = []
+  const infos: string[] = []
   const logger: ILogger = {
-    info: () => {},
+    info: (message: string) => { infos.push(message) },
     debug: () => {},
     warn: () => {},
     trace: () => {},
@@ -74,7 +80,7 @@ async function boot ({ http = {}, middleware = [], kernelMiddleware = [], server
   const overrides = {
     stone: {
       kernel: { middleware: kernelMiddleware },
-      logger: { resolver: () => logger },
+      logger: consoleLogger ?? { resolver: () => logger },
       http: deepMerge({ files: { upload: { prefix: PREFIX } } }, http)
     }
   }
@@ -93,7 +99,7 @@ async function boot ({ http = {}, middleware = [], kernelMiddleware = [], server
   })))
 
   opened.push(server)
-  return { server, logs }
+  return { server, logs, infos }
 }
 
 /** Send one real request to the booted server. */
@@ -428,5 +434,230 @@ describe('an unreadable upload limit fails at startup, it does not lift the limi
 
   it('refuses a negative size', async () => {
     await expect(boot({ http: { files: { upload: { limits: { fileSize: -1 } } } } })).rejects.toThrow(/fileSize/)
+  })
+})
+
+/** Where the lines below say the documentation is: the section of the Node HTTP adapter page that describes every limit. */
+const DOCS = 'https://stonejs.dev/docs/adapters/node-http#request-limits'
+
+/** `count` distinct request headers. */
+const headersOf = (count: number): Record<string, string> =>
+  Object.fromEntries(Array.from({ length: count }, (_, index) => [`x-extra-${index}`, 'value']))
+
+/** A `cookie` header that carries `count` cookies. */
+const cookieOf = (count: number): string => Array.from({ length: count }, (_, index) => `c${index}=1`).join('; ')
+
+describe('a default limit that refuses a request says where it comes from and how to raise it', () => {
+  it('refuses 51 cookies as it always did, and writes the line that names stone.http.limits.maxCookies', async () => {
+    const app = await boot()
+
+    const reply = await send(app, { headers: { cookie: cookieOf(51) } })
+
+    expect(reply.status).toBe(431)
+    expect(reply.text).not.toContain('stone.http')
+    expect(app.infos).toEqual([
+      'Request refused with 431: it carries 51 cookies (limit stone.http.limits.maxCookies: 50). ' +
+      "Raise the limit with blueprint.set('stone.http.limits.maxCookies', 100) in a configuration step, or set it to 0 to turn the check off. " +
+      `Documentation: ${DOCS}`
+    ])
+  })
+
+  it('refuses more headers than the limit and writes the line that names stone.http.limits.maxHeaders', async () => {
+    const app = await boot({ http: { limits: { maxHeaders: 12 } } })
+
+    const reply = await send(app, { headers: headersOf(15) })
+
+    expect(reply.status).toBe(431)
+    expect(reply.text).not.toContain('stone.http')
+    expect(app.infos).toHaveLength(1)
+    expect(app.infos[0]).toMatch(/^Request refused with 431: it carries \d+ headers \(limit stone\.http\.limits\.maxHeaders: 12\)\. /)
+    expect(app.infos[0]).toContain("blueprint.set('stone.http.limits.maxHeaders', 24)")
+    expect(app.infos[0]).toContain(`Documentation: ${DOCS}`)
+  })
+
+  it('writes nothing for a request that passes, at the default limit and at a raised one', async () => {
+    const plain = await boot()
+    const raised = await boot({ http: { limits: { maxCookies: 60 } } })
+
+    expect((await send(plain, { headers: { cookie: cookieOf(50) } })).status).toBe(200)
+    expect((await send(raised, { headers: { cookie: cookieOf(60) } })).status).toBe(200)
+    expect(plain.infos).toEqual([])
+    expect(raised.infos).toEqual([])
+  })
+
+  it('moves the threshold with the limit the application raised, and the line follows', async () => {
+    const app = await boot({ http: { limits: { maxCookies: 60 } } })
+
+    const refused = await send(app, { headers: { cookie: cookieOf(61) } })
+
+    expect(refused.status).toBe(431)
+    expect(app.infos).toHaveLength(1)
+    expect(app.infos[0]).toContain('it carries 61 cookies (limit stone.http.limits.maxCookies: 60)')
+    expect(app.infos[0]).toContain("blueprint.set('stone.http.limits.maxCookies', 120)")
+  })
+
+  it('writes nothing once the limit is 0, which is what the line says turns the check off', async () => {
+    const app = await boot({ http: { limits: { maxHeaders: 0, maxCookies: 0 } } })
+
+    const reply = await send(app, { headers: { cookie: cookieOf(80) } })
+
+    expect(reply.status).toBe(200)
+    expect(app.infos).toEqual([])
+  })
+
+  it('tells the application which request it refused by its limits and never by its content', async () => {
+    const app = await boot({ http: { limits: { maxCookies: 1 } } })
+
+    await send(app, { headers: { cookie: 'session=top-secret-value; theme=dark' } })
+
+    expect(app.infos).toHaveLength(1)
+    for (const leaked of ['top-secret-value', 'session', 'theme', '127.0.0.1']) { expect(app.infos[0]).not.toContain(leaked) }
+  })
+
+  it('explains a multipart request that nothing parses with 415, and the answer is the one it was', async () => {
+    const app = await boot()
+
+    const reply = await send(app, multipart({ title: 'hello' }, [{ field: 'doc', name: 'a.txt', content: 'file content' }]))
+
+    expect(reply.status).toBe(415)
+    expect(reply.text).toContain('MetaFilesEventMiddleware')
+    expect(app.infos).toEqual([
+      'Request refused with 415: it is a multipart/form-data request and no middleware parses uploads. ' +
+      'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/node-http-adapter) to the adapter middleware, ' +
+      'and bound them with stone.http.files.upload.limits. ' +
+      `Documentation: ${DOCS}`
+    ])
+  })
+
+  it('writes no 415 line once the parser is registered, or when something upstream read the request', async () => {
+    const drain = (req: IncomingMessage, _res: ServerResponse, next: (error?: unknown) => void): void => {
+      req.on('data', () => {})
+      req.on('end', () => next())
+    }
+
+    const parsing = await boot({ middleware: [MetaFilesEventMiddleware] })
+    expect((await send(parsing, multipart({ title: 'hello' }, [{ field: 'doc', name: 'a.txt', content: 'x' }]))).status).toBe(200)
+    expect(parsing.infos).toEqual([])
+
+    const upstream = await boot({ serverMiddleware: [drain] })
+    expect((await send(upstream, multipart({ title: 'hello' }))).status).toBe(200)
+    expect(upstream.infos).toEqual([])
+  })
+
+  it.each([
+    ['fileSize', { fileSize: '1kb' }, multipart({}, [{ field: 'doc', name: 'big.txt', content: 'x'.repeat(2000) }]),
+      'a file is too large (limit stone.http.files.upload.limits.fileSize: 1kb)', "'stone.http.files.upload.limits.fileSize', '2kb'"],
+    ['fieldSize', { fieldSize: '200b' }, multipart({ note: 'y'.repeat(500) }),
+      'a form field is too large (limit stone.http.files.upload.limits.fieldSize: 200b)', "'stone.http.files.upload.limits.fieldSize', '400b'"],
+    ['files', { files: 2 }, multipart({}, ['a', 'b', 'c'].map((name) => ({ field: name, name: `${name}.txt`, content: 'x' }))),
+      'it carries too many files (limit stone.http.files.upload.limits.files: 2)', "'stone.http.files.upload.limits.files', 4"],
+    ['fields', { fields: 3 }, multipart({ a: '1', b: '2', c: '3', d: '4' }),
+      'it carries too many form fields (limit stone.http.files.upload.limits.fields: 3)', "'stone.http.files.upload.limits.fields', 6"],
+    ['parts', { parts: 2 }, multipart({ a: '1', b: '2', c: '3' }),
+      'it carries too many parts, files and form fields together (limit stone.http.files.upload.limits.parts: 2)', "'stone.http.files.upload.limits.parts', 4"]
+  ])('explains a 413 by the %s upload limit, and answers it as before', async (_name, limits, request, reason, raise) => {
+    const app = await boot({ middleware: [MetaFilesEventMiddleware], http: { files: { upload: { limits } } } })
+
+    const reply = await send(app, request)
+
+    expect(reply.status).toBe(413)
+    expect(reply.text).not.toContain('stone.http')
+    expect(app.infos).toEqual([
+      `Request refused with 413: ${reason}. ` +
+      `Raise the limit with blueprint.set(${raise}) in a configuration step. ` +
+      `Documentation: ${DOCS}`
+    ])
+  })
+
+  it('explains the 413 of a file beyond the real default of 10mb, answers it as before and rejects nothing unhandled', async () => {
+    // The limit is crossed while the file is being written to disk, which only a body of more than
+    // 10 megabytes streamed to a real server does. Refused there, an upload used to leave a promise
+    // rejected with ERR_STREAM_DESTROYED that nobody waited for.
+    const unhandled: unknown[] = []
+    const record = (reason: unknown): void => { unhandled.push(reason) }
+    process.on('unhandledRejection', record)
+
+    try {
+      const app = await boot({ middleware: [MetaFilesEventMiddleware] })
+      const big = multipart({}, [{ field: 'doc', name: 'big.bin', content: 'x'.repeat(11 * 1024 * 1024) }])
+      const before = leftovers()
+
+      const reply = await send(app, big)
+      await new Promise((resolve) => setTimeout(resolve, 250))
+
+      expect(reply.status).toBe(413)
+      // The adapter writes no body for a refusal that is not marked to be exposed: the client learns no key.
+      expect(reply.text).toBe('')
+      expect(app.infos).toEqual([
+        'Request refused with 413: a file is too large (limit stone.http.files.upload.limits.fileSize: 10mb). ' +
+        "Raise the limit with blueprint.set('stone.http.files.upload.limits.fileSize', '20mb') in a configuration step. " +
+        `Documentation: ${DOCS}`
+      ])
+      expect(unhandled).toEqual([])
+      expect(leftovers()).toEqual(before)
+    } finally {
+      process.off('unhandledRejection', record)
+    }
+  })
+
+  it('writes no 413 line for an upload that stays within its limits', async () => {
+    const app = await boot({ middleware: [MetaFilesEventMiddleware], http: { files: { upload: { limits: { fileSize: '1kb' } } } } })
+
+    const reply = await send(app, multipart({ title: 'hello' }, [{ field: 'doc', name: 'small.txt', content: 'x'.repeat(500) }]))
+
+    expect(reply.status).toBe(200)
+    expect(app.infos).toEqual([])
+  })
+
+  it('explains a JSON body beyond the default of 100kb with 413, and says nothing about invalid JSON', async () => {
+    const app = await boot()
+    const json = { 'content-type': 'application/json' }
+
+    const large = await send(app, { method: 'POST', headers: json, body: JSON.stringify({ text: 'x'.repeat(110 * 1024) }) })
+    const invalid = await send(app, { method: 'POST', headers: json, body: '{ not json' })
+
+    expect(large.status).toBe(413)
+    expect(invalid.status).toBe(400)
+    // At the default log level the refusal is still an error line, with its short message.
+    expect(app.logs.filter((message) => message.includes('too large'))).toHaveLength(1)
+    expect(app.infos).toEqual([
+      'Request refused with 413: the body is too large (limit stone.http.body.limit: 100kb). ' +
+      "Raise the limit with blueprint.set('stone.http.body.limit', '200kb') in a configuration step. " +
+      `Documentation: ${DOCS}`
+    ])
+  })
+
+  it('moves the body threshold with the limit the application raised', async () => {
+    const app = await boot({ http: { body: { limit: '1kb' } } })
+    const json = { 'content-type': 'application/json' }
+
+    expect((await send(app, { method: 'POST', headers: json, body: JSON.stringify({ text: 'x'.repeat(500) }) })).status).toBe(200)
+    expect(app.infos).toEqual([])
+
+    expect((await send(app, { method: 'POST', headers: json, body: JSON.stringify({ text: 'x'.repeat(5000) }) })).status).toBe(413)
+    expect(app.infos).toHaveLength(1)
+    expect(app.infos[0]).toContain('(limit stone.http.body.limit: 1kb)')
+    expect(app.infos[0]).toContain("blueprint.set('stone.http.body.limit', '2kb')")
+  })
+})
+
+describe('whether the application sees the line depends on its log level', () => {
+  const refuseCookies = async (app: Booted): Promise<void> => { await send(app, { headers: { cookie: cookieOf(51) } }) }
+
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('keeps the line out of the console at the default log level, which shows errors only, and shows it at info', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await refuseCookies(await boot({ consoleLogger: {} }))
+    expect(info).not.toHaveBeenCalled()
+    // What the application does see at the default level: the refusal itself, with its short message.
+    expect(error.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('Too many cookies (51 > 50).')])
+
+    await refuseCookies(await boot({ consoleLogger: { level: 'info' } }))
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(String(info.mock.calls[0][0])).toContain('stone.http.limits.maxCookies')
+    expect(String(info.mock.calls[0][0])).toContain(DOCS)
   })
 })
