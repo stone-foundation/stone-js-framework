@@ -58,7 +58,7 @@ export const CloneStarterMiddleware = async (
   const starter = requested ?? starters[0]
 
   if (starter === undefined) {
-    throw new CliError('No starter available. Pass one with `--starters <link>` or install a starter package.')
+    throw new CliError('No starter available. Pass one with `--from <link>` or install a starter package.')
   }
 
   context.commandOutput.info(`Creating project in ${destDir}`)

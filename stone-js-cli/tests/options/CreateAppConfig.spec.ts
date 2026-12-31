@@ -3,7 +3,7 @@ import { createApp } from '../../src/options/CreateAppConfig'
 describe('createApp defaults', () => {
   it('declares no option that points the scaffolder at a git repository', () => {
     // `startersRepo` suggested a custom starters source and did nothing: the scaffolder resolves
-    // its starters from the `@stone-js/starters` link, or from the links given with `--starters`.
+    // its starters from the `@stone-js/starters` link, or from the links given with `--from`.
     expect(createApp).not.toHaveProperty('startersRepo')
   })
 

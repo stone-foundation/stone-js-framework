@@ -41,7 +41,7 @@ export function createPluginContributions (): PluginContributions {
  * accumulator, exposing only the small, stable surface plugin authors depend on.
  *
  * @param context - The CLI build context.
- * @param command - The command driving the lifecycle (e.g. `build`, `dev`).
+ * @param command - The registered name of the command driving the lifecycle (e.g. `build`, `serve`).
  * @param reporter - The branded reporter for user-facing output.
  * @param contributions - The shared accumulator every plugin writes into.
  * @returns The plugin context facade.

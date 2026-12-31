@@ -66,16 +66,27 @@ describe('AppBuilder', () => {
     expect(Pipeline.create).toHaveBeenCalled()
   })
 
-  it('parses the --starters option into a list of links', async () => {
+  it('parses the --from option into a list of links', async () => {
     const builder = new AppBuilder(mockContext)
     mockEvent.get = vi.fn().mockImplementation((key: string, fallback?: any) => {
-      const map: any = { yes: true, force: false, 'project-name': 'app', starters: 'github:o/r, @acme/s ' }
+      const map: any = { yes: true, force: false, 'project-name': 'app', from: 'github:o/r, @acme/s ' }
       return map[key] ?? fallback
     })
 
     await builder.build(mockEvent as any)
 
     expect(mockBlueprint.set).toHaveBeenCalledWith('stone.createApp.starters', ['github:o/r', '@acme/s'])
+  })
+
+  it('refuses the old --starters flag instead of silently scaffolding from the default pack', async () => {
+    const builder = new AppBuilder(mockContext)
+    mockEvent.get = vi.fn().mockImplementation((key: string, fallback?: any) => {
+      const map: any = { yes: true, force: false, 'project-name': 'app', starters: '@stone-js/blog-starters' }
+      return map[key] ?? fallback
+    })
+
+    await expect(builder.build(mockEvent as any)).rejects.toThrow('`--starters` is now `--from`')
+    expect(Pipeline.create).not.toHaveBeenCalled()
   })
 
   it('sets the template from --starter and flags it as explicit', async () => {
@@ -106,7 +117,7 @@ describe('AppBuilder', () => {
   it('keeps the starter links when the questionnaire answers are merged', async () => {
     const builder = new AppBuilder(mockContext)
     mockEvent.get = vi.fn().mockImplementation((key: string, fallback?: any) => {
-      const map: any = { yes: false, force: false, 'project-name': 'app', starters: '@stone-js/blog-starters' }
+      const map: any = { yes: false, force: false, 'project-name': 'app', from: '@stone-js/blog-starters' }
       return map[key] ?? fallback
     })
 

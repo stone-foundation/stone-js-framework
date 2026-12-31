@@ -1,4 +1,5 @@
 import { CheckCommand, checkCommandOptions } from '../src/commands/CheckCommand'
+import { previewCommandOptions, serveCommandOptions } from '@stone-js/cli'
 import { DEV_COMMANDS, GENERATED_MODULE, generatedModule, mcpDevCliPlugin, SetMcpCommandsMiddleware } from '../src/cli'
 
 const makeContext = (command: string): any => ({
@@ -27,6 +28,12 @@ describe('the MCP dev CLI plugin', () => {
     }
   })
 
+  it('names the development commands the way the CLI registers them, which is what a plugin is handed', () => {
+    // `stone dev` and `stone p` are aliases: the CLI hands plugins `serve` and `preview`, so a list of
+    // typed words would never match them. Read from the CLI itself, so the two cannot drift apart.
+    expect(DEV_COMMANDS).toEqual([serveCommandOptions.name, previewCommandOptions.name])
+  })
+
   it('injects nothing into a production build', async () => {
     // The one property that matters most: a shipped artifact carries none of this.
     const context = makeContext('build')
@@ -38,7 +45,7 @@ describe('the MCP dev CLI plugin', () => {
   })
 
   it('lets a failure of the build reach the step that runs the hook, which awaits it', async () => {
-    const context = makeContext('dev')
+    const context = makeContext('serve')
     context.writeFile = vi.fn(() => { throw new Error('disk full') })
 
     // The CLI awaits every hook inside an async step: whether the hook is synchronous or not, a throw

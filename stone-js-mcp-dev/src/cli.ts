@@ -38,8 +38,13 @@ export const mcpDevPluginMiddleware: StonePluginBlueprintMiddleware[] = [
 /** Where the plugin writes the module it injects, relative to the build's `.stone/tmp` directory. */
 export const GENERATED_MODULE: string = 'plugins/mcp-dev-context.mjs'
 
-/** The commands that mean "a developer is working right now", and nothing else. */
-export const DEV_COMMANDS: string[] = ['dev', 'serve', 'preview']
+/**
+ * The commands that mean "a developer is working right now", and nothing else.
+ *
+ * Under their registered names, because that is what a plugin is handed: the CLI resolves what was
+ * typed (`stone dev`, `stone p`) to the command's name before any hook runs.
+ */
+export const DEV_COMMANDS: string[] = ['serve', 'preview']
 
 /**
  * The module injected into a development build.

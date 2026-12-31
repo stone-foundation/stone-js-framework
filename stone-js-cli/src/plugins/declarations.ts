@@ -32,7 +32,12 @@ export interface StonePluginContext {
   event: IncomingEvent
 
   /**
-   * The command currently driving the lifecycle: `'build'`, `'dev'`, `'preview'`, `'export'`, ...
+   * The command currently driving the lifecycle, under the name it is registered with: `'build'`,
+   * `'serve'`, `'preview'`, `'export'`, `'typings'`, ...
+   *
+   * Always the registered name, never the word the user typed: `stone dev` is the `serve` command and
+   * reads `'serve'` here, `stone prod` reads `'build'`. A plugin compares against this one spelling.
+   * A word that matches no registered command (a project script) is passed through as typed.
    */
   command: string
 

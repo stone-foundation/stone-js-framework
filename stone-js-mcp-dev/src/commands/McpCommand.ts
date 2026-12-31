@@ -6,7 +6,7 @@ import { createCheckTool } from '../check/tool'
 import { createIntrospectionTools } from '../introspection'
 import { resolveTools, startMcpDevServer } from '../McpDevServer'
 import { IBlueprint, IContainer, IncomingEvent } from '@stone-js/core'
-import { CommandOptions, IArgv, McpDevOptions, McpToolDef } from '../declarations'
+import { McpDevCommandOptions, IArgv, McpDevOptions, McpToolDef } from '../declarations'
 
 /**
  * The tools the server registers besides its built-in ones: what the application publishes, the check,
@@ -29,7 +29,7 @@ const serverTools = (blueprint: IBlueprint, options: McpDevOptions): McpToolDef[
 /**
  * Configuration for the `mcp` command.
  */
-export const mcpCommandOptions: CommandOptions = {
+export const mcpCommandOptions: McpDevCommandOptions = {
   name: 'mcp',
   alias: 'm',
   desc: 'Start an MCP server (stdio) exposing Stone.js knowledge + your app + your tools to a coding agent',

@@ -2,6 +2,7 @@ import { Questionnaire } from './Questionnaire'
 import { ConsoleContext } from '../declarations'
 import { MetaPipe, Pipeline } from '@stone-js/pipeline'
 import { IBlueprint, IncomingEvent } from '@stone-js/core'
+import { CliError } from '../errors/CliError'
 import { CreateAppMiddleware } from './CreateAppMiddleware'
 
 /**
@@ -33,7 +34,7 @@ export class AppBuilder {
     if (!event.get<boolean>('yes', false)) {
       const answers = await Questionnaire.create(this.context).getAnswers()
       // `add` merges, `set` on a string key replaces the whole bucket: setting here would erase
-      // the options captured above (`starters` above all), so the starter links would be lost and
+      // the options captured above (`from` above all), so the starter links would be lost and
       // the materialisation step would silently resolve a different starter from the default pack.
       this.context.blueprint.add('stone.createApp', answers)
     }
@@ -42,10 +43,17 @@ export class AppBuilder {
   }
 
   private setUserOptions (event: IncomingEvent): void {
+    // An unknown flag is not an error for the argument parser, so `--starters <link>` would be dropped
+    // and the project scaffolded from the default pack, with no sign that the link was never read.
+    if (event.get<string | undefined>('starters') !== undefined) {
+      throw new CliError('`--starters` is now `--from`: pass the packages that declare starters with `--from <link>`.')
+    }
+
     this.context.blueprint.set('stone.createApp.overwrite', event.get<boolean>('force'))
     this.context.blueprint.set('stone.createApp.projectName', event.get<string>('project-name'))
 
-    const starters = event.get<string>('starters', '')
+    // `--from <link,link>` names the packages that declare starters; `--starter <id>` picks one inside them.
+    const starters = event.get<string>('from', '')
       ?.split(',')
       .map((link) => link.trim())
       .filter((link) => link.length > 0)

@@ -29,13 +29,13 @@ export const initCommandOptions: CommandOptions = {
         type: 'boolean',
         desc: 'Force overriding'
       })
-      .option('starters', {
+      .option('from', {
         alias: 's',
         type: 'string',
-        desc: 'Comma-separated starter links (git/npm/local), e.g. github:owner/repo,@acme/stone-starters. Overrides the built-in default.'
+        desc: 'Comma-separated packages that declare starters (git/npm/local), e.g. github:owner/repo,@acme/stone-starters. Overrides the built-in default.'
       })
-      // Deliberately no short alias: `-s` belongs to `--starters`, and two one-letter flags for
-      // two flags that already differ by a single character would be a trap.
+      // Deliberately no short alias: `-s` belongs to `--from`, and a second one-letter flag for the
+      // same command would only be something to remember.
       .option('starter', {
         type: 'string',
         desc: 'Starter id to scaffold, e.g. basic-react-declarative. Skips the starter question. Ids come from each linked package\'s stone.starters manifest.'

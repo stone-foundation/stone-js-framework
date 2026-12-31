@@ -3,6 +3,8 @@ import { Config } from '@stone-js/config'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { ConsoleContext } from '../../src/declarations'
+import { serveCommandOptions } from '../../src/commands/ServeCommand'
+import { previewCommandOptions } from '../../src/commands/PreviewCommand'
 import { defineConfig, defineStoneApp, stoneApp } from '@stone-js/core'
 import { RunStonePluginsPrepareMiddleware } from '../../src/plugins/RunStonePluginsMiddleware'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -53,6 +55,8 @@ const bootEnvironment = async (declaration: Record<string, unknown>, before: unk
 const runOf = (command: string, plugins: unknown[] = []): ConsoleContext => {
   const blueprint = Config.create()
   blueprint.set('stone.builder.loadedPlugins', plugins)
+  // As the CLI registers them: the alias a developer types is resolved through this list.
+  blueprint.set('stone.adapter.commands', [serveCommandOptions, previewCommandOptions].map((options) => ({ options, isClass: true })))
   return { blueprint, commandOutput: {}, event: { getMetadataValue: () => command } } as unknown as ConsoleContext
 }
 
