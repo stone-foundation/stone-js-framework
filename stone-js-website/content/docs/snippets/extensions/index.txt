@@ -1,0 +1,21 @@
+=== e01 ===
+SetupError: Some routes declare what no enabled module enforces, so the declaration would be ignored and the route would run without it:
+  - GET /mine declares `auth`, which @stone-js/auth reads. Enable @stone-js/auth with @Auth() or authBlueprint.
+Enable the module, or remove the declaration. If something else enforces an option (a middleware of your own, a gateway in front of the application), say so: `blueprint.add('stone.router.enforcedOptions', ['auth'])`.
+=== e02 compile ===
+import { Configuration, IBlueprint } from '@stone-js/core'
+
+@Configuration()
+export class GatewayEnforcesAuth {
+  configure (blueprint: IBlueprint): void {
+    // The gateway in front of the application checks tokens; the routes may still say `auth`.
+    blueprint.add('stone.router.enforcedOptions', ['auth'])
+  }
+}
+=== e03 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const gatewayEnforcesAuth = defineConfig((blueprint) => {
+  // The gateway in front of the application checks tokens; the routes may still say `auth`.
+  blueprint.add('stone.router.enforcedOptions', ['auth'])
+})
