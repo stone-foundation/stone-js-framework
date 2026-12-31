@@ -1,6 +1,7 @@
 import { JSX } from 'react'
 import { User } from '../../models/User'
 import { UserService } from '../../services/UserService'
+import { parseLimit } from '../../helpers/query'
 import { IPage, Page, ReactIncomingEvent, PageRenderContext, StoneLink } from '@stone-js/use-react'
 
 export interface UserPageOptions {
@@ -30,7 +31,7 @@ export class UserPage implements IPage<ReactIncomingEvent> {
    * @returns The event data.
    */
   async handle (event: ReactIncomingEvent): Promise<User[]> {
-    return await this.userService.list(event.get<number>('limit', 10))
+    return await this.userService.list(parseLimit(event.query.get('limit')))
   }
 
   /**

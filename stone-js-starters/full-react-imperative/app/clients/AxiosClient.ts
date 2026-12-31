@@ -1,5 +1,6 @@
 import { isEmpty, isNotEmpty } from '@stone-js/core'
 import { IAxiosClient } from './contracts/IAxiosClient'
+import { ForbiddenError } from '../errors/ForbiddenError'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { isServer, ReactIncomingEvent } from '@stone-js/use-react'
 import { ITokenService } from '../services/contracts/ITokenService'
@@ -26,7 +27,8 @@ export const AxiosClient = ({ axios, event, tokenService }: AxiosClientOptions):
      * @param data - The data to send
      * @param options - The request options
      * @returns The response data
-     * @throws NotAuthenticateError
+     * @throws UnauthorizedError when the API answers 401
+     * @throws ForbiddenError when the API answers 403
      * @throws AxiosError
      */
     async request<T = any, R = AxiosResponse<T>, D = any>(url: string, payload?: D, options?: AxiosRequestConfig<D>): Promise<T> {
@@ -45,6 +47,8 @@ export const AxiosClient = ({ axios, event, tokenService }: AxiosClientOptions):
       } catch (error: any) {
         if (isNotEmpty<AxiosError<R, D>>(error) && error.status === 401) {
           throw new UnauthorizedError(error.message, { cause: error })
+        } else if (isNotEmpty<AxiosError<R, D>>(error) && error.status === 403) {
+          throw new ForbiddenError(error.message, { cause: error })
         } else {
           throw error
         }

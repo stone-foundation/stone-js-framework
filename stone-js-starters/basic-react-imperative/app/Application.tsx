@@ -4,13 +4,18 @@ import { ILogger, Promiseable } from '@stone-js/core'
 import { defineStoneReactApp, HeadContext, IPage, PageHeadContext, PageRenderContext, ReactIncomingEvent } from '@stone-js/use-react'
 
 /**
+ * The name of the caller: the one in the address (`?name=Ada`), and nothing else.
+ */
+const nameOf = (event: ReactIncomingEvent): string => event.query.get('name') ?? 'World'
+
+/**
  * Create an handler using the factory handler.
  */
 export const FactoryHandler = ({ logger }: AppOptions): IPage<ReactIncomingEvent> => {
   return {
     handle (event: ReactIncomingEvent): ResponseData {
       // Get the name from the event
-      const message = `Hello ${String(event.get<string>('name', 'World'))}!`
+      const message = `Hello ${nameOf(event)}!`
 
       // Log a message
       logger.info(message)
@@ -26,7 +31,7 @@ export const FactoryHandler = ({ logger }: AppOptions): IPage<ReactIncomingEvent
      */
     head ({ event }: PageHeadContext): Promiseable<HeadContext> {
       return {
-        title: `${String(event.get<string>('name', 'World'))} · Welcome to Stone.js`,
+        title: `${nameOf(event)} · Welcome to Stone.js`,
         description: 'A universal Stone.js application. Write your domain once; Stone.js is the context that runs it anywhere.',
         metas: [
           { name: 'author', content: 'Stone.js' },

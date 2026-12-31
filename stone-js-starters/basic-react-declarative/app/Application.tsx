@@ -4,6 +4,11 @@ import { ILogger, LogLevel, Promiseable, StoneApp } from '@stone-js/core'
 import { ReactIncomingEvent, UseReact, HeadContext, IPage, PageHeadContext, PageRenderContext } from '@stone-js/use-react'
 
 /**
+ * The name of the caller: the one in the address (`?name=Ada`), and nothing else.
+ */
+const nameOf = (event: ReactIncomingEvent): string => event.query.get('name') ?? 'World'
+
+/**
  * Application
  *
  * This is the main application entry point.
@@ -40,7 +45,7 @@ export class Application implements IPage<ReactIncomingEvent> {
   */
   handle (event: ReactIncomingEvent): ResponseData {
     // Get the name from the event
-    const message = `Hello ${String(event.get<string>('name', 'World'))}!`
+    const message = `Hello ${nameOf(event)}!`
 
     // Log a message
     this.logger.info(message)
@@ -56,7 +61,7 @@ export class Application implements IPage<ReactIncomingEvent> {
    */
   head ({ event }: PageHeadContext): Promiseable<HeadContext> {
     return {
-      title: `${String(event.get<string>('name', 'World'))} · Welcome to Stone.js`,
+      title: `${nameOf(event)} · Welcome to Stone.js`,
       description: 'A universal Stone.js application. Write your domain once; Stone.js is the context that runs it anywhere.',
       metas: [
         { name: 'author', content: 'Stone.js' },

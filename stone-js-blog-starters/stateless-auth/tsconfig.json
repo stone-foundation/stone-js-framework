@@ -2,8 +2,7 @@
   "include": [
     "app",
     "tests",
-    ".stone",
-    "vitest.config.ts"
+    ".stone"
   ],
   "exclude": [
     "node_modules"

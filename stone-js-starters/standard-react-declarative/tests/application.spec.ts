@@ -21,6 +21,25 @@ describe('Pages', () => {
     expect(response.html()).toContain('Ada')
   })
 
+  it('renders the name in the path, as the route says', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/Grace' }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.html()).toContain('Grace')
+  })
+
+  it('does not take the name from a body: a request does not get to name itself that way', async () => {
+    const app = await createTestApp()
+
+    const response = await app.send(makeIncomingHttpEvent({ method: 'GET', url: '/', body: { name: 'Mallory' } }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.html()).toContain('World')
+    expect(response.html()).not.toContain('Mallory')
+  })
+
   it('renders without a name', async () => {
     const app = await createTestApp()
 

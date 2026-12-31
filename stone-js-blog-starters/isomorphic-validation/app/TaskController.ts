@@ -1,37 +1,39 @@
-import { NewTask, NewTaskInput } from './schemas'
-import { validate } from '@stone-js/validation'
+import { TaskStore } from './TaskStore'
 import { EventHandler, Get, Post } from '@stone-js/router'
-import { Task, TaskService } from './TaskService'
 import { IncomingHttpEvent, JsonHttpResponse } from '@stone-js/http-core'
+import { NewTask, NewTaskInput, Task } from './schemas'
 
 export interface TaskControllerOptions {
-  taskService: TaskService
+  taskStore: TaskStore
 }
 
 /**
  * TaskController
  *
- * The `validate({ body: NewTask })` middleware gates the create route: a malformed body is
- * rejected with a 422 (see ValidationErrorHandler) before `create` ever runs, so the handler
- * can trust its input.
+ * The create route states what it accepts in its own options: `{ validation: NewTask }`. The
+ * `@Validation()` module on the application checks the body against that schema before `create`
+ * runs, so a malformed body is refused (see ValidationErrorHandler) and the handler can trust its
+ * input.
  */
 @EventHandler('/tasks')
 export class TaskController {
-  private readonly taskService: TaskService
+  private readonly taskStore: TaskStore
 
-  constructor ({ taskService }: TaskControllerOptions) {
-    this.taskService = taskService
+  constructor ({ taskStore }: TaskControllerOptions) {
+    this.taskStore = taskStore
   }
 
   @Get('/')
   @JsonHttpResponse(200)
   list (): Task[] {
-    return this.taskService.all()
+    return this.taskStore.all()
   }
 
-  @Post('/', { middleware: [validate({ body: NewTask })] })
+  @Post('/', { validation: NewTask })
   @JsonHttpResponse(201)
   create (event: IncomingHttpEvent): Task {
-    return this.taskService.add(event.get<NewTaskInput>('body') as NewTaskInput) // reaches here only if body matched NewTask
+    // The parsed value the module computed: keys the schema does not declare are already stripped.
+    // Never `event.get('validatedBody')`: `get` looks at the request data first, which a client controls.
+    return this.taskStore.add(event.getMetadataValue<NewTaskInput>('validatedBody') as NewTaskInput)
   }
 }

@@ -418,8 +418,12 @@ describe('dom head application', () => {
         )
 
         expect(many).toContain('<html data-0="new" data-1="new"')
-        expect(performance.now() - started).toBeLessThan(3000)
-      })
+        // What is measured is the SHAPE of the cost, not the speed of the machine: all of this runs in
+        // about 0.15 s here and took 3.05 s on a CI runner busy with a dozen other packages, which a
+        // ceiling of 3 s turned into a failure. A scan that is quadratic on 200 000 characters took 25 s
+        // here for a single input (6 s on 100 000), so a ceiling of 15 s still fails a parser that is.
+        expect(performance.now() - started).toBeLessThan(15_000)
+      }, 30_000)
     })
   })
 })

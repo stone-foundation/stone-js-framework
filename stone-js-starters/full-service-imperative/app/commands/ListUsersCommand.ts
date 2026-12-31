@@ -1,6 +1,7 @@
 import { ILogger, IncomingEvent } from '@stone-js/core'
 import { IUserService } from '../services/contracts/IUserService'
 import { CommandBuilder, defineCommand, FunctionalCommandHandler } from '@stone-js/node-cli-adapter'
+import { DEFAULT_LIMIT, parseLimit } from '../helpers/query'
 
 /**
  * ListUsersCommandOptions
@@ -15,7 +16,8 @@ export interface ListUsersCommandOptions {
  */
 export function factoryListUsersCommand ({ logger, userService }: ListUsersCommandOptions): FunctionalCommandHandler<IncomingEvent> {
   return async function (event: IncomingEvent): Promise<void> {
-    const limit = event.get<number>('limit', 10)
+    // What the operator typed after the command name: a number from yargs, never a field of a request.
+    const limit = parseLimit(event.get('limit'))
     const users = await userService.list(limit)
     logger.info('List users command')
     console.table(users)
@@ -35,7 +37,7 @@ export const ListUsersCommand = defineCommand(factoryListUsersCommand, {
       .option('limit', {
         alias: 'l',
         type: 'number',
-        default: false,
+        default: DEFAULT_LIMIT,
         desc: 'Number of users to list'
       })
   }
