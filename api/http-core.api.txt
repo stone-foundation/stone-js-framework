@@ -159,7 +159,9 @@ function  normalizeWebRequest
 function  readRawBody
 function  refusalNotice
 function  resolveBodyLimit
+function  resolveHttpMethodOverride
 function  resolveIp
+function  resolveRequestUrl
 function  resolveUploadLimits
 function  streamFile
 function  webResponseBody
