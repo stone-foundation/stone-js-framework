@@ -14,3 +14,39 @@ const result = await Pipeline
   .then((n) => n)
 
 // result === 15
+=== c02 compile ===
+import { Pipeline, NextPipe } from '@stone-js/pipeline'
+
+type Next = NextPipe<string[], string[]>
+
+const step = (label: string) => (trail: string[], next: Next) => next([...trail, label])
+
+const trail = await Pipeline
+  .create<string[], string[]>()
+  .send([])
+  .through(
+    step('default'),                           // no priority: the default, 10
+    { module: step('late'), priority: 20 },
+    { module: step('first'), priority: 1 }
+  )
+  .then((t) => t)
+
+// trail is ['first', 'default', 'late']: the lowest priority runs first
+=== c03 compile ===
+import { Pipeline, NextPipe } from '@stone-js/pipeline'
+
+type Next = NextPipe<number, number>
+
+// A pipe written as a string is an alias. The pipeline cannot know what it stands for, so a
+// resolver turns it into a function: 'plus:5' becomes a pipe that receives 5 after `next`.
+const pipeline = Pipeline.create<number, number>({
+  resolver: (meta) => {
+    if (meta.module === 'plus') return (n: number, next: Next, amount: number) => next(n + amount)
+    if (meta.module === 'times') return (n: number, next: Next, factor: number) => next(n * factor)
+    return undefined
+  }
+})
+
+const result = await pipeline.send(2).through('plus:5', 'times:2').then((n) => n)
+
+// result === 14
