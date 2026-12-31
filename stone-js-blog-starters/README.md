@@ -32,10 +32,10 @@ Any package (first- or third-party) that declares `stone.starters` works the sam
 | `multi-tenant` | [Multi-tenancy with subdomain routing](https://stonejs.dev/blog/multi-tenant-subdomains): capture the tenant from the host. |
 | `isomorphic-validation` | [One schema, validated on the backend and the form](https://stonejs.dev/blog/isomorphic-validation): one Zod schema, a 422 at the boundary. |
 | `stateless-auth` | [Stateless auth at the edge](https://stonejs.dev/blog/stateless-auth-at-the-edge): verify a JWT at the boundary, guard routes, no session store. |
-| `api-as-tools` | [Your API as MCP tools for agents](https://stonejs.dev/blog/api-as-agent-tools): stack the MCP adapter, agents call the same domain. |
+| `agent-superpowers` | [Give your coding agent Stone.js superpowers](https://stonejs.dev/blog/agent-superpowers): `stone mcp` for the agent that builds, `@Mcp()` for the agent that uses your app. |
 | `openapi-contract` | [A public API contract, generated from your schemas](https://stonejs.dev/blog/openapi-from-your-schemas): OpenAPI from Zod, served with Swagger UI. |
 | `signed-url-uploads` | [Direct-to-cloud file uploads with signed URLs](https://stonejs.dev/blog/signed-url-file-uploads): upload straight to the bucket, store only metadata. |
-| `spec-driven` | Spec-driven development: a spec with numbered acceptance criteria, a schema, acceptance tests on the real kernel, a committed OpenAPI contract and a traceability check, with rules for your coding agent. |
+| `spec-driven` | [Spec-driven development](https://stonejs.dev/blog/spec-driven-development): a spec with numbered acceptance criteria, a schema, acceptance tests on the real kernel, a committed OpenAPI contract and a traceability check, with rules for your coding agent. |
 
 The set grows with the blog.
 

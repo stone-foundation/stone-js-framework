@@ -285,7 +285,38 @@
     },
     {
       "type": "p",
-      "text": "Under the hood <code>toJsonSchema</code> converts your validation schemas (Zod and other Standard Schemas) into the JSON Schema the document embeds, which is why the contract stays a faithful view of what you actually validate."
+      "text": "Under the hood <code>toJsonSchema</code> converts your validation schemas into the JSON Schema the document embeds, which is why the contract stays a faithful view of what you actually validate. It asks each schema in turn how it can be described, and not every Standard Schema library can be."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "Zod 4, or anything with a toJSONSchema() method",
+          "type": "converted",
+          "desc": "The schema describes itself, for the OpenAPI 3.0 target."
+        },
+        {
+          "name": "Zod 3",
+          "type": "converted",
+          "desc": "Through <code>zod-to-json-schema</code>, the module's own dependency."
+        },
+        {
+          "name": "An engine that implements Standard JSON Schema",
+          "type": "converted",
+          "desc": "Asked through <code>~standard.jsonSchema</code> for the OpenAPI 3.0 target. An engine that refuses that target is reported, and a placeholder stands in."
+        },
+        {
+          "name": "A plain JSON Schema object",
+          "type": "passed through",
+          "desc": "Minus its <code>$schema</code> marker, which a 3.0 document has no place for. Any engine at all can be used this way."
+        },
+        {
+          "name": "Another Standard Schema library (Valibot, for instance)",
+          "type": "placeholder",
+          "desc": "It validates as usual, but there is nothing to convert it with. The document carries <code>{ description, 'x-stone-unconverted': 'valibot' }</code>, a valid schema that says what it is, and the gap is reported."
+        }
+      ],
+      "nameHeader": "Schema"
     },
     {
       "type": "aphorism",
@@ -299,7 +330,7 @@
       "type": "callout",
       "kind": "note",
       "title": "One schema cannot sink the document",
-      "body": "A schema the converter cannot describe is left out on its own, and reported: on the console when the document is served, on standard error when the CLI writes it. The rest of the contract stands. A missing payload is a gap you can see; a document that 500s describes nothing at all, and an empty <code>{}</code> schema would quietly claim \"anything goes\"."
+      "body": "A schema that throws while it is described, a transform asked for an output shape for instance, is left out on its own, and reported. A schema nothing can convert is published as a placeholder marked <code>x-stone-unconverted</code>, and reported. Either way it is on the console when the document is served and on standard error when the CLI writes it, and the rest of the contract stands. A missing payload is a gap you can see; a document that 500s describes nothing at all, and an empty <code>{}</code> schema would quietly claim \"anything goes\"."
     },
     {
       "type": "p",
@@ -310,6 +341,60 @@
       "kind": "future",
       "title": "The contract agents read too",
       "body": "The same document that documents your API for humans describes it for machines. The <code>@stone-js/mcp</code> module goes one step further: a route that says so becomes a tool an agent can call, and the arguments of the tool come from the validation schema the route already declares."
+    },
+    {
+      "type": "h2",
+      "id": "from-the-command-line",
+      "text": "From the command line"
+    },
+    {
+      "type": "p",
+      "text": "With the console adapter on the application, the contract is also a command. <code>stone openapi</code> prints the document and <code>stone openapi export -o api.json</code> writes it to a file (<code>oa</code> is the short name, and the file is <code>openapi.json</code> when <code>-o</code> is not given). Both boot the whole application first, so every schema class is built with the services it asked for and the document is the one the running application would serve."
+    },
+    {
+      "type": "code",
+      "snippet": "o01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "It differs from the served document in two ways. It has no <code>servers</code> unless you declared them under <code>stone.openapi</code>, because no request has come in to say which host answered. And it needs a router: without one it stops with <code>Cannot export an OpenAPI contract without a router</code>. The two routes that serve the contract, <code>/openapi.json</code> and <code>/docs</code>, are not part of it. What could not be documented is listed on standard error."
+    },
+    {
+      "type": "h2",
+      "id": "types-from-the-contract",
+      "text": "Types for the code that calls the API"
+    },
+    {
+      "type": "p",
+      "text": "The same contract can type the code that calls it. A build plugin turns an OpenAPI document into type declarations with <code>openapi-typescript</code>, at build time only: it belongs to the CLI and never reaches a bundle. It is found by itself when <code>@stone-js/openapi</code> is a dependency of the project, so there is nothing to list. It reads <code>.stone/openapi.json</code>, a file an earlier step of your build writes (<code>stone openapi export -o</code> can, to a folder that exists), and writes <code>.stone/plugins/openapi-types.ts</code>."
+    },
+    {
+      "type": "p",
+      "text": "That file is not added to your application: declarations are erased before anything runs, so the entry would gain nothing from it. Import the types from your own code, where the bundler or the type checker removes the import."
+    },
+    {
+      "type": "code",
+      "snippet": "o02",
+      "file": "src/tasks.ts",
+      "lang": "ts"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "No file, no output",
+      "body": "With no <code>.stone/openapi.json</code> the plugin does nothing and says nothing, which is the normal case of an application that only serves its contract. A file that is there and is not valid JSON is reported with its cause, and no types are generated."
+    },
+    {
+      "type": "p",
+      "text": "To type a contract that is not your own, give the plugin a <code>source</code>: a path, or an <code>https://</code> URL that is fetched when the build runs. A plugin you list yourself takes the place of the one found by itself. A URL that answers with anything but a success raises <code>@stone-js/openapi: fetch &lt;url&gt; returned &lt;status&gt;</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "o03",
+      "file": "stone.config.mjs",
+      "lang": "js"
     },
     {
       "type": "seealso",

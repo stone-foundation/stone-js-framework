@@ -38,7 +38,7 @@
     },
     {
       "type": "p",
-      "text": "The adapter is where superposition becomes a single running application. Stack several adapters and each waits, long-lived, for its platform's cause. When one arrives, that adapter builds the per-event context, runs the kernel, and maps the result back. The decoherence, the messy translation from raw reality to clean intention, is confined here and never leaks inward."
+      "text": "The adapter is where superposition becomes a single running application. Stack several adapters and the manifest holds all of them, but only one runs in a given process: at startup Stone.js keeps the one that fits where the app runs (the rules are on <link to=\"/docs/foundations/superposition\">Superposition & collapse</link>). That adapter stays alive and waits, long-lived, for its platform's cause. When one arrives, it builds the per-event context, runs the kernel, and maps the result back. The decoherence, the messy translation from raw reality to clean intention, is confined here and never leaks inward."
     },
     {
       "type": "codetabs",

@@ -54,7 +54,7 @@
     },
     {
       "type": "p",
-      "text": "The <code>spec-driven</code> starter of the blog pack (<code>@stone-js/blog-starters</code>) is this layout, filled in with one worked feature. It is new and in review (pull request #398): until it is released, this is the layout to write by hand."
+      "text": "The <code>spec-driven</code> starter of the blog pack (<code>@stone-js/blog-starters</code>) is this layout, filled in with one worked feature. Without the starter, this is the layout to write by hand."
     },
     {
       "type": "code",
@@ -138,7 +138,7 @@
     },
     {
       "type": "p",
-      "text": "A failed schema throws a <code>ValidationError</code>. On 0.8.20 it carries no HTTP status, so without an error handler the request is answered by the framework's generic error, a <code>500</code>; pull request #355, in review, makes the framework answer <code>422</code> itself. Register one error handler for it either way, so that the spec's “refused” becomes the status and the body the spec states, and stays that way (see <link to=\"/docs/essentials/errors\">Error handling</link>)."
+      "text": "A failed schema throws a <code>ValidationError</code>, which declares the status <code>422</code> itself: without an error handler an HTTP application answers <code>422 Unprocessable Entity</code> with the message alone as the body, not the issues. Register one error handler for it all the same, so that the spec's “refused” becomes the body the spec states, with the issues in it if the spec says so, and stays that way: an application handler wins over the default (see <link to=\"/docs/essentials/errors\">Error handling</link>)."
     },
     {
       "type": "codetabs",
@@ -225,6 +225,12 @@
           "Anything about behaviour."
         ],
         [
+          "Blueprint",
+          "<code>npx stone check</code>",
+          "The application assembles, an adapter and an event handler exist, no two routes collide, a route option is not misspelled, and the decorator tooling is set up the way the framework needs.",
+          "Anything about behaviour. It reads the Blueprint and the project, and starts nothing."
+        ],
+        [
           "Acceptance tests",
           "<code>npm test</code>",
           "Each criterion's example behaves as written, through the real kernel: route matching, validation, the handler, the error handler, the status code.",
@@ -280,7 +286,7 @@
     },
     {
       "type": "p",
-      "text": "<code>stone mcp --init</code> writes <code>.mcp.json</code> so your agent starts the server itself; restart the agent session after it. The copy script takes every <code>stone-js*</code> skill of the installed <code>@stone-js/mcp-dev</code>, so what you get depends on its version. The three skills that ship in 0.8.20 are <code>stone-js</code>, <code>stone-js-routing</code> and <code>stone-js-adapters</code>. Three more are written for this workflow, and they are new and in review (pull request #406)."
+      "text": "<code>stone mcp --init</code> writes <code>.mcp.json</code> so your agent starts the server itself; restart the agent session after it. Outside the starter, <code>npx stone mcp --init --claude</code> (or <code>--cursor</code>, <code>--codex</code>, <code>--copilot</code>, <code>--gemini</code>, <code>--agents</code>) registers the server, installs the skills and writes the context file for that assistant in one command: see <link to=\"/docs/extensions/mcp#set-up-your-assistant\">Set up your assistant in one command</link>. The copy script takes every <code>stone-js*</code> skill of the installed <code>@stone-js/mcp-dev</code>, so what you get depends on its version. The three skills that ship are <code>stone-js</code>, <code>stone-js-routing</code> and <code>stone-js-adapters</code>. Three more are written for this workflow and are not part of this release: the script says so when it does not find them, and <code>AGENTS.md</code> carries the same rules in the meantime."
     },
     {
       "type": "props",
@@ -288,17 +294,17 @@
       "rows": [
         {
           "name": "stone-js-spec-writing",
-          "type": "new, in review",
+          "type": "not in this release",
           "desc": "For whoever writes the spec, a person or an agent interviewing one: how to state intent, write observable criteria that name no platform, find the open questions, and a checklist before a spec is accepted."
         },
         {
           "name": "stone-js-spec-driven",
-          "type": "new, in review",
+          "type": "not in this release",
           "desc": "For whoever implements it: the loop with the Stone.js specifics, the tools to call, and the shortcuts that are forbidden."
         },
         {
           "name": "stone-js-review",
-          "type": "new, in review",
+          "type": "not in this release",
           "desc": "For whoever verifies: the reading order, what each green check proves and does not prove, a verdict format, and a checklist of the defects seen in practice."
         }
       ]
@@ -328,6 +334,10 @@
           "Types."
         ],
         [
+          "<code>npx stone check</code>",
+          "Validates the Blueprint and the project, and says what to change. <code>--json</code> for a program, <code>--strict</code> to fail on warnings; exit <code>0</code>, <code>1</code> or <code>2</code>. See <link to=\"/docs/extensions/mcp#check-the-application\">Check the application</link>."
+        ],
+        [
           "<code>npm test</code>",
           "Runs <code>stone test</code>: the acceptance tests and the contract test, on the real application, in memory."
         ],
@@ -350,6 +360,10 @@
         [
           "<code>npm run agent:setup</code>",
           "<code>stone mcp --init</code>, then copies the skills into <code>.claude/skills</code>."
+        ],
+        [
+          "<code>npx stone mcp --init --claude</code>",
+          "Registers the MCP server, installs the skills and writes the context file for an assistant, in one command, for a project that is not the starter."
         ]
       ]
     },
@@ -360,7 +374,7 @@
     },
     {
       "type": "p",
-      "text": "Status as of 30 December 2026. Shipped means published on npm, merged means on <code>main</code> and not in a published version yet, in review means a pull request is open and not merged, and planned means nothing of it exists."
+      "text": "Status of this release. Available means it is in the framework and documented on this site; not in this release means it is written but not part of it; planned means nothing of it exists."
     },
     {
       "type": "table",
@@ -373,82 +387,77 @@
         [
           "@stone-js/validation",
           "The schema as the shared source: the <code>validation</code> route option, and the <code>validator</code> service for forms and screens.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "@stone-js/resources",
           "What leaves the API, as a schema, when a route names a resource. The contract documents it as the response.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "@stone-js/openapi",
           "The contract, derived from routes, schemas and resources. Served at <code>/openapi.json</code> and <code>/docs</code>, written to a file by <code>stone openapi export</code>.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "@stone-js/testing",
           "<code>createTestApp</code> boots the real app in memory, <code>app.send</code> pushes real events through the kernel, event factories build them.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "stone test",
           "Runs the suite with Vitest, configured from <code>stone.config.mjs</code>, with the decorator semantics the framework runs on.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "auth and authz",
           "Who may do what is declared on the route, next to what it accepts.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
+        ],
+        [
+          "422 on refusal",
+          "A <code>ValidationError</code> carries the 422 status itself, so the status does not depend on an error handler. An application handler still wins.",
+          "<strong>Available</strong>"
+        ],
+        [
+          "Validated input",
+          "A client cannot put a value in the place of what a route validated: read it with <code>getMetadataValue('validatedBody')</code>.",
+          "<strong>Available</strong>"
         ],
         [
           "@stone-js/mcp-dev",
-          "<code>stone mcp</code> serves the agent that builds: framework knowledge, a snapshot map of your app, your own tools.",
-          "<strong>Shipped</strong>"
+          "<code>stone mcp</code> serves the agent that builds: framework knowledge, a snapshot map of your app, your own tools. <code>--init</code> with an assistant flag installs the skills and the context file.",
+          "<strong>Available</strong>"
+        ],
+        [
+          "stone check",
+          "The Blueprint and the project checked from the command line, as JSON for a program, and as the <code>stone_check</code> tool.",
+          "<strong>Available</strong>"
         ],
         [
           "Core skills",
           "<code>stone-js</code>, <code>stone-js-routing</code> and <code>stone-js-adapters</code>: Agent Skills with the framework's conventions, shipped as files inside <code>@stone-js/mcp-dev</code>.",
-          "<strong>Shipped</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "@stone-js/mcp",
           "A route becomes a tool for the agent that uses your app, through the same guards as the HTTP route.",
-          "<strong>Shipped</strong>"
-        ],
-        [
-          "Extended skills",
-          "The core, error, auth, testing and build skills, with examples replayed against the framework.",
-          "<strong>In review (#365)</strong>"
-        ],
-        [
-          "Platform skills",
-          "Skills for where the app runs and how it is reached.",
-          "<strong>In review (#389)</strong>"
-        ],
-        [
-          "422 on refusal",
-          "A <code>ValidationError</code> carries the 422 status itself, so the status no longer depends on an error handler. An application handler still wins.",
-          "<strong>In review (#355)</strong>"
-        ],
-        [
-          "Validated input",
-          "A client can no longer put a value in the place of what a route validated.",
-          "<strong>Merged, not yet released (#371)</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "Starter",
           "The loop as a project, <code>spec-driven</code> in <code>@stone-js/blog-starters</code>: <code>specs/</code>, a template, acceptance tests, the checks, rules for the agent.",
-          "<strong>New, in review (#398)</strong>"
-        ],
-        [
-          "Spec skills",
-          "<code>stone-js-spec-writing</code>, <code>stone-js-spec-driven</code> and <code>stone-js-review</code>: for whoever writes the spec, whoever implements it and whoever verifies the result.",
-          "<strong>New, in review (#406)</strong>"
+          "<strong>Available</strong>"
         ],
         [
           "spec:check",
           "A script in the starter: every criterion has a test that cites it, and every test cites a criterion.",
-          "<strong>New, in review (#398)</strong>"
+          "<strong>Available</strong>"
+        ],
+        [
+          "More skills",
+          "Skills for errors, auth, testing and the build, for platforms and interfaces, and <code>stone-js-spec-writing</code>, <code>stone-js-spec-driven</code> and <code>stone-js-review</code> for this loop.",
+          "<strong>Not in this release</strong>"
         ],
         [
           "openapi check",
@@ -466,8 +475,8 @@
           "<strong>Planned</strong>"
         ],
         [
-          "Versioned skills",
-          "Installed by <code>stone mcp --init</code> and served over MCP, so they never go stale against the framework. The <code>agent:setup</code> script of the starter already copies them from the installed package; this moves that into the tool.",
+          "Skills served over MCP",
+          "The skills are installed from the package by <code>stone mcp --init</code> today; serving them from the MCP server as well is not built.",
           "<strong>Planned</strong>"
         ],
         [

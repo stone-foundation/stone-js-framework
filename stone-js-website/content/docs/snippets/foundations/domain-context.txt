@@ -20,9 +20,11 @@ export class TaskController {
 
   @Get('/')
   list (event: IncomingHttpEvent): Task[] {
+    // A query string carries text: say what you mean by it.
+    const done = event.get<string>('done')
     return this.tasks.list({
-      done: event.get<boolean>('done'),
-      limit: event.get<number>('limit', 50)
+      done: done === undefined ? undefined : done === 'true',
+      limit: Number(event.get<string>('limit', '50'))
     })
   }
 
@@ -49,10 +51,14 @@ import { defineRoutes } from '@stone-js/router'
 
 // Pure domain, as functions. Same intentions, same ignorance of the platform.
 // A factory returns one handler function: one factory per route.
-const listTasks = ({ tasks }) => (event) => tasks.list({
-  done: event.get('done'),
-  limit: event.get('limit', 50)
-})
+const listTasks = ({ tasks }) => (event) => {
+  // A query string carries text: say what you mean by it.
+  const done = event.get('done')
+  return tasks.list({
+    done: done === undefined ? undefined : done === 'true',
+    limit: Number(event.get('limit', '50'))
+  })
+}
 
 const showTask = ({ tasks }) => (event) => {
   const task = tasks.find(event.getParam('id', ''))

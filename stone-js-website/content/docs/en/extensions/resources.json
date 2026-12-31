@@ -238,7 +238,7 @@
     },
     {
       "type": "p",
-      "text": "A declarative application may say it on the handler instead of on the route, with <code>@Returns('task')</code>, the name the resource was registered under: the same declaration, read by the same middleware."
+      "text": "A declarative application may say it on the handler instead of on the route, with <code>@Returns</code>: the same declaration, read by the same middleware. It takes the resource itself (<code>@Returns(taskResource)</code>), its class (<code>@Returns(TaskResource)</code>, resolved through the container so its constructor receives the services it asked for), or the name the resource class was registered under (<code>@Returns('task')</code>)."
     },
     {
       "type": "p",

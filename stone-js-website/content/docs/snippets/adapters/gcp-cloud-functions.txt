@@ -73,7 +73,7 @@ import { stoneApp } from '@stone-js/core'
 import { App } from './app/Application'
 
 functions.cloudEvent('stone', await stoneApp({ modules: [App] }).run())
-=== c12 skip: framework: TS2353 GcpCloudFunctions({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<GcpCloudFunctionsAdapterAdapterConfig>'), @stone-js/gcp-cloud-functions-adapter ===
+=== c12 compile ===
 import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
 

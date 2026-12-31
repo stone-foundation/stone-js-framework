@@ -154,7 +154,7 @@
     },
     {
       "type": "p",
-      "text": "<code>IntegrationError: No adapter resolver provided</code> means the application started and found nothing to run it on: no adapter reached the Blueprint. The build does not catch it. <code>stone build</code> ends with <code>0</code>, and the error appears when the artifact runs. Under <code>stone dev</code> it shows as <code>Server exited (code 1). Waiting for changes to restart…</code>, and the next edit starts the server again."
+      "text": "<code>IntegrationError: No adapter resolver provided</code> means the application started and found nothing to run it on: no adapter reached the Blueprint, or the Blueprint holds several and none was chosen. The build does not catch it. <code>stone build</code> ends with <code>0</code>, and the error appears when the artifact runs. Under <code>stone dev</code> it shows as <code>Server exited (code 1). Waiting for changes to restart…</code>, and the next edit starts the server again."
     },
     {
       "type": "props",
@@ -169,6 +169,11 @@
           "name": "The file that declares it is not loaded",
           "type": "",
           "desc": "The build loads what is under app/. An application kept in src/, or anywhere else, is never read, and what it declares never happens. Move it under app/."
+        },
+        {
+          "name": "Several adapters, and none is the one to run",
+          "type": "",
+          "desc": "With more than one adapter stacked, the kernel keeps the one marked current, then the one pinned by alias or platform, then the one marked default: true. If none of those exists, nothing runs. Mark one with default: true, or pin it; see <link to=\"/docs/adapters#how-the-adapter-is-selected\">How the adapter is selected</link>."
         }
       ]
     },

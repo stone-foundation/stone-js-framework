@@ -18,6 +18,6 @@ export const App = defineStoneApp(
 )
 === c03 ===
 npm run dev
-curl localhost:8080/tasks           # []  (empty list)
-curl -X POST localhost:8080/tasks -d 'title=Ship it'
-curl localhost:8080/tasks           # [{ "id": "...", "title": "Ship it", "done": false }]
+curl localhost:8080/tasks                              # []  (empty list)
+curl -X POST localhost:8080/tasks -d 'title=Ship it'   # { "id": "...", "title": "Ship it", "done": false }
+curl localhost:8080/tasks                              # []  again: the service lives for one event

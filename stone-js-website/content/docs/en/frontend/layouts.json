@@ -24,13 +24,25 @@
       "lang": "tsx"
     },
     {
+      "type": "p",
+      "text": "<code>render</code> receives <code>{ children, container }</code>. To know the page's data or route, a layout uses the same hooks as any component: <code>useData()</code>, <code>useRoute()</code>, <code>usePathname()</code>. <code>useEvent()</code> there is the event the page was first rendered for, and it does not follow client navigation."
+    },
+    {
+      "type": "p",
+      "text": "<code>StoneOutlet</code> is a <code>&lt;div data-stone-outlet=\"true\"&gt;</code> and accepts the attributes of a <code>div</code>. It is what lets a client navigation swap the page inside a layout that stays mounted: when the next page uses the same layout, only the outlet's content changes. When it uses another layout, the whole tree renders again. Put the outlet where the page goes, and give it <code>{children}</code>."
+    },
+    {
+      "type": "p",
+      "text": "A layout's <code>head()</code> takes no argument: it is the brand-level head, merged under the page's. The page's values win, and the layout's <code>titleTemplate</code> wraps the page's title."
+    },
+    {
       "type": "h3",
       "id": "named-layouts",
       "text": "Named layouts"
     },
     {
       "type": "p",
-      "text": "The <code>name</code> makes a layout selectable. The one named <code>default</code> wraps any page that does not choose otherwise; register others (<code>admin</code>, <code>auth</code>) and opt in per page."
+      "text": "The <code>name</code> makes a layout selectable. The one named <code>default</code> wraps any page that does not choose otherwise; register others (<code>admin</code>, <code>auth</code>) and opt in per page. A page that names a layout nobody declared is rendered with no layout at all, and nothing says so."
     },
     {
       "type": "codetabs",
@@ -52,7 +64,7 @@
     },
     {
       "type": "p",
-      "text": "Some context wraps the <em>whole</em> app, not one layout: a theme, an i18n provider, a data- fetching client. A <strong>view provider</strong> wraps the entire tree, above every layout and page, and runs on the server render and the client hydration alike, so context is consistent in both."
+      "text": "Some context wraps the <em>whole</em> app, not one layout: a theme, an i18n provider, a data-fetching client. A <strong>view provider</strong> wraps the entire tree, above every layout and page, and runs on the server render and the client hydration alike, so context is consistent in both."
     },
     {
       "type": "codetabs",
@@ -60,6 +72,16 @@
       "imp": "c06",
       "file": "app/AppProviders.tsx",
       "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "Providers are composed outermost first, by ascending <code>priority</code> (default <code>10</code>): the provider with the lowest number is the outermost wrapper. <code>defineViewProvider</code> also takes <code>props</code>, passed to the provider element, and a provider can be a factory that receives the container (<code>isFactory: true</code>). They are stored under <code>stone.useReact.providers</code>, which is why the imperative form adds them in a configuration step rather than exporting them as modules."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A provider sits outside Stone's own context",
+      "body": "The Stone context is mounted <em>inside</em> the providers, so a provider cannot call <code>useData()</code>, <code>useRoute()</code> or <code>useService()</code>: they throw there. What it receives instead is a <code>context</code> prop, <code>{ event, container, data }</code>, besides its <code>children</code>. Anything that needs the router or a service reads it from that prop, or lives in a layout."
     },
     {
       "type": "callout",

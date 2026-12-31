@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "<code>StoneLink</code> is the link. In SPA and SSR it navigates client-side; where a real navigation is needed, it falls back to one. Give it a path or a generated URL."
+      "text": "<code>StoneLink</code> is the link. Give it the name of a route and its parameters: in the browser a plain click navigates without a reload, and the rendered anchor still carries the real address, so a middle click, a new tab and a server render all work. The link marks itself, with the class <code>selected</code> and <code>aria-current=\"page\"</code>, while it points at the current page, so a menu needs no code to highlight its entry. Every prop, and what counts as current, is on <link to=\"/docs/frontend/components\">Components &amp; links</link>."
     },
     {
       "type": "code",
@@ -29,7 +29,7 @@
     },
     {
       "type": "p",
-      "text": "When navigation follows an action, ask the router to navigate. Generate the target by name so the path stays in one place."
+      "text": "When navigation follows an action, ask the router to navigate, and name the route so the path stays in one place. <code>navigate()</code> takes the same name, params, query and hash as a link; pass <code>true</code> as the second argument to replace the current history entry instead of adding one, as after a sign-in."
     },
     {
       "type": "code",
@@ -44,7 +44,13 @@
     },
     {
       "type": "p",
-      "text": "<code>useRoute()</code> gives the active route, which is how you highlight the current link, read a param, or branch on the page. It updates as navigation happens."
+      "text": "<code>useRoute()</code> gives the active route (<code>route.params</code>, <code>route.path</code>, <code>route.getOption('name')</code>), <code>usePathname()</code> the path (<code>/tasks/2</code> where the route says <code>/tasks/:id</code>), and <code>useLocation()</code> both. They update on every client-side navigation, including one that lands on the same route with other parameters. Do not read the path from <code>useEvent()</code> in a layout: that is the event the page was first rendered for, and it does not move."
+    },
+    {
+      "type": "code",
+      "snippet": "c09",
+      "file": "app/components/Where.tsx",
+      "lang": "tsx"
     },
     {
       "type": "h3",
@@ -72,7 +78,7 @@
     },
     {
       "type": "p",
-      "text": "Client navigation restores scroll position the way users expect: to the top on a new page (or to the <code>#hash</code> target), back to where they were on back/forward. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
+      "text": "Client navigation restores scroll position the way users expect: to the top on a new page (or to the <code>#hash</code> target), back to where they were on back and forward. The framework takes over the browser's own scroll handling (<code>history.scrollRestoration</code> becomes <code>manual</code>) to do it. It is on by default for the whole app (set <code>stone.useReact.scrollRestoration</code> to <code>false</code> to turn it off), so it is not something you wire per link. <code>setupScrollRestoration</code> is the function behind it, for an app that mounts React itself."
     },
     {
       "type": "code",

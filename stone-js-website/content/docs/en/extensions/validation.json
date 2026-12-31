@@ -143,6 +143,24 @@
     },
     {
       "type": "h3",
+      "id": "engines-and-names-that-are-not-registered",
+      "text": "Engines, and names that are not registered"
+    },
+    {
+      "type": "p",
+      "text": "A schema class that builds its rules with a library takes the library from the container instead of importing it: name the engine once, under <code>stone.validation.engines</code>, and every schema class receives it by that name, so a test hands it a fake instead of mocking a module. The module never imports an engine itself."
+    },
+    {
+      "type": "codetabs",
+      "decl": "v01",
+      "imp": "v02"
+    },
+    {
+      "type": "p",
+      "text": "A route that refers to a rule set by a name nobody registered (<code>validation: 'listQuerry'</code>) stops the application at start, naming the route, the name and the names that exist, rather than validating nothing: a validator that quietly accepts anything is the one outcome it must never have."
+    },
+    {
+      "type": "h3",
       "id": "rules-and-sources",
       "text": "Rules and sources"
     },
@@ -193,7 +211,7 @@
     },
     {
       "type": "p",
-      "text": "A failed check throws a <code>ValidationError</code> carrying every issue at once, each under the key it failed on. Need it inline instead of as middleware? <code>validateEvent</code> throws the same error; or resolve the <code>Validator</code> service to validate arbitrary values: <code>assert(schema, value)</code> answers the parsed value or throws, <code>validate(schema, value)</code> never throws and answers a result to inspect."
+      "text": "A failed check throws a <code>ValidationError</code> carrying every issue at once, each under the key it failed on. Need it inline instead of as middleware? <code>validateEvent</code> throws the same error; or resolve the <code>Validator</code> service to validate arbitrary values: <code>assert(schema, value)</code> answers the parsed value or throws, <code>validate(schema, value)</code> answers a result to inspect instead of throwing, and <code>isValid(schema, value)</code> answers a boolean. One thing none of them can do: a schema that validates <em>asynchronously</em> is refused with a <code>ValidationError</code> saying that asynchronous Standard Schemas are not supported by the synchronous validator, so check what needs a lookup (a uniqueness test against a store, for instance) in the handler, after validation."
     },
     {
       "type": "code",

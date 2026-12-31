@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Mark a class with <code>@Page(path)</code> (or register a <code>definePage</code>). Three methods, all but <code>render</code> optional:"
+      "text": "Mark a class with <code>@Page(path)</code>, or register a <code>definePage</code>. Three methods, all but <code>render</code> optional:"
     },
     {
       "type": "props",
@@ -29,12 +29,12 @@
           "name": "render(context)",
           "type": "view",
           "required": true,
-          "desc": "Return the React node. Receives { data, event, container, statusCode }."
+          "desc": "Return the React node. Receives <code>{ data, event, container, statusCode }</code>."
         },
         {
           "name": "head(context)",
           "type": "metadata",
-          "desc": "Return the document head for this page (title, meta, ...). Optional."
+          "desc": "Return the document head for this page (title, meta, ...). Receives <code>{ data, event, statusCode }</code>. Optional."
         }
       ]
     },
@@ -47,7 +47,7 @@
     },
     {
       "type": "p",
-      "text": "A page written with <code>definePage</code> also shows up when the views are lazy, which is the default: the blueprint the file exports is enough, and the factory or the class you wrote does not have to be exported."
+      "text": "A page written with <code>definePage</code> also shows up when the views are lazy, which is the default: the blueprint the file exports is enough, and the factory or the class you wrote does not have to be exported. A declarative page does have to be exported, since the build reads the decorator from the class."
     },
     {
       "type": "h3",
@@ -56,7 +56,59 @@
     },
     {
       "type": "p",
-      "text": "<code>render</code> receives the data from <code>handle</code>, the event, the container and a status code. Reading data is usually done straight from the argument, or with <code>useData()</code> deeper in the tree."
+      "text": "<code>render</code> receives the data from <code>handle</code>, the event, the container and a status code. Reading data is usually done straight from the argument, or with <code>useData()</code> deeper in the tree. <code>render</code> is mounted as a React component, so hooks work inside it: <code>useState</code>, <code>useData()</code>, <code>useRoute()</code>, <code>useService()</code>."
+    },
+    {
+      "type": "h3",
+      "id": "page-options",
+      "text": "Page options"
+    },
+    {
+      "type": "p",
+      "text": "The first argument is the path, or an array of paths that all resolve to this page. The second is an options object. A page is always a <code>GET</code> route, so there is no <code>methods</code> option."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Option",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "The route name that <code>StoneLink</code>, <code>router.generate()</code> and <code>navigate()</code> use: <code>'tasks.show'</code>."
+        },
+        {
+          "name": "layout",
+          "type": "string",
+          "desc": "The name of the layout that wraps the page. Default <code>default</code>. A name that no layout declares renders the page with no layout, without an error."
+        },
+        {
+          "name": "domain, middleware, rules, defaults, ...",
+          "type": "route options",
+          "desc": "Any other option of a router route. See <link to=\"/docs/routing\">Routing</link>."
+        }
+      ]
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "h3",
+      "id": "when-a-page-is-prepared",
+      "text": "When a page is prepared"
+    },
+    {
+      "type": "p",
+      "text": "After a page's data is loaded and its head is merged with its layout's, and before the page is rendered, the <code>onPreparingPage</code> hook fires. A listener receives <code>{ event, response, container, snapshot, data, head, componentType }</code> (an error page's listener also gets <code>error</code>). It is a lifecycle hook like the others: <code>@Hook('onPreparingPage')</code> on a method, or <code>defineHookListener</code> with that name."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/Application.ts"
     },
     {
       "type": "callout",

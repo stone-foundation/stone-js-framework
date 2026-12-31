@@ -76,30 +76,30 @@ headers and the body:
 - a valid body answers 201 and a stripped, completed task;
 - an empty title, a title of 121 characters, a wrong type and a missing body answer 422 with the issues;
 - a refused task is not stored, and the tasks survive from one request to the next;
-- a client that sends `validatedBody` in the body or the query does not get to choose what the
-  handler reads (it uses `event.getMetadataValue('validatedBody')`, never `event.get(...)`);
+- a client that sends `validatedBody` in the body or the query is refused with a 422 (issue code
+  `reserved`), and the handler reads `event.getMetadataValue('validatedBody')`, never `event.get(...)`;
 - the form, rendered in jsdom with the `validator` service of the real application, shows the
   schema's message and sends nothing for an empty title, and sends a value the real API accepts.
 
 ## The form
 
 `frontend/NewTaskForm.tsx` is the component from the article. This starter does not ship a web page
-around it, because a page and this API do not share one application cleanly yet: on 0.8.20, in an
-application that also enables `@UseReact()`, every error response, including the 422 above, is
-answered with the HTML error page instead of the JSON.
-
-So the API stays a service, and the form is a component you mount in your React application, which
-calls this API:
+around it: the API stays a service, and the form is a component you mount in your React application,
+which calls this API:
 
 1. In the React application, add `@Validation()` to the application class, so `useService('validator')` resolves.
 2. Share `app/schemas.ts` with it (a copy, a workspace package: it is a plain value) and import it as `NewTaskForm` does.
 3. Render `<NewTaskForm onCreated={...} />`. It posts to `/tasks`: serve both from one origin or put a proxy in front.
 
+If one application is both the API and the React application (`@UseReact()` next to the controller), a
+client that sends `accept: application/json` still gets the JSON of its 422; a browser navigation gets
+the HTML error page.
+
 ## What it does not do
 
 - **The form check is a convenience, the route is the guard.** Anyone can send a request without going through your form.
 - **Tasks are kept in the memory of the process.** Stone.js keeps nothing between two events, so a task cannot live in a service or a controller field; it lives in `TaskStore`, which this starter backs with an array so there is nothing to provision. It is lost on restart and not shared between instances. Replace the body of `add` and `all` with your database; the controller, the schema and the tests do not change.
-- **Validation is synchronous.** A schema with an async rule is refused with a `ValidationError`. A check that needs a lookup belongs in your service.
+- **Validation is synchronous.** A schema with an async rule is refused: Zod raises its own error for a Promise met during a synchronous parse, so the value never passes unchecked. A check that needs a lookup belongs in your service.
 - **It checks shape, not meaning.** Whether a user may create a task is a different question for a different layer.
 - **It renders nothing for you.** You decide how issues appear in the form.
 

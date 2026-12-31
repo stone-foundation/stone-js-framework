@@ -4,7 +4,7 @@
  * the SSG output (never committed). Run after `stone build --ssg`.
  *
  * One TypeDoc run over all packages: shared assets, cross-package links, one nav.
- * Type-checking is skipped (skipErrorChecking) because resolving 28 packages
+ * Type-checking is skipped (skipErrorChecking) because resolving every package
  * against one program surfaces cross-package noise that does not affect the
  * generated declarations.
  */

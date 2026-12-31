@@ -5,7 +5,7 @@
   },
   "eyebrow": "Extensions",
   "title": "Queue",
-  "lead": "Push slow work off the request path. <code>@stone-js/queue</code> lets you <code>dispatch</code> a job now or later, process it with a worker, and retry it with backoff, over a memory queue (zero-config) or Redis. Dispatch is injected as <code>queue</code>; handlers are plain, dependency-injected classes.",
+  "lead": "Push slow work off the request path. <code>@stone-js/queue</code> lets you <code>dispatch</code> a job now or later, process it with a worker, and retry it with backoff, over an in-process memory queue (the default, nothing to configure) or Redis. Dispatch is injected as <code>queue</code>; handlers are plain, dependency-injected classes.",
   "blocks": [
     {
       "type": "h2",
@@ -45,6 +45,10 @@
       "file": "app/Application.ts"
     },
     {
+      "type": "p",
+      "text": "A <code>memory</code> connection is always registered, and it is the default one: <code>queueBlueprint</code> alone gives you a working queue, in process and gone when the process ends. The decorator is different: <code>@Queue</code> takes the connection it declares, and <code>driver</code> is required, so the in-process queue with the decorator is <code>@Queue({ driver: 'memory' })</code>."
+    },
+    {
       "type": "h3",
       "id": "dispatch",
       "text": "Dispatch"
@@ -82,7 +86,7 @@
     },
     {
       "type": "p",
-      "text": "Run the worker in a long-running process. It reserves each job, runs its handler and acks it; on failure it retries with linear backoff up to <code>maxAttempts</code>, then dead-letters."
+      "text": "Run the worker in a long-running process. It reserves each job, runs its handler and acks it; on failure it releases the job for another attempt, up to <code>maxAttempts</code>, then dead-letters it. The wait before attempt <em>n</em> is <code>backoff</code> times <em>n</em>, so linear: with <code>backoff: 10</code> the retries come after 10 seconds, then 20."
     },
     {
       "type": "code",
@@ -90,10 +94,81 @@
       "file": "app/Consumer.ts"
     },
     {
+      "type": "p",
+      "text": "<code>run</code> loops until <code>stop()</code> is called and waits <code>sleep</code> <strong>milliseconds</strong> (<code>1000</code> by default) when nothing is ready. <code>drain()</code> processes what is ready right now, across the queues you name, and answers how many jobs it ran: the form for a test, or for a process that a schedule starts. <code>processNext()</code> runs one job and answers whether there was one."
+    },
+    {
       "type": "callout",
       "kind": "note",
-      "title": "Serverless needs no worker",
-      "body": "On FaaS there is no long-running worker: the provider queue adapter (SQS, Pub/Sub, Azure) invokes your function per message and routes to the same handlers. The Node worker is for long-running processes."
+      "title": "No worker on a function",
+      "body": "On FaaS there is no long-running process to run a worker. The platform invokes your function with the messages it holds (a Lambda behind an SQS trigger, for instance) and your handler processes them, as <link to=\"/docs/adapters/aws-lambda\">the AWS Lambda adapter</link> shows for a queue consumer. <code>@stone-js/queue</code> has no consumer adapter for SQS, Pub/Sub or Azure queues yet, so the jobs of this module do not travel through them: a function that dispatches needs a connection it can reach, and the <code>memory</code> connection does not outlive the invocation."
+    },
+    {
+      "type": "h2",
+      "id": "configuration",
+      "text": "Configuration"
+    },
+    {
+      "type": "p",
+      "text": "Everything is under <code>stone.queue</code>, and every key is optional."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "stone.queue.default",
+          "type": "string",
+          "desc": "The connection that is injected as <code>queue</code> and answered by <code>queueManager.connection()</code>.",
+          "default": "'memory'"
+        },
+        {
+          "name": "stone.queue.connections",
+          "type": "ConnectionConfig[]",
+          "desc": "The connections to register: <code>name</code>, <code>driver</code> (<code>'memory'</code> or <code>'redis'</code>), <code>prefix</code> (a namespace for the keys of the backend), <code>defaultQueue</code>, and for Redis <code>url</code>, <code>client</code> (an <code>ioredis</code> client to reuse) or <code>options</code> (inline <code>ioredis</code> options). The <code>memory</code> connection is registered whatever you list.",
+          "default": "[]"
+        },
+        {
+          "name": "stone.queue.handlers",
+          "type": "JobHandlerMeta[]",
+          "desc": "The job handlers, <code>defineJobHandler(name, handler, options)</code>. The decorators add to it.",
+          "default": "[]"
+        }
+      ],
+      "nameHeader": "Key"
+    },
+    {
+      "type": "p",
+      "text": "A job takes its own options when it is dispatched. Delays and backoff are in <strong>seconds</strong>:"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "queue",
+          "type": "string",
+          "desc": "The named queue the job goes on.",
+          "default": "'default'"
+        },
+        {
+          "name": "delay",
+          "type": "number",
+          "desc": "Seconds before the job becomes available.",
+          "default": "0"
+        },
+        {
+          "name": "maxAttempts",
+          "type": "number",
+          "desc": "How many times the job may run before it is dead-lettered. The default is one: no retry unless you ask for it.",
+          "default": "1"
+        },
+        {
+          "name": "backoff",
+          "type": "number",
+          "desc": "Seconds of wait between attempts, multiplied by the number of the attempt that failed.",
+          "default": "0"
+        }
+      ],
+      "nameHeader": "Option"
     },
     {
       "type": "h2",

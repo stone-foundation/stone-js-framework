@@ -112,14 +112,19 @@ npm run agent:setup
 
 This runs two things:
 
-1. `stone mcp --init`, which writes `.mcp.json` so your agent starts `stone mcp` itself (you never start it by hand). That server gives the agent the framework's knowledge and a read-only view of this application (`stone_routes`, `stone_app`, `stone_config`). Run `npm run dev` once so it can describe the real routes, and restart your agent so it picks the entry up.
+1. `stone mcp --init`, which writes `.mcp.json` so your agent starts `stone mcp` itself (you never start it by hand). That server gives the agent the framework's knowledge and a read-only view of this application (`stone_routes`, `stone_app`, `stone_config`), and `stone_check` runs the same checks as `stone check`. Run `npm run dev` once so it can describe the real routes, and restart your agent so it picks the entry up.
 2. `scripts/install-skills.mjs`, which copies the `stone-js*` skills of the installed `@stone-js/mcp-dev` into `.claude/skills`. For another agent, run `node scripts/install-skills.mjs --dir <its skills directory>`.
 
+`stone mcp --init --claude` does both in one command, and also writes a context file (`CLAUDE.md`)
+with your modules, adapters and scripts. It takes `--cursor`, `--codex`, `--copilot`, `--gemini`,
+`--antigravity`, `--agents` or `--all` for the other assistants, and `--dry-run` shows what it would
+write. `agent:setup` stays for a skills directory of your choice.
+
 Which skills to expect depends on the installed version of `@stone-js/mcp-dev`, and the script prints
-what it copied. With 0.8.20 (what this starter installs) there are three: `stone-js`,
-`stone-js-routing` and `stone-js-adapters`. Three skills written for this workflow,
-`stone-js-spec-writing` (state intent, write criteria), `stone-js-spec-driven` (the loop, with the
-Stone.js specifics) and `stone-js-review` (review a change made against a spec), are not in 0.8.20.
+what it copied. Today there are three: `stone-js`, `stone-js-routing` and `stone-js-adapters`. Three
+skills written for this workflow, `stone-js-spec-writing` (state intent, write criteria),
+`stone-js-spec-driven` (the loop, with the Stone.js specifics) and `stone-js-review` (review a change
+made against a spec), are not in `@stone-js/mcp-dev` yet.
 The script tells you when they are missing, and `AGENTS.md` carries the same rules until they ship.
 Re-run `npm run agent:setup` after upgrading `@stone-js/mcp-dev`.
 
@@ -151,21 +156,16 @@ boots the application and writes the document its routes and schemas describe. `
 derives the same document from the booted application and compares it, with the `servers` entry left
 out because it names the host that answered and differs between a test, a laptop and a deployment.
 
-Every `stone` command prints a warning about `.stone/tmp/openapi.json`. It comes from the typed-client
-generator of `@stone-js/openapi`, which this starter does not use, and it can be ignored.
-
-Two things in `specs/openapi.json` are worth knowing before you review it:
-
-- It lists `GET /openapi.json` and `GET /docs` too, because they are routes of the application.
-- Each of those routes lists `GET` and `HEAD` under the same `operationId`, which the OpenAPI specification does not allow (an `operationId` must be unique). It comes from the module, not from your code.
+The module's own routes (`/openapi.json` and `/docs`) are not part of the contract: it lists what
+your application declares, and an `operationId` is unique.
 
 ## Limits and what is planned
 
 - **The contract does not lead yet.** Today the contract is derived from the code and compared with a committed copy. A command that takes a contract you provide and fails when the routes no longer match it (`stone openapi check`) is planned, and so is checking real responses against the contract's schemas from `@stone-js/testing`. Neither exists today.
 - `spec:check` is a script in this project. Making it a `stone` command is planned.
-- Skills delivered with the installed framework version, served to the agent so they never go stale against it, are planned. Today `agent:setup` copies them.
+- Skills served to the agent over MCP, so there is nothing to install or update, are planned. Today `stone mcp --init` (or `agent:setup`) copies the skills of the installed version.
 - A scaffold that generates schemas, handler stubs and failing tests from a contract is planned.
-- A failed validation answers `422` here because `app/ValidationErrorHandler.ts` says so. Keep it: it states the spec's `422` row in code, and it keeps winning if the framework one day answers `422` by itself.
+- A failed validation answers `422` by itself, with a message and no reasons. `app/ValidationErrorHandler.ts` adds the reasons per place that the spec's `422` row promises, and the handler of the application wins. Keep it.
 - There is no authentication and no storage, on purpose: one feature, carried end to end.
 
 ## Learn more

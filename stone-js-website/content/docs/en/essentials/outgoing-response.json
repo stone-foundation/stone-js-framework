@@ -74,48 +74,52 @@
     },
     {
       "type": "props",
-      "nameHeader": "Helper",
       "rows": [
         {
-          "name": "jsonHttpResponse(data, status?)",
-          "type": "(data, status) => Response",
-          "desc": "A JSON body with an optional status."
+          "name": "jsonHttpResponse(content, status?, headers?)",
+          "type": "(…) => JsonResponse",
+          "desc": "A JSON body, with an optional status (default 200) and headers."
         },
         {
-          "name": "htmlHttpResponse(html, status?)",
-          "type": "(html, status) => Response",
+          "name": "htmlHttpResponse(html, status?, headers?)",
+          "type": "(…) => Response",
           "desc": "An HTML body."
         },
         {
-          "name": "noContentHttpResponse()",
-          "type": "() => Response",
+          "name": "createHttpResponse(content, status?, headers?) / okHttpResponse(content, headers?)",
+          "type": "(…) => Response",
+          "desc": "A response with the content, the status (default 200) and the headers you give. okHttpResponse is the 200 of it."
+        },
+        {
+          "name": "noContentHttpResponse(headers?)",
+          "type": "(headers?) => Response",
           "desc": "A 204 with no body."
         },
         {
-          "name": "jsonpHttpResponse(data, cb)",
-          "type": "(data, callback) => Response",
-          "desc": "A JSONP body for a named callback."
+          "name": "emptyHttpResponse(status?, headers?)",
+          "type": "(status = 204, headers?) => Response",
+          "desc": "An empty body (defaults to 204)."
         },
         {
-          "name": "redirectHttpResponse(url, status?)",
-          "type": "(url, status) => Response",
+          "name": "jsonpHttpResponse(content, status?, headers?)",
+          "type": "(…) => JsonpResponse",
+          "desc": "A JSONP body. The callback is not an argument: it is read from the query string, under the name <code>stone.http.jsonp.callback.name</code> (<code>callback</code> by default), or given by <code>.setCallback(name)</code>. With neither, the response fails with an HttpError, <code>No callback provided.</code>, and answers 500."
+        },
+        {
+          "name": "redirectHttpResponse(url, status?, headers?)",
+          "type": "(url, status = 302, headers?) => RedirectResponse",
           "desc": "A redirect (default 302)."
         },
         {
-          "name": "fileHttpResponse(file)",
-          "type": "(file) => Response",
-          "desc": "Stream or download a file."
-        },
-        {
-          "name": "emptyHttpResponse(status?)",
-          "type": "(status) => Response",
-          "desc": "An empty body (defaults to 204)."
+          "name": "fileHttpResponse(file, status?, headers?, disposition?, autoEtag?, autoLastModified?)",
+          "type": "(file, …) => BinaryFileResponse",
+          "desc": "Stream a file: a path or a File. <code>disposition</code> is <code>attachment</code> or <code>inline</code> to name it for download; the Last-Modified header is on by default, the ETag off."
         }
       ]
     },
     {
       "type": "p",
-      "text": "For the common failures there are status shortcuts, so you can be explicit when throwing a domain error is not the right fit: <code>badRequestHttpResponse</code>, <code>unauthorizedHttpResponse</code>, <code>forbiddenHttpResponse</code>, <code>notFoundHttpResponse</code>, <code>serverErrorHttpResponse</code>."
+      "text": "For the common failures there are status shortcuts, so you can be explicit when throwing a domain error is not the right fit: <code>badRequestHttpResponse</code> (400), <code>unauthorizedHttpResponse</code> (401), <code>forbiddenHttpResponse</code> (403), <code>notFoundHttpResponse</code> (404), <code>methodNotAllowedHttpResponse</code> (405), <code>serverErrorHttpResponse</code> (500) and <code>unavailableHttpResponse</code> (503). Each takes the content, then optional headers."
     },
     {
       "type": "h2",
@@ -151,14 +155,19 @@
           "desc": "A cookie (see Cookies)."
         },
         {
-          "name": "setContent(data)",
+          "name": "setContent(data, options?)",
           "type": "(data) => this",
-          "desc": "Replace the body."
+          "desc": "Replace the body. <code>originalContent</code> still holds what the handler returned once the response is prepared."
         },
         {
           "name": "setEtag(tag) / setLastModified(date)",
           "type": "caching",
           "desc": "Conditional-request hints for 304 handling."
+        },
+        {
+          "name": "setContentType(type) / removeHeader(name)",
+          "type": "(…) => this",
+          "desc": "Change the content type, or drop headers that described the old body (Content-Length, ETag)."
         }
       ]
     },

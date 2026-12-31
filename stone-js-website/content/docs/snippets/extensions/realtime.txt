@@ -67,8 +67,11 @@ export class Room {
     return await this.realtime.members(channel)   // [{ connectionId, info }]
   }
 }
-=== c07 skip: a file of the reader's own project (render is not shown) ===
+=== c07 compile ===
 import { RealtimeClient } from '@stone-js/realtime'
+
+// Your own drawing code.
+declare function render (payload: unknown): void
 
 const realtime = RealtimeClient.create({ url: 'wss://api.example.com/ws' })
 

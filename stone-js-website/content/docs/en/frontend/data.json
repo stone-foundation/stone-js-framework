@@ -35,6 +35,28 @@
       "lang": "tsx"
     },
     {
+      "type": "h3",
+      "id": "what-handle-returns",
+      "text": "What handle returns"
+    },
+    {
+      "type": "p",
+      "text": "The value <code>handle</code> returns is the page's <code>data</code>, with one exception: an object that has a <code>content</code> key, or else a <code>data</code> key, is unwrapped, and its <code>content</code> or <code>data</code> is what the page receives. The keys <code>statusCode</code> and <code>headers</code> of such an object set the status and the headers of the response. That is the whole mechanism behind <code>@PageStatus(statusCode, headers)</code>, which wraps <code>handle</code> and returns <code>{ content, statusCode, headers }</code> for you."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c07",
+      "imp": "c08",
+      "file": "app/pages/TaskPage.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Do not name your own key data or content",
+      "body": "<code>handle</code> returning <code>{ data: rows, total: 2 }</code> gives <code>render</code> only <code>rows</code>, and <code>total</code> is lost without a message. Return the object under another name (<code>{ items: rows, total: 2 }</code> arrives whole), or wrap it yourself with <code>content</code>."
+    },
+    {
       "type": "h2",
       "id": "reading-data",
       "text": "Reading data"
@@ -56,7 +78,11 @@
     },
     {
       "type": "p",
-      "text": "When a page needs the request's own credentials, or must degrade gracefully when its source fails, wrap the fetch in a server loader and run it from <code>handle</code>. The loader receives a context, not the container: the <code>event</code>, <code>isServer</code> and <code>isClient</code>, the request's <code>token</code> and <code>cookies</code>, a <code>fetch</code> and an abort <code>signal</code>. Services still reach a page through its constructor, as above."
+      "text": "A server loader describes a load with a policy for when it fails, which a bare <code>handle</code> does not have. You wrap the fetch in <code>defineServerLoader</code> and run it from <code>handle</code> with <code>runServerLoader</code>. The loader receives a context, not the container: the <code>event</code>, <code>isServer</code> and <code>isClient</code>, a <code>token</code> and <code>cookies</code>, a <code>fetch</code> and an abort <code>signal</code>. Services still reach a page through its constructor, as above."
+    },
+    {
+      "type": "p",
+      "text": "<code>createServerLoaderContext</code> builds that context from what you give it, and reads nothing from the request on its own. <code>cookies</code> is the map to expose, <code>tokenCookieName</code> says which cookie holds the token, and <code>authorization</code> is a header value whose <code>Bearer </code> prefix is dropped; <code>token</code> is the cookie's value, or else the header's. <code>fetch</code> defaults to the global <code>fetch</code>."
     },
     {
       "type": "codetabs",
@@ -67,11 +93,17 @@
     },
     {
       "type": "p",
-      "text": "<code>runServerLoader</code> does not throw when the load fails. It answers an outcome: the <code>data</code>, a <code>status</code> and a <code>clientFetch</code> flag. A <code>fallback</code> given to the loader is what a failed load answers, whatever the policy (status <code>fallback</code>). Without one, the <code>policy</code> decides: <code>server-first</code> (the default) flags the client to try again, <code>server-only</code> gives up (status <code>given-up</code>), and <code>client-only</code> never loads on the server."
+      "text": "On the server, <code>runServerLoader</code> does not throw when the load fails. It answers an outcome: <code>status</code>, <code>data</code>, <code>error</code>, and two flags, <code>snapshot</code> and <code>clientFetch</code>. A <code>fallback</code> given to the loader is what a failed load answers (status <code>fallback</code>), unless the policy is <code>client-only</code>. Without one, the <code>policy</code> decides: <code>server-first</code> (the default) answers <code>deferred-to-client</code>, <code>server-only</code> gives up (status <code>given-up</code>), and <code>client-only</code> never loads on the server (<code>deferred-to-client</code>). In the browser it simply runs the load and answers <code>server-loaded</code>: a failure there is thrown to you, and neither <code>fallback</code> nor <code>onError</code> applies."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The flags are advice, not an action",
+      "body": "<code>runServerLoader</code> is a helper: nothing in the framework reads <code>clientFetch</code> or <code>snapshot</code> after it. What <code>handle</code> returns is what gets serialised, and a page that was server-rendered is hydrated from that snapshot without running <code>handle</code> again. A load deferred to the client therefore retries only if your own code does it, for example in an effect that checks for missing data."
     },
     {
       "type": "p",
-      "text": "For work that must never run in the browser (secrets, a direct database call), a server loader keeps it server-side and hands the client only the result. Use it when <code>handle</code> would otherwise pull server-only code into the browser bundle."
+      "text": "For work that must never run in the browser (secrets, a direct database call), keep it behind an API the loader reaches with <code>fetch</code>, or in a service that only the server resolves. A server loader does not keep code out of the browser bundle: <code>handle</code> and the loader are both part of the page."
     },
     {
       "type": "h2",
@@ -80,13 +112,13 @@
     },
     {
       "type": "p",
-      "text": "On the first paint (SSR/SSG) the data is already there, no spinner, no layout shift. On a client navigation, the loader runs before the new page shows; the current page stays put until it resolves, so there is no flash of empty UI. For slow loaders, render pending UI with React's ordinary tools (<code>Suspense</code>, a transition), the data layer does not fight them."
+      "text": "On the first paint (SSR/SSG) the data is already there, no spinner, no layout shift. On a client navigation, <code>handle</code> runs in the browser before the new page shows; the current page stays put until it resolves. For slow loaders, render pending UI with React's ordinary tools (<code>Suspense</code>, a transition), the data layer does not fight them."
     },
     {
       "type": "callout",
       "kind": "important",
       "title": "Loaders run where you think",
-      "body": "Be deliberate about what a page loader touches. In an SSR app a naive <code>handle</code> runs in the browser on client navigations, and so does a server loader: on the client, <code>runServerLoader</code> runs the load whatever its policy. Keep secrets and direct database access behind an API that the loader reaches with <code>fetch</code>, and validate any input the loader reads."
+      "body": "Be deliberate about what a page loader touches. In an SSR app <code>handle</code> runs in the browser on client navigations, and so does a server loader: on the client, <code>runServerLoader</code> runs the load whatever its policy, and <code>fetch</code> is the browser's. Keep secrets and direct database access behind an API that the loader reaches with <code>fetch</code>, and validate any input the loader reads."
     },
     {
       "type": "seealso",

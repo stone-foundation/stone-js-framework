@@ -1,5 +1,6 @@
 === c01 ===
 npm i @stone-js/use-react react react-dom
+npm i -D @stone-js/cli
 === c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Routing } from '@stone-js/router'

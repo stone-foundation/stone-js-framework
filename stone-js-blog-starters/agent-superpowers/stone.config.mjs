@@ -10,8 +10,9 @@ export default defineBuilderConfig({
     name: 'agent-superpowers',
     tools: [
       {
-        // Your own tools run inside the `stone mcp` process, not inside the app. On 0.8.20 declare
-        // them without arguments: a tool with an `inputSchema` stops `stone mcp` from starting.
+        // Your own tools run inside the `stone mcp` process, not inside the app. A tool may take
+        // arguments: give it an `inputSchema`, a Zod shape or a JSON Schema, and the agent is told
+        // the arguments and they are validated before the handler runs.
         name: 'project_notes',
         description: 'Conventions of this project, for the coding agent.',
         handler: () => ({

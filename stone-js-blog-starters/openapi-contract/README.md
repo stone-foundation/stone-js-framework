@@ -77,8 +77,8 @@ To run the built server instead: `npm run build`, then `npm run preview` (it run
 
 ## The server URL
 
-Left alone, the document names the host that answered, and the Node adapter does not pass the port
-on, so a document fetched from `localhost:3000` would advertise `http://localhost`. The starter
+Left alone, the document names the origin that answered, port included (`http://localhost:3000` when it
+was fetched there). That is right on your machine and wrong behind a proxy or a gateway, so the starter
 declares the server instead:
 
 - `PUBLIC_URL`, when set: the address clients call (a proxy, a gateway, a domain).
@@ -105,7 +105,7 @@ real events through the kernel. Nothing is mocked. They check:
 
 - `POST /tasks`: `201` with the published shape, `422` with the field named for each kind of bad
   body, nothing leaking that the resource does not describe, nothing kept between requests, and a
-  body key forged as `validatedBody` ignored.
+  body key forged as `validatedBody` refused with a 422.
 - The document: the operation, its request and response schemas, the declared server (with `PORT`
   and `PUBLIC_URL`), `contract: false`, and the Swagger UI page.
 - That the contract and the API agree: the request schema the document publishes is turned back into
@@ -122,14 +122,9 @@ real events through the kernel. Nothing is mocked. They check:
   not change when you add one. There is no `GET /tasks` for that reason.
 - **It does not derive error responses.** The `422` is stated under `contract.responses`, with a
   schema shared with the error handler. Any other error response is yours to state the same way.
-- **It publishes OpenAPI 3.0.3, and lists the contract's own routes.** `/openapi.json` and `/docs`
-  appear in `paths`, and `HEAD` appears next to `GET` with the same `operationId`, which a strict
-  linter flags.
+- **It publishes OpenAPI 3.0.3.** What a schema brings from a later draft is written the 3.0 way.
 - **The explorer comes from a CDN.** `/docs` loads Swagger UI from unpkg, so it needs outbound
   network access. `/openapi.json` does not.
-- **The build warns once.** `stone build`, `stone dev` and `npm run openapi` print
-  `no OpenAPI document found at .stone/tmp/openapi.json`. That is the typed-frontend plugin, which
-  has nothing to read in a backend-only app. It is harmless.
 - **`vite` is pinned to 6 in `devDependencies` on purpose.** Left to the package manager, Vitest 4
   resolves Vite 8, which ignores the decorator setting `stone test` writes, and the first decorated
   class fails with `SetupError`.

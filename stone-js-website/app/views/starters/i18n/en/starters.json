@@ -57,28 +57,28 @@
   "matrix": {
     "title": "{{tier}} {{kind}} · {{paradigm}}",
     "description": "Stone.js {{tier}} starter for {{what}}, {{paradigm}} paradigm.",
-    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} Build once and deploy the same domain to Node, serverless, the edge or the browser.",
+    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} It runs on Node as scaffolded; add an adapter to run the same domain somewhere else.",
     "tier": {
       "basic": {
         "name": "basic",
         "label": "Basic",
-        "summary": "the minimal skeleton: routing over HTTP, wired and ready to run, nothing to remove."
+        "summary": "the minimal skeleton: one application with a single handler or page, ready to run, nothing to remove."
       },
       "standard": {
         "name": "standard",
         "label": "Standard",
-        "summary": "a real starting point: routing, middleware and config in the idiomatic layout."
+        "summary": "a real starting point: routing, services and the start and stop hooks, in the idiomatic layout."
       },
       "full": {
         "name": "full",
         "label": "Full",
-        "summary": "the fullest scaffold: adds the filesystem, environment config and a CLI console alongside the HTTP server, with the testing setup in place."
+        "summary": "the fullest scaffold: routing with the filesystem and environment config, and an app folder organised in layers."
       }
     },
     "kind": {
       "react": {
         "label": "React",
-        "what": "a React app (SSR/SSG)"
+        "what": "a React app"
       },
       "service": {
         "label": "Service",
@@ -96,10 +96,25 @@
       "description": "A React app that exercises the head, Open Graph and structured-data APIs.",
       "about": "A small test bed for the frontend features of the 1.0 line: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime."
     },
+    "basic-react-native-declarative": {
+      "title": "Basic · React Native · declarative",
+      "description": "A minimal React Native app with Expo, decorator API.",
+      "about": "The welcome screen of the web starters, on a phone. app/HomeScreen.tsx is a page with handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device. Same mark, same palette, same words, because it is the same domain."
+    },
+    "basic-react-native-imperative": {
+      "title": "Basic · React Native · imperative",
+      "description": "A minimal React Native app with Expo, imperative API.",
+      "about": "The same welcome screen as the decorator starter, declared with the define* helpers. A page is still handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device."
+    },
+    "monorepo-declarative": {
+      "title": "Monorepo · one domain, two applications",
+      "description": "A shared domain package consumed by a web application and a React Native one.",
+      "about": "A pnpm workspace: packages/domain holds the entities and the behaviour and imports nothing about a platform, apps/web runs it in the browser with @Browser() and @UseReact(), apps/mobile runs it on a phone with @ReactNative() and @UseReactNative(). Two decorators differ between the applications, everything else is the same file. The domain is tested alone in milliseconds, the web app through the real kernel, the mobile app by sending a deep link under Node."
+    },
     "realtime-chat": {
       "title": "Realtime chat",
       "description": "A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.",
-      "about": "The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. One process holds the sockets, so the memory driver does not span several servers. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "The realtime recipe as a runnable app. @NodeWs runs a ws server inside the Node process and turns each socket event into an event for the kernel, @Realtime gives the app a broadcaster and a connection store, and a ChatGateway with @OnSubscribe, @OnEvent and @OnDisconnect is the whole chat. Nothing is kept in the gateway between two frames: presence is a read of the connection store, and the driver you choose (memory here) decides where that lives. A small terminal client, scripts/chat.mjs, lets you try the room. The memory driver reaches the sockets of its own process only: the redis driver relays broadcasts to the sockets of every node, and presence stays per node with the default store. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     },
     "multi-tenant": {
       "title": "Multi-tenant (subdomain routing)",
@@ -119,7 +134,7 @@
     "agent-superpowers": {
       "title": "Agent superpowers (MCP dev)",
       "description": "A tasks API served to two agents: the one that builds it and the one that uses it.",
-      "about": "Shows both MCP modules. @stone-js/mcp-dev is a dev dependency (nothing in app/, nothing in a production build): stone mcp gives your coding agent the framework knowledge and a read-only view of this app, taken from the snapshot the app writes to .stone/app-context.json when it starts. @stone-js/mcp serves the agent that uses your app: @Mcp() on the application and an mcp option on a route make that route a tool. npx stone mcp --init writes .mcp.json. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "Shows both MCP modules. @stone-js/mcp-dev is a dev dependency (nothing in app/, nothing in a production build): stone mcp gives your coding agent the framework knowledge and a read-only view of this app, taken from the snapshot the app writes to .stone/app-context.json when it starts. @stone-js/mcp serves the agent that uses your app: @Mcp() on the application and an mcp option on a route make that route a tool. npx stone mcp --init writes .mcp.json, and with an assistant flag (--claude, --cursor, --all...) it also installs the skills and a context file. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     },
     "openapi-contract": {
       "title": "OpenAPI contract from your schemas",
@@ -129,7 +144,12 @@
     "signed-url-uploads": {
       "title": "Direct-to-cloud uploads",
       "description": "Upload straight to the bucket with signed URLs; the bytes never touch your API.",
-      "about": "Large files should not travel through your function. POST /uploads/sign checks the announced type and size and answers a short-lived signed PUT target for one key the server makes. The client sends the bytes to the bucket. POST /uploads/complete accepts only a key of that shape, asks the bucket whether the object exists, reads its size and type, and deletes and refuses what is too big or not allowed. Works with S3 and S3-compatible stores; the signature does not bind the content type on S3, which is why /complete checks it. Tested against a local fake S3. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+      "about": "Large files should not travel through your function. POST /uploads/sign checks the announced type and size and answers a short-lived signed PUT target for one key the server makes. The client sends the bytes to the bucket. POST /uploads/complete accepts only a key of that shape, asks the bucket whether the object exists, reads its size and type, and deletes and refuses what is too big or not allowed. Works with S3 and S3-compatible stores, where the signature binds the content type and the length; Google Cloud Storage binds the type and Azure Blob neither, which is why /complete reads the object back whatever the provider. Tested against a local fake S3. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
+    },
+    "spec-driven": {
+      "title": "Spec-driven development",
+      "description": "Write the spec first: numbered acceptance criteria, a schema, acceptance tests on the real kernel and a committed contract.",
+      "about": "The loop of the article as a project. specs/001-create-task.md states one feature as numbered acceptance criteria, app/schemas holds the shapes as Zod values that the route, the contract and the tests all read, and tests/acceptance boots the real application with createTestApp and cites one criterion per test. npm run spec:check fails when a criterion has no test or a test cites a criterion that does not exist, tests/contract.spec.ts compares the contract the app derives with the committed specs/openapi.json, and AGENTS.md carries the rules for your coding agent. An opt-in blog starter: add the pack with -- --starters @stone-js/blog-starters (the card shows the full command)."
     }
   }
 }

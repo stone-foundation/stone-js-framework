@@ -1,0 +1,21 @@
+=== p01 compile ===
+import { Hook, StoneApp } from '@stone-js/core'
+
+@StoneApp({ name: 'tasks' })
+export class Application {
+  // Once, when the adapter is listening: how long the process took to get here.
+  @Hook('onStart')
+  reportColdStart () {
+    console.log(`listening after ${Math.round(process.uptime() * 1000)} ms of process time`)
+  }
+}
+=== p02 compile ===
+import { defineHookListener } from '@stone-js/core'
+
+// Once, when the adapter is listening: how long the process took to get here.
+export const reportColdStart = defineHookListener(
+  () => {
+    console.log(`listening after ${Math.round(process.uptime() * 1000)} ms of process time`)
+  },
+  { name: 'onStart' }
+)

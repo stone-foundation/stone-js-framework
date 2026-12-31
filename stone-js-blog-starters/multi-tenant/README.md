@@ -92,8 +92,8 @@ route, an unknown host, another domain, the bare domain, a deeper subdomain, a p
 the host, the admin host, a tenant forged in the query string, the body and a header, and forty
 simultaneous requests for two tenants.
 
-Write a test host without a port when the route has a literal `domain` (`http://admin.example.com/admin`):
-in 0.8.20 a route's `domain` is compared with the host as it is written.
+A host written with a port reaches the same routes as one without (`http://admin.example.com:3000/admin`),
+as a real request to a development server does.
 
 ## Build and preview
 
@@ -126,32 +126,18 @@ other.
   every request. The table in `TenantService` is constant data standing in for that store.
 - **A host is a filter, not a credential.** `domain` keeps `/admin` off the tenant hosts, it does not
   authenticate anyone. Guard those routes with auth as well.
-- **The same method and path cannot be declared for two hosts.** Give each surface its own paths, as
-  `/admin` is here.
+- **A host is part of a route's identity.** The same method and path can be declared for two hosts, and each
+  host reaches its own handler. Two routes that share the method, the path, the host and the protocol are a
+  duplicate, and the application refuses to start, naming both handlers.
 - **The wildcard is infrastructure.** Pointing `*.example.com` at your deployment, and a certificate
   that covers it, are DNS and TLS work outside the framework.
 
-## In 0.8.20, and what is in review
+## Hosts and routes
 
-This starter is written for what Stone.js 0.8.20 does today. Two things in the router differ from what
-you might expect, and the starter works around both:
+A route is scoped to a host with `domain`, written on the route or on its controller (a controller's host
+reaches every route in it). A literal host answers on that host, on any port, and nowhere else; the dots of
+a domain are dots, so `admin.example.com` does not answer on `admin-example.com`. A host pattern such as
+`{tenant}.example.com` matches too, and the route reads the parameter with `event.getParam('tenant')`.
 
-- A `domain` set on a controller is not applied to its routes, so `AdminController` declares it on the
-  route (`@Get('/admin', { domain: 'admin.example.com' })`).
-- A host pattern such as `{tenant}.example.com` does not capture a route parameter, so the tenant is
-  resolved from `event.hostname` in the guard.
-
-Pull request #348 ("a route's host constraint matches its host, and a group's host reaches its routes")
-is open and not merged. When it merges, a controller's `domain` reaches its routes, a host pattern
-captures a route parameter, and a host written with a port matches. This starter's behaviour does not
-change: the guard reads only the event and stays correct, and the route-level `domain` keeps working.
-You will then be able to move the admin host to the controller, and to read a captured host parameter
-where that suits you better. An unknown tenant still has to be checked against your table, which is
-what the guard does.
-
-## Notes
-
-- `package.json` pins `vite` to 6. Without it, npm resolves the test runner's `vite` to 8, which ignores
-  the decorator setting that `stone test` passes and cannot run decorated classes (`SetupError: Class
-  decorators must be used with the 2023-11 decorators proposal`).
-- The tsconfig keeps `experimentalDecorators: true` on purpose: the published decorator typings need it.
+This starter resolves the tenant in the guard from `event.hostname` all the same: a pattern says what a host
+looks like, not whether the tenant exists, and the guard is the one place that checks it against your table.

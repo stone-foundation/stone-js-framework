@@ -67,6 +67,85 @@
       "text": "Nothing chose between them at build, and deployment only decided where the artifact lives. The collapse is a runtime act, performed freshly wherever the app happens to run."
     },
     {
+      "type": "h3",
+      "id": "which-adapter-is-kept",
+      "text": "Which adapter is kept"
+    },
+    {
+      "type": "p",
+      "text": "Stacking adapters does not run them all. Only <strong>one adapter runs per process</strong>: the others stay in the manifest, inert. At startup Stone.js applies these rules in order and keeps the first adapter that matches:"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "The only adapter, when the manifest holds exactly one.",
+        "The adapter marked <code>current: true</code>.",
+        "The adapter whose <code>alias</code> equals <code>stone.adapter.alias</code>.",
+        "The adapter whose <code>platform</code> equals <code>stone.adapter.platform</code>.",
+        "The adapter marked <code>default: true</code>."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>stone.adapter</code> is the application's own say, set on <code>@StoneApp</code> or <code>defineStoneApp</code> as <code>adapter</code>, as in the example below; <code>current</code>, <code>alias</code> and <code>default</code> are options of each adapter's decorator (<code>@NodeHttp({ default: true })</code>) or blueprint entry. Platforms are named by string: <code>node_http</code>, <code>fetch</code>, <code>aws_lambda_http</code>, <code>node_console</code> and so on."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c03",
+      "imp": "c04",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Most apps never write any of this, because the adapters mark themselves default where they belong. What each one does when nothing is said:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Adapter",
+        "Marks itself the default"
+      ],
+      "rows": [
+        [
+          "Node HTTP",
+          "When no adapter in the manifest is the default."
+        ],
+        [
+          "AWS Lambda, AWS Lambda HTTP, API Gateway WebSocket",
+          "When <code>AWS_LAMBDA_FUNCTION_NAME</code> is set."
+        ],
+        [
+          "Azure Functions",
+          "When <code>FUNCTIONS_WORKER_RUNTIME</code> is set."
+        ],
+        [
+          "GCP Cloud Functions",
+          "When <code>FUNCTION_TARGET</code> is set."
+        ],
+        [
+          "Alibaba FC",
+          "When <code>FC_FUNCTION_NAME</code> is set."
+        ],
+        [
+          "Tencent SCF, Tencent SCF HTTP",
+          "When <code>SCF_FUNCTIONNAME</code> is set."
+        ],
+        [
+          "Fetch, Node console, Node WebSocket, Browser, React Native",
+          "Never: name it with <code>current: true</code>, an alias or a platform. The edge entry helpers (<code>serveFetch</code> and its siblings, in <code>@stone-js/edge-adapter</code>) do it for the Fetch adapter."
+        ],
+        [
+          "Azure Functions HTTP, Alibaba FC HTTP",
+          "Never, and they are not chosen from the environment: name them as above when stacked with another adapter."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "When no rule keeps an adapter, the app fails at startup with an <code>IntegrationError</code>: <code>STONE_NO_ADAPTER_RESOLVER</code> when several adapters are registered and none is marked, <code>STONE_NO_ADAPTER</code> when there is none at all. A command run through the CLI (<code>stone &lt;command&gt;</code>) names the <code>node_console</code> platform in its own entry, which is how the same manifest answers a command without serving HTTP."
+    },
+    {
       "type": "h2",
       "id": "why-decoherence-lives-at-the-edge",
       "text": "Why decoherence lives at the edge"

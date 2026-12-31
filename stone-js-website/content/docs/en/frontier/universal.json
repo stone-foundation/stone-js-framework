@@ -40,7 +40,7 @@
     },
     {
       "type": "p",
-      "text": "Because both resolutions run the same domain, there is no separate server codebase to keep in sync with the client. A loader that fills a page on the server is the same loader that fills it on a client navigation. The seam between server and browser, the usual source of universal-app bugs, is gone by construction."
+      "text": "Because both resolutions run the same domain, there is no separate server codebase to keep in sync with the client. A loader that fills a page on the server is the same loader that fills it on a client navigation. The seam between server and browser, the usual source of universal-app bugs, shrinks to what you declare: code that must never reach the browser, a database driver for instance, is named once in <code>browser.excludedModules</code> (see <link to=\"/docs/frontier/security#server-only-code\">Security posture</link>), because the loader that fills a page runs on both sides."
     },
     {
       "type": "aphorism",

@@ -23,3 +23,44 @@ const listTasks = ({ tasks }) => () => tasks.list()
 export const routes = defineRoutes([
   [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
 ])
+=== c03 compile ===
+import { EventHandler, Get } from '@stone-js/router'
+
+interface Counter { hits: number }
+
+// Process lifetime: a module-level variable is not part of the container, so the next
+// event on the same process sees it. A handler must not rely on that for anything it needs to keep.
+const processWide: Counter = { hits: 0 }
+
+@EventHandler('/count')
+export class CountController {
+  // Event lifetime: this instance is built for one event, so this field starts at 0 every time.
+  private perEvent = 0
+
+  @Get('/')
+  show () {
+    this.perEvent += 1
+    processWide.hits += 1
+    return { perEvent: this.perEvent, processWide: processWide.hits }   // 1 and 1, then 1 and 2, then 1 and 3
+  }
+}
+=== c04 compile ===
+import { defineRoutes } from '@stone-js/router'
+
+// Process lifetime: a module-level variable is not part of the container, so the next
+// event on the same process sees it. A handler must not rely on that for anything it needs to keep.
+const processWide = { hits: 0 }
+
+// A factory handler is built again for every event: what it closes over is per event.
+const show = () => {
+  let perEvent = 0
+  return () => {
+    perEvent += 1
+    processWide.hits += 1
+    return { perEvent, processWide: processWide.hits }   // 1 and 1, then 1 and 2, then 1 and 3
+  }
+}
+
+export const routes = defineRoutes([
+  [show, { path: '/count', method: 'GET', isFactory: true }]
+])

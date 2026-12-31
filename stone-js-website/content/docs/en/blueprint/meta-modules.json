@@ -80,9 +80,39 @@
           "desc": "An error handler (equivalent of @ErrorHandler)."
         },
         {
-          "name": "defineLogger / defineBlueprintMiddleware / ...",
-          "type": "various",
-          "desc": "One helper per declarative decorator."
+          "name": "defineConfig(fn | { configure, afterConfigure }, opts?)",
+          "type": "configuration",
+          "desc": "A configuration step run while the Blueprint is built (equivalent of <code>@Configuration</code>)."
+        },
+        {
+          "name": "defineBlueprintMiddleware(mod, opts?)",
+          "type": "build step",
+          "desc": "A step of the build pipeline that makes the Blueprint, with <code>priority</code> and <code>params</code> (equivalent of <code>@ConfigMiddleware</code>)."
+        },
+        {
+          "name": "defineHookListener(fn, { name })",
+          "type": "hook",
+          "desc": "A lifecycle hook, by name (equivalent of <code>@Hook</code> on a method). <code>defineHookListeners</code> takes several at once, as an object by hook name."
+        },
+        {
+          "name": "defineEventSubscriber(mod, opts?)",
+          "type": "subscriber",
+          "desc": "A subscriber that registers its own listeners (equivalent of <code>@Subscriber</code>)."
+        },
+        {
+          "name": "defineAdapterMiddleware / defineAdapterErrorHandler",
+          "type": "adapter",
+          "desc": "Middleware and error handler of the adapter, before and around the kernel (equivalent of <code>@AdapterMiddleware</code> and <code>@AdapterErrorHandler</code>)."
+        },
+        {
+          "name": "defineLogger(mod, opts?)",
+          "type": "logger",
+          "desc": "The logger the application uses, as a class or a factory, with its <code>level</code>. It has no decorator."
+        },
+        {
+          "name": "defineStone",
+          "type": "service",
+          "desc": "Another name for <code>defineService</code>, as <code>@Stone</code> is for <code>@Service</code>."
         }
       ]
     },

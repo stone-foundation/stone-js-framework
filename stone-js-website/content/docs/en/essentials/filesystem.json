@@ -37,44 +37,73 @@
     },
     {
       "type": "props",
-      "nameHeader": "Method",
       "rows": [
         {
-          "name": "get(path)",
-          "type": "(path) => contents",
-          "desc": "Read a file."
-        },
-        {
-          "name": "put(path, contents)",
-          "type": "(path, data) => void",
-          "desc": "Write a file."
+          "name": "name",
+          "type": "string",
+          "desc": "The name of the disk."
         },
         {
           "name": "exists(path)",
-          "type": "(path) => boolean",
+          "type": "(path) => Promise<boolean>",
           "desc": "Whether a file exists."
         },
         {
-          "name": "delete(path)",
-          "type": "(path) => void",
-          "desc": "Remove a file."
+          "name": "get(path)",
+          "type": "(path) => Promise<Buffer>",
+          "desc": "Read a file as bytes."
         },
         {
-          "name": "copy / move(from, to)",
-          "type": "(from, to) => void",
+          "name": "getText(path, encoding?)",
+          "type": "(path, enc?) => Promise<string>",
+          "desc": "Read a file as text (utf-8 by default)."
+        },
+        {
+          "name": "put(path, content)",
+          "type": "(path, Buffer | string) => Promise<void>",
+          "desc": "Write a file."
+        },
+        {
+          "name": "delete(path)",
+          "type": "(path) => Promise<boolean>",
+          "desc": "Remove a file; answers whether it was there."
+        },
+        {
+          "name": "copy(from, to) / move(from, to)",
+          "type": "(from, to) => Promise<void>",
           "desc": "Copy or move a file."
         },
         {
-          "name": "files(dir)",
-          "type": "(dir) => string[]",
-          "desc": "List files in a directory."
+          "name": "stat(path)",
+          "type": "(path) => Promise<StorageStat>",
+          "desc": "The path, size, lastModified, mimeType, isFile and isDirectory in one call. size(path), lastModified(path) and mimeType(path) read one of them."
+        },
+        {
+          "name": "files(directory?, recursive?)",
+          "type": "(dir?, bool?) => Promise<string[]>",
+          "desc": "List the files of a directory."
+        },
+        {
+          "name": "makeDirectory(path)",
+          "type": "(path) => Promise<void>",
+          "desc": "Create a directory."
+        },
+        {
+          "name": "readStream(path) / writeStream(path, stream)",
+          "type": "(…) => Promise<Readable | void>",
+          "desc": "Stream a file in or out instead of holding it in memory."
         },
         {
           "name": "url(path)",
-          "type": "(path) => string",
-          "desc": "A URL for a stored file, where the driver supports it."
+          "type": "(path) => Promise<string>",
+          "desc": "A URL for a stored file, where the driver can give one."
         }
-      ]
+      ],
+      "nameHeader": "Method"
+    },
+    {
+      "type": "p",
+      "text": "A disk that can hand out signed URLs, as the cloud drivers do, also has <code>temporaryUrl(path, { expiresIn, responseContentType, responseContentDisposition })</code>, to read a private file for a while, and <code>temporaryUploadUrl(path, { expiresIn, contentType, contentLength })</code>, which answers <code>{ url, method, headers, expiresIn }</code> for a client to upload to directly. <code>supportsSignedUrls(disk)</code> tells whether a disk has them. The manager is <code>StorageManager.create(defaultDisk = 'local')</code>: <code>disk(name?)</code> answers a registered disk, <code>register(name, driver)</code> and <code>registerFactory(name, factory)</code> add one, <code>setDefaultDisk(name)</code> changes the default, and an unknown name throws a <code>FilesystemError</code>."
     },
     {
       "type": "h2",
@@ -107,22 +136,22 @@
         {
           "name": "basePath(...p)",
           "type": "(...string) => string",
-          "desc": "From the project root."
+          "desc": "From the working directory of the process, the project root when you start the app there."
         },
         {
           "name": "appPath(...p)",
           "type": "(...string) => string",
-          "desc": "From the app/ directory."
+          "desc": "From the app/ directory of the project."
         },
         {
           "name": "distPath(...p)",
           "type": "(...string) => string",
-          "desc": "From the build output."
+          "desc": "From the dist/ directory, where the build writes."
         },
         {
           "name": "buildPath(...p)",
           "type": "(...string) => string",
-          "desc": "From the build working directory."
+          "desc": "From the .stone/ directory, the build working directory."
         },
         {
           "name": "tmpPath(...p)",
@@ -132,12 +161,22 @@
         {
           "name": "getFileHash(path)",
           "type": "(path) => string",
-          "desc": "A content hash for a file."
+          "desc": "The sha256 of a file, as hex."
         },
         {
           "name": "importModule(path)",
           "type": "(path) => Promise<mod | undefined>",
           "desc": "Import a module by path, from the project root. undefined when no file is there; rejects, with the original error, when the file is there but cannot be loaded."
+        },
+        {
+          "name": "nodeModulesPath(...p)",
+          "type": "(...string) => string",
+          "desc": "From the node_modules/ directory."
+        },
+        {
+          "name": "appModuleFiles({ pattern? })",
+          "type": "(options?) => string[]",
+          "desc": "The files of the app that match a glob, sorted. <code>app/**/*.{ts,tsx,js,jsx,mjsx}</code> by default."
         }
       ]
     },

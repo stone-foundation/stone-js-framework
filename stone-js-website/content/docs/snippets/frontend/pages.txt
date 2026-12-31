@@ -39,3 +39,46 @@ const TasksPage = ({ tasks }) => ({
 // One export per page: the build collects each export, not the contents of an array.
 // The blueprint is all the file exports: TasksPage itself does not need to be.
 export const tasksPage = definePage(TasksPage, { path: '/tasks' })
+=== c03 compile ===
+import { Page, IPage, ReactIncomingEvent } from '@stone-js/use-react'
+
+// A route name, a layout, and a second path for the same page.
+@Page(['/tasks/:id', '/t/:id'], { name: 'tasks.show', layout: 'admin' })
+export class TaskPage implements IPage<ReactIncomingEvent> {
+  render () {
+    return <h1>A task</h1>
+  }
+}
+=== c04 compile ===
+import { definePage } from '@stone-js/use-react'
+
+const TaskPage = () => ({
+  render: () => <h1>A task</h1>
+})
+
+export const taskPage = definePage(TaskPage, {
+  path: ['/tasks/:id', '/t/:id'],
+  name: 'tasks.show',
+  layout: 'admin'
+})
+=== c05 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Hook, UseReactHookListenerContext } from '@stone-js/use-react'
+
+@StoneApp({ name: 'tasks-ui' })
+export class Application {
+  // Fires for every page, once its data is loaded and its head is resolved.
+  @Hook('onPreparingPage')
+  async onPreparingPage ({ event, data }: UseReactHookListenerContext) {
+    console.info(`preparing ${event.pathname}`, data)
+  }
+}
+=== c06 compile ===
+import { defineConfig } from '@stone-js/core'
+
+// The listeners of a hook are the array under stone.lifecycleHooks.<name>.
+export const onPreparingPage = defineConfig((blueprint) => {
+  blueprint.add('stone.lifecycleHooks.onPreparingPage', [
+    async ({ event, data }) => { console.info(`preparing ${event.pathname}`, data) }
+  ])
+})

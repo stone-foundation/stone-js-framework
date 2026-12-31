@@ -178,6 +178,12 @@
       ]
     },
     {
+      "type": "callout",
+      "kind": "note",
+      "title": "Both endpoints are public",
+      "body": "<code>/health</code> and <code>/version</code> ask for no token, whatever your own routes require: a load balancer cannot present one, so they answer anyone who can reach the application. <code>/version</code> names the application, its environment, its adapter and its release, which is more than an outsider needs. Put both behind your gateway, or set <code>stone.telemetry.version.path</code> to <code>false</code>."
+    },
+    {
       "type": "h3",
       "id": "exporters",
       "text": "Exporters"
@@ -191,6 +197,12 @@
       "decl": "c11",
       "imp": "c12",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "An exporter owns its failures, and its flush",
+      "body": "The framework calls <code>export(record)</code> and does not wait for it: a synchronous throw is swallowed so telemetry never breaks an event, but a promise that rejects is nobody's to catch, and under Node's default it ends the process with an unhandled rejection. An exporter that sends over the network catches its own errors. And <code>flush()</code> is part of the contract and of the injected service (<code>telemetry.flush()</code>), but nothing in the framework calls it: an exporter that buffers flushes on a timer, or you call <code>telemetry.flush()</code> before the process or the invocation ends, which on a function is the last thing the handler does."
     },
     {
       "type": "props",

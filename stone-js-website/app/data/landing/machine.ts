@@ -30,7 +30,7 @@ export const ROTATION_MS = 4200
 export const CONTEXTS: readonly MachineContext[] = [
   { key: 'node', kind: 'http', pkg: '@stone-js/node-http-adapter', file: 'app/TasksHandler.ts' },
   { key: 'lambda', kind: 'http', pkg: '@stone-js/aws-lambda-http-adapter', file: 'app/TasksHandler.ts' },
-  { key: 'edge', kind: 'http', pkg: '@stone-js/fetch-adapter', file: 'app/TasksHandler.ts' },
+  { key: 'edge', kind: 'http', pkg: '@stone-js/fetch-adapter @stone-js/edge-adapter', file: 'app/TasksHandler.ts' },
   { key: 'browser', kind: 'web', pkg: '@stone-js/browser-adapter @stone-js/use-react', file: 'app/TasksPage.tsx' },
   { key: 'mobile', kind: 'mobile', pkg: '@stone-js/react-native-adapter @stone-js/use-react-native', file: 'app/TasksScreen.tsx' },
   { key: 'cli', kind: 'cli', pkg: '@stone-js/node-cli-adapter', file: 'app/TasksCommand.ts' },

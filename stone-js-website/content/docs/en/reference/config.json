@@ -70,6 +70,11 @@
           "Prefixes each console line with an ISO 8601 UTC timestamp, such as <code>[2026-01-15T09:30:00.000Z] message</code>. Off by default."
         ],
         [
+          "stone.logger.resolver",
+          "(blueprint) =&gt; ILogger",
+          "Returns the logger the application writes to. The default writes to the console. Give your own to send the lines elsewhere: it receives the Blueprint and returns an object with <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code> and <code>error</code>."
+        ],
+        [
           "stone.adapters",
           "array",
           "The stacked adapters. Usually set by adapter blueprints, not by hand."
@@ -95,6 +100,16 @@
           "When <code>true</code>, none of the global middleware (<code>stone.kernel.middleware</code>) runs. Off by default."
         ],
         [
+          "stone.kernel.eventHandler",
+          "handler",
+          "The handler the kernel calls for every event. <code>@StoneApp</code> sets it from the class it decorates when that class has a <code>handle</code> method, <code>defineStoneApp</code> from the handler you pass, and the router installs its own. An application with none stops at start with <code>No main event handler found</code> (<code>STONE_NO_EVENT_HANDLER</code>)."
+        ],
+        [
+          "stone.kernel.responseResolver",
+          "function",
+          "Creates the response object from the options the kernel gathers for an event. The default returns <code>OutgoingResponse.create(options)</code>. Replace it to answer with your own response class."
+        ],
+        [
           "stone.kernel.errorHandlers",
           "object",
           "Maps error types to responses, kernel-wide."
@@ -115,6 +130,16 @@
           "The listeners of each lifecycle hook, as arrays keyed by hook name (<code>onStart</code>, <code>onHandlingEvent</code>, and so on). <code>@Hook</code> and <code>defineHookListener</code> fill it for you; see <link to=\"/docs/essentials/hooks\">Hooks &amp; lifecycle</link>. An object of arrays in the application options works too."
         ],
         [
+          "stone.blueprint.middleware",
+          "array",
+          "The pipes that build the Blueprint from your modules: the core's, and the ones a package adds (the router and the CLI add theirs). You rarely touch it."
+        ],
+        [
+          "stone.blueprint.defaultMiddlewarePriority",
+          "number",
+          "The priority given to a blueprint pipe that declares none. Defaults to <code>10</code>."
+        ],
+        [
           "stone.aliases",
           "object",
           "Class aliases registered when the app starts."
@@ -122,7 +147,7 @@
         [
           "stone.router",
           "object",
-          "Router options (base path, strict matching); from @stone-js/router."
+          "Router options, from @stone-js/router: the prefix, strict matching, and the limits. Listed under <link to=\"/docs/reference/config#router-keys\">Router keys</link>."
         ],
         [
           "stone.resources.registry",
@@ -147,6 +172,92 @@
     },
     {
       "type": "h2",
+      "id": "router-keys",
+      "text": "Router keys"
+    },
+    {
+      "type": "p",
+      "text": "The router reads <code>stone.router.*</code>. <code>@Routing()</code> takes the same options as its argument, and the imperative form sets the keys in a configuration step, one key at a time: a <code>blueprint.set('stone.router', { ... })</code> replaces the whole object and drops the defaults below."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c15",
+      "imp": "c16",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.router.prefix",
+          "string",
+          "A path prefix for every route, such as <code>/api</code>. Unset by default. A route that sets <code>prefix: false</code> escapes it, and one that sets a string replaces it."
+        ],
+        [
+          "stone.router.strict",
+          "boolean",
+          "Makes path matching case-sensitive, and sensitive to a trailing slash, for every route. Off by default. The <code>strict</code> of a route wins."
+        ],
+        [
+          "stone.router.protocolPolicy",
+          "'inherit' | 'force-http' | 'force-https'",
+          "The protocol policy of every route. The <code>protocolPolicy</code> of a route wins. See <link to=\"/docs/routing/matching\">Matching &amp; precedence</link>."
+        ],
+        [
+          "stone.router.maxDepth",
+          "number",
+          "How deep groups may nest. Defaults to <code>5</code>. A deeper definition stops the application at start with <code>Maximum route definition depth of 5 exceeded.</code>"
+        ],
+        [
+          "stone.router.maxUriLength",
+          "number",
+          "The longest request URL accepted, counted on the absolute URL without its query string, scheme and host included. Defaults to <code>2048</code>. A longer one is answered <code>404</code>."
+        ],
+        [
+          "stone.router.skipMiddleware",
+          "boolean",
+          "When <code>true</code>, no route middleware runs, neither the one in <code>stone.router.middleware</code> nor the one of a route. Off by default."
+        ],
+        [
+          "stone.router.middleware",
+          "array",
+          "Middleware for every route. It runs before the middleware of the route. Empty by default. See <link to=\"/docs/routing/middleware\">Route middleware</link>."
+        ],
+        [
+          "stone.router.rules",
+          "Record&lt;string, RegExp&gt;",
+          "Patterns a parameter must match, by parameter name, for every route that has that parameter. Empty by default."
+        ],
+        [
+          "stone.router.defaults",
+          "Record&lt;string, unknown&gt;",
+          "Values a parameter takes when the URL carries none, by parameter name, for every route. Empty by default."
+        ],
+        [
+          "stone.router.bindings",
+          "Record&lt;string, resolver&gt;",
+          "Model bindings by parameter name, for every route. Empty by default. See <link to=\"/docs/routing/binding\">Model binding</link>."
+        ],
+        [
+          "stone.router.definitions",
+          "array",
+          "The route definitions. <code>@Get()</code> and the other verbs, and <code>defineRoutes</code>, fill it for you."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A route option that nothing enforces stops the application",
+      "body": "Some route options are read by a module, not by the router: <code>auth</code> by <code>@stone-js/auth</code>, <code>authz</code> by <code>@stone-js/authz</code>, <code>validation</code> by <code>@stone-js/validation</code>, <code>rateLimit</code> by <code>@stone-js/rate-limit</code> and <code>resource</code> by <code>@stone-js/resources</code>. A route that declares one of them, or whose handler carries the matching decorator (<code>@Protect</code>, <code>@Can</code>, <code>@Validate</code>, <code>@Throttle</code>, <code>@Returns</code>), while that module is not enabled, stops the application at start and names the module to enable. The declaration would otherwise be ignored without a word, and the route would run without it. When something of your own enforces the option (a middleware, a gateway in front of the application), say so with <code>blueprint.add('stone.router.enforcedOptions', ['auth'])</code>."
+    },
+    {
+      "type": "h2",
       "id": "http-keys",
       "text": "HTTP keys"
     },
@@ -166,6 +277,11 @@
           "stone.http.body.limit",
           "string",
           "The largest request body an HTTP adapter reads, as a size such as <code>'1mb'</code>. Defaults to <code>100kb</code>. A larger body is answered <code>413 Payload Too Large</code> on the Node, AWS Lambda and Tencent SCF HTTP adapters; not every HTTP adapter reads this key, and the adapter pages say which do (<link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link>, <link to=\"/docs/adapters/tencent-scf\">Tencent SCF</link>). Set it in a configuration step (a <code>@Configuration</code> class or <code>defineConfig</code>), which runs after the blueprints merge: the same value in the <code>@StoneApp</code> options is overridden by the adapter's default when <code>@NodeHttp</code> is declared above <code>@StoneApp</code>. A refusal by the limit is explained in the log, at the <code>info</code> level: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>."
+        ],
+        [
+          "stone.http.body.defaultCharset",
+          "string",
+          "The charset assumed for a request body whose <code>Content-Type</code> names none. Defaults to <code>utf-8</code>. Read by the Node HTTP, AWS Lambda HTTP and Tencent SCF HTTP adapters."
         ],
         [
           "stone.http.cors",
@@ -230,7 +346,7 @@
         [
           "stone.http.allowMethodOverride",
           "boolean",
-          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form body. On by default; <code>false</code> keeps every request as it was sent. Read by the Node HTTP adapter."
+          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form or JSON body. On by default; <code>false</code> keeps every request as it was sent. Read by the Node HTTP and Google Cloud Functions HTTP adapters. See <link to=\"/docs/adapters/node-http#method-override\">Forms and method override</link>."
         ],
         [
           "stone.http.files.upload",
@@ -240,9 +356,66 @@
         [
           "stone.http.files.download",
           "object",
-          "The options of file responses (<code>fileHttpResponse</code>): <code>maxAge</code> (seconds, or a string such as <code>'1h'</code>), <code>immutable</code>, <code>cacheControl</code> and <code>acceptRanges</code> (<code>false</code> removes the header), and <code>headers</code>, extra headers to send. By default a file is sent with <code>Cache-Control: public, max-age=0</code> and <code>Accept-Ranges: bytes</code>."
+          "The options of file responses (<code>fileHttpResponse</code>): <code>maxAge</code> (seconds, or a string such as <code>'1h'</code>), <code>immutable</code>, <code>cacheControl</code> and <code>acceptRanges</code> (<code>false</code> removes the header), and <code>headers</code>, extra headers to send. By default a file is sent with <code>Cache-Control: public, max-age=0</code> and <code>Accept-Ranges: bytes</code>. <code>dotfiles</code> decides what the static middleware does with a path that holds a segment starting with a dot: <code>'ignore'</code> (the default) passes the request on, <code>'deny'</code> answers <code>403</code>, <code>'allow'</code> serves the file."
+        ],
+        [
+          "stone.http.files.rootDir",
+          "string",
+          "The directory <code>StaticFileMiddleware</code> serves files from. A React SSR build sets it to the build directory. Registered by hand, the middleware falls back on the working directory, so set it. See <link to=\"/docs/adapters/node-http#static-files\">Static files</link>."
+        ],
+        [
+          "stone.http.files.ignore",
+          "string[]",
+          "Globs, relative to <code>rootDir</code>, of files that are never served. Empty by default."
+        ],
+        [
+          "stone.http.files.defaultCompressionEncoding",
+          "Record&lt;string, string&gt;",
+          "The pre-compressed files the static middleware looks for next to a file, as an extension and the encoding it holds: <code>.br</code> and <code>.brotli</code> are <code>br</code>, <code>.gz</code> and <code>.gzip</code> are <code>gzip</code> by default."
         ]
       ]
+    },
+    {
+      "type": "h3",
+      "id": "which-adapter-reads-which-key",
+      "text": "Which adapter reads which key"
+    },
+    {
+      "type": "p",
+      "text": "The keys above are shared by the HTTP adapters, but not every adapter reads every one. The response side (<code>cors</code>, <code>json</code>, <code>jsonp</code>, <code>etag</code>, <code>files.download</code> for file responses) comes from <code>@stone-js/http-core</code> and applies to all of them. For the request side:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Adapter",
+        "Reads"
+      ],
+      "rows": [
+        [
+          "Node HTTP",
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>, <code>files.download</code>"
+        ],
+        [
+          "AWS Lambda HTTP",
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>files.upload</code>"
+        ],
+        [
+          "Tencent SCF HTTP",
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>files.upload</code>"
+        ],
+        [
+          "Google Cloud Functions HTTP",
+          "<code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>, <code>files.download</code>, and <code>body</code> only when you add its body middleware (the Functions Framework parses the body otherwise)"
+        ],
+        [
+          "Fetch, Azure Functions HTTP, Alibaba FC HTTP",
+          "<code>cookie</code> only: no body limit, no trusted proxies, no trusted hosts"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A key an adapter does not read is not an error: it is ignored. The adapter pages say what each one does with a request: <link to=\"/docs/adapters/node-http\">Node HTTP</link>, <link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link>, <link to=\"/docs/adapters/fetch\">Fetch</link>, <link to=\"/docs/adapters/azure-functions\">Azure Functions</link>, <link to=\"/docs/adapters/alibaba-fc\">Alibaba Function Compute</link>."
     },
     {
       "type": "codetabs",
@@ -404,6 +577,16 @@
       ],
       "rows": [
         [
+          "stone.adapter.url",
+          "string",
+          "Where the server listens. <code>http://localhost:8080</code> when none is declared, and then <code>HOST</code> and <code>PORT</code> from the environment apply. A declared one always wins. See <link to=\"/docs/adapters/node-http#where-it-listens\">Where it listens</link>."
+        ],
+        [
+          "stone.adapter.server",
+          "object",
+          "Options for Node's <code>http.createServer</code> or <code>https.createServer</code>, and the hardening knobs: <code>maxHeadersCount</code> (<code>100</code>), <code>headersTimeout</code> (<code>60000</code>), <code>requestTimeout</code> (<code>300000</code>), <code>keepAliveTimeout</code> (<code>5000</code>). Empty by default."
+        ],
+        [
           "stone.adapter.printUrls",
           "boolean",
           "Prints the address the server listens on once it has started, as an <code>info</code> line (<code>Local: http://localhost:8080/</code>). Off by default, and silent while <code>stone.logger.level</code> is the default <code>error</code>. <code>stone build</code> turns it on in the server it generates; see <code>stone.builder.server.printUrls</code>."
@@ -417,6 +600,11 @@
           "stone.adapter.serverMiddleware",
           "Array&lt;(req, res, next) =&gt; void&gt;",
           "Plain Node middleware that runs on the raw request, in the order given, before Stone.js builds the event. One may answer on its own and end the response; a call to <code>next()</code> hands the request on. Empty by default."
+        ],
+        [
+          "stone.adapter.shutdownGracePeriod",
+          "number",
+          "How long, in milliseconds, requests in flight have to finish after <code>SIGINT</code> or <code>SIGTERM</code> before the process exits anyway. Defaults to <code>10000</code>."
         ]
       ]
     },
@@ -425,6 +613,69 @@
       "decl": "c11",
       "imp": "c12",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "h2",
+      "id": "browser-adapter-keys",
+      "text": "Browser adapter keys"
+    },
+    {
+      "type": "p",
+      "text": "Read from <code>stone.adapter</code> and <code>stone.browser</code>. See <link to=\"/docs/adapters/browser#what-it-listens-to\">Browser</link> for the adapter itself."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.adapter.events",
+          "string[]",
+          "The window events that run the application again. <code>['popstate', '@stonejs/router.navigate']</code> by default: the Back and Forward buttons, and a navigation made through the router. Any other window event name you add runs it too."
+        ],
+        [
+          "stone.browser.cookie.options",
+          "object",
+          "The defaults of every cookie you add through <code>event.cookies.add()</code> in the browser: <code>path</code>, <code>domain</code>, <code>maxAge</code>, <code>expires</code>, <code>secure</code>, <code>httpOnly</code>, <code>sameSite</code>. Options given in the call win. Empty by default."
+        ]
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "react-native-adapter-keys",
+      "text": "React Native adapter keys"
+    },
+    {
+      "type": "p",
+      "text": "See <link to=\"/docs/adapters/mobile#configuration\">React Native</link> for the adapter itself."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.reactNative.navigationSource",
+          "NavigationSource",
+          "The source of navigation events: the launch URL, deep links and in-app navigation. Supply your own to drive the application from a test."
+        ],
+        [
+          "stone.reactNative.baseUrl",
+          "string",
+          "The base a path from inside the application is resolved against. <code>stone://app</code> by default."
+        ],
+        [
+          "stone.reactNative.cookie.options",
+          "object",
+          "The defaults of a cookie added through <code>event.cookies</code>. Nothing is persisted on a phone. Empty by default."
+        ]
+      ]
     },
     {
       "type": "h2",
@@ -523,6 +774,11 @@
           "A directory copied verbatim to the build root. Defaults to public."
         ],
         [
+          "stone.builder.assets",
+          "object",
+          "Import aliases for static assets in a React application: <code>dir</code> is the assets root, <code>assets</code> by default, and <code>aliases</code> maps an alias to a folder under it. The defaults are <code>@assets</code> (the root), <code>@img</code> (<code>images</code>), <code>@css</code> (<code>css</code>), <code>@fonts</code> (<code>fonts</code>) and <code>@styles</code> (<code>styles</code>). See <link to=\"/docs/frontend/assets\">Assets</link>."
+        ],
+        [
           "stone.builder.ssg.routes",
           "string[]",
           "Extra static paths to pre-render, ADDED to the routes auto-derived from your pages."
@@ -560,7 +816,7 @@
         [
           "stone.builder.browser.excludedModules",
           "string[]",
-          "Modules to keep out of the browser bundle (server-only code)."
+          "Modules to keep out of the browser bundle (server-only code). The defaults are <code>@stone-js/http-core</code>, <code>@stone-js/filesystem</code>, <code>@stone-js/node-cli-adapter</code>, <code>@stone-js/node-http-adapter</code> and <code>@stone-js/aws-lambda-http-adapter</code>."
         ],
         [
           "stone.builder.plugins",
@@ -576,6 +832,11 @@
           "stone.builder.test",
           "object",
           "The test run: <code>include</code>, <code>envFile</code>, <code>pattern</code> and a raw <code>vitest</code> escape hatch. See <link to=\"/docs/extensions/testing\">Testing</link>."
+        ],
+        [
+          "stone.builder.builders",
+          "Record&lt;string, StoneBuilderDefinition&gt;",
+          "The registry of build targets, by name. The CLI ships <code>server</code>, and the React and native packages register <code>react</code> and <code>native</code> through their CLI plugins. A definition says how to recognise its project (<code>match</code>), how to build it (<code>resolver</code>) and how <code>stone dev</code> runs it (<code>devMode</code>: <code>'supervised'</code> or <code>'self-hosted'</code>, with <code>devEntry</code> and <code>previewEntry</code>). A <code>priority</code> orders the matches. See <link to=\"/docs/extending/cli-plugins#register-a-whole-build-target\">Register a whole build target</link>."
         ],
         [
           "stone.builder.vite / rollup",

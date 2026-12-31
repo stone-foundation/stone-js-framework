@@ -37,6 +37,10 @@
       "text": "To test that a field is there, compare the answer with <code>undefined</code>. There is no <code>has()</code> on the event: a header or a cookie has its own (<code>hasHeader</code>, <code>hasCookie</code>), and the query is a <code>URLSearchParams</code>, so <code>event.query.has('status')</code> asks it directly."
     },
     {
+      "type": "p",
+      "text": "Whatever the lookup finds in the <strong>query string</strong> is text: <code>?done=true&amp;limit=2</code> answers <code>'true'</code> and <code>'2'</code>, whatever type you ask for with <code>get&lt;boolean&gt;</code> or <code>get&lt;number&gt;</code>, which only states what you expect and converts nothing. Convert it yourself (<code>done === 'true'</code>, <code>Number(limit)</code>). A JSON body keeps its types."
+    },
+    {
       "type": "h3",
       "id": "nested-keys",
       "text": "Nested keys"

@@ -1,13 +1,11 @@
 === c01 compile ===
-import { StoneLink, useRouter, useRoute } from '@stone-js/use-react'
+import { StoneLink } from '@stone-js/use-react'
 
 export function Nav () {
-  const router = useRouter()
-  const route = useRoute()
   return (
     <nav>
-      <StoneLink to='/tasks' className={route?.getOption<string>('name') === 'tasks.list' ? 'active' : ''}>Tasks</StoneLink>
-      <StoneLink to={router.generate({ name: 'tasks.show', params: { id: 1 } })}>First</StoneLink>
+      <StoneLink name='tasks.list'>Tasks</StoneLink>
+      <StoneLink name='tasks.show' params={{ id: 1 }}>First</StoneLink>
     </nav>
   )
 }
@@ -22,7 +20,7 @@ export function NewTaskForm ({ api }: { api: TaskApi }) {
 
   async function onSubmit (values: NewTask) {
     const task = await api.create(values)
-    router.navigate(router.generate({ name: 'tasks.show', params: { id: task.id } }))
+    router.navigate({ name: 'tasks.show', params: { id: task.id } })   // pass true to replace the entry
   }
 
   return <button onClick={() => { void onSubmit({ title: 'Write the docs' }) }}>Create</button>
@@ -77,3 +75,12 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.useReact.scrollRestoration', false)
   blueprint.set('stone.useReact.viewTransitions', false)
 })
+=== c09 compile ===
+import { usePathname, useRoute } from '@stone-js/use-react'
+
+export function Where () {
+  const route = useRoute()
+  const pathname = usePathname()
+
+  return <p>{route?.getOption<string>('name')} at {pathname}</p>
+}

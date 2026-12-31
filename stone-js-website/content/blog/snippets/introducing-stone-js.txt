@@ -40,7 +40,7 @@ import { Routing } from '@stone-js/router'
 import { NodeHttp } from '@stone-js/node-http-adapter'
 
 @Routing()
-@NodeHttp({ default: true })
+@NodeHttp()
 @StoneApp({ name: 'quotes' })
 export class Application {}
 === c04 ===
@@ -59,7 +59,7 @@ import { NodeHttp } from '@stone-js/node-http-adapter'
 import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
 
 @Routing()
-@NodeHttp({ default: true })
+@NodeHttp()
 @AwsLambdaHttp()
 @StoneApp({ name: 'quotes' })
 export class Application {}
@@ -77,7 +77,7 @@ import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
 
 @Mcp()
 @Routing()
-@NodeHttp({ default: true })
+@NodeHttp()
 @AwsLambdaHttp()
 @StoneApp({ name: 'quotes' })
 export class Application {}

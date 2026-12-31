@@ -3,20 +3,22 @@ import { Service } from '@stone-js/core'
 
 export interface Task { id: string, title: string, done: boolean }
 
+// A stand-in for your database. The service below is built again for every event,
+// so whatever must be remembered lives outside it.
+const items = new Map<string, Task>()
+
 @Service({ alias: 'tasks' })
 export class TaskService {
-  private readonly items = new Map<string, Task>()
-
   list (done?: boolean): Task[] {
-    const all = [...this.items.values()]
+    const all = [...items.values()]
     return done === undefined ? all : all.filter((t) => t.done === done)
   }
 
-  find (id: string): Task | undefined { return this.items.get(id) }
+  find (id: string): Task | undefined { return items.get(id) }
 
   add (title: string): Task {
     const task: Task = { id: crypto.randomUUID(), title, done: false }
-    this.items.set(task.id, task)
+    items.set(task.id, task)
     return task
   }
 }
@@ -33,7 +35,9 @@ export class TaskController {
 
   @Get('/')
   list (event: IncomingHttpEvent): Task[] {
-    return this.tasks.list(event.get<boolean>('done'))
+    // A query string carries text: say what you mean by it.
+    const done = event.get<string>('done')
+    return this.tasks.list(done === undefined ? undefined : done === 'true')
   }
 
   @Get('/:id')
@@ -73,5 +77,46 @@ export const App = defineStoneApp(
 npm run dev
 # HTTP:
 curl localhost:8080/tasks
-# CLI (same domain, different cause):
-node app tasks:list
+# CLI: the same service, asked from the command line
+stone tasks:list
+=== c06 compile ===
+import { IncomingEvent } from '@stone-js/core'
+import { Command, CommandOutput, ICommandHandler } from '@stone-js/node-cli-adapter'
+
+interface TaskService { list: () => unknown[] }
+
+// A command is a handler of its own. It asks for the same `tasks` service the controller asks for.
+@Command({ name: 'tasks:list', desc: 'Print the tasks as JSON.' })
+export class ListTasks implements ICommandHandler<IncomingEvent> {
+  private readonly tasks: TaskService
+  private readonly commandOutput: CommandOutput
+
+  constructor ({ tasks, commandOutput }: { tasks: TaskService, commandOutput: CommandOutput }) {
+    this.tasks = tasks
+    this.commandOutput = commandOutput
+  }
+
+  handle (): void {
+    this.commandOutput.info(JSON.stringify(this.tasks.list()))
+  }
+}
+=== c07 compile ===
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+// A command is a handler of its own. It asks for the same `tasks` service the controller asks for.
+class ListTasks {
+  constructor ({ tasks, commandOutput }) {
+    this.tasks = tasks
+    this.commandOutput = commandOutput
+  }
+
+  handle () {
+    this.commandOutput.info(JSON.stringify(this.tasks.list()))
+  }
+}
+
+export const listTasks = defineCommand(ListTasks, {
+  name: 'tasks:list',
+  desc: 'Print the tasks as JSON.',
+  isClass: true
+})

@@ -47,40 +47,27 @@ const Dashboard = () => <h2>Dashboard</h2>
 const AdminPage = () => ({ render: () => <Dashboard /> })
 
 export const adminPage = definePage(AdminPage, { path: '/admin', layout: 'admin' })
-=== c05 skip: needs @tanstack/react-query, which the workspace does not install (./ThemeProvider is a file of the reader's own project) ===
-import { Component, ReactNode } from 'react'
+=== c05 compile ===
+import { Component, ReactNode, createContext } from 'react'
 import { ViewProvider } from '@stone-js/use-react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from './ThemeProvider'
 
-const queryClient = new QueryClient()
+export const Theme = createContext('light')
 
 // A React component class, decorated. The build discovers it among your modules.
 @ViewProvider({ priority: 10 })
 export class AppProviders extends Component<{ children: ReactNode }> {
   render () {
-    return (
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          {this.props.children}
-        </QueryClientProvider>
-      </ThemeProvider>
-    )
+    return <Theme.Provider value='light'>{this.props.children}</Theme.Provider>
   }
 }
-=== c06 skip: needs @tanstack/react-query, which the workspace does not install (./ThemeProvider is a file of the reader's own project) ===
+=== c06 compile ===
+import { createContext } from 'react'
 import { defineConfig } from '@stone-js/core'
 import { defineViewProvider } from '@stone-js/use-react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from './ThemeProvider'
 
-const queryClient = new QueryClient()
+export const Theme = createContext('light')
 
-const AppProviders = ({ children }) => (
-  <ThemeProvider>
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  </ThemeProvider>
-)
+const AppProviders = ({ children }) => <Theme.Provider value='light'>{children}</Theme.Provider>
 
 // A view provider is not a module of its own: it is added to the list the build
 // composes around the app. Ordering is by priority, whichever form you use, and

@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "A handler receives the event and returns a value (or a response). It reads inputs with <code>event.get()</code> and returns plain data; the context serialises it. That is the whole contract, and it is identical in every runtime."
+      "text": "A handler receives the event and returns a value (or a response). It reads inputs off the event, <code>event.get(name)</code> for a field by its name, <code>event.getBody()</code> for the payload, <code>event.getParam(name)</code> for a route parameter (see <link to=\"/docs/essentials/incoming-event\">Incoming event</link>), and returns plain data; the context serialises it. That is the whole contract, and it is identical in every runtime."
     },
     {
       "type": "codetabs",

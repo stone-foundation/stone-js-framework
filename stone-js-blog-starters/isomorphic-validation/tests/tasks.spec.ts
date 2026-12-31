@@ -80,14 +80,17 @@ describe('POST /tasks', () => {
     expect(after).toBe(before)
   })
 
-  it('cannot be fooled by a client that sends the framework\'s own key', async () => {
-    // `validatedBody` is computed by the module. The handler reads it with `getMetadataValue`, so a
-    // value a client puts in the body or the query is never what it gets.
+  it('refuses a client that sends the framework\'s own key', async () => {
+    // `validatedBody` is what the module publishes once the check has passed. A request that carries a
+    // field of that name, in the body or in the query string, is refused: a handler never reads a
+    // value a client wrote in the place of the one the schema produced.
     const inBody = await create({ title: 'real', validatedBody: { title: 'forged' } })
     const inQuery = await create({ title: 'real' }, '/tasks?validatedBody=forged')
 
-    expect(inBody.json()).toMatchObject({ title: 'real' })
-    expect(inQuery.json()).toMatchObject({ title: 'real' })
+    expect(inBody.statusCode).toBe(422)
+    expect(Object.keys(inBody.json<{ errors: object }>().errors)).toEqual(['body.validatedBody'])
+    expect(inQuery.statusCode).toBe(422)
+    expect(Object.keys(inQuery.json<{ errors: object }>().errors)).toEqual(['query.validatedBody'])
   })
 })
 
