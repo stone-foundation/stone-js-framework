@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {
   getViteConfig,
+  globDirectory,
   runDevServer,
   runPreviewServer,
   generateImperativeLazyPages,
@@ -107,7 +108,7 @@ describe('runDevServer', () => {
     const listen = vi.fn()
     const printUrls = vi.fn()
     const bindCLIShortcuts = vi.fn()
-    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts } as any)
+    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts, watcher: { add: vi.fn() } } as any)
 
     const server = await runDevServer()
     expect(listen).toHaveBeenCalled()
@@ -120,7 +121,7 @@ describe('runDevServer', () => {
     const listen = vi.fn()
     const printUrls = vi.fn()
     const bindCLIShortcuts = vi.fn()
-    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts } as any)
+    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts, watcher: { add: vi.fn() } } as any)
     vi.mocked(getStoneBuilderConfig).mockResolvedValue({
       server: {},
       browser: {}
@@ -168,12 +169,55 @@ describe('runPreviewServer', () => {
   })
 })
 
+describe('globDirectory', () => {
+  it('is the folder a glob pattern starts from', () => {
+    expect(globDirectory('app/**/*.{ts,tsx,js,jsx,mjs}')).toBe('app')
+    expect(globDirectory('app/*.ts')).toBe('app')
+    expect(globDirectory('src/modules/**/*.ts')).toBe('src/modules')
+    expect(globDirectory('src/{a,b}/*.ts')).toBe('src')
+    expect(globDirectory('src/modules/index.ts')).toBe('src/modules')
+  })
+
+  it('is the project itself when the pattern starts with a pattern or names no folder', () => {
+    expect(globDirectory('**/*.ts')).toBe('.')
+    expect(globDirectory('*.ts')).toBe('.')
+    expect(globDirectory('index.ts')).toBe('.')
+  })
+})
+
+describe('runDevServer, over the application folder', () => {
+  const server = (): { add: ReturnType<typeof vi.fn>, started: any } => {
+    const add = vi.fn()
+    return { add, started: { listen: vi.fn(), printUrls: vi.fn(), bindCLIShortcuts: vi.fn(), watcher: { add } } }
+  }
+
+  it('watches app/, where a new page is added, by default', async () => {
+    const { add, started } = server()
+    vi.mocked(createServer).mockResolvedValueOnce(started)
+    vi.mocked(getStoneBuilderConfig).mockResolvedValue({ server: {}, browser: {} } as any)
+
+    await runDevServer()
+
+    expect(add).toHaveBeenCalledWith('app')
+  })
+
+  it('watches the folder the application is configured to live in', async () => {
+    const { add, started } = server()
+    vi.mocked(createServer).mockResolvedValueOnce(started)
+    vi.mocked(getStoneBuilderConfig).mockResolvedValue({ server: {}, browser: {}, input: { all: 'src/**/*.ts' } } as any)
+
+    await runDevServer()
+
+    expect(add).toHaveBeenCalledWith('src')
+  })
+})
+
 describe('runDevServer, quietly', () => {
   it('starts the dev server without printing URLs or binding shortcuts when the project turned that off', async () => {
     const listen = vi.fn()
     const printUrls = vi.fn()
     const bindCLIShortcuts = vi.fn()
-    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts } as any)
+    vi.mocked(createServer).mockResolvedValueOnce({ listen, printUrls, bindCLIShortcuts, watcher: { add: vi.fn() } } as any)
     vi.mocked(getStoneBuilderConfig).mockResolvedValue({ server: { printUrls: false }, browser: {} } as any)
 
     await runDevServer()
