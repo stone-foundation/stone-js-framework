@@ -116,6 +116,12 @@
           "type": "string",
           "default": "stone://app",
           "desc": "The base a path from inside the application, such as <code>/tasks</code>, is resolved against when building the event. Set it to your own scheme so a generated link matches what the platform delivers."
+        },
+        {
+          "name": "stone.reactNative.cookie.options",
+          "type": "CookieOptions",
+          "default": "{}",
+          "desc": "The defaults of a cookie added through <code>event.cookies</code>. A native application has no <code>document.cookie</code>, so the collection belongs to that one event and nothing is written anywhere."
         }
       ]
     },

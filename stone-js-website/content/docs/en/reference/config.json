@@ -645,6 +645,40 @@
     },
     {
       "type": "h2",
+      "id": "react-native-adapter-keys",
+      "text": "React Native adapter keys"
+    },
+    {
+      "type": "p",
+      "text": "See <link to=\"/docs/adapters/mobile#configuration\">React Native</link> for the adapter itself."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.reactNative.navigationSource",
+          "NavigationSource",
+          "The source of navigation events: the launch URL, deep links and in-app navigation. Supply your own to drive the application from a test."
+        ],
+        [
+          "stone.reactNative.baseUrl",
+          "string",
+          "The base a path from inside the application is resolved against. <code>stone://app</code> by default."
+        ],
+        [
+          "stone.reactNative.cookie.options",
+          "object",
+          "The defaults of a cookie added through <code>event.cookies</code>. Nothing is persisted on a phone. Empty by default."
+        ]
+      ]
+    },
+    {
+      "type": "h2",
       "id": "extension-keys",
       "text": "Extension keys"
     },
