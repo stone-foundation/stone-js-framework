@@ -1,4 +1,4 @@
-import { resolveModuleDefault } from './utils'
+import { resolveModuleDefault } from '@stone-js/core'
 import { RealtimeError } from './errors/RealtimeError'
 import { ALL_CHANNELS, Broadcaster, PresenceMember, RealtimeListener, RealtimeMessage } from './declarations'
 

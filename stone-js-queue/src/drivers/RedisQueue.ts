@@ -1,4 +1,5 @@
-import { makeJob, resolveModuleDefault } from '../utils'
+import { makeJob } from '../utils'
+import { resolveModuleDefault } from '@stone-js/core'
 import { QueueError } from '../errors/QueueError'
 import { Job, JobOptions, QueueConnection, RedisConnectionOptions, DEFAULT_QUEUE } from '../declarations'
 

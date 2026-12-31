@@ -2,15 +2,9 @@ import { IncomingEvent } from '@stone-js/core'
 import { KeyRouter, KeyRoutingEventHandler } from '@stone-js/router'
 import { eventKey } from '../src/constants'
 import { RealtimeError } from '../src/errors/RealtimeError'
-import { resolveModuleDefault, connectionOf } from '../src/utils'
+import { connectionOf } from '../src/utils'
 
 describe('utils & constants', () => {
-  it('resolveModuleDefault unwraps a default export or returns the namespace', () => {
-    expect(resolveModuleDefault({ default: 'x' })).toBe('x')
-    expect(resolveModuleDefault({ a: 1 })).toEqual({ a: 1 })
-    expect(resolveModuleDefault(undefined)).toBeUndefined()
-  })
-
   it('eventKey builds a channel:event routing key', () => {
     expect(eventKey('room:1', 'message')).toBe('event:room:1:message')
   })

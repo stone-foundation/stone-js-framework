@@ -13,9 +13,11 @@ vi.mock('type-is')
 vi.mock('co-body')
 vi.mock('raw-body')
 
-vi.mock('@stone-js/http-core', () => ({
+vi.mock('@stone-js/http-core', async () => ({
   getCharset: vi.fn(),
-  isMultipart: vi.fn()
+  isMultipart: vi.fn(),
+  // The real rule: it is a pure function, and what this middleware does with its answer is what is tested.
+  resolveHttpMethodOverride: (await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).resolveHttpMethodOverride
 }))
 
 describe('BodyEventMiddleware', () => {
