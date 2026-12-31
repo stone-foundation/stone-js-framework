@@ -1,5 +1,5 @@
 import vm from 'node:vm'
-import { rollup } from 'rollup'
+import { rollup, type OutputChunk } from 'rollup'
 import { tmpdir } from 'node:os'
 import { builtinModules } from 'node:module'
 import nodeResolve from '@rollup/plugin-node-resolve'
@@ -64,11 +64,12 @@ const bundleForBrowser = async (dir: string): Promise<{ code: string, files: str
   })
   const { output } = await bundle.generate({ format: 'iife', name: 'application' })
   await bundle.close()
+  const chunks = output.filter((item): item is OutputChunk => item.type === 'chunk')
 
   return {
-    code: output[0].code,
-    files: output.flatMap((chunk) => chunk.moduleIds),
-    imports: [...new Set(output.flatMap((chunk) => chunk.imports))]
+    code: chunks[0].code,
+    files: chunks.flatMap((chunk) => chunk.moduleIds),
+    imports: [...new Set(chunks.flatMap((chunk) => chunk.imports))]
   }
 }
 
