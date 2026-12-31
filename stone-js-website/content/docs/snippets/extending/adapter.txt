@@ -134,9 +134,8 @@ export class OnMalformed {
     return context.rawResponseBuilder.add('body', `Bad request: ${error.message}`)
   }
 }
-=== c08 skip: a file of the reader's own project (./MyPlatformAdapter and the blueprint are the listings above) ===
-import { MyContext, RawRequest } from './MyPlatformAdapter'
-import { IntegrationError, AdapterErrorContext, defineAdapterMiddleware, defineAdapterErrorHandler } from '@stone-js/core'
+=== c08 compile ===
+import { IntegrationError, defineAdapterMiddleware, defineAdapterErrorHandler } from '@stone-js/core'
 
 export class MalformedCauseError extends IntegrationError {
   constructor (message) {
