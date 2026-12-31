@@ -1,7 +1,7 @@
 import { JSX } from 'react'
 import { useT } from '../../hooks/useT'
 import { useDialog } from '../../hooks/useDialog'
-import { Dialog } from '../../components/starters/Dialog'
+import { Dialog } from '../../components/ui/Dialog'
 import { StarterDetail } from '../../components/starters/StarterDetail'
 import { CommandLine } from '../../components/starters/CommandLine'
 import { ExternalLink } from '../../components/starters/CardLinks'
