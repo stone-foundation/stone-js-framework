@@ -69,6 +69,10 @@ packages move to the same version together.
 > Minor and major bumps are coordinated by the maintainer (they are tied to the API-freeze
 > milestones on the roadmap). If you are unsure, ask in the PR: it takes one comment to fix.
 
+## The public API
+
+Every name a package exports is listed, with its tier (`api`, `spi`, `internal`), under [`api/`](./api/README.md), and CI fails when the build and that list disagree. If you add, remove or rename an export, or a change in the documentation or a README moves a name between tiers, run `pnpm run build:ci && pnpm run api:report` and commit the result with your change, so a reviewer sees it as a line. What each tier promises is in [STABILITY.md](./STABILITY.md). A change that breaks an application also gets a line, before and after, in [MIGRATION-0.9.md](./MIGRATION-0.9.md) until 0.9.0 ships.
+
 ## Security
 
 Please report vulnerabilities privately, see [SECURITY.md](./SECURITY.md). Do not open public

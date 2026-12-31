@@ -37,9 +37,9 @@ Goal: complete the module catalogue and harden the developer experience with rea
 
 0.9.0 means one thing: **the public API surface stops moving until 1.0**, except for removals already marked as deprecated.
 
-- [ ] All intended breaking changes are done before this release (this is the last window)
-- [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented
-- [ ] A written stability policy ([draft](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts) and how semver applies to it
+- [ ] All intended breaking changes are done before this release (this is the last window), and each is one line, before and after, in [`MIGRATION-0.9.md`](./MIGRATION-0.9.md)
+- [ ] Pilot feedback on the public API is integrated, or explicitly declined and documented ([`PILOT-FEEDBACK.md`](./PILOT-FEEDBACK.md): one verdict per entry; four are waiting for a decision: an atomic `reset` navigation (SJ-65), the `mcp-dev` browser stub (SJ-67), which adapter `default: true` selects (SJ-70), and whether the OpenAPI document is public by default (SJ-72))
+- [x] A written stability policy ([`STABILITY.md`](./STABILITY.md)): what counts as public API (documented exports, `stone.*` blueprint keys, adapter contracts), the three tiers every exported name is in (`api`, `spi`, `internal`), and how semver applies to it
 - [ ] Full review of every public export, with deprecations marked `@deprecated` and a replacement documented
 
 ### 1.0.0-rc · Release candidate
@@ -70,6 +70,7 @@ These are directions, not commitments, and they carry no dates. They live on the
 - **Observability**: OTLP and Prometheus exporters on top of `@stone-js/telemetry`
 - **Scheduling**: cron-style background scheduling module
 - **Agent-native, deepened**: richer dev-time tooling around `@stone-js/mcp-dev` and deeper patterns for agent-driven applications
+- **Named exports instead of wholesale re-exports**: the entry point of most packages re-exports whole modules (`export *`), which is why the `internal` tier of `api/` is reachable. Moving each package to named exports shrinks the public surface to what is promised; it is a build change per package, done after 1.0 and package by package
 
 ### Later
 
