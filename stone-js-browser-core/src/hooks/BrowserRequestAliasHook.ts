@@ -1,4 +1,4 @@
-import { KernelHookListener } from '@stone-js/core'
+import { IContainer, KernelHookListener } from '@stone-js/core'
 
 /**
  * Name the event `request` in the container, at the `onEvent` stage.
@@ -12,6 +12,6 @@ import { KernelHookListener } from '@stone-js/core'
  *
  * @param container - The kernel's container, with the incoming event already bound as `event`.
  */
-export const BrowserRequestAliasHook: KernelHookListener = (container?: any): void => {
+export const BrowserRequestAliasHook: KernelHookListener = (container?: IContainer): void => {
   container?.instance('request', container.make('event'))
 }

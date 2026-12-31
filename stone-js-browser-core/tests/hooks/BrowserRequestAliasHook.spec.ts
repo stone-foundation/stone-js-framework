@@ -1,3 +1,4 @@
+import { IContainer } from '@stone-js/core'
 import { BrowserRequestAliasHook } from '../../src/hooks/BrowserRequestAliasHook'
 
 /** A container that keeps what is bound to it, enough to see what the hook binds and to what. */
@@ -12,7 +13,7 @@ describe('BrowserRequestAliasHook', () => {
     const event = { method: 'GET' }
     const container = makeContainer({ event })
 
-    BrowserRequestAliasHook(container)
+    BrowserRequestAliasHook(container as unknown as IContainer)
 
     expect(container.bound.request).toBe(event)
   })

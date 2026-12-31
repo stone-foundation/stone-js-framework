@@ -1,3 +1,4 @@
+import { IContainer } from '@stone-js/core'
 import { httpCoreBlueprint } from '../../src/options/HttpConfig'
 import { HttpRequestAliasHook } from '../../src/hooks/HttpRequestAliasHook'
 
@@ -13,7 +14,7 @@ describe('HttpRequestAliasHook', () => {
     const event = { method: 'GET' }
     const container = makeContainer({ event })
 
-    HttpRequestAliasHook(container)
+    HttpRequestAliasHook(container as unknown as IContainer)
 
     expect(container.bound.request).toBe(event)
   })
