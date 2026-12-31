@@ -150,6 +150,18 @@
           "<code>431 Request Header Fields Too Large</code>"
         ],
         [
+          "<code>stone.adapter.server.maxHeadersCount</code>",
+          "The number of raw headers Node accepts, <code>Host</code> included. It is Node's own limit, and it refuses before the one above",
+          "<code>100</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
+          "<code>stone.adapter.server.maxHeaderSize</code>",
+          "The size of all the headers of a request, in bytes. Node's own limit too",
+          "<code>16384</code>",
+          "<code>431 Request Header Fields Too Large</code>"
+        ],
+        [
           "<code>stone.http.body.limit</code>",
           "The size of a request body: JSON, form, text or binary",
           "<code>100kb</code>",
@@ -195,7 +207,7 @@
     },
     {
       "type": "p",
-      "text": "Sizes are a number of bytes or a string such as <code>'512kb'</code>, <code>'10mb'</code> or <code>'1.5gb'</code>, in any case. Counts are numbers. A limit you leave out keeps its default, and a value that cannot be read stops the application at start instead of lifting the limit. <code>0</code> turns off the header and cookie checks and nothing else: for a size or a count, write the value you want."
+      "text": "Sizes are a number of bytes or a string such as <code>'512kb'</code>, <code>'10mb'</code> or <code>'1.5gb'</code>, in any case. Counts are numbers. A limit you leave out keeps its default, and a value that cannot be read stops the application at start instead of lifting the limit. <code>0</code> turns off the header and cookie checks of Stone.js and nothing else: for a size or a count, write the value you want."
     },
     {
       "type": "p",
@@ -208,8 +220,8 @@
     {
       "type": "callout",
       "kind": "note",
-      "title": "Node answers first for too many raw headers",
-      "body": "Node counts every raw header of a request, <code>Host</code> included, and answers <code>431</code> by itself when the count goes beyond <code>server.maxHeadersCount</code> (<code>100</code> by default, see the <code>server</code> option above), before Stone.js sees the request. That refusal is Node's and writes no line to the log. To accept more headers, raise <code>maxHeadersCount</code> in <code>server</code> as well as <code>stone.http.limits.maxHeaders</code>."
+      "title": "Node refuses the headers first",
+      "body": "Two limits bound the headers, and Node's comes first. Node counts every raw header of a request, <code>Host</code> included, and refuses with <code>431</code>, before Stone.js sees the request, when the count goes beyond <code>stone.adapter.server.maxHeadersCount</code> (<code>100</code>) or when the headers together are larger than <code>stone.adapter.server.maxHeaderSize</code> (<code>16384</code> bytes). Node reports both the same way, so the line in the log names both keys. The answer is the one Node writes by itself, byte for byte. To accept more headers, raise <code>maxHeadersCount</code> as well as <code>stone.http.limits.maxHeaders</code>; to accept larger ones, raise <code>maxHeaderSize</code>."
     },
     {
       "type": "h3",
@@ -243,7 +255,17 @@
     },
     {
       "type": "p",
-      "text": "The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. The Node HTTP adapter writes it for every refusal above, and the header and cookie limits write it on every HTTP adapter."
+      "text": "The line carries counts and key names, never a header, a cookie or a value of the request, and it goes to the log only: the client receives the same answer as without it. The Node HTTP adapter writes it for every refusal above, including the refusal of the headers that Node makes itself, and the header and cookie limits of Stone.js write it on every HTTP adapter."
+    },
+    {
+      "type": "p",
+      "text": "When it is Node that refuses the headers, the line says so and names the two keys Node reads: it cannot tell a request with too many headers from one with headers that are too large, and neither can the line. The thresholds are Node's, they are set under <code>stone.adapter.server</code>, and the line quotes the values in force."
+    },
+    {
+      "type": "code",
+      "snippet": "c16",
+      "file": "log",
+      "lang": "text"
     },
     {
       "type": "p",

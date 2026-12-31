@@ -84,6 +84,8 @@ export class RequestLimitsConfiguration {
   configure (blueprint: IBlueprint): void {
     blueprint
       .set('stone.http.limits.maxCookies', 100)
+      .set('stone.http.limits.maxHeaders', 200)
+      .set('stone.adapter.server.maxHeadersCount', 200)
       .set('stone.http.body.limit', '1mb')
       .set('stone.http.files.upload.limits.fileSize', '20mb')
       .set('stone.http.files.upload.limits.files', 40)
@@ -95,6 +97,8 @@ import { defineConfig } from '@stone-js/core'
 export const RequestLimitsConfiguration = defineConfig((blueprint) => {
   blueprint
     .set('stone.http.limits.maxCookies', 100)
+    .set('stone.http.limits.maxHeaders', 200)
+    .set('stone.adapter.server.maxHeadersCount', 200)
     .set('stone.http.body.limit', '1mb')
     .set('stone.http.files.upload.limits.fileSize', '20mb')
     .set('stone.http.files.upload.limits.files', 40)
@@ -110,3 +114,5 @@ import { LogLevel, defineStoneApp } from '@stone-js/core'
 export const App = defineStoneApp({ name: 'tasks', logger: { level: LogLevel.INFO } })
 === c15 ===
 Request refused with 431: it carries 51 cookies (limit stone.http.limits.maxCookies: 50). Raise the limit with blueprint.set('stone.http.limits.maxCookies', 100) in a configuration step, or set it to 0 to turn the check off. Documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
+=== c16 ===
+Request refused with 431: Node itself refused the headers, which are too many (limit stone.adapter.server.maxHeadersCount: 100) or too large (limit stone.adapter.server.maxHeaderSize: 16384 bytes). Raise the one that applies with blueprint.set('stone.adapter.server.maxHeadersCount', 200) or blueprint.set('stone.adapter.server.maxHeaderSize', 32768) in a configuration step, and raise stone.http.limits.maxHeaders along with the first one. Documentation: https://stonejs.dev/docs/adapters/node-http#request-limits
