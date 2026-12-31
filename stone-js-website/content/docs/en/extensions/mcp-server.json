@@ -179,6 +179,10 @@
     },
     {
       "type": "p",
+      "text": "<strong>The reason is shown when the route chose it for a client.</strong> An HTTP error (<code>NotFoundError</code>, <code>ForbiddenError</code>, a validation failure) and any error that declares a <code>statusCode</code> below 500 (<code>422</code> on your own <code>InvalidTitleError</code>, say) have their message shown to the agent: it is what the HTTP endpoint of the same route answers. Anything else, a plain <code>throw new Error('...')</code> or a status of 500 and up, is the application failing, and an unplanned message can name a host, a query or a credential. The agent is told <code>The tool failed.</code>, and the reason goes to the log next to the tool. So a refusal you want an agent to read must be an error that declares a client status."
+    },
+    {
+      "type": "p",
       "text": "The one protocol error is a tool that does not exist, or that was left out of the list: the agent asked for something it was never offered, and the answer is <code>Unknown tool</code>."
     },
     {
@@ -253,6 +257,14 @@
       "file": "app/Application.ts"
     },
     {
+      "type": "p",
+      "text": "Two limits hold with nothing configured, because the endpoint is public until you guard it. <strong>A batch holds at most 100 messages</strong> (<code>stone.mcp.maxBatch</code>): a batch runs every message at once, so its size is how much work one anonymous request can ask for, and a larger one is refused with <code>413</code> before any tool runs. <strong>A request from another origin is refused</strong> (<code>stone.mcp.allowedOrigins</code>): a request that carries an <code>Origin</code> header comes from a browser page, and a page on another site must not make a visitor's browser call your tools."
+    },
+    {
+      "type": "p",
+      "text": "The site itself needs no entry. A request whose <code>Origin</code> has the same host (and port) as the request is a page of your own application calling its own endpoint, so it passes without a list; any other origin must be in <code>allowedOrigins</code> or it is answered <code>403</code>. Agents and SDKs send no <code>Origin</code> and are not affected. The same-host rule trusts the host the request was made to, so set <code>stone.http.hosts.trusted</code> where the application can be reached under any name."
+    },
+    {
       "type": "h2",
       "id": "configuration",
       "text": "Configuration"
@@ -287,6 +299,17 @@
           "type": "boolean",
           "default": "false",
           "desc": "Leave out a tool that has no description, instead of exposing it with a warning."
+        },
+        {
+          "name": "maxBatch",
+          "type": "number",
+          "default": "100",
+          "desc": "How many messages one request may carry as a batch. A larger batch is refused with <code>413</code> before any tool runs. <code>0</code> refuses batches, <code>Infinity</code> lifts the limit."
+        },
+        {
+          "name": "allowedOrigins",
+          "type": "string | string[]",
+          "desc": "The browser origins that may call the endpoint, as the <code>Origin</code> header writes them (<code>'*'</code> accepts any). The site itself, an <code>Origin</code> with the host of the request, is always accepted. Any other origin is refused with <code>403</code>. Requests with no <code>Origin</code> (agents, SDKs) are not affected."
         },
         {
           "name": "route",

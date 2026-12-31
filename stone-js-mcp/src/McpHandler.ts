@@ -44,6 +44,25 @@ function normalizeOrigin (origin: string): string {
   return String(origin).trim().toLowerCase().replace(/\/+$/, '')
 }
 
+/**
+ * The host (with its port, when it is not the default one) an `Origin` header names.
+ *
+ * @param origin - The header's value.
+ * @returns The host, or nothing when the value is not the origin of a web page (`null`, a path, a scheme
+ *   that is not `http` or `https`, text).
+ */
+function hostOfOrigin (origin: string): string | undefined {
+  try {
+    const { protocol, host, pathname, username, password } = new URL(origin)
+
+    return (protocol === 'http:' || protocol === 'https:') && pathname === '/' && username === '' && password === ''
+      ? host
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** One JSON-RPC message, as it arrives. */
 interface JsonRpcMessage {
   jsonrpc?: string
@@ -320,6 +339,11 @@ export class McpHandler {
    * Only a request that carries an `Origin` header is judged, and a browser always sends one on a
    * request it makes for a page; an agent or an SDK does not, and is not affected.
    *
+   * An origin is let through when the application lists it (`stone.mcp.allowedOrigins`), or when it
+   * is the site that was asked: its host (and port) is the host of the request. A page the
+   * application serves itself calls its own `/mcp` without anything to configure. The host of the
+   * request is the one the adapter checked against `stone.http.hosts.trusted`, not the raw header.
+   *
    * @param event - The request.
    * @returns The refusal, or nothing when the request may go on.
    */
@@ -331,6 +355,7 @@ export class McpHandler {
     const allowed = [this.options().allowedOrigins ?? []].flat().map(normalizeOrigin)
 
     if (allowed.includes('*') || allowed.includes(normalizeOrigin(origin))) { return undefined }
+    if (hostOfOrigin(origin) === event.host) { return undefined }
 
     this.logger()?.info?.(
       `[@stone-js/mcp] refused a request from the origin ${origin}: list it in stone.mcp.allowedOrigins if it is a page you trust`

@@ -4,8 +4,16 @@ import { Task, TaskStore } from './TaskStore'
 /** The longest title a task may have. */
 export const MAX_TITLE_LENGTH = 120
 
-/** A task was given a title the domain refuses. */
+/**
+ * A task was given a title the domain refuses.
+ *
+ * It declares `statusCode = 422`: a refusal written for a client. The MCP endpoint shows an agent
+ * the words of an error that declares a client status, and answers any other failure with a generic
+ * `The tool failed.` (what an unplanned error says can name a host or a credential).
+ */
 export class InvalidTaskTitleError extends Error {
+  readonly statusCode = 422
+
   constructor () {
     super(`A task needs a title of 1 to ${MAX_TITLE_LENGTH} characters.`)
     this.name = 'InvalidTaskTitleError'
