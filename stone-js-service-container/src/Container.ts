@@ -95,21 +95,37 @@ export class Container extends Proxiable implements IContainer {
   /**
    * Set a binding as alias.
    *
-   * Adds one or more aliases for a given binding key.
+   * Adds one or more aliases for a given binding key. An alias is another name for a binding, it
+   * never replaces one: reading resolves an alias before it looks at the bindings, so an alias that
+   * carried the name of an existing binding, or of another alias, would make that binding unreachable
+   * without a word. That is refused. The same alias for the same key again is accepted.
    *
    * @param key - The binding value.
    * @param aliases - One or more strings representing the aliases.
    * @returns The container instance.
+   * @throws ContainerError if an alias is the key itself, if the key is not bound, or if an alias
+   * already names a binding or another key. Nothing is registered when one of the aliases is refused.
    */
   alias (key: BindingKey, aliases: string | string[]): this {
-    ([] as string[]).concat(aliases).forEach((alias) => {
+    const names = ([] as string[]).concat(aliases)
+
+    names.forEach((alias) => {
       if (key === alias) {
         throw new ContainerError(ContainerError.ALIAS_TYPE, key)
       } else if (!this.has(key)) {
         throw new ContainerError(ContainerError.ALIAS_UNBOUND_TYPE, key)
+      } else if (this.aliases.get(alias) !== key && (this.aliases.has(alias) || this.bindings.has(alias))) {
+        const taken = this.aliases.has(alias)
+          ? `already an alias of ${containerKeyName(this.aliases.get(alias))}`
+          : 'already the name of a binding'
+        throw new ContainerError(
+          ContainerError.ALIAS_CONFLICT_TYPE,
+          `Cannot alias ${containerKeyName(key)} as "${alias}": "${alias}" is ${taken}, and an alias never replaces one.`
+        )
       }
-      this.aliases.set(alias, key)
     })
+
+    names.forEach((alias) => this.aliases.set(alias, key))
     return this
   }
 
