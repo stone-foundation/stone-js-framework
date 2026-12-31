@@ -20,9 +20,9 @@ import { cloudFileBlueprint } from '@stone-js/cloud-file'
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
 // Then configure it. defineConfig takes a function (or an object carrying `configure`):
-// handed a bare { filesystem: ... } fragment it silently configures nothing.
+// handed a bare { cloudFile: ... } fragment it silently configures nothing.
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.filesystem', {
+  blueprint.set('stone.cloudFile', {
     default: 's3',
     disks: [
       { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
@@ -34,12 +34,12 @@ export const AppConfig = defineConfig((blueprint) => {
 import { FileSystem } from '@stone-js/filesystem'
 
 export class UploadService {
-  private readonly fileSystem: FileSystem
-  constructor ({ fileSystem }: { fileSystem: FileSystem }) { this.fileSystem = fileSystem }   // the default disk
+  private readonly cloudFile: FileSystem
+  constructor ({ cloudFile }: { cloudFile: FileSystem }) { this.cloudFile = cloudFile }   // the default disk
 
   async save (path: string, bytes: Buffer) {
-    await this.fileSystem.put(path, bytes)              // same API on local, S3, R2, ...
-    return await this.fileSystem.url(path)
+    await this.cloudFile.put(path, bytes)              // same API on local, S3, R2, ...
+    return await this.cloudFile.url(path)
   }
 }
 === c05 compile ===
@@ -49,14 +49,14 @@ import { FileSystem, SignedUrlCapable } from '@stone-js/filesystem'
 
 @EventHandler('/uploads')
 export class UploadController {
-  private readonly fileSystem: FileSystem & SignedUrlCapable
-  constructor ({ fileSystem }: { fileSystem: FileSystem & SignedUrlCapable }) { this.fileSystem = fileSystem }
+  private readonly cloudFile: FileSystem & SignedUrlCapable
+  constructor ({ cloudFile }: { cloudFile: FileSystem & SignedUrlCapable }) { this.cloudFile = cloudFile }
 
   @Post('/sign')
   async sign (event: IncomingHttpEvent) {
     const { id } = event.getBody<{ id: string }>({ id: 'new' })
     // hand the client a short-lived PUT target
-    return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
+    return await this.cloudFile.temporaryUploadUrl(`avatars/${id}.png`, {
       contentType: 'image/png',
       expiresIn: 600
     })
@@ -66,12 +66,12 @@ export class UploadController {
 import { defineEventHandler, defineRoutes } from '@stone-js/router'
 
 export class UploadController {
-  constructor ({ fileSystem }) { this.fileSystem = fileSystem }
+  constructor ({ cloudFile }) { this.cloudFile = cloudFile }
 
   async sign (event) {
     const { id } = event.getBody({ id: 'new' })
     // hand the client a short-lived PUT target
-    return await this.fileSystem.temporaryUploadUrl(`avatars/${id}.png`, {
+    return await this.cloudFile.temporaryUploadUrl(`avatars/${id}.png`, {
       contentType: 'image/png',
       expiresIn: 600
     })
@@ -111,8 +111,35 @@ const s3 = new S3Client({
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
 export const AppConfig = defineConfig((blueprint) => {
-  blueprint.set('stone.filesystem', {
+  blueprint.set('stone.cloudFile', {
     default: 's3',
     disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
+  })
+})
+=== c09 compile ===
+import { StoneApp } from '@stone-js/core'
+import { LocalFileSystem } from '@stone-js/filesystem'
+import { CloudFile, DiskConfig } from '@stone-js/cloud-file'
+
+// Called on first use, with this disk's configuration and the container it is built in.
+const scratch = (config: DiskConfig) => LocalFileSystem.create({ root: String(config.root) })
+
+@CloudFile({ name: 'scratch', root: '/var/data/scratch', factory: scratch })
+@StoneApp({ name: 'app' })
+export class Application {}
+=== c10 compile ===
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { LocalFileSystem } from '@stone-js/filesystem'
+import { cloudFileBlueprint, DiskConfig } from '@stone-js/cloud-file'
+
+export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
+
+// Called on first use, with this disk's configuration and the container it is built in.
+const scratch = (config: DiskConfig) => LocalFileSystem.create({ root: String(config.root) })
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.cloudFile', {
+    default: 'scratch',
+    disks: [{ name: 'scratch', root: '/var/data/scratch', factory: scratch }]
   })
 })

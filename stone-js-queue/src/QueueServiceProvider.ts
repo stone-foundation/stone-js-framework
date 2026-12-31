@@ -7,7 +7,7 @@ import { QueueError } from './errors/QueueError'
 import { ON_JOB_KEY } from './decorators/OnJob'
 import { collectKeyHandlers } from '@stone-js/router'
 import { ClassType, IBlueprint, IContainer, ILogger, IServiceProvider, Promiseable } from '@stone-js/core'
-import { QueueConfig, ConnectionConfig, JobHandlerMeta, JobHandlerType, QueueConnectionFactory } from './declarations'
+import { QueueConfig, QueueConnection, ConnectionConfig, JobHandlerMeta, JobHandlerType, QueueConnectionFactory } from './declarations'
 
 /**
  * Built-in connection factories, keyed by driver name. `memory` needs nothing; `redis` imports
@@ -72,14 +72,27 @@ export class QueueServiceProvider implements IServiceProvider {
    *
    * @param manager - The queue manager.
    * @param connection - The connection configuration.
-   * @throws {QueueError} When the connection names an unknown driver.
+   * @throws {QueueError} When the connection names an unknown driver and gives no `factory`.
    */
   private registerConnection (manager: QueueManager, connection: ConnectionConfig): void {
-    const factory = DRIVERS[connection.driver]
-    if (factory === undefined) {
-      throw new QueueError(`Unknown queue driver "${String(connection.driver)}" for connection "${connection.name}".`)
+    // A connection the application builds itself, declared where the others are. The container is
+    // rebuilt for every event, so a factory registered on the manager during one event is gone for
+    // the next.
+    if (typeof connection.factory === 'function') {
+      manager.registerFactory(connection.name, () => connection.factory?.(connection, this.container) as QueueConnection)
+      return
     }
-    manager.registerFactory(connection.name, () => factory(connection))
+
+    const driver = connection.driver ?? 'memory'
+    const factory = DRIVERS[driver]
+    if (factory === undefined) {
+      throw new QueueError(
+        `Unknown queue driver "${driver}" for connection "${connection.name}". Ships with "memory" and ` +
+        '"redis". To use another queue, declare the connection with a `factory` instead of a `driver`: ' +
+        '`connections: [{ name: \'mine\', factory: () => myQueue }]`.'
+      )
+    }
+    manager.registerFactory(connection.name, () => factory(connection, this.container))
   }
 
   /**

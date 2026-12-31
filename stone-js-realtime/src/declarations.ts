@@ -1,3 +1,4 @@
+import type { IContainer } from '@stone-js/core'
 import type { RealtimeClientOptions } from './RealtimeClient'
 
 /** The wildcard channel that receives every broadcast (useful for logging/bridging). */
@@ -89,8 +90,13 @@ export interface ConnectionStore {
 
 /**
  * A factory that builds a {@link Broadcaster} from its options.
+ *
+ * The module keeps one per built-in driver. An application that needs its own declares it on the
+ * connection, next to the others, with a `factory` instead of a `driver`. It is called on first use
+ * with the connection's options and the container the connection is built in, so it reaches the
+ * application's own services there. A factory that needs only its options can ignore the container.
  */
-export type BroadcasterFactory = (config: ConnectionOptions) => Broadcaster
+export type BroadcasterFactory = (config: ConnectionOptions, container: IContainer) => Broadcaster
 
 /** Built-in driver identifiers. `memory` and `redis` ship now; provider fan-out follows. */
 export type RealtimeDriver = 'memory' | 'redis' | (string & {})
@@ -101,8 +107,13 @@ export type RealtimeDriver = 'memory' | 'redis' | (string & {})
 export interface ConnectionOptions {
   /** The connection name, used to resolve it via `realtimeManager.connection(name)`. */
   name: string
-  /** Which driver backs this connection. */
-  driver: RealtimeDriver
+  /** Which driver backs this connection. Defaults to `memory`, and ignored when `factory` is given. */
+  driver?: RealtimeDriver
+  /**
+   * Build the broadcaster yourself, instead of naming a driver this package ships. Called on first
+   * use with these options and the container the connection is built in.
+   */
+  factory?: BroadcasterFactory
   /** A key prefix/namespace applied to backend keys/channels. */
   prefix?: string
   /** Driver-specific options (see {@link RedisBroadcasterOptions}). */

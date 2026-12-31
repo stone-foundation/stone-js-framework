@@ -7,7 +7,7 @@ import { CloudFileServiceProvider } from '../src/CloudFileServiceProvider'
 
 /**
  * The README's configuration snippets, line for line, and what they promise: the module is enabled by
- * its blueprint, configured through `stone.filesystem`, and the disks they name are the ones the
+ * its blueprint, configured through `stone.cloudFile`, and the disks they name are the ones the
  * container serves.
  */
 
@@ -20,11 +20,11 @@ async function bootWith (configure: (blueprint: any) => unknown): Promise<{ blue
   const blueprint = Config.create(App as any)
   await (new AppConfig() as any).configure(blueprint)
 
-  // Integration: the provider registers the disks; the default one is handed to a service as `fileSystem`.
+  // Integration: the provider registers the disks; the default one is handed to a service as `cloudFile`.
   const bindings = new Map<string, any>()
   const container: any = {
     make: vi.fn(() => blueprint),
-    instanceIf: vi.fn((_key: unknown, value: unknown) => { bindings.set('storage', value); return container }),
+    instanceIf: vi.fn((_key: unknown, value: unknown) => { bindings.set('cloudFileManager', value); return container }),
     alias: vi.fn(() => container),
     singletonIf: vi.fn((key: string, factory: () => unknown) => { bindings.set(key, factory); return container })
   }
@@ -38,14 +38,14 @@ describe('README: multi-disk, imperative', () => {
     // The snippet:
     //
     //   export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
-    //   export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+    //   export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
     //     default: 's3',
     //     disks: [
     //       { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
     //       { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
     //     ]
     //   }))
-    const { blueprint, bindings } = await bootWith((bp) => bp.set('stone.filesystem', {
+    const { blueprint, bindings } = await bootWith((bp) => bp.set('stone.cloudFile', {
       default: 's3',
       disks: [
         { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
@@ -53,10 +53,10 @@ describe('README: multi-disk, imperative', () => {
       ]
     }))
 
-    const storage: StorageManager = bindings.get('storage')
+    const storage: StorageManager = bindings.get('cloudFileManager')
     expect(blueprint.get('stone.providers')).toContain(CloudFileServiceProvider)
     expect(storage.has('s3') && storage.has('r2')).toBe(true)
-    expect(bindings.get('fileSystem')().name).toBe('s3')
+    expect(bindings.get('cloudFile')().name).toBe('s3')
     expect(await storage.disk('r2').url('logo.png')).toBe('https://<acct>.r2.cloudflarestorage.com/logo.png')
   })
 })
@@ -80,7 +80,7 @@ describe('README: use a client you already built', () => {
     //   const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN_REQUIRED' })
     //
     //   export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
-    //   export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+    //   export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
     //     default: 's3',
     //     disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
     //   }))
@@ -92,24 +92,24 @@ describe('README: use a client you already built', () => {
       return {}
     }) as any)
 
-    const { blueprint, bindings } = await bootWith((bp) => bp.set('stone.filesystem', {
+    const { blueprint, bindings } = await bootWith((bp) => bp.set('stone.cloudFile', {
       default: 's3',
       disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
     }))
 
     // The disk reaches the provider with the very client the application built.
-    expect(blueprint.get('stone.filesystem.disks')[0].client).toBe(s3)
+    expect(blueprint.get('stone.cloudFile.disks')[0].client).toBe(s3)
 
-    const fileSystem = bindings.get('fileSystem')()
-    await fileSystem.put('avatars/1.png', Buffer.from('png-bytes'))
+    const cloudFile = bindings.get('cloudFile')()
+    await cloudFile.put('avatars/1.png', Buffer.from('png-bytes'))
 
-    expect(bindings.get('storage')).toBeInstanceOf(StorageManager)
+    expect(bindings.get('cloudFileManager')).toBeInstanceOf(StorageManager)
     expect(send).toHaveBeenCalledTimes(1)
     expect(send.mock.calls[0][0].constructor.name).toBe('PutObjectCommand')
     expect([...stored.keys()]).toEqual(['avatars/1.png'])
 
     // And the claim made about signed uploads: the URL a client is handed promises no checksum.
-    const { url } = await fileSystem.temporaryUploadUrl('avatars/2.png', { contentType: 'image/png' })
+    const { url } = await cloudFile.temporaryUploadUrl('avatars/2.png', { contentType: 'image/png' })
     expect([...new URL(url).searchParams.keys()].filter((name) => /checksum/i.test(name))).toEqual([])
   })
 })

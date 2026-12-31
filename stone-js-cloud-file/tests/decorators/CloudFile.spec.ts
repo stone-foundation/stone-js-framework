@@ -20,8 +20,8 @@ describe('CloudFile', () => {
 
     const bp = lastBlueprint()
     expect(addBlueprint).toHaveBeenCalled()
-    expect(bp.stone.filesystem.default).toBe('s3')
-    expect(bp.stone.filesystem.disks[0]).toMatchObject({ name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
+    expect(bp.stone.cloudFile.default).toBe('s3')
+    expect(bp.stone.cloudFile.disks[0]).toMatchObject({ name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' })
     expect(bp.stone.providers).toHaveLength(1)
   })
 
@@ -32,13 +32,13 @@ describe('CloudFile', () => {
 
     CloudFile({ driver: 's3', bucket: 'uploads', client })(class {})
 
-    expect(lastBlueprint().stone.filesystem.disks[0].client).toBe(client)
+    expect(lastBlueprint().stone.cloudFile.disks[0].client).toBe(client)
   })
 
   it('honours a custom disk name', () => {
     CloudFile({ driver: 's3', name: 'media', bucket: 'b' })(class {})
     const bp = lastBlueprint()
-    expect(bp.stone.filesystem.default).toBe('media')
-    expect(bp.stone.filesystem.disks[0].name).toBe('media')
+    expect(bp.stone.cloudFile.default).toBe('media')
+    expect(bp.stone.cloudFile.disks[0].name).toBe('media')
   })
 })

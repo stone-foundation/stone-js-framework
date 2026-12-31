@@ -138,7 +138,7 @@
     },
     {
       "type": "p",
-      "text": "Then declare one disk. The default filesystem is bound as <code>fileSystem</code>, which is the name the controller destructures:"
+      "text": "Then declare one disk. The default filesystem is bound as <code>cloudFile</code>, which is the name the controller destructures:"
     },
     {
       "type": "code",
@@ -184,7 +184,7 @@
     },
     {
       "type": "p",
-      "text": "Sign narrowly, then verify against the bucket: that is the whole recipe. The <code>signed-url-uploads</code> starter below wires the same two endpoints on an S3 disk. It lists the AWS SDK packages as dependencies, so <code>npm install</code> is enough, and it reads the bucket from <code>UPLOADS_BUCKET</code>. Its tests boot the real application with the real S3 driver and presigner, and replace only the storage with a small S3 stand-in on a local port that checks the signature of the presigned <code>PUT</code>. No AWS account is involved. They show that a body of another length, or an <code>application/zip</code> body sent to a <code>video/mp4</code> target, is refused by storage, that <code>/complete</code> deletes an object that is too large or of a type that is not allowed, however it got there (what an Azure disk would let through), and answers <code>400</code>, and that keys the server never handed out are refused before the bucket is asked. To test the endpoints on a disk that cannot sign, <code>createTestApp({ bindings: { fileSystem } })</code> swaps the disk (see <link to=\"/docs/extensions/testing\">Testing</link>). The full option list is in <link to=\"/docs/extensions/cloud-file\">Cloud File</link>, the disk contract is in <link to=\"/docs/essentials/filesystem\">Filesystem &amp; storage</link>, and <link to=\"/docs/extensions/validation\">Validation</link> is the place to check the <code>title</code> before it reaches your store."
+      "text": "Sign narrowly, then verify against the bucket: that is the whole recipe. The <code>signed-url-uploads</code> starter below wires the same two endpoints on an S3 disk. It lists the AWS SDK packages as dependencies, so <code>npm install</code> is enough, and it reads the bucket from <code>UPLOADS_BUCKET</code>. Its tests boot the real application with the real S3 driver and presigner, and replace only the storage with a small S3 stand-in on a local port that checks the signature of the presigned <code>PUT</code>. No AWS account is involved. They show that a body of another length, or an <code>application/zip</code> body sent to a <code>video/mp4</code> target, is refused by storage, that <code>/complete</code> deletes an object that is too large or of a type that is not allowed, however it got there (what an Azure disk would let through), and answers <code>400</code>, and that keys the server never handed out are refused before the bucket is asked. To test the endpoints on a disk that cannot sign, <code>createTestApp({ bindings: { cloudFile } })</code> swaps the disk (see <link to=\"/docs/extensions/testing\">Testing</link>). The full option list is in <link to=\"/docs/extensions/cloud-file\">Cloud File</link>, the disk contract is in <link to=\"/docs/essentials/filesystem\">Filesystem &amp; storage</link>, and <link to=\"/docs/extensions/validation\">Validation</link> is the place to check the <code>title</code> before it reaches your store."
     }
   ]
 }

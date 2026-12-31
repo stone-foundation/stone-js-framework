@@ -13,12 +13,11 @@
  * here, so a module added tomorrow cannot be forgotten.
  */
 export const KNOWN_STONE_KEYS: readonly string[] = [
-  'adapter', 'adapters', 'aliases', 'auth', 'authz', 'blueprint', 'browser', 'builder', 'cache', 'config',
-  'createApp', 'debug', 'env', 'eventBus', 'fallback_locale', 'filesystem', 'http', 'i18n', 'kernel',
-  'keyRouting', 'lifecycleHooks', 'listeners', 'liveConfigurations', 'locale', 'logger', 'mcp', 'mcpDev',
-  'middleware', 'name', 'notifications', 'openapi', 'providers', 'queue', 'rateLimit', 'reactNative',
-  'realtime', 'resources', 'router', 'secret', 'services', 'store', 'subscribers', 'telemetry', 'timezone',
-  'useReact', 'useReactNative', 'validation'
+  'adapter', 'adapters', 'aliases', 'auth', 'authz', 'blueprint', 'browser', 'builder', 'cache', 'cloudFile',
+  'config', 'createApp', 'debug', 'env', 'eventBus', 'http', 'i18n', 'kernel', 'keyRouting', 'lifecycleHooks',
+  'listeners', 'liveConfigurations', 'logger', 'mcp', 'mcpDev', 'middleware', 'name', 'notifications',
+  'openapi', 'providers', 'queue', 'rateLimit', 'reactNative', 'realtime', 'resources', 'router', 'secret',
+  'services', 'store', 'subscribers', 'telemetry', 'useReact', 'useReactNative', 'validation'
 ]
 
 /**
@@ -27,7 +26,7 @@ export const KNOWN_STONE_KEYS: readonly string[] = [
  */
 export const KNOWN_NESTED_KEYS: Readonly<Record<string, readonly string[]>> = {
   kernel: ['skipMiddleware', 'middleware', 'eventHandler', 'errorHandlers', 'responseResolver'],
-  logger: ['level', 'useColors', 'useTimestamp', 'resolver'],
+  logger: ['level', 'useTimestamp', 'resolver'],
   router: [
     'prefix', 'composableProps', 'strict', 'protocolPolicy', 'maxDepth', 'maxUriLength', 'skipMiddleware',
     'eventEmitter', 'rules', 'defaults', 'dependencyResolver', 'bindings', 'matchers', 'dispatchers',
@@ -83,7 +82,7 @@ export const MODULE_ACTIVATIONS: readonly ModuleActivation[] = [
   { package: '@stone-js/notifications', leaves: { namespace: 'notifications' }, decorator: '@Notifications()', blueprint: 'notificationsBlueprint', docs: '/docs/extensions/notifications' },
   { package: '@stone-js/telemetry', leaves: { namespace: 'telemetry' }, decorator: '@Telemetry()', blueprint: 'telemetryBlueprint', docs: '/docs/extensions/telemetry' },
   { package: '@stone-js/openapi', leaves: { namespace: 'openapi' }, decorator: '@OpenApi()', blueprint: 'openApiBlueprint', docs: '/docs/extensions/openapi' },
-  { package: '@stone-js/cloud-file', leaves: { namespace: 'filesystem' }, decorator: '@CloudFile(options)', blueprint: 'cloudFileBlueprint', docs: '/docs/extensions/cloud-file' },
+  { package: '@stone-js/cloud-file', leaves: { namespace: 'cloudFile' }, decorator: '@CloudFile(options)', blueprint: 'cloudFileBlueprint', docs: '/docs/extensions/cloud-file' },
   { package: '@stone-js/store', leaves: { namespace: 'store' }, decorator: '@Store()', blueprint: 'storeBlueprint', docs: '/docs/extensions/store' },
   { package: '@stone-js/mcp', leaves: { namespace: 'mcp' }, decorator: '@Mcp()', blueprint: 'mcpBlueprint', docs: '/docs/extensions/mcp-server' }
 ]

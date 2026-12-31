@@ -1,4 +1,4 @@
-import { StorageManager } from '@stone-js/filesystem'
+import { StorageManager, type FileSystem } from '@stone-js/filesystem'
 import { S3FileSystem } from './drivers/S3FileSystem'
 import { CloudFileError } from './errors/CloudFileError'
 import { GcsFileSystem } from './drivers/GcsFileSystem'
@@ -19,10 +19,11 @@ const DRIVERS: Record<string, CloudFileDriverFactory> = {
 /**
  * Wires cloud storage into the container.
  *
- * From `stone.filesystem` it builds a {@link StorageManager}, registers a lazy factory per
- * configured disk (the driver, hence its SDK, is only constructed on first access), and binds the
- * manager as `storage` and the default disk as `fileSystem`, so a handler or service can inject
- * either: `constructor ({ fileSystem })` or `constructor ({ storage })`.
+ * From `stone.cloudFile` it builds a {@link StorageManager} (the multi-disk manager of
+ * `@stone-js/filesystem`), registers a lazy factory per configured disk (the driver, hence its SDK,
+ * is only constructed on first access), and binds the manager as `cloudFileManager` and the default
+ * disk as `cloudFile`, so a handler or service can inject either: `constructor ({ cloudFile })` or
+ * `constructor ({ cloudFileManager })`.
  */
 export class CloudFileServiceProvider implements IServiceProvider {
   /**
@@ -34,7 +35,7 @@ export class CloudFileServiceProvider implements IServiceProvider {
    * Register the storage services.
    */
   register (): Promiseable<void> {
-    const config = this.container.make<IBlueprint>('blueprint').get<CloudFileConfig>('stone.filesystem', {})
+    const config = this.container.make<IBlueprint>('blueprint').get<CloudFileConfig>('stone.cloudFile', {})
     const storage = StorageManager.create(config.default ?? 'local')
 
     for (const disk of config.disks ?? []) {
@@ -43,9 +44,9 @@ export class CloudFileServiceProvider implements IServiceProvider {
 
     this.container
       .instanceIf(StorageManager, storage)
-      .alias(StorageManager, ['storage'])
-      // The default disk, injectable as `fileSystem` (built lazily on first resolution).
-      .singletonIf('fileSystem', () => storage.disk())
+      .alias(StorageManager, ['cloudFileManager'])
+      // The default disk, injectable as `cloudFile` (built lazily on first resolution).
+      .singletonIf('cloudFile', () => storage.disk())
   }
 
   /**
@@ -53,17 +54,31 @@ export class CloudFileServiceProvider implements IServiceProvider {
    *
    * @param storage - The storage manager.
    * @param disk - The disk configuration.
-   * @throws {CloudFileError} When the disk names an unknown driver.
+   * @throws {CloudFileError} When the disk names an unknown driver and gives no `factory`.
    */
   private registerDisk (storage: StorageManager, disk: DiskConfig): void {
-    // `local` is registered by the StorageManager out of the box.
-    if (disk.driver === 'local') { return }
-
-    const factory = DRIVERS[disk.driver]
-    if (factory === undefined) {
-      throw new CloudFileError(`Unknown cloud-file driver "${String(disk.driver)}" for disk "${disk.name}".`)
+    // A disk the application builds itself, declared where the others are. The container is rebuilt
+    // for every event, so a factory registered imperatively on the manager during one event is gone
+    // for the next: it has to live in the configuration.
+    if (typeof disk.factory === 'function') {
+      storage.registerFactory(disk.name, () => disk.factory?.(disk, this.container) as FileSystem)
+      return
     }
 
-    storage.registerFactory(disk.name, () => factory(disk))
+    const driver = disk.driver ?? 'local'
+
+    // `local` is registered by the StorageManager out of the box.
+    if (driver === 'local') { return }
+
+    const factory = DRIVERS[driver]
+    if (factory === undefined) {
+      throw new CloudFileError(
+        `Unknown cloud-file driver "${driver}" for disk "${disk.name}". Ships with "local", "s3", "gcs" ` +
+        'and "azure". To use another store, declare the disk with a `factory` instead of a `driver`: ' +
+        '`disks: [{ name: \'mine\', factory: () => myDisk }]`.'
+      )
+    }
+
+    storage.registerFactory(disk.name, () => factory(disk, this.container))
   }
 }

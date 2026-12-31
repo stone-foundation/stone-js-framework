@@ -1,3 +1,5 @@
+import type { IContainer } from '@stone-js/core'
+
 /** The default queue name when none is specified. */
 export const DEFAULT_QUEUE = 'default'
 
@@ -82,8 +84,14 @@ export type JobHandlerType<T = any> =
 
 /**
  * A factory that builds a {@link QueueConnection} from its options.
+ *
+ * The module keeps one per built-in driver. An application that needs its own declares it on the
+ * connection, next to the others, with a `factory` instead of a `driver`. It is called on first use
+ * with the connection's configuration and the container the connection is built in, so it reaches
+ * the application's own services there. A factory that needs only its configuration can ignore the
+ * container.
  */
-export type QueueConnectionFactory = (config: ConnectionConfig) => QueueConnection
+export type QueueConnectionFactory = (config: ConnectionConfig, container: IContainer) => QueueConnection
 
 /** Built-in driver identifiers. `memory` and `redis` ship now; provider queues follow. */
 export type QueueDriver = 'memory' | 'redis' | (string & {})
@@ -94,8 +102,13 @@ export type QueueDriver = 'memory' | 'redis' | (string & {})
 export interface ConnectionConfig {
   /** The connection name, used to resolve it via `queueManager.connection(name)`. */
   name: string
-  /** Which driver backs this connection. */
-  driver: QueueDriver
+  /** Which driver backs this connection. Defaults to `memory`, and ignored when `factory` is given. */
+  driver?: QueueDriver
+  /**
+   * Build the connection yourself, instead of naming a driver this package ships. Called on first
+   * use with this configuration and the container the connection is built in.
+   */
+  factory?: QueueConnectionFactory
   /** A key prefix/namespace applied to backend keys. */
   prefix?: string
   /** Default queue name for this connection. */

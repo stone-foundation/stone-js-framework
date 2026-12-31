@@ -144,6 +144,14 @@ RealtimeClient.create({ url: 'wss://api.example.com/ws', reconnect: false }) // 
 | `redis`    | `ioredis`      | Pub/sub fan-out across every node: each node delivers to the sockets it holds, once.|
 | `provider` | coming next    | Cloud fan-out (EventBridge, Momento, Ably) wired as a driver, never grafted onto core. |
 
+A connection the shipped drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the connection's options and the container the connection is built in:
+
+```ts
+{ name: 'ably', factory: (config, container) => new AblyBroadcaster(container.make('ablyClient')) }
+```
+
+Declare it in `connections`, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A connection with no `driver` is a `memory` one; a connection with neither a known `driver` nor a `factory` is refused with a `RealtimeError` when the module registers.
+
 ### Redis across several nodes
 
 `broadcast` publishes on Redis and nothing else. Every node that has something to deliver to (a socket in its connection store, or a listener) subscribes once, for everything under its `prefix`, and hands each message to the sockets that are members of the channel, the node that published included, so a socket is sent a message once. A node that only publishes opens one Redis connection and subscribes to nothing. The connections belong to the connection name, not to a request: they are opened once and shared by everything that asks for that name, and `await broadcaster.close()` ends them on shutdown. Delivery is at-most-once, as Redis pub/sub is, and presence is read from the connection store, which for the in-memory one is the sockets of this node.

@@ -64,7 +64,7 @@ curl -s -X POST localhost:8080/uploads/complete \
 
 ### Switch the provider
 
-The controller talks to the `fileSystem` that `@CloudFile` binds, so Google Cloud Storage or Azure Blob
+The controller talks to the `cloudFile` that `@CloudFile` binds, so Google Cloud Storage or Azure Blob
 is a different disk in `app/Application.ts` and the matching SDK (`@google-cloud/storage` or
 `@azure/storage-blob`), not a different controller. Check what each one signs in the article before
 you rely on it: Google Cloud Storage signs the content type and ignores the length, Azure signs

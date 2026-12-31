@@ -1,3 +1,4 @@
+import type { IContainer } from '@stone-js/core'
 import type { FileSystem, FileSystemOptions } from '@stone-js/filesystem'
 
 /**
@@ -9,22 +10,30 @@ export type CloudFileDriver = 'local' | 's3' | 'gcs' | 'azure'
 
 /**
  * A factory that builds a {@link FileSystem} driver from disk options. The module keeps one per
- * built-in driver (`s3`, `gcs`, `azure`) and that set is closed: a disk declared under
- * `stone.filesystem` with any other `driver` (`local` aside) is refused with a `CloudFileError` when
- * the module registers. An application that needs its own driver registers a factory on the
- * `StorageManager` it injects (`storage.registerFactory(name, factory)`), outside `stone.filesystem`.
+ * built-in driver (`s3`, `gcs`, `azure`). An application that needs its own driver declares it on
+ * the disk, next to the others, with a `factory` instead of a `driver`:
+ * `disks: [{ name: 'mine', factory: (config, container) => myDisk }]`. It is called on first use
+ * with the disk's configuration and the container the disk is built in, so it reaches the
+ * application's own services there. A factory that needs only its configuration can ignore the
+ * container. A disk with neither a known `driver` nor a `factory` is refused with a `CloudFileError`
+ * when the module registers.
  */
-export type CloudFileDriverFactory = (config: DiskConfig) => FileSystem
+export type CloudFileDriverFactory = (config: DiskConfig, container: IContainer) => FileSystem
 
 /**
  * Options common to every disk, plus the driver selector. Driver-specific options live alongside
  * (e.g. `bucket`/`region` for S3); the driver reads what it needs.
  */
 export interface DiskConfig extends FileSystemOptions {
-  /** The disk name, used to resolve it via `storage.disk(name)`. */
+  /** The disk name, used to resolve it via `cloudFileManager.disk(name)`. */
   name: string
-  /** Which driver backs this disk. */
-  driver: CloudFileDriver | (string & {})
+  /** Which driver backs this disk. Defaults to `local`, and ignored when `factory` is given. */
+  driver?: CloudFileDriver | (string & {})
+  /**
+   * Build the disk yourself, instead of naming a driver this package ships. Called on first use
+   * with this configuration and the container the disk is built in.
+   */
+  factory?: CloudFileDriverFactory
   /** Driver-specific options (see {@link S3DriverOptions}). */
   [key: string]: unknown
 }
@@ -124,10 +133,10 @@ export interface AzureBlobDriverOptions extends FileSystemOptions {
 }
 
 /**
- * The `stone.filesystem` configuration bucket.
+ * The `stone.cloudFile` configuration bucket.
  */
 export interface CloudFileConfig {
-  /** The default disk name (resolved by `storage.disk()` / injected as `fileSystem`). */
+  /** The default disk name (resolved by `cloudFileManager.disk()` / injected as `cloudFile`). */
   default?: string
   /** The disks to register. */
   disks?: DiskConfig[]

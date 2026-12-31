@@ -13,18 +13,18 @@ const makeContainer = (config: any): any => {
 }
 
 const storageArg = (container: any): StorageManager => container.instanceIf.mock.calls[0][1]
-const fileSystemFactory = (container: any): (() => unknown) =>
-  container.singletonIf.mock.calls.find((c: any[]) => c[0] === 'fileSystem')[1]
+const cloudFileFactory = (container: any): (() => unknown) =>
+  container.singletonIf.mock.calls.find((c: any[]) => c[0] === 'cloudFile')[1]
 
 describe('CloudFileServiceProvider', () => {
-  it('binds the StorageManager as `storage` and the default disk as `fileSystem`', () => {
+  it('binds the StorageManager as `cloudFileManager` and the default disk as `cloudFile`', () => {
     const container = makeContainer({ default: 's3', disks: [{ name: 's3', driver: 's3', bucket: 'b', region: 'r' }] })
 
     new CloudFileServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(StorageManager, expect.any(StorageManager))
-    expect(container.alias).toHaveBeenCalledWith(StorageManager, ['storage'])
-    expect(container.singletonIf).toHaveBeenCalledWith('fileSystem', expect.any(Function))
+    expect(container.alias).toHaveBeenCalledWith(StorageManager, ['cloudFileManager'])
+    expect(container.singletonIf).toHaveBeenCalledWith('cloudFile', expect.any(Function))
     // The s3 disk factory is registered on the manager, and builds an S3 driver on resolution.
     const storage = storageArg(container)
     expect(storage.has('s3')).toBe(true)
@@ -46,12 +46,12 @@ describe('CloudFileServiceProvider', () => {
     expect(storage.disk('azure').name).toBe('azure')
   })
 
-  it('is zero-config: with no disks, the default local disk resolves as `fileSystem`', () => {
+  it('is zero-config: with no disks, the default local disk resolves as `cloudFile`', () => {
     const container = makeContainer({})
 
     new CloudFileServiceProvider(container).register()
 
-    const disk: any = fileSystemFactory(container)()
+    const disk: any = cloudFileFactory(container)()
     expect(disk.name).toBe('local')
   })
 

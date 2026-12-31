@@ -16,7 +16,7 @@ export interface CloudFileOptions extends Partial<DiskConfig> {}
  * its zero-configuration default (the `local` disk), exactly as registering `cloudFileBlueprint`
  * does. `@CloudFile({ driver: 's3', bucket, region })` also sets that disk as the default; without a
  * `driver` the disk is a `local` one. For multiple disks or richer setups, configure
- * `stone.filesystem` via `@Configuration()` (or the imperative `cloudFileBlueprint`) instead.
+ * `stone.cloudFile` via `@Configuration()` (or the imperative `cloudFileBlueprint`) instead.
  *
  * @param options - The disk configuration, when the default local disk is not what you want.
  * @returns A class decorator.
@@ -38,8 +38,8 @@ export const CloudFile = <T extends ClassType = ClassType>(options?: CloudFileOp
       const driver = options.driver ?? 'local'
       const name = options.name ?? String(driver)
 
-      blueprint.stone.filesystem.default = name
-      blueprint.stone.filesystem.disks = [{ ...options, driver, name }]
+      blueprint.stone.cloudFile.default = name
+      blueprint.stone.cloudFile.disks = [{ ...options, driver, name }]
     }
 
     addBlueprint(target, context, blueprint)
