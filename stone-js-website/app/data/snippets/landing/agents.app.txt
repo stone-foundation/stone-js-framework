@@ -8,4 +8,4 @@ export class Application {}
 list () { return this.tasks.list() }
 
 @Post('/', { mcp: 'create-task', validation: NewTask })
-create (event) { return this.tasks.add(event.getBody()) }
+create (event) { return this.tasks.add(event.getMetadataValue('validatedBody')) }

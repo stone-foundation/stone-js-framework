@@ -87,7 +87,7 @@ app.storageQueue('stone', {
   connection: 'AzureWebJobsStorage',
   handler: await stoneApp({ modules: [App] }).run()
 })
-=== c12 skip: framework: TS2353 AzureFunctions({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AzureFunctionsAdapterAdapterConfig>'), @stone-js/azure-functions-adapter ===
+=== c12 compile ===
 import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AzureFunctions } from '@stone-js/azure-functions-adapter'
 

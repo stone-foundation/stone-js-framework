@@ -42,10 +42,19 @@
       "file": "app/middleware/Trace.ts"
     },
     {
+      "type": "h3",
+      "id": "what-the-way-out-sees-when-something-fails",
+      "text": "What the way out sees when something fails"
+    },
+    {
+      "type": "p",
+      "text": "It depends on where the error was thrown. An error thrown by a handler, or by the router for a route that does not exist, is turned into a response before it reaches your middleware: <code>await next(event)</code> returns it, with its status, and your way-out code runs on it like on any other response, so a header you set there is on a <code>404</code> too. An error thrown by <em>another middleware</em> is not: <code>await next(event)</code> rejects with it, your <code>catch</code> and <code>finally</code> run, and the response the error handler then builds does not pass back through your middleware, so nothing you set on the way out is on it. The <code>finally</code> is the part you can always count on."
+    },
+    {
       "type": "callout",
       "kind": "note",
-      "title": "Heavy after-work in serverless",
-      "body": "On serverless and edge runtimes the response may be sent before the function fully unwinds. For genuinely fire-and-forget work (analytics, webhooks), prefer an event and a listener over blocking the response path; keep the pipe's way-out fast."
+      "title": "Heavy after-work delays the answer",
+      "body": "The response is sent once the pipe has unwound, so whatever you do on the way out delays it. On serverless and edge runtimes there is a second cost: work still pending when the response is returned may be cut off. For work that does not change the answer (analytics, webhooks), keep the way out short and hand what is long to a queue instead of the request."
     },
     {
       "type": "seealso",

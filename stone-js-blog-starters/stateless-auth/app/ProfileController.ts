@@ -7,8 +7,8 @@ import { JwtClaims } from '@stone-js/auth'
  *
  * `auth: true` is declared on the route: anonymous calls answer 401. It is data on the route
  * rather than a function in a list, which lets a contract (OpenAPI) say the endpoint is protected.
- * The option is read by a middleware that `@Auth()` registers, so in an app that does not enable
- * `@Auth()` it would be ignored; `requireAuth()` (see TaskController) fails closed there.
+ * The option is read by a middleware that `@Auth()` registers, so an application that declares it
+ * without enabling `@Auth()` refuses to start; `requireAuth()` (see TaskController) needs no such check.
  */
 @EventHandler('/me')
 export class ProfileController {

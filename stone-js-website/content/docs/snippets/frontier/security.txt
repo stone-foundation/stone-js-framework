@@ -1,0 +1,45 @@
+=== s01 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const Cookies = defineConfig((blueprint) => {
+  // At least 32 characters, read from the environment and never written in the code.
+  blueprint.set('stone.http.cookie.secret', process.env.COOKIE_SECRET)
+})
+=== s02 compile ===
+import { Middleware, NextMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+@Middleware({ global: true })
+export class SecurityHeaders {
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const response = await next(event)
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.setHeader('Content-Security-Policy', "default-src 'self'")
+    return response
+  }
+}
+=== s03 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+export const securityHeaders = defineMiddleware(
+  /**
+   * @param {IncomingHttpEvent} event
+   * @returns {Promise<OutgoingHttpResponse>}
+   */
+  async (event, next) => {
+    const response = await next(event)
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.setHeader('Content-Security-Policy', "default-src 'self'")
+    return response
+  }
+)
+=== s04 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  // Never reaches the browser bundle, whatever imports it.
+  browser: { excludedModules: ['pg', 'ioredis'] }
+})

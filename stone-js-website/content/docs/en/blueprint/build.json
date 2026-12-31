@@ -181,6 +181,51 @@
           "desc": "The file name of the server bundle in dist/. stone preview runs it."
         },
         {
+          "name": "language",
+          "type": "'typescript' | 'javascript'",
+          "desc": "Which language the generated files are written in. The <code>--language</code> flag wins, then this key; without either, the build says TypeScript when it finds <code>.ts</code> or <code>.tsx</code> files under <code>input.all</code>, and JavaScript otherwise."
+        },
+        {
+          "name": "server.printUrls",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Whether the generated server entry asks the adapter to print the address it listens on, unless the application sets <code>stone.adapter.printUrls</code> itself, which then wins. <code>stone build</code> reads it; <code>stone dev</code> sets it on its own: the address is printed at the first start and not at the restarts that follow an edit."
+        },
+        {
+          "name": "watcher",
+          "type": "{ ignored, debounce }",
+          "default": "ignored: node_modules/**, dist/**, .stone/**; debounce: 120",
+          "desc": "What <code>stone dev</code> watches. <code>debounce</code> is the wait, in milliseconds, after the last change before it rebuilds, so a save that touches several files rebuilds once."
+        },
+        {
+          "name": "test",
+          "type": "{ include, envFile, pattern, vitest }",
+          "desc": "How <code>stone test</code> runs: <code>include</code> the suites to run, <code>envFile</code> the file loaded before the runner starts (<code>.env.test</code>, which wins over <code>.env</code>), <code>pattern</code> the files <code>createTestApp()</code> discovers the application from (what the build scans), <code>vitest</code> raw Vitest options merged over the defaults."
+        },
+        {
+          "name": "assets",
+          "type": "{ dir, aliases }",
+          "default": "dir: 'assets'",
+          "desc": "The import aliases for static assets, <code>@img</code>, <code>@css</code>, <code>@fonts</code>, <code>@styles</code> and <code>@assets</code> by default. See <link to=\"/docs/frontend/assets\">Assets</link>."
+        },
+        {
+          "name": "plugins",
+          "type": "StoneCliPlugin[]",
+          "default": "[]",
+          "desc": "Build plugins to run. See <link to=\"/docs/extending/cli-plugins\">Build plugins</link>."
+        },
+        {
+          "name": "autoDiscoverPlugins",
+          "type": "boolean",
+          "default": "true",
+          "desc": "Load the first-party <code>@stone-js/*</code> plugins your direct dependencies advertise. A plugin you list in <code>plugins</code> wins over the same one discovered; third-party plugins are never discovered, they are listed."
+        },
+        {
+          "name": "builders",
+          "type": "Record<string, StoneBuilderDefinition>",
+          "desc": "The registered targets, by name. The two the CLI ships with are registered here like any other."
+        },
+        {
           "name": "vite / rollup",
           "type": "passthrough",
           "desc": "Escape hatches to the underlying Vite (frontend) and Rollup (service) configs."
@@ -265,7 +310,7 @@
     },
     {
       "type": "p",
-      "text": "<code>.stone/</code> is generated: the entry that wires your discovered modules for the chosen target, plus intermediate artifacts. It is derived output, regenerated on every build. Never edit it or commit it; deleting it is safe."
+      "text": "<code>.stone/</code> is generated, and what it holds depends on what you ran. The dev server and the commands write <code>modules.mjs</code> (your <code>app/</code> modules, bundled), the entry they run (<code>server.mjs</code> for <code>stone dev</code>, <code>console.mjs</code> for a command) and <code>.cache</code>, the hashes that tell the next run whether your files changed. A production build of a service writes its output to <code>dist/server.mjs</code> and leaves <code>.stone/</code> with nothing but <code>plugins/</code>, the directory build plugins write into, which is emptied at the start of every run. It is derived output: never edit it or commit it; deleting it is safe."
     },
     {
       "type": "callout",

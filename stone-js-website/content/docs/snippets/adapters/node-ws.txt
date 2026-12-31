@@ -1,7 +1,7 @@
 === c01 ===
 npm i @stone-js/node-ws-adapter @stone-js/realtime
 npm i ws   # the WebSocket server (optional peer, imported lazily)
-=== c02 skip: framework: TS2353 NodeWsAdapterAdapterConfig declares no url, so @NodeWs({ url }) is rejected (Object literal may only specify known properties, and 'url' does not exist in type 'Partial<NodeWsAdapterAdapterConfig>'), @stone-js/node-ws-adapter ===
+=== c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 import { NodeWs } from '@stone-js/node-ws-adapter'
@@ -40,7 +40,7 @@ export class Chat {
 { "type": "subscribe",   "channel": "room:1" }
 { "type": "unsubscribe", "channel": "room:1" }
 { "channel": "room:1", "event": "message", "payload": { "text": "hi" } }
-=== c06 skip: framework: TS2353 NodeWsAdapterAdapterConfig declares no url, so @NodeWs({ url }) is rejected (Object literal may only specify known properties, and 'url' does not exist in type 'Partial<NodeWsAdapterAdapterConfig>'), @stone-js/node-ws-adapter ===
+=== c06 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
 import { NodeWs } from '@stone-js/node-ws-adapter'

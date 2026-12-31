@@ -58,3 +58,29 @@ const TaskNotFoundHandler = () => (error, event) =>
 // handler, and the function it returns becomes the response.
 // One export is one module: export each handler on its own, never inside an array.
 export const taskNotFoundHandler = defineErrorHandler(TaskNotFoundHandler, { error: 'TaskNotFoundError', isFactory: true })
+=== c04 compile ===
+import { ErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+// The catch-all: it answers every error that no handler more specific claims.
+@ErrorHandler({ error: 'default' })
+export class FallbackHandler {
+  handle (error: Error & { statusCode?: number }) {
+    // Replacing the default means owning the mapping: keep the status an error carries.
+    const status = error.statusCode ?? 500
+    return jsonHttpResponse({ error: status >= 500 ? 'internal_error' : error.message }, status)
+  }
+}
+=== c05 compile ===
+import { defineErrorHandler } from '@stone-js/core'
+import { jsonHttpResponse } from '@stone-js/http-core'
+
+// A plain function needs no flag: it is the (error, event) => response itself.
+export const fallbackHandler = defineErrorHandler(
+  (error) => {
+    // Replacing the default means owning the mapping: keep the status an error carries.
+    const status = error.statusCode ?? 500
+    return jsonHttpResponse({ error: status >= 500 ? 'internal_error' : error.message }, status)
+  },
+  { error: 'default' }
+)

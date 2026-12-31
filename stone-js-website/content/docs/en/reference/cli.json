@@ -38,7 +38,7 @@
         [
           "stone export [module]",
           "<code>e</code>",
-          "Write a copy of a file the build generates into your project root, so you can edit it. <code>app</code> is the entry (<code>server.mjs</code> for a service; <code>client.ts</code>, <code>server.ts</code> and <code>index.html</code> for a React application), <code>console</code> the console entry, <code>rollup</code> the Rollup config of a service. The next build reads your copy instead of generating its own."
+          "Write a copy of a file the build generates into your project root, so you can edit it. <code>app</code> is the entry (<code>server.mjs</code> for a service; <code>client</code>, <code>server</code> and <code>index.html</code> for a React application, as <code>.ts</code> files in a TypeScript project and <code>.mjs</code> files in a JavaScript one), <code>console</code> the console entry, <code>rollup</code> the Rollup config of a service (<code>rollup.config.mjs</code>) and <code>vite</code> the Vite config of a React application (<code>vite.config.ts</code> or <code>vite.config.mjs</code>). The next build reads your copy instead of generating its own. A file that already exists is overwritten only after you confirm. A module the project type has no file for, <code>vite</code> in a service for instance, ends with <code>0</code> and writes nothing."
         ],
         [
           "stone test [filters..]",
@@ -48,7 +48,7 @@
         [
           "stone list",
           "<code>ls</code>",
-          "List the commands your application defines, with their arguments."
+          "List the commands your application defines, with their arguments. An application without a console adapter defines none, and says so."
         ],
         [
           "stone init [project-name]",
@@ -75,6 +75,10 @@
     {
       "type": "p",
       "text": "Names and aliases are interchangeable: <code>stone dev</code> is <code>stone serve</code>, <code>stone prod</code> is <code>stone build</code>. The list is not fixed. It grows with the adapters you stack, because each command is itself a handler the CLI adapter resolves from the Blueprint."
+    },
+    {
+      "type": "p",
+      "text": "The CLI works inside a Stone project: a directory whose <code>package.json</code> lists <code>@stone-js/core</code> under <code>dependencies</code>, or that holds a <code>stone.config.mjs</code> or <code>stone.config.js</code>. Anywhere else it stops with <code>This is not a Stone project. Please run this command in a Stone project directory.</code> and the status <code>1</code>. <code>stone init</code> is the exception, and so is <code>stone preview</code> with a file."
     },
     {
       "type": "h2",
@@ -158,7 +162,7 @@
     },
     {
       "type": "p",
-      "text": "A flag is a shortcut over the Blueprint: <code>--ssg</code> is the same decision as <code>stone.builder.rendering = 'ssg'</code>, taken for one run instead of written into config."
+      "text": "A flag is a shortcut over the Blueprint: <code>--ssg</code> is the same decision as <code>stone.builder.rendering = 'ssg'</code>, taken for one run instead of written into config. A flag the CLI does not know is ignored without a word (<code>stone build --bogus</code> builds), but a value outside the choices of a flag, <code>--rendering=nope</code> for instance, is refused with the list of valid choices and the status <code>1</code>."
     },
     {
       "type": "h2",

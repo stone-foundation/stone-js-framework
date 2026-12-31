@@ -47,7 +47,7 @@
         {
           "phase": "Setup · once",
           "title": "Build the Blueprint",
-          "detail": "Discovered decorators and define* modules compose the single manifest, once, before any event. Then it freezes.",
+          "detail": "Discovered decorators and define* modules compose the single manifest, once, before any event. From then on it is only read: nothing freezes it, so keeping it read-only is a rule of the design, not a lock.",
           "hooks": [
             "onPreparingBlueprint",
             "onBlueprintPrepared"
@@ -56,13 +56,13 @@
         {
           "phase": "Integration",
           "title": "Collapse to one context",
-          "detail": "StoneFactory.run() resolves a single adapter from the stack: the one whose alias matches the platform, else the default, else the only one. This is the contextual collapse.",
+          "detail": "StoneFactory.run() keeps one adapter from the stack: the only one, else the one marked current, else the one whose alias or platform matches stone.adapter, else the default. The others stay in the manifest and never run. This is the contextual collapse.",
           "collapse": true
         },
         {
           "phase": "Integration",
           "title": "Start & listen",
-          "detail": "The resolved adapter (the only long-lived thing) starts and begins accepting causes.",
+          "detail": "The adapter you kept, the only long-lived thing, starts and begins accepting causes.",
           "hooks": [
             "onStart"
           ]
@@ -89,7 +89,7 @@
     },
     {
       "type": "p",
-      "text": "The second timeline runs for every cause: from the raw platform event to the native effect, inside a fresh container that is created and discarded per event. The pills mark the hooks that fire at each step."
+      "text": "The second timeline runs for every cause: from the raw platform event to the native effect, inside a fresh container that is created and discarded per event. The pills mark the hooks that fire at each step, in the order they fire. The container is created before the adapter middleware runs, and <code>onEventHandled</code> fires after the response is prepared, not when the handler returns."
     },
     {
       "type": "lifecycle",
@@ -101,9 +101,17 @@
           "detail": "The long-lived adapter receives the platform’s raw event: an HTTP request, a message, an argv, an agent call."
         },
         {
+          "phase": "Initialization · kernel",
+          "title": "Fresh ephemeral container",
+          "detail": "The adapter asks for a kernel for this one event. The kernel creates its container and its event emitter, registers the providers, then runs onInit. Both are discarded with the event.",
+          "hooks": [
+            "onInit"
+          ]
+        },
+        {
           "phase": "Integration · adapter",
           "title": "Adapter middleware",
-          "detail": "Runs on the raw cause and response, around the kernel call, for boundary concerns.",
+          "detail": "Runs on the raw cause and response, around the kernel call, for boundary concerns. The two hooks fire around each adapter middleware.",
           "hooks": [
             "onProcessingAdapterMiddleware",
             "onAdapterMiddlewareProcessed"
@@ -119,17 +127,17 @@
         },
         {
           "phase": "Initialization · kernel",
-          "title": "Fresh ephemeral container",
-          "detail": "The kernel creates a container for this one event, registers the providers and resolves handlers and services into it.",
+          "title": "Boot and hand over",
+          "detail": "The kernel boots the providers, binds the event in the container and announces it.",
           "hooks": [
-            "onInit",
-            "onHandlingEvent"
+            "onHandlingEvent",
+            "onEvent"
           ]
         },
         {
           "phase": "Initialization · kernel",
           "title": "Kernel middleware pipeline",
-          "detail": "The event flows through the middleware chain, where validation, auth and authorization attach.",
+          "detail": "The event flows through the middleware chain, where validation, auth and authorization attach. The response travels back through it.",
           "hooks": [
             "onProcessingKernelMiddleware",
             "onKernelMiddlewareProcessed"
@@ -140,14 +148,13 @@
           "title": "Run the handler",
           "detail": "The resolved handler runs and returns a value (or throws). This is your code.",
           "hooks": [
-            "onExecutingEventHandler",
-            "onEventHandled"
+            "onExecutingEventHandler"
           ]
         },
         {
           "phase": "Initialization · kernel",
           "title": "On error, map it",
-          "detail": "A thrown error is routed to the matching error handler and mapped to a response.",
+          "detail": "A thrown error is routed to the matching error handler and mapped to a response. The adapter's own error handler is the last resort, for an error the kernel could not map.",
           "hooks": [
             "onExecutingErrorHandler",
             "onHandlingAdapterError"
@@ -156,16 +163,17 @@
         {
           "phase": "Initialization · kernel",
           "title": "Prepare the response",
-          "detail": "The result (or mapped error) becomes an OutgoingResponse; terminating middleware runs.",
+          "detail": "The result (or mapped error) becomes a prepared OutgoingResponse. A middleware that returns an unprepared response has it prepared once more on the way out.",
           "hooks": [
             "onPreparingResponse",
-            "onResponsePrepared"
+            "onResponsePrepared",
+            "onEventHandled"
           ]
         },
         {
           "phase": "Integration · adapter",
           "title": "Emit the native effect",
-          "detail": "The adapter turns the response into the platform’s native effect; the ephemeral container is discarded.",
+          "detail": "The adapter turns the response into the platform’s native effect; then the event is over and its container is discarded.",
           "hooks": [
             "onBuildingRawResponse",
             "onTerminate"

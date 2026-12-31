@@ -94,3 +94,123 @@ export function Gallery () {
   useHead({ links: [{ rel: 'preconnect', href: 'https://images.example.com' }] })
   return <div className='gallery'>{/* ... */}</div>
 }
+=== c06 compile ===
+import { definePage } from '@stone-js/use-react'
+
+// A factory: it returns the page. The build collects the blueprint it exports.
+const TaskPage = () => ({
+  head: (context) => {
+    const title = context.data?.title ?? 'Task'
+    return {
+      title,
+      titleTemplate: '%s · Tasks',
+      description: `Task: ${title}`,
+      metas: [{ property: 'og:type', content: 'article' }]
+    }
+  },
+  render: (context) => <h1>{context.data?.title}</h1>
+})
+
+export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })
+=== c07 compile ===
+import { definePage } from '@stone-js/use-react'
+
+const TaskPage = () => ({
+  head: (context) => {
+    const task = context.data
+    if (task === undefined) return { title: 'Task not found' }
+    const url = `https://tasks.example.com/tasks/${task.id}`
+    return {
+      title: task.title,
+      description: task.summary,
+      links: [{ rel: 'canonical', href: url }],
+      metas: [
+        // Open Graph
+        { property: 'og:type', content: 'article' },
+        { property: 'og:title', content: task.title },
+        { property: 'og:description', content: task.summary },
+        { property: 'og:url', content: url },
+        { property: 'og:image', content: task.cover },
+        // Twitter
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: task.title }
+      ]
+    }
+  },
+  render: (context) => <h1>{context.data?.title}</h1>
+})
+
+export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })
+=== c08 compile ===
+import { definePage } from '@stone-js/use-react'
+
+const TaskPage = () => ({
+  head: (context) => ({
+    title: context.data?.title,
+    jsonLd: [{
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWork',
+      name: context.data?.title,
+      dateModified: context.data?.updatedAt
+    }]
+  }),
+  render: (context) => <h1>{context.data?.title}</h1>
+})
+
+export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })
+=== c09 compile ===
+import { definePage } from '@stone-js/use-react'
+
+const DraftPage = () => ({
+  head: () => ({ metas: [{ name: 'robots', content: 'noindex, nofollow' }] }),
+  render: () => <h1>Draft</h1>
+})
+
+export const draftPage = definePage(DraftPage, { path: '/drafts/:id' })
+=== c10 compile ===
+import { Page, IPage, ReactIncomingEvent, HeadContext, createHead } from '@stone-js/use-react'
+
+interface Task { id: string, title: string, summary: string, cover: string }
+
+@Page('/tasks/:id')
+export class TaskPage implements IPage<ReactIncomingEvent> {
+  head ({ data }: { data?: Task }): HeadContext {
+    if (data === undefined) return { title: 'Task not found' }
+
+    return createHead()
+      .title(data.title)
+      .titleTemplate('%s · Tasks')
+      .description(data.summary)
+      .canonical(`https://tasks.example.com/tasks/${data.id}`)
+      .og({ type: 'article', image: data.cover, siteName: 'Tasks' })
+      .twitter({ card: 'summary_large_image' })
+      .robots({ index: true, follow: true })
+      .toContext()
+  }
+
+  render ({ data }: { data?: Task }) {
+    return <h1>{data?.title}</h1>
+  }
+}
+=== c11 compile ===
+import { definePage, createHead } from '@stone-js/use-react'
+
+const TaskPage = () => ({
+  head: (context) => {
+    const task = context.data
+    if (task === undefined) return { title: 'Task not found' }
+
+    return createHead()
+      .title(task.title)
+      .titleTemplate('%s · Tasks')
+      .description(task.summary)
+      .canonical(`https://tasks.example.com/tasks/${task.id}`)
+      .og({ type: 'article', image: task.cover, siteName: 'Tasks' })
+      .twitter({ card: 'summary_large_image' })
+      .robots({ index: true, follow: true })
+      .toContext()
+  },
+  render: (context) => <h1>{context.data?.title}</h1>
+})
+
+export const taskPage = definePage(TaskPage, { path: '/tasks/:id' })

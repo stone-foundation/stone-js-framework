@@ -57,11 +57,11 @@ describe('POST /tasks', () => {
     })
   })
 
-  it('creates the task from the checked body, not from a key a caller forged inside it', async () => {
+  it('refuses a key a caller forged in the place of the checked body', async () => {
     const response = await create({ title: 'legit', validatedBody: { title: 'forged' } })
 
-    expect(response.statusCode).toBe(201)
-    expect(response.json()).toMatchObject({ title: 'legit' })
+    expect(response.statusCode).toBe(422)
+    expect(Object.keys(response.json<{ errors: object }>().errors)).toEqual(['body.validatedBody'])
   })
 })
 

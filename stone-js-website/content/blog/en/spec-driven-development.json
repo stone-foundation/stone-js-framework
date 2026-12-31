@@ -142,7 +142,7 @@
     },
     {
       "type": "p",
-      "text": "The feature is the smallest one that has real edges: a person adds a task by giving it a title. Everything below was run on Stone.js 0.8.20, installed from the registry. Start with the spec, before opening an editor."
+      "text": "The feature is the smallest one that has real edges: a person adds a task by giving it a title. Everything below was run on Stone.js 0.9.0. Start with the spec, before opening an editor."
     },
     {
       "type": "code",
@@ -256,7 +256,7 @@
     },
     {
       "type": "p",
-      "text": "The last piece is the one a spec makes you notice. A failed schema throws a <code>ValidationError</code>, which knows nothing about HTTP. The spec says a refused request answers with the reasons per place, and something has to make that true. Here it is one error handler, explicit on purpose: the spec is only as true as the code that enforces it."
+      "text": "The last piece is the one a spec makes you notice. A failed schema throws a <code>ValidationError</code>. Left alone, an HTTP application answers it with a <code>422</code> and a message, and no reasons. The spec says a refused request answers with the reasons per place, and something has to make that true. Here it is one error handler, explicit on purpose, and the handler of an application wins over the framework’s answer: the spec is only as true as the code that enforces it."
     },
     {
       "type": "code",
@@ -265,7 +265,7 @@
     },
     {
       "type": "p",
-      "text": "Two lines in the controller matter more than they look. <code>validation: NewTask</code> means the module checks the body before the handler runs, so the handler never sees an invalid one. And the handler reads the parsed value with <code>getMetadataValue</code>, not <code>event.get</code>: <code>get</code> looks at route parameters, then the body, then the query string, and only then the metadata, so a client could put its own <code>validatedBody</code> in the query. An agent that has never been told this writes <code>event.get</code>, and a test with a hand-made event does not notice. That is a job for a skill and a review checklist, and it is why they are on the list further down."
+      "text": "Two lines in the controller matter more than they look. <code>validation: NewTask</code> means the module checks the body before the handler runs, so the handler never sees an invalid one. And the handler reads the parsed value with <code>getMetadataValue</code>, not <code>event.get</code>: <code>get</code> looks at route parameters, then the body, then the query string, and only then the metadata, The validation module refuses a request that carries a field named <code>validatedBody</code> (a <code>422</code>, with the issue code <code>reserved</code>), but <code>getMetadataValue</code> cannot be shadowed by anything the client sends, and it is the one to teach. An agent that has never been told this writes <code>event.get</code>, and a test with a hand-made event does not notice. That is a job for a skill and a review checklist, and it is why they are on the list further down."
     },
     {
       "type": "code",
@@ -299,7 +299,7 @@
     },
     {
       "type": "p",
-      "text": "That is the idea in about twenty lines. The script of the spec-driven starter, which is in review (#398) and not published yet, is the full version: it also refuses a skipped or narrowed test, an id defined twice and a spec with no test file. Add a ninth criterion to the spec, say “a title another task already has is refused”, and forget the test, and the script fails with <code>specs/001-create-task.md: AC-9 has no test in tests/acceptance/create-task.spec.ts</code>. The agent cannot quietly skip a criterion, and neither can you."
+      "text": "That is the idea in about twenty lines. The script of the spec-driven starter is the full version: it also refuses a skipped or narrowed test, an id defined twice and a spec with no test file, and it prints each criterion with the test that covers it. Add a ninth criterion to the spec, say “a title another task already has is refused”, and forget the test, and the script above fails with <code>specs/001-create-task.md: AC-9 has no test in tests/acceptance/create-task.spec.ts</code>. The agent cannot quietly skip a criterion, and neither can you."
     },
     {
       "type": "p",
@@ -339,7 +339,7 @@
     },
     {
       "type": "p",
-      "text": "That test passes, with or without the validation module, because it never goes near it. The eight acceptance tests, run on the application without <code>@Validation()</code>, all fail with <code>expected 500 to be 201</code> or <code>expected 500 to be 422</code>: the route declares a schema that nothing enforces, so the handler runs without its input. The contract test still passes in that state, because the contract is read from declarations. Each check proves something different, which is why there are several."
+      "text": "That test passes, with or without the validation module, because it never goes near it. Run the acceptance tests on the application without <code>@Validation()</code> and none of them can run: the application refuses to start with a <code>SetupError</code> that names <code>POST /tasks/</code> and its <code>validation</code> option, because a route that declares what no enabled module enforces would run without it. The contract test fails the same way, since it boots the same application. The test with the hand-made event stays green. Each check proves something different, which is why there are several, and only the ones that boot the application can see the slip."
     },
     {
       "type": "h2",
@@ -412,7 +412,7 @@
     },
     {
       "type": "p",
-      "text": "The last two lines are for Claude Code; another agent has its own skills directory, and in the spec-driven starter (in review, #398) <code>npm run agent:setup</code> does the last three. After the application has run once under <code>stone dev</code>, the agent can ask <code>stone_routes</code> whether the route it just wrote exists, and <code>stone_search</code> for a framework term instead of inventing one. The skills that ship today carry the conventions: how to build in Stone.js. Three more, new and in review, carry the process."
+      "text": "<code>--claude</code> is for Claude Code; <code>--cursor</code>, <code>--codex</code>, <code>--copilot</code>, <code>--gemini</code>, <code>--antigravity</code>, <code>--agents</code> and <code>--all</code> do the same for the others: the MCP entry, the skills of the installed version and a context file. The spec-driven starter keeps an <code>npm run agent:setup</code> script that does it with a skills directory of your choice. After the application has run once under <code>stone dev</code>, the agent can ask <code>stone_routes</code> whether the route it just wrote exists, and <code>stone_search</code> for a framework term instead of inventing one. The skills that ship today carry the conventions: how to build in Stone.js. Three more, new and in review, carry the process."
     },
     {
       "type": "list",
@@ -432,7 +432,7 @@
     },
     {
       "type": "p",
-      "text": "Status as of 30 December 2026. A row says shipped only when it is on <code>main</code> and published, in review when a pull request is open and not merged, merged when it is on <code>main</code> and waits for a release, and planned when nothing of it exists."
+      "text": "Status as of 31 December 2026. A row says shipped only when it is on <code>main</code> and published, in review when it is written and waits to be merged, merged when it is on <code>main</code> and waits for a release, and planned when nothing of it exists."
     },
     {
       "type": "table",
@@ -488,39 +488,54 @@
           "Shipped"
         ],
         [
+          "stone mcp --init for your assistant",
+          "Installs the MCP entry, the skills of the installed version and a context file for Claude Code, Cursor, Codex, Copilot, Gemini, Antigravity or the neutral <code>AGENTS.md</code>.",
+          "Merged, not yet released"
+        ],
+        [
+          "stone check",
+          "Validates the Blueprint and the project without starting anything, and says what to change for each finding. The same checker is the MCP tool <code>stone_check</code>.",
+          "Merged, not yet released"
+        ],
+        [
+          "Route options that fail closed",
+          "A route that declares <code>auth</code>, <code>validation</code>, <code>rateLimit</code>, <code>resource</code> or <code>authz</code> without its module enabled stops the application at start, so a guard cannot be silently missing.",
+          "Merged, not yet released"
+        ],
+        [
           "Core, error, auth, testing and build skills",
           "The extended skills pack, with examples replayed against the framework.",
-          "In review (#365)"
+          "In review"
         ],
         [
           "Platform and interface skills",
           "Skills for where the app runs and how it is reached.",
-          "In review (#389)"
+          "In review"
         ],
         [
           "A failed validation answers 422",
           "A <code>ValidationError</code> carries the 422 status itself, so the status no longer depends on an error handler. An application handler still wins.",
-          "In review (#355)"
+          "Merged, not yet released"
         ],
         [
           "A client cannot forge validated input",
-          "A client can no longer put a value in the place of what a route validated.",
-          "Merged, not yet released (#371)"
+          "A request that carries a field named like what the route validated, <code>validatedBody</code> for one, is refused with a 422.",
+          "Merged, not yet released"
         ],
         [
           "The spec-driven starter",
           "The loop as a project: <code>specs/</code>, a template, acceptance tests, the checks, rules for the agent.",
-          "In review (#398)"
+          "Merged, not yet released"
         ],
         [
           "Skills stone-js-spec-writing, stone-js-spec-driven, stone-js-review",
           "For whoever writes the spec, whoever implements it and whoever verifies the result.",
-          "In review (#406)"
+          "In review"
         ],
         [
           "npm run spec:check",
           "A script in the starter: every criterion has a test that cites it, and every test cites a criterion.",
-          "In review (#398)"
+          "Merged, not yet released"
         ],
         [
           "stone openapi check",
@@ -538,8 +553,8 @@
           "Planned"
         ],
         [
-          "Skills delivered with the installed version",
-          "Installed by <code>stone mcp --init</code> and served over MCP, so they never go stale against the framework. The starter's <code>agent:setup</code> script (in review, #398) already copies them from the installed package; this moves that into the tool.",
+          "Skills served over MCP",
+          "The agent reads them from the server, so there is nothing to install or update. Today <code>stone mcp --init</code> copies the skills of the installed version into your assistant’s skills folder.",
           "Planned"
         ],
         [
@@ -563,7 +578,7 @@
         "<strong><code>stone openapi check</code>.</strong> Fails when the routes no longer match a contract you provide. Today the direction is code to contract, and the committed file only makes a change visible. This is the other direction, the one where the spec leads.",
         "<strong>Contract conformance tests.</strong> Requests derived from the contract and responses checked against its schemas.",
         "<strong><code>spec:check</code> as a command.</strong> The traceability check as a CLI command, instead of a script you copy.",
-        "<strong>Skills delivered with the installed version.</strong> Installed by <code>stone mcp --init</code> and served over MCP, so they never go stale against the framework you run. The starter's script (in review, #398) already copies them from the installed package; this moves that into the tool.",
+        "<strong>Skills served over MCP.</strong> The agent reads them from the server, so there is nothing to install or update. Today <code>stone mcp --init</code> copies the skills of the installed version into your assistant’s skills folder, and the copy is refreshed when you run it again.",
         "<strong>A scaffold from a contract.</strong> Schemas, handler stubs and failing tests generated from an OpenAPI file."
       ]
     },
@@ -576,7 +591,7 @@
       "items": [
         "<strong>A spec can be wrong.</strong> Tests derived from a wrong spec prove the wrong thing faithfully. The loop makes the error visible and cheap to change, not impossible.",
         "<strong>Tests prove only what is written.</strong> A green suite means every criterion held. It says nothing about the case nobody wrote down.",
-        "<strong>Green does not mean right.</strong> It means the checks that exist passed. The contract, for one, is read from declarations: it says the route accepts a title, not that something enforces it.",
+        "<strong>Green does not mean right.</strong> It means the checks that exist passed. The contract, for one, is read from declarations: it says the route accepts a title, and the application refuses to start when the module that enforces it is off, but whether the schema says what the spec says is for the acceptance tests to show.",
         "<strong>Someone still reads the code.</strong> The loop sets the reading order and removes the guessing. It does not remove the reader, and security and performance are only as covered as the criteria you wrote for them.",
         "<strong>It costs time up front.</strong> For a throwaway, skip it. It pays for software that will be changed by someone who was not in the chat.",
         "<strong>The traceability check is a script,</strong> not a framework feature, and it reads test titles. It says a criterion is cited, not that the test is any good."
@@ -604,7 +619,7 @@
     },
     {
       "type": "p",
-      "text": "The reference for the files, the commands and each check is on the <link to=\"/docs/frontier/spec-driven\">Spec-driven development</link> page under Frontier in the docs, with the pieces it builds on in <link to=\"/docs/extensions/validation\">Validation</link>, <link to=\"/docs/extensions/openapi\">OpenAPI</link>, <link to=\"/docs/extensions/testing\">Testing</link>, <link to=\"/docs/extensions/mcp\">the MCP dev server</link> and <link to=\"/docs/extensions/mcp-server\">the MCP server</link>. The <code>spec-driven</code> starter, in review as #398 and not published yet, holds all of it, the spec, the schemas, the tests, the checks and the rules for your agent. It joins the other <link to=\"/starters\">starters</link> once it is released."
+      "text": "The reference for the files, the commands and each check is on the <link to=\"/docs/frontier/spec-driven\">Spec-driven development</link> page under Frontier in the docs, with the pieces it builds on in <link to=\"/docs/extensions/validation\">Validation</link>, <link to=\"/docs/extensions/openapi\">OpenAPI</link>, <link to=\"/docs/extensions/testing\">Testing</link>, <link to=\"/docs/extensions/mcp\">the MCP dev server</link> and <link to=\"/docs/extensions/mcp-server\">the MCP server</link>. The <code>spec-driven</code> starter holds all of it, the spec, the schemas, the tests, the checks and the rules for your agent. It is part of the pack of blog <link to=\"/starters\">starters</link> and ships with the next release of the pack."
     }
   ]
 }

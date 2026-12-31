@@ -57,7 +57,7 @@
       "type": "callout",
       "kind": "note",
       "title": "What this does not do",
-      "body": "A route is never a tool by accident: nothing is exposed until it carries <code>mcp</code>. The endpoint is one <code>POST</code> route, with no stream and no session, so it runs wherever the app runs. On 0.8.20 a <code>ValidationError</code> answers <code>500</code> over plain HTTP unless an error handler maps it, as <code>Refused</code> does above, until pull request #355 is released."
+      "body": "A route is never a tool by accident: nothing is exposed until it carries <code>mcp</code>. The endpoint is one <code>POST</code> route, with no stream and no session, so it runs wherever the app runs. A <code>ValidationError</code> answers <code>422</code> over plain HTTP by itself, with the message as the body; <code>Refused</code> above is there to put the issues in the body, which the agent reads to retry."
     },
     {
       "type": "h2",

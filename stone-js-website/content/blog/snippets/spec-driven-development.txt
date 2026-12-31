@@ -356,6 +356,4 @@ it('creates a task', async () => {
 })
 === c19 ===
 npm i -D @stone-js/mcp-dev
-npx stone mcp --init
-mkdir -p .claude/skills
-cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
+npx stone mcp --init --claude

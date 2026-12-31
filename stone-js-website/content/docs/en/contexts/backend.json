@@ -36,13 +36,27 @@
     },
     {
       "type": "p",
-      "text": "Only the manifest changes per context. Add the Node HTTP adapter and you have a real HTTP service. Add the CLI adapter alongside it and the very same domain answers to commands too. Neither adapter touches <code>Tasks</code>."
+      "text": "Only the manifest changes per context. Add the Node HTTP adapter and you have a real HTTP service. Add the console adapter alongside it and the very same services answer to commands too. Neither adapter touches <code>TaskService</code>."
     },
     {
       "type": "codetabs",
       "decl": "c03",
       "imp": "c04",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Routes do not answer commands: the router serves HTTP causes, and a command is a handler of its own. What the two share is the layer below them. <code>@Command</code> handlers are built by the container like any class, so the <code>tasks</code> service reaches both."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c06",
+      "imp": "c07",
+      "file": "app/ListTasks.ts"
+    },
+    {
+      "type": "p",
+      "text": "The two adapters do not run side by side. A process runs <strong>one</strong> adapter: <code>npm run dev</code> and the built server run the HTTP one (the console adapter is never the default), and <code>stone tasks:list</code> starts the same build with the console adapter, which finds the command, runs it and exits. See <link to=\"/docs/foundations/superposition#which-adapter-is-kept\">which adapter is kept</link>."
     },
     {
       "type": "code",
@@ -63,7 +77,7 @@
       "type": "list",
       "items": [
         "<strong>node-http-adapter</strong>: a production HTTP server, streaming, cookies.",
-        "<strong>node-cli-adapter</strong>: the same handlers, invoked as commands, for jobs and tooling.",
+        "<strong>node-cli-adapter</strong>: <code>@Command</code> handlers on the same services, run as <code>stone &lt;command&gt;</code>, for jobs and tooling.",
         "<strong>http-core</strong>: the runtime-agnostic HTTP layer both share, so semantics stay identical. It holds the static file middleware too, which a React SSR build registers for you; a backend-only app serves no file (<link to=\"/docs/adapters/node-http#static-files\">Static files</link>)."
       ]
     },
@@ -77,7 +91,7 @@
       "type": "callout",
       "kind": "future",
       "title": "One deployment, two causes",
-      "body": "Because adapters stack, a single build can serve HTTP and answer CLI commands at once. The domain is resolved by whichever cause arrives. You are already doing superposition, on your own laptop."
+      "body": "Because adapters stack, a single build can serve HTTP and answer CLI commands: one codebase, one set of services, two ways in. Which one runs is decided when the process starts, by what you launch, not when you build. You are already doing superposition, on your own laptop."
     },
     {
       "type": "seealso",

@@ -93,42 +93,6 @@
           }
         }
       }
-    },
-    "/openapi.json": {
-      "get": {
-        "operationId": "openapi.spec",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "head": {
-        "operationId": "openapi.spec",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/docs": {
-      "get": {
-        "operationId": "openapi.docs",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "head": {
-        "operationId": "openapi.docs",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
     }
   }
 }

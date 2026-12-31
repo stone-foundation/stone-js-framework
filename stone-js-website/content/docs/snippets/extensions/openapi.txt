@@ -43,10 +43,13 @@ import { spec } from './openapi'
 export const routes = defineRoutes([
   [() => spec, { path: '/openapi.json', method: 'GET' }]
 ])
-=== c08 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c08 compile ===
 import { ApiResource, Resource } from '@stone-js/resources'
 
 interface Account { id: number, name: string }
+
+// Your own loader: any asynchronous way of getting a schema.
+declare function loadSchema (name: string): Promise<any>
 
 const accountSchema = await loadSchema('account')   // awaited once, where the module loads
 
@@ -54,8 +57,11 @@ const accountSchema = await loadSchema('account')   // awaited once, where the m
 export class AccountResource extends Resource<Account> {
   schema () { return accountSchema }               // a value the contract can read
 }
-=== c09 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c09 compile ===
 import { defineResource } from '@stone-js/resources'
+
+// Your own loader: any asynchronous way of getting a schema.
+const loadSchema = async (name) => ({ name })
 
 const accountSchema = await loadSchema('account')   // awaited once, where the module loads
 
@@ -107,4 +113,25 @@ export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.openapi.routes', [
     { path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }
   ])
+})
+=== o01 ===
+stone openapi                       # print it
+stone openapi export -o api.json    # write it, to commit or to feed a type generator
+=== o02 skip: needs .stone/plugins/openapi-types.ts, the file the plugin writes at build time ===
+import type { paths } from '../.stone/plugins/openapi-types'
+
+// What GET /tasks answers, as the contract describes it
+type Task = paths['/tasks']['get']['responses'][200]['content']['application/json'][number]
+
+export async function listTasks (): Promise<Task[]> {
+  const response = await fetch('/tasks')
+  return await response.json() as Task[]
+}
+=== o03 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+import { openapiCliPlugin } from '@stone-js/openapi/cli'
+
+// The contract of a service you call, read when the build runs
+export default defineBuilderConfig({
+  plugins: [openapiCliPlugin({ source: 'https://partner.example.com/openapi.json' })]
 })

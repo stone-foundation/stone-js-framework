@@ -79,7 +79,7 @@
     },
     {
       "type": "p",
-      "text": "Without decorators, route each key by hand with <code>defineKeyRoute(key, Class, { isClass: true, action })</code>. The keys are the ones the decorators use: <code>CONNECT</code>, <code>DISCONNECT</code>, <code>MESSAGE</code>, <code>ERROR</code>, <code>SUBSCRIBE</code>, <code>UNSUBSCRIBE</code> and <code>eventKey(channel, event)</code>. The class is registered as a service, and the manifest carries <code>keyRoutingBlueprint</code> next to <code>realtimeBlueprint</code>, which <code>@RealtimeGateway</code> does for you."
+      "text": "Without decorators, route each key by hand with <code>defineKeyRoute(key, Class, { isClass: true, action })</code>. The keys are the ones the decorators use: <code>CONNECT</code>, <code>DISCONNECT</code>, <code>MESSAGE</code>, <code>ERROR</code>, <code>SUBSCRIBE</code>, <code>UNSUBSCRIBE</code> and <code>eventKey(channel, event)</code>. The class is registered as a service, and the manifest carries <code>keyRoutingBlueprint</code> next to <code>realtimeBlueprint</code>. <code>@RealtimeGateway</code> adds <code>keyRoutingBlueprint</code> for you, and only that one: <code>realtimeBlueprint</code> comes from <code>@Realtime</code>."
     },
     {
       "type": "h3",
@@ -114,6 +114,51 @@
       "snippet": "c09",
       "file": "app/web.js",
       "lang": "js"
+    },
+    {
+      "type": "h3",
+      "id": "reconnection",
+      "text": "Reconnection"
+    },
+    {
+      "type": "p",
+      "text": "A client that loses its connection, or whose attempt fails, comes back by itself: it retries with an exponential backoff that is capped and jittered, and asks again for the channels it listens to each time the connection is back. It is on by default, <code>close()</code> stops it, and <code>stone.realtime.reconnect</code> (or the <code>reconnect</code> option of <code>RealtimeClient.create</code>) turns it off with <code>false</code> or tunes it. <code>connect()</code> itself still rejects when an attempt fails, with or without reconnection. All delays are in <strong>milliseconds</strong>."
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "initialDelay",
+          "type": "number",
+          "desc": "The wait before the first retry.",
+          "default": "500"
+        },
+        {
+          "name": "maxDelay",
+          "type": "number",
+          "desc": "The longest wait between two attempts.",
+          "default": "30000"
+        },
+        {
+          "name": "factor",
+          "type": "number",
+          "desc": "How much the wait grows from one attempt to the next.",
+          "default": "2"
+        },
+        {
+          "name": "jitter",
+          "type": "number",
+          "desc": "The share of each wait that is randomised, from 0 (none) to 1 (down to nothing), so that a crowd of clients that lost the same server does not return at the same instant.",
+          "default": "0.5"
+        },
+        {
+          "name": "maxAttempts",
+          "type": "number",
+          "desc": "Give up after this many attempts in a row have failed.",
+          "default": "never"
+        }
+      ],
+      "nameHeader": "Option"
     },
     {
       "type": "callout",

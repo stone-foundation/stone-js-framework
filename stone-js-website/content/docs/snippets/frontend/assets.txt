@@ -10,3 +10,13 @@ import mark from '@img/logo.svg'      // resolves to assets/images/logo.svg
 export function Logo () {
   return <img src={mark} alt='Tasks' width={32} height={32} />
 }
+=== c03 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  assets: {
+    dir: 'assets',
+    // Added to @assets, @img, @css, @fonts and @styles.
+    aliases: { '@icons': 'icons' }
+  }
+})

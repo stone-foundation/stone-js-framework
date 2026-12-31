@@ -122,10 +122,14 @@ export class GuardianshipService {
     await this.notifier.notify(guardianId, 'guardianship.consent_needed', { childHandle: child })
   }
 }
-=== c08 skip: fragment: a member or statement shown outside its class or file ===
-await notifier.notify({ id: 'u1', email: 'a@example.test', locale: 'fr' }, 'welcome')
-await notifier.notify(['u1', 'u2'], 'edition.opened', { edition: 'Spring' })
-await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true })
+=== c08 compile ===
+import { Notifier, Recipient } from '@stone-js/notifications'
+
+export async function welcome (notifier: Notifier, user: Recipient) {
+  await notifier.notify({ id: 'u1', email: 'a@example.test', locale: 'fr' }, 'welcome')
+  await notifier.notify(['u1', 'u2'], 'edition.opened', { edition: 'Spring' })
+  await notifier.notify(user, 'welcome', {}, { channels: ['in-app'], inline: true })
+}
 === c09 compile ===
 import { Channel, DeliveryOutcome, NotificationChannel, Recipient, RenderedNotification } from '@stone-js/notifications'
 
@@ -172,13 +176,26 @@ export const ChannelConfig = defineConfig((blueprint) => {
 === c12 ===
 notify()  ->  resolve the person, choose the channels, dispatch a job
           ->  a worker delivers  ->  the provider, and the open tab
-=== c13 skip: fragment: a member or statement shown outside its class or file ===
-await notifier.notify(user, 'welcome', {}, { dedupe: `welcome:${user.id}` })
-=== c15 skip: fragment: a member or statement shown outside its class or file ===
-const previewed = await notifier.preview(guardian, 'guardianship.consent_needed', { childHandle: 'Lea' })
-// [{ recipient, channel: 'smtp', message: { subject, body, locale } }, ...]
-=== c16 skip: fragment: a member or statement shown outside its class or file ===
-await notifier.notify(user, 'trial.ending', {}, { delay: 86_400 })
+=== c13 compile ===
+import { Notifier, Recipient } from '@stone-js/notifications'
+
+export async function welcomeOnce (notifier: Notifier, user: Recipient & { id: string }) {
+  await notifier.notify(user, 'welcome', {}, { dedupe: `welcome:${user.id}` })
+}
+=== c15 compile ===
+import { Notifier, Recipient } from '@stone-js/notifications'
+
+export async function previewConsent (notifier: Notifier, guardian: Recipient) {
+  const previewed = await notifier.preview(guardian, 'guardianship.consent_needed', { childHandle: 'Lea' })
+  // [{ recipient, channel: 'smtp', message: { subject, body, locale } }, ...]
+  return previewed
+}
+=== c16 compile ===
+import { Notifier, Recipient } from '@stone-js/notifications'
+
+export async function trialEnding (notifier: Notifier, user: Recipient) {
+  await notifier.notify(user, 'trial.ending', {}, { delay: 86_400 })
+}
 === c17 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Notifications } from '@stone-js/notifications'

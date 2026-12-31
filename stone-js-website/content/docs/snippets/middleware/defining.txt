@@ -102,3 +102,37 @@ export const rateLimit = (perMinute) => (event, next) => {
   if (overLimit(event, perMinute)) throw new HttpError('Too many requests', 429)
   return next(event)
 }
+=== c09 compile ===
+import { Middleware, NextMiddleware, IBlueprint } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+// The container hands the constructor what it asks for, by name: here, the Blueprint as 'config'.
+@Middleware({ global: true })
+export class AppHeader {
+  private readonly config: IBlueprint
+
+  constructor ({ config }: { config: IBlueprint }) { this.config = config }
+
+  async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>) {
+    const response = await next(event)
+    return response.setHeader('x-app', this.config.get<string>('stone.name', 'app'))
+  }
+}
+=== c10 compile ===
+import { defineMiddleware } from '@stone-js/core'
+import { IncomingHttpEvent, OutgoingHttpResponse } from '@stone-js/http-core'
+
+// A factory receives the container, here destructured to what it needs, and returns the pipe.
+// It is told apart from a plain function by isFactory: true.
+export const appHeader = defineMiddleware(
+  ({ config }) =>
+    /**
+     * @param {IncomingHttpEvent} event
+     * @returns {Promise<OutgoingHttpResponse>}
+     */
+    async (event, next) => {
+      const response = await next(event)
+      return response.setHeader('x-app', config.get('stone.name', 'app'))
+    },
+  { isFactory: true }
+)

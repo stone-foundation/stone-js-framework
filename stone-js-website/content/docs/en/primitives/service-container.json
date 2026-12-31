@@ -28,7 +28,6 @@
     },
     {
       "type": "props",
-      "nameHeader": "Method",
       "rows": [
         {
           "name": "Container.create()",
@@ -36,9 +35,9 @@
           "desc": "Create a container."
         },
         {
-          "name": "singleton(key, resolver)",
+          "name": "singleton(key, resolver) / binding(key, resolver)",
           "type": "(key, (c) => V) => this",
-          "desc": "Register a value built once and cached."
+          "desc": "Register a value built once and cached, or built again on each make."
         },
         {
           "name": "instance(key, value)",
@@ -46,31 +45,45 @@
           "desc": "Register an already-built value."
         },
         {
-          "name": "alias(key, aliases)",
-          "type": "(key, string | string[]) => this",
-          "desc": "Add alternative names."
+          "name": "singletonIf / bindingIf / instanceIf",
+          "type": "(…) => this",
+          "desc": "The same, only when the key is not bound yet."
         },
         {
-          "name": "resolve(key, singleton?)",
-          "type": "<V>(key) => V",
-          "desc": "Resolve, constructing if needed."
+          "name": "alias(key, aliases)",
+          "type": "(key, string | string[]) => this",
+          "desc": "Add alternative names. isAlias(name) and getAliasKey(name) read them back."
         },
         {
           "name": "make(key)",
           "type": "<V>(key) => V",
-          "desc": "Resolve, failing fast on an unknown key."
+          "desc": "Resolve a bound key, failing fast with a ContainerError on an unknown key or a dependency cycle."
+        },
+        {
+          "name": "resolve(key, singleton?)",
+          "type": "<V>(key, boolean = false) => V",
+          "desc": "Like make, but binds an unbound key on the spot (a class is built with new, a function is called)."
         },
         {
           "name": "factory(key)",
           "type": "<V>(key) => () => V",
-          "desc": "A factory that resolves on each call."
+          "desc": "A function that makes the key each time it is called."
         },
         {
-          "name": "bound / has",
+          "name": "bound(key) / has(key)",
           "type": "(key) => boolean",
-          "desc": "Test whether a key is bound / known."
+          "desc": "Whether a key, or an alias of one, is bound."
+        },
+        {
+          "name": "autoBinding(key, item?, singleton?, alias?) / clear()",
+          "type": "(…) => this",
+          "desc": "The binding resolve makes for you; or drop every binding and alias."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "The container is a proxy: <code>container.tasks</code> is <code>container.make('tasks')</code>, which is what lets a constructor destructure <code>{ tasks }</code>. A name nothing is bound under throws a <code>ContainerError</code> instead of answering <code>undefined</code>."
     },
     {
       "type": "callout",

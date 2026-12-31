@@ -70,6 +70,10 @@
       "body": "The Alibaba adapter does not answer <code>400</code> for a malformed JSON body. The handler runs with <code>event.body</code> equal to <code>{}</code>, the text is on <code>event.metadata.rawBody</code>, and the response is whatever your handler returns (a <code>200</code> in the measurement). If your handler needs a valid body, check <code>event.metadata.rawBody</code> yourself. The adapter applies no size limit of its own either: <code>stone.http.body.limit</code> is not read by this adapter."
     },
     {
+      "type": "p",
+      "text": "The client address, <code>event.ip</code>, is the <code>clientIP</code> that Function Compute puts in the request when it is there, and otherwise the first address of the first of these headers that is present: <code>x-forwarded-for</code>, <code>x-real-ip</code>, <code>x-client-ip</code>. The adapter does not read <code>stone.http.proxies</code> or <code>stone.http.hosts.trusted</code>."
+    },
+    {
       "type": "h2",
       "id": "generic-non-http-triggers",
       "text": "Generic (non-HTTP) triggers"

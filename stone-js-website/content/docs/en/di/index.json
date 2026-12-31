@@ -28,7 +28,6 @@
     },
     {
       "type": "props",
-      "nameHeader": "Method",
       "rows": [
         {
           "name": "singleton(key, resolver)",
@@ -36,49 +35,64 @@
           "desc": "Register a value built once per container and cached."
         },
         {
+          "name": "binding(key, resolver)",
+          "type": "(key, (c) => V) => this",
+          "desc": "Register a value built again each time the key is made."
+        },
+        {
           "name": "instance(key, value)",
           "type": "(key, V) => this",
           "desc": "Register an already-built value."
         },
         {
-          "name": "alias(key, aliases)",
-          "type": "(key, string | string[]) => this",
-          "desc": "Add one or more alternative names for a binding."
+          "name": "singletonIf / bindingIf / instanceIf",
+          "type": "conditional",
+          "desc": "Register only if the key is not already bound (see below)."
         },
         {
-          "name": "resolve(key, singleton?)",
-          "type": "<V>(key) => V",
-          "desc": "Resolve a value by key, constructing it if needed."
+          "name": "alias(key, aliases)",
+          "type": "(key, string | string[]) => this",
+          "desc": "Add one or more alternative names for a binding. Aliasing a key to itself, or an unbound key, throws."
+        },
+        {
+          "name": "isAlias(name) / getAliasKey(name)",
+          "type": "(name) => boolean | key",
+          "desc": "Whether a name is an alias, and the key it stands for."
         },
         {
           "name": "make(key)",
           "type": "<V>(key) => V",
-          "desc": "Resolve, failing fast on an unknown key."
+          "desc": "Resolve a bound key (class or alias), failing fast with a ContainerError when nothing is bound or the dependencies form a cycle."
+        },
+        {
+          "name": "resolve(key, singleton?)",
+          "type": "<V>(key, boolean = false) => V",
+          "desc": "Like make, but a key that is not bound yet is bound on the spot (a class is built with new, a function is called) and then resolved. Pass true to keep it as a singleton."
+        },
+        {
+          "name": "autoBinding(key, item?, singleton?, alias?)",
+          "type": "(…) => this",
+          "desc": "The binding resolve creates for an unbound key: a singleton unless told otherwise."
         },
         {
           "name": "factory(key)",
           "type": "<V>(key) => () => V",
-          "desc": "Get a factory that resolves the key on each call."
+          "desc": "Get a function that makes the key each time it is called."
         },
         {
-          "name": "bound(key)",
+          "name": "bound(key) / has(key)",
           "type": "(key) => boolean",
-          "desc": "Whether a key has a binding."
-        },
-        {
-          "name": "has(key)",
-          "type": "(key) => boolean",
-          "desc": "Whether a key is known to the container."
-        },
-        {
-          "name": "singletonIf / instanceIf / bindingIf",
-          "type": "conditional",
-          "desc": "Register only if the key is not already bound (see below)."
+          "desc": "Whether a key (or an alias of one) has a binding. The two are the same."
         },
         {
           "name": "getBindings() / getAliases()",
           "type": "() => Map",
           "desc": "Introspect what is registered."
+        },
+        {
+          "name": "clear()",
+          "type": "() => this",
+          "desc": "Remove every binding and alias."
         }
       ]
     },

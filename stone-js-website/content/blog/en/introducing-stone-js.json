@@ -173,7 +173,7 @@
     },
     {
       "type": "p",
-      "text": "Both adapters now sit in the manifest, and nothing is chosen yet. When the app starts, Stone.js settles on exactly one: the contextual collapse. The adapter marked <code>default</code> wins, unless another one recognises its own platform. The Lambda adapters do: they make themselves the default when <code>AWS_LAMBDA_FUNCTION_NAME</code> is set. So you build once. On your laptop the artifact is a Node server; inside Lambda the same file exports a Lambda handler, and the same quote comes back from both. Keep <code>@AwsLambdaHttp()</code> below <code>@NodeHttp({ default: true })</code>, as above: when two adapters both claim the run, the one registered first wins, and decorators apply from the bottom up."
+      "text": "Both adapters now sit in the manifest, and nothing is chosen yet. When the app starts, Stone.js settles on exactly one: the contextual collapse. The adapters claim the run themselves: the Lambda adapters make themselves the default when <code>AWS_LAMBDA_FUNCTION_NAME</code> is set, and the Node adapter becomes the default when no other adapter has. So you build once. On your laptop the artifact is a Node server; inside Lambda the same file exports a Lambda handler, and the same quote comes back from both. Leave <code>default</code> off. When two adapters are both marked default, the one registered first wins, and decorators apply from the bottom up."
     },
     {
       "type": "p",
@@ -250,7 +250,7 @@
         "<strong>It cannot make your code portable for you.</strong> The framework keeps the platform out of the way; it cannot stop a handler from reaching for a raw platform object. Do that, and that handler is tied to that platform by your own choice.",
         "<strong>It keeps nothing between events.</strong> The container is rebuilt for every event, and even a service registered as a singleton starts from nothing on the next one. That is why <code>QuoteService</code> holds no state. Whatever must outlive a request belongs in a database or another store you choose.",
         "<strong>The example trusts its input.</strong> A line whose <code>unitCents</code> is a string produces nonsense. <code>@stone-js/validation</code> enforces a schema at the boundary: see <link to=\"/blog/isomorphic-validation\">one schema, validated on the backend and the form</link>.",
-        "<strong>It is pre-1.0.</strong> Stone.js is at 0.8: published and tested, but the API is not frozen. The <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/ROADMAP.md\">public roadmap</a> puts the freeze at 0.9.0, ahead of 1.0, and lists what remains: checking every adapter against real deployments, and full parity between the two writing styles in every module."
+        "<strong>It is pre-1.0.</strong> Stone.js 0.9.0 freezes the public API: until 1.0 it stops moving, and only fixes ship. Published and tested is not the same as proven everywhere, though. The <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/ROADMAP.md\">public roadmap</a> lists what remains before 1.0: checking every adapter against real deployments, and full parity between the two writing styles in every module."
       ]
     },
     {

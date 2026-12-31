@@ -24,32 +24,51 @@
     },
     {
       "type": "props",
-      "nameHeader": "Member",
       "rows": [
         {
-          "name": "Config.create(obj)",
-          "type": "(obj) => Config",
-          "desc": "Create a store from an object."
+          "name": "Config.create(obj) / Config.fromJson(text)",
+          "type": "(…) => Config",
+          "desc": "Create a store from an object, or from its JSON."
         },
         {
           "name": "get(key, default?)",
           "type": "<T>(key, T?) => T",
-          "desc": "Read by dotted key, with a fallback."
+          "desc": "Read by dotted key, with a fallback. Objects come back as the store holds them, not copied: changing one changes the store."
+        },
+        {
+          "name": "firstMatch(keys, default?) / getMany(keys)",
+          "type": "(…) => T | object",
+          "desc": "The first key of a list that is present, or several values at once."
+        },
+        {
+          "name": "has(key) / hasNot(key) / is(key, value) / isNot(key, value)",
+          "type": "(…) => boolean",
+          "desc": "Presence, absence and equality tests by dotted key."
         },
         {
           "name": "set(key, value)",
           "type": "(key, value) => this",
-          "desc": "Write by dotted key."
+          "desc": "Write by dotted key, replacing what was there. Plain objects and arrays are copied in."
         },
         {
-          "name": "has(key)",
-          "type": "(key) => boolean",
-          "desc": "Test presence by dotted key."
+          "name": "set({ key: value })",
+          "type": "(object) => this",
+          "desc": "Several keys at once; an object meeting an object is deep-merged rather than replaced."
         },
         {
-          "name": "all()",
-          "type": "() => object",
-          "desc": "The whole store."
+          "name": "setIf(key, value) / add(key, value)",
+          "type": "(key, value) => this",
+          "desc": "Write only if absent; or append to an array, merge into an object, otherwise set."
+        },
+        {
+          "name": "setItems(obj)",
+          "type": "(obj) => this",
+          "desc": "Replace the whole content."
+        },
+        {
+          "name": "all() / toJson()",
+          "type": "() => object | string",
+          "desc": "A copy of the whole store, or its JSON."
         },
         {
           "name": "clear()",
@@ -57,6 +76,10 @@
           "desc": "Empty the store."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "A store also answers as an object: <code>config.tasks</code> is <code>config.get('tasks')</code>, which is how the Blueprint lets a service destructure <code>{ config }</code> and read it like data."
     },
     {
       "type": "h2",

@@ -62,7 +62,12 @@
     },
     {
       "type": "p",
-      "text": "Metadata is read during the build phase (a blueprint middleware) or wherever the framework introspects your classes. The <code>isMeta*</code> guards and the metadata key help you find and interpret what decorators recorded."
+      "text": "Metadata is read during the build phase (a blueprint middleware) or wherever you introspect your classes. The framework reads the keys it defined itself. A key you invent, like <code>feature</code> above, is ignored by it: reading it back is your code's job. Two things to know before you do. <code>addMetadata</code> does not store the value, it stores a <em>list</em> under the key, in the order the decorators are written, top first, so a decorator applied twice keeps both. <code>setMetadata</code> stores one value and replaces what was there."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "src/features.ts"
     },
     {
       "type": "props",
@@ -71,7 +76,12 @@
         {
           "name": "addMetadata(ctx, key, value)",
           "type": "write",
-          "desc": "Record a value on the class metadata (Symbol.metadata)."
+          "desc": "Add a value to the list kept under the key on the class metadata (<code>Symbol.metadata</code>). Reading it back gives an array."
+        },
+        {
+          "name": "setMetadata(ctx, key, value)",
+          "type": "write",
+          "desc": "Store one value under the key, replacing what was there."
         },
         {
           "name": "addBlueprint(Class, ctx, ...bp)",
@@ -79,14 +89,14 @@
           "desc": "Contribute Blueprint fragments from a decorator."
         },
         {
-          "name": "hasMetadata / getMetadata",
+          "name": "hasMetadata(Class, key) / getMetadata(Class, key, fallback?)",
           "type": "read",
-          "desc": "Read metadata back during the build phase."
+          "desc": "Read what a decorator recorded. <code>getMetadata</code> answers the fallback when the key is absent. <code>getAllMetadata(Class)</code> answers every key."
         },
         {
           "name": "isMetaModule / isMetaClassModule …",
           "type": "guards",
-          "desc": "Classify meta-modules when processing them."
+          "desc": "Classify the meta-modules the imperative <code>define*</code> helpers produce, when you process them. They do not read decorator metadata."
         }
       ]
     },

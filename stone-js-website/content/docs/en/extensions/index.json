@@ -133,6 +133,29 @@
       "body": "Adapters open a new context (where the app runs); extensions add a capability inside it (what the app can do). Both attach through blueprints; this section is the capabilities, the Adapters section is the contexts."
     },
     {
+      "type": "h2",
+      "id": "a-route-option-nothing-enforces",
+      "text": "A route option nothing enforces"
+    },
+    {
+      "type": "p",
+      "text": "A few route options mean something only when a module reads them: <code>auth</code>, <code>authz</code>, <code>validation</code>, <code>rateLimit</code> and <code>resource</code>, and the decorators that say the same on a handler (<code>@Protect</code>, <code>@Can</code>, <code>@Validate</code>, <code>@Throttle</code>, <code>@Returns</code>). A route that declares one while its module is off would run without it, and answer everybody. Stone.js does not let that happen quietly: the application stops at start, before any event, with an error that names the route, the option and the way to enable the module."
+    },
+    {
+      "type": "code",
+      "snippet": "e01",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "Enable the module, as the message says, or remove the declaration. When something else enforces the option, a middleware of your own or a gateway in front of the application, say so once and the check lets it through. An option that is not one of those five is your application's own and is never checked."
+    },
+    {
+      "type": "codetabs",
+      "decl": "e02",
+      "imp": "e03"
+    },
+    {
       "type": "seealso",
       "links": [
         {

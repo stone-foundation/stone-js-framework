@@ -53,6 +53,53 @@
       "file": "app/steps.ts"
     },
     {
+      "type": "h2",
+      "id": "order-and-options",
+      "text": "Order and options"
+    },
+    {
+      "type": "p",
+      "text": "Steps run by priority, the lowest first. A step that gives none gets <code>stone.blueprint.defaultMiddlewarePriority</code>, which is <code>10</code>; steps with the same priority keep the order they were declared in. The framework's own steps, the adapters' included, use priorities from <code>0</code> to <code>6</code>: they pick up the decorated adapters, providers, services, listeners, subscribers, error handlers and middleware first, so a step of default priority already sees them in the manifest."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c05",
+      "imp": "c06",
+      "file": "app/steps.ts"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "priority",
+          "type": "number",
+          "desc": "Where the step sits in the chain: lower runs first.",
+          "default": "10"
+        },
+        {
+          "name": "params",
+          "type": "unknown[]",
+          "desc": "Extra arguments, handed to the step after <code>next</code>."
+        },
+        {
+          "name": "isClass / isFactory",
+          "type": "boolean",
+          "desc": "On <code>defineBlueprintMiddleware</code>: the module is a class (with a <code>handle</code> method) or a factory that returns the function. A plain function needs neither. <code>@ConfigMiddleware</code> sets <code>isClass</code> itself."
+        }
+      ],
+      "nameHeader": "Option"
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Always return next(context)",
+      "body": "A step hands the manifest on by returning <code>await next(context)</code> (or <code>next(context)</code>). A step that forgets breaks the build, and the error does not name it: either a <code>SetupError</code> saying the blueprint pipeline did not return the blueprint, or a <code>TypeError</code> thrown by a framework step that reads what comes back. Both shapes of middleware are <code>handle(context, next)</code>, so registering a per-event (HTTP or kernel) middleware here compiles and fails the same way."
+    },
+    {
+      "type": "p",
+      "text": "Four hooks watch the build: <code>onPreparingBlueprint</code> and <code>onBlueprintPrepared</code> fire once, around the whole build, and <code>onProcessingBlueprintMiddleware</code> and <code>onBlueprintMiddlewareProcessed</code> fire around each step. Their receivers are on the <link to=\"/docs/essentials/hooks\">Hooks</link> page."
+    },
+    {
       "type": "callout",
       "kind": "future",
       "title": "The same shape at runtime",

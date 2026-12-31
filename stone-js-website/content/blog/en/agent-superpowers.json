@@ -46,7 +46,7 @@
     },
     {
       "type": "p",
-      "text": "Install it as a dev dependency. The CLI finds the plugin and adds the <code>stone mcp</code> command; you write no code. <code>--init</code> adds a <code>stone</code> entry (<code>npx stone mcp</code>) to <code>.mcp.json</code>, creating the file or merging into it without touching your other servers."
+      "text": "Install it as a dev dependency. The CLI finds the plugin and adds the <code>stone mcp</code> command; you write no code. <code>--init</code> adds a <code>stone</code> entry (<code>npx stone mcp</code>) to <code>.mcp.json</code>, creating the file or merging into it without touching your other servers. Name your assistant and the same command also installs the skills and a context file for it: <code>--claude</code>, <code>--cursor</code>, <code>--codex</code>, <code>--copilot</code>, <code>--gemini</code>, <code>--antigravity</code>, <code>--agents</code> (the neutral <code>AGENTS.md</code> convention) or <code>--all</code>. The context file lists your modules, adapters and scripts and the traps that models fall into with Stone.js; the block the command owns is marked, so what you wrote around it stays yours. Running it again changes nothing, and <code>--dry-run</code> prints what it would write and writes nothing."
     },
     {
       "type": "code",
@@ -56,7 +56,7 @@
     },
     {
       "type": "p",
-      "text": "You never start the server yourself. It speaks MCP over stdio: your agent reads <code>.mcp.json</code>, spawns the process and talks to it through its standard input and output. Restart your agent session after the first <code>--init</code>. Claude Code reads that file; for another agent, put the same entry in its own MCP configuration."
+      "text": "You never start the server yourself. It speaks MCP over stdio: your agent reads <code>.mcp.json</code>, spawns the process and talks to it through its standard input and output. Restart your agent session after the first <code>--init</code>. With an assistant flag, the entry goes where that assistant reads its project MCP configuration (<code>.mcp.json</code> for Claude Code), so there is nothing to copy by hand."
     },
     {
       "type": "h2",
@@ -64,7 +64,7 @@
     },
     {
       "type": "p",
-      "text": "The built-in tools are read-only. Six answer about the framework (<code>stone_search</code>, <code>stone_concept</code>, <code>stone_brief</code>, …). Nine describe your app (<code>stone_app</code>, <code>stone_routes</code>, <code>stone_config</code>, …), with secret-looking config keys redacted. The full list is in the docs."
+      "text": "The built-in tools are read-only. Six answer about the framework (<code>stone_search</code>, <code>stone_concept</code>, <code>stone_brief</code>, …). Nine describe your app (<code>stone_app</code>, <code>stone_routes</code>, <code>stone_config</code>, …), with secret-looking config keys redacted. One, <code>stone_check</code>, checks the app and says what to change. The full list is in the docs."
     },
     {
       "type": "code",
@@ -77,12 +77,16 @@
       "text": "<code>stone_search</code> is a plain text match: a keyword such as <code>adapter</code> finds things, a whole question finds nothing."
     },
     {
+      "type": "p",
+      "text": "<code>stone_check</code> is the one that tells your agent what to change. The same checker runs from your terminal as <code>stone check</code>: it assembles the application the way <code>stone dev</code> does, binds no port, and prints each finding with where it is, the one thing to change and the documentation page. A route option that no module reads, <code>validate</code> where the option is <code>validation</code>, is reported as <code>STONE_CHECK_ROUTE_OPTION_TYPO</code> and names <code>validation</code>. <code>--json</code> prints one JSON document, <code>--strict</code> counts warnings as errors, and the exit code is 0 when the check passes, 1 on an error and 2 when it could not run."
+    },
+    {
       "type": "h2",
       "text": "Run stone dev once, so it sees your app"
     },
     {
       "type": "p",
-      "text": "The view of your app is a snapshot: the configuration it resolved the last time it started under <code>stone dev</code>. On a <code>dev</code>, <code>serve</code> or <code>preview</code> build, the plugin adds a start hook that writes it to <code>.stone/app-context.json</code>, and <code>stone mcp</code> reads that file once, when it starts. Nothing is live: after you change the app, start it again and restart the MCP server from your agent. That is how 0.8.20 behaves; the next release reads the snapshot on every call (pull request #413, merged), so only the new start is needed. No port, no extra route, and nothing in a production build."
+      "text": "The view of your app is a snapshot: the configuration it resolved the last time it started under <code>stone dev</code>. On a <code>dev</code>, <code>serve</code> or <code>preview</code> build, the plugin adds a start hook that writes it to <code>.stone/app-context.json</code>, and <code>stone mcp</code> reads that file on every call. Nothing is live: after you change the app, start it again, and the running MCP server picks the new snapshot up without a restart. No port, no extra route, and nothing in a production build. The <code>stone_app</code> answer above is the one an agent gets once the app has started under <code>stone dev</code>."
     },
     {
       "type": "p",
@@ -104,11 +108,11 @@
     },
     {
       "type": "p",
-      "text": "On 0.8.20, declare them without arguments: a tool with an <code>inputSchema</code> stops <code>stone mcp</code> from starting. The next release accepts a Zod shape or a JSON Schema there (pull request #413, merged)."
+      "text": "A tool may take arguments: give it an <code>inputSchema</code>, written as a Zod shape or as a JSON Schema. The agent is told the arguments, and they are validated before your handler runs."
     },
     {
       "type": "p",
-      "text": "The package also ships <a href=\"https://agentskills.io\">Agent Skills</a> (conventions, routing, adapters): the tools say what your app declares, the skills say how to build in Stone.js. For Claude Code:"
+      "text": "The package also ships <a href=\"https://agentskills.io\">Agent Skills</a> (conventions, routing, adapters): the tools say what your app declares, the skills say how to build in Stone.js. <code>--init</code> with an assistant flag copies them into that assistant’s skills folder; a skill you edited is kept when the package is updated. Without a flag, copy them yourself. For Claude Code:"
     },
     {
       "type": "code",
@@ -142,7 +146,7 @@
       "type": "list",
       "items": [
         "No token: the tool answers <code>Authentication required.</code> where the route answers <code>401</code> over HTTP.",
-        "A title the schema rejects: <code>The given data failed validation.</code> With <code>@stone-js/openapi</code> installed, the argument list itself is derived from that schema (without it, a tool announces no arguments).",
+        "A title the schema rejects: <code>The given data failed validation.</code> With <code>@stone-js/openapi</code> installed, the argument list itself is derived from that schema (without it, a tool announces its path parameters only).",
         "The 21st <code>create-task</code> in a minute from one user: <code>Too many requests.</code> The budget belongs to the route, so HTTP calls and tool calls spend the same one."
       ]
     },
@@ -159,8 +163,8 @@
       "items": [
         "<strong><code>stone mcp</code> reads your app, it never calls it.</strong> It is development tooling and adds nothing to a production build.",
         "<strong>The knowledge is a curated map, not the API reference.</strong> For detail the agent still needs the docs, the skills and your code.",
-        "<strong>The view of your app is a snapshot,</strong> read-only, as of its last start under <code>stone dev</code> (on 0.8.20, read once when <code>stone mcp</code> starts). Redaction goes by key name: a password inside a URL under an ordinary key is not caught. On 0.8.20, <code>stone_routes</code> lists the two routes of a controller as children of its prefix, with methods that read <code>[max-depth]</code>; the next release lists one entry per method and path (pull request #413, merged).",
-        "<strong>No route is a tool unless it says <code>mcp</code>,</strong> but <code>tools/list</code> shows every caller the whole catalogue; the guards act at call time. To keep the list private, protect the endpoint: <code>@Mcp({ route: { auth: true } })</code> answers an anonymous caller with <code>401</code>.",
+        "<strong>The view of your app is a snapshot,</strong> read-only, as of its last start under <code>stone dev</code>. <code>stone_routes</code> lists one entry per method and path, with the handler as <code>Class@action</code>. Redaction goes by key name: a password inside a URL under an ordinary key is not caught, and for the same reason a route’s own <code>auth</code> option reads <code>[redacted]</code>.",
+        "<strong>No route is a tool unless it says <code>mcp</code>,</strong> and <code>tools/list</code> shows a caller the tools their credentials can reach: an anonymous caller does not see a tool behind <code>auth</code>, a scope or an ability. A guard that cannot be asked without making the call, such as a rate limit, a validation or a middleware of yours, leaves its tool listed, and the call decides. To keep the endpoint itself private, protect it: <code>@Mcp({ route: { auth: true } })</code> answers an anonymous caller with <code>401</code>.",
         "<strong>A refusal is a message,</strong> not the structured list of failed fields."
       ]
     },

@@ -33,24 +33,85 @@
         {
           "name": "name",
           "type": "string",
-          "desc": "The application name, used in logs and tooling."
+          "desc": "The application name, used in logs and tooling.",
+          "default": "'Stone.js'"
         },
         {
-          "name": "logger",
-          "type": "{ level, ... }",
-          "default": "{ level: 'error' }",
-          "desc": "Logger configuration (see Logging)."
+          "name": "env",
+          "type": "'development' | 'production' | 'test'",
+          "desc": "The environment the app runs in. The CLI sets it for stone dev (see Environment).",
+          "default": "'production'"
         },
         {
           "name": "debug",
           "type": "boolean",
-          "default": "false",
-          "desc": "Verbose diagnostics and richer error output."
+          "desc": "A debug application: the console logger writes every level, whatever the logger level says, and a React error page carries the error message instead of only its name.",
+          "default": "false"
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "desc": "The application secret. The HTTP adapters sign cookies with it when stone.http.cookie.secret is not set."
+        },
+        {
+          "name": "logger",
+          "type": "{ level, useTimestamp, resolver }",
+          "desc": "Logger configuration (see Logging).",
+          "default": "{ level: 'error' }"
+        },
+        {
+          "name": "adapter",
+          "type": "object",
+          "desc": "Which of the stacked adapters this process runs: alias, platform or current (see Superposition & collapse)."
         },
         {
           "name": "providers",
           "type": "MixedServiceProvider[]",
-          "desc": "Service providers to register."
+          "desc": "Service providers to register. They are added to the core provider and to the ones declared with @Provider, never replacing them.",
+          "default": "[CoreServiceProvider]"
+        },
+        {
+          "name": "services",
+          "type": "array",
+          "desc": "Services to register, in addition to the ones declared with @Service.",
+          "default": "[]"
+        },
+        {
+          "name": "listeners / subscribers",
+          "type": "array",
+          "desc": "Event listeners and subscribers to register, in addition to the decorated ones.",
+          "default": "[]"
+        },
+        {
+          "name": "aliases",
+          "type": "{ [alias]: Class }",
+          "desc": "Another name for a registered class.",
+          "default": "{}"
+        },
+        {
+          "name": "kernel",
+          "type": "object",
+          "desc": "Kernel settings: middleware, skipMiddleware, eventHandler, errorHandlers, responseResolver."
+        },
+        {
+          "name": "blueprint",
+          "type": "object",
+          "desc": "The build pipeline: middleware and defaultMiddlewarePriority (see Blueprint middleware)."
+        },
+        {
+          "name": "lifecycleHooks",
+          "type": "object",
+          "desc": "Hook listeners, by hook name (see Hooks)."
+        },
+        {
+          "name": "liveConfigurations",
+          "type": "array",
+          "desc": "Configurations that run again for every event (see Configuration)."
+        },
+        {
+          "name": "timezone, locale, fallback_locale",
+          "type": "string",
+          "desc": "Accepted, with the defaults UTC, en and en, but nothing in the framework reads them today."
         }
       ]
     },

@@ -16,9 +16,24 @@ const TaskService = ({ config }) => ({
   pageSize: config.get('stone.tasks.pageSize', 20)
 })
 
-export const services = defineService(TaskService, { alias: 'tasks', singleton: true })
-=== c03 skip: fragment: a member or statement shown outside its class or file ===
-constructor ({ container }) {
-  this.tasks = container.resolve('tasks')          // by alias
-  this.mailer = container.make(MailerService)      // by class
+// A factory service: it receives the bindings and returns the service.
+export const taskService = defineService(TaskService, { alias: 'tasks', isFactory: true })
+=== c04 compile ===
+import { IContainer, Service } from '@stone-js/core'
+
+interface TaskService { list: () => string[] }
+interface Mailer { send: (to: string) => void }
+
+// Not registered anywhere: it is built where it is asked for.
+class MailerService implements Mailer { send (to: string): void { /* ... */ } }
+
+@Service({ alias: 'digest' })
+export class DigestService {
+  private readonly tasks: TaskService
+  private readonly mailer: Mailer
+
+  constructor ({ container }: { container: IContainer }) {
+    this.tasks = container.make<TaskService>('tasks')           // bound: by alias or by class, or it throws
+    this.mailer = container.resolve<Mailer>(MailerService)      // not bound yet: bound and built on the spot
+  }
 }

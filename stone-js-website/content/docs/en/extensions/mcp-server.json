@@ -8,6 +8,12 @@
   "lead": "Your routes become tools an AI agent can call. One endpoint appears, no route changes, and a tool call arrives at its route as an ordinary request: the same rate limit, the same authentication, the same authorization, the same validation.",
   "blocks": [
     {
+      "type": "callout",
+      "kind": "note",
+      "title": "Not the development server",
+      "body": "This module, <code>@stone-js/mcp</code>, is a part of your <em>running application</em>: an endpoint that serves your routes as tools to the agents that use the product. It is not <code>@stone-js/mcp-dev</code>, the <code>stone mcp</code> command that serves the framework and your project's structure to the coding agent that <em>builds</em> it. The two share a protocol and nothing else, and an application can have either, both or neither. See <link to=\"/docs/extensions/mcp\">the MCP dev server</link>."
+    },
+    {
       "type": "h2",
       "id": "install",
       "text": "Install"

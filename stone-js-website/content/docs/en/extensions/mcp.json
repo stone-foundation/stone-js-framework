@@ -70,6 +70,112 @@
     },
     {
       "type": "h2",
+      "id": "set-up-your-assistant",
+      "text": "Set up your assistant in one command"
+    },
+    {
+      "type": "p",
+      "text": "<code>--init</code> alone writes <code>.mcp.json</code> and nothing else. Name your assistant and the same command sets up everything it needs, inside your project:"
+    },
+    {
+      "type": "code",
+      "snippet": "m01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "For each assistant it does three things. It <strong>registers the server</strong> in the assistant's own project config, as a merge that keeps your other servers, your formatting and your line endings. It <strong>copies the Stone.js skills</strong> of this package into the assistant's skills folder, discovered when you run the command, so a skill added in a later version is installed too. And it <strong>writes a context file</strong>, the one the assistant reads at the start of a session, with what it needs to work on this project: the application, its <code>@stone-js/*</code> modules and adapters, the scripts and <code>stone test</code>, where the skills are, the tools of this server and a list of pitfalls. It is built from your <code>package.json</code>, your <code>tsconfig.json</code> and the framework's own knowledge, with no network."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Flag",
+        "MCP server entry",
+        "Skills",
+        "Context file"
+      ],
+      "rows": [
+        [
+          "<code>--claude</code>",
+          "<code>.mcp.json</code>",
+          "<code>.claude/skills/</code>",
+          "<code>CLAUDE.md</code>"
+        ],
+        [
+          "<code>--cursor</code>",
+          "<code>.cursor/mcp.json</code>",
+          "<code>.cursor/skills/</code>",
+          "<code>.cursor/rules/stone-js.mdc</code>"
+        ],
+        [
+          "<code>--codex</code>",
+          "<code>.codex/config.toml</code>",
+          "<code>.agents/skills/</code>",
+          "<code>AGENTS.md</code>"
+        ],
+        [
+          "<code>--copilot</code>",
+          "<code>.mcp.json</code>",
+          "<code>.github/skills/</code>",
+          "<code>.github/copilot-instructions.md</code>"
+        ],
+        [
+          "<code>--gemini</code>",
+          "<code>.gemini/settings.json</code>",
+          "<code>.gemini/skills/</code>",
+          "<code>GEMINI.md</code>"
+        ],
+        [
+          "<code>--antigravity</code>",
+          "<code>.agents/mcp_config.json</code>",
+          "<code>.agents/skills/</code>",
+          "<code>AGENTS.md</code>"
+        ],
+        [
+          "<code>--agents</code>",
+          "<code>.mcp.json</code>",
+          "<code>.agents/skills/</code>",
+          "<code>AGENTS.md</code>"
+        ],
+        [
+          "<code>--all</code>",
+          "every row above",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Flags combine (<code>--claude --cursor</code>), and a file that two assistants share is written once. <code>--agents</code> is the neutral choice: <code>AGENTS.md</code> and <code>.agents/skills/</code> are read by several assistants, so it covers one that has no flag of its own. A flag without <code>--init</code> is an error, not something silently ignored."
+    },
+    {
+      "type": "p",
+      "text": "What it will and will not touch:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Only files inside your project.</strong> A path that leaves it, through a symlink as well, is refused, and nothing you wrote is ever deleted.",
+        "<strong>The context file stays yours.</strong> The command owns one block between <code>&lt;!-- stone-js:begin ... --&gt;</code> and <code>&lt;!-- stone-js:end --&gt;</code>. What is above and below it is never touched; a file with no block gets one appended; damaged markers are refused, not guessed at.",
+        "<strong>Skills carry a stamp.</strong> Each installed skill folder holds a <code>.stone-js-install.json</code> with the version and a hash of every file it copied. A folder with the stamp is updated, a file you edited in it is kept and reported, and a folder without the stamp (a skill of the same name that you wrote) is skipped, unless you add <code>--force</code>, which replaces only the files this package ships.",
+        "<strong>Running it twice changes nothing.</strong> The second run says <code>unchanged</code> for every file. Run it again after you upgrade <code>@stone-js/mcp-dev</code> to refresh the skills and the managed block.",
+        "<strong>It decides before it writes.</strong> If any target is refused, nothing is written and the exit code is not 0. <code>--dry-run</code> prints what would be created, updated, skipped or refused, and writes nothing."
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "m02",
+      "file": "terminal",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "Restart your assistant session after the first install. Claude Code asks you to approve a project server from <code>.mcp.json</code> the first time, and Codex reads <code>.codex/config.toml</code> only for a project you marked as trusted: to register the server for yourself, run <code>codex mcp add stone -- npx stone mcp</code>. Windsurf has no flag yet: <code>--agents</code> covers its context file and its skills, and you register the server in its own settings."
+    },
+    {
+      "type": "h2",
       "id": "framework-knowledge-tools",
       "text": "Framework-knowledge tools"
     },
@@ -99,7 +205,7 @@
         {
           "name": "stone_best_practices",
           "type": "()",
-          "desc": "Conventions and anti-patterns, with rationale."
+          "desc": "The pitfalls (each as never X, always Y, with its reason and proof), then the framework conventions."
         },
         {
           "name": "stone_gaps",
@@ -112,6 +218,15 @@
           "desc": "The full agent brief (llms-full.txt)."
         }
       ]
+    },
+    {
+      "type": "h3",
+      "id": "pitfalls-never-x-always-y",
+      "text": "Pitfalls: never X, always Y"
+    },
+    {
+      "type": "p",
+      "text": "A model that has not seen Stone.js writes the API it expects, not the one that exists, and the mistakes are specific and repeatable: <code>event.get('body')</code> taken for the request body, a route declared on the application class, a service injected by type, a test run with bare <code>vitest</code>. They are written once, as at most fifteen entries each made of a <code>never</code>, an <code>always</code>, a reason and the file that proves it, and three readers draw on that one list: the Pitfalls section of the context file that <code>--init</code> writes, the <code>stone_best_practices</code> tool and the brief, <code>stone_brief</code>. They cannot drift apart."
     },
     {
       "type": "h2",
@@ -170,6 +285,11 @@
           "name": "stone_describes",
           "type": "()",
           "desc": "Which application the answers describe, and how the server knows."
+        },
+        {
+          "name": "stone_check",
+          "type": "()",
+          "desc": "The checks of <code>stone check</code>, answered from the configuration the running application published. Run <code>stone dev</code> once; without it the tool says to run <code>stone check --json</code>."
         }
       ]
     },
@@ -209,6 +329,129 @@
     {
       "type": "p",
       "text": "Publishing is on outside production and off in it, since nothing there reads it. Override it either way with <code>mcpDev: { publishContext: true }</code>."
+    },
+    {
+      "type": "h2",
+      "id": "check-the-application",
+      "text": "Check the application"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone check</code> validates the Blueprint and the project, and tells you, or your coding assistant, what is wrong and what to do about it. It starts nothing: the application is assembled the way <code>stone dev</code> assembles it, and the adapter that would listen is replaced by one that does nothing, so no port is bound and no event is read, whatever adapters the application has."
+    },
+    {
+      "type": "code",
+      "snippet": "m03",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Every finding has the same six fields: a stable <code>code</code> (<code>STONE_CHECK_...</code>, safe to match on), a <code>severity</code> (<code>error</code>, <code>warning</code> or <code>info</code>), a <code>message</code>, a <code>fix</code> (one sentence naming the exact thing to add or change), a <code>docs</code> path on this site and <code>where</code> (a blueprint key, a file, a package or a route)."
+    },
+    {
+      "type": "code",
+      "snippet": "m04",
+      "file": "terminal",
+      "lang": "text"
+    },
+    {
+      "type": "p",
+      "text": "The exit code is <code>0</code> when the application passes, <code>1</code> when it has an error (or a warning, under <code>--strict</code>) and <code>2</code> when the check could not run, because the build failed for instance. <code>--json</code> prints one document on stdout and nothing else (what the build prints goes to stderr); its shape is <code>check.schema.json</code>, exported as <code>@stone-js/mcp-dev/check.schema.json</code>, with a <code>schemaVersion</code> of <code>1</code> to which fields are only ever added."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Code",
+        "Severity",
+        "What it finds"
+      ],
+      "rows": [
+        [
+          "<code>STONE_CHECK_NO_ADAPTER</code>",
+          "error",
+          "The application registers no adapter."
+        ],
+        [
+          "<code>STONE_CHECK_NO_DEFAULT_ADAPTER</code>",
+          "error",
+          "Several adapters are registered and none is the default."
+        ],
+        [
+          "<code>STONE_CHECK_NO_EVENT_HANDLER</code>",
+          "error",
+          "No main event handler is declared."
+        ],
+        [
+          "<code>STONE_CHECK_DUPLICATE_ROUTE</code>",
+          "error",
+          "Two routes share a method, a path, a domain and a protocol."
+        ],
+        [
+          "<code>STONE_CHECK_ROUTE_WITHOUT_HANDLER</code>",
+          "error",
+          "A route declares neither an action nor a <code>redirect</code>."
+        ],
+        [
+          "<code>STONE_CHECK_ROUTE_WITHOUT_PATH</code>",
+          "error",
+          "A route or a group has no <code>path</code>: the router drops it, and what is inside it, without an error."
+        ],
+        [
+          "<code>STONE_CHECK_LEGACY_DECORATORS</code>",
+          "error",
+          "A transformer emitted legacy decorators, which the framework refuses."
+        ],
+        [
+          "<code>STONE_CHECK_BOOT_FAILED</code>",
+          "error",
+          "The application could not be assembled for another reason."
+        ],
+        [
+          "<code>STONE_CHECK_TSCONFIG_DECORATORS</code>",
+          "error",
+          "Decorators are used and <code>tsconfig.json</code> does not set <code>experimentalDecorators: true</code>, which is for the type checker only."
+        ],
+        [
+          "<code>STONE_CHECK_TEST_RUNNER_DECORATORS</code>",
+          "error",
+          "The <code>test</code> script runs Vitest directly on decorated code, so it emits legacy decorators."
+        ],
+        [
+          "<code>STONE_CHECK_UNKNOWN_KEY</code>",
+          "warning",
+          "A <code>stone.*</code> key is one slip away from a real one (<code>stone.kernal</code>)."
+        ],
+        [
+          "<code>STONE_CHECK_ROUTE_OPTION_TYPO</code>",
+          "warning",
+          "A route option nothing reads is one slip away from one that something does (<code>validate</code> for <code>validation</code>)."
+        ],
+        [
+          "<code>STONE_CHECK_MODULE_NOT_ACTIVATED</code>",
+          "warning",
+          "A <code>@stone-js/*</code> module is in <code>package.json</code> and the application never turns it on."
+        ],
+        [
+          "<code>STONE_CHECK_REFLECT_METADATA</code>",
+          "warning",
+          "<code>reflect-metadata</code> is installed or imported, and Stone.js never reads it."
+        ],
+        [
+          "<code>STONE_CHECK_NO_TEST_SCRIPT</code>",
+          "warning",
+          "<code>package.json</code> has no <code>test</code> script."
+        ],
+        [
+          "<code>STONE_CHECK_INCOMPLETE</code>",
+          "info",
+          "The application could not be assembled, so the checks that need the whole blueprint were skipped."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The rules only speak when they are sure: a setting is called a typo only when it is one or two letters away from a known one, and a decorator in a comment is not a decorator. In CI, <code>npx stone check --strict</code> fails the build on any finding above <code>info</code>; for your assistant, tell it to run <code>stone check --json</code> after every change and to read <code>findings[].fix</code>."
     },
     {
       "type": "h2",
