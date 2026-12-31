@@ -92,12 +92,12 @@ export function getType (value: IncomingMessage | string, fallback: string = 'te
  * Get message content charset.
  *
  * @param value - The incoming message or content type string.
- * @param fallback - Fallback charset if parsing fails.
+ * @param fallback - Fallback charset when the content type names none, or cannot be parsed.
  * @returns The charset of the message.
  */
 export function getCharset (value: IncomingMessage | string, fallback: string = 'utf-8'): string {
   try {
-    return contentType.parse(value).parameters.charset
+    return contentType.parse(value).parameters.charset ?? fallback
   } catch {
     return fallback
   }

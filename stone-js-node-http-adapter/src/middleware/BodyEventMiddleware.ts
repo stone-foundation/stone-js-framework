@@ -5,7 +5,7 @@ import bodyParser from 'co-body'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice } from '@stone-js/http-core'
+import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice, requestBodyKind, parseRequestBody } from '@stone-js/http-core'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
@@ -15,7 +15,6 @@ import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../decla
  */
 interface HttpBodyOptions {
   limit: string
-  defaultType: string
   defaultCharset: string
 }
 
@@ -143,39 +142,34 @@ export class BodyEventMiddleware {
       return { body: {} }
     }
 
-    const defaultOptions = { limit: '100kb', defaultType: 'text/plain', defaultCharset: 'utf-8' }
-    const { defaultType, defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
+    const defaultOptions = { limit: '100kb', defaultCharset: 'utf-8' }
+    const { defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
     const limit = bytes.parse(rawLimit) ?? 100000
     const length = message.headers['content-length']
     const encoding = getCharset(message, defaultCharset)
+    const contentType = message.headers['content-type']
+    const kind = requestBodyKind(contentType)
 
     try {
-      switch (typeIs(message, ['urlencoded', 'json', 'text', 'bin']) ?? defaultType) {
-        case 'bin': {
-          const buffer = await rawBody(message, { length, limit })
-          return { body: buffer, rawBody: buffer }
-        }
-        case 'json': {
-          const { parsed, raw } = await bodyParser.json(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        case 'text': {
-          const { parsed, raw } = await bodyParser.text(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        case 'urlencoded': {
-          const { parsed, raw } = await bodyParser.form(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        default:
-          return { body: {} }
+      // A type nobody reads is left on the stream: the handler gets `{}`.
+      if (kind === 'other') { return { body: {} } }
+
+      // What is read here is the stream: the limit, the inflation and the charset are its business.
+      // What the bytes mean is the same rule on every platform, written once in `@stone-js/http-core`.
+      if (kind === 'bin') {
+        const buffer = await rawBody(message, { length, limit })
+        return { body: parseRequestBody(contentType, buffer), rawBody: buffer }
       }
+
+      const text = await bodyParser.text(message, { limit, encoding })
+      return { body: parseRequestBody(contentType, text), rawBody: text }
     } catch (error: any) {
       this.explainBodyTooLarge(error, limit)
-      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste. The body
-      // the parser kept on the error is not part of it: it is the client's, and an error travels to loggers.
+      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste. Neither the
+      // message of `@stone-js/http-core` nor the one the stream parser gives holds a byte of the body, and the
+      // body the parser kept on the error is not part of it: it is the client's, and an error travels to loggers.
       if (typeof error === 'object' && error !== null) { delete error.body }
-      throw new NodeHttpAdapterError(`Failed to parse the request body: ${describeBodyFailure(error)}`, { cause: error })
+      throw new NodeHttpAdapterError(`Failed to parse the request body: ${String(error?.message ?? error)}`, { cause: error })
     }
   }
 
@@ -199,26 +193,6 @@ export class BodyEventMiddleware {
       what: 'the body is too large'
     }))
   }
-}
-
-/**
- * What went wrong with a body, in words that carry none of it.
- *
- * A parser says more than where it stopped: V8 quotes the text around a mistake in JSON
- * (`Unexpected token 'h', "hunter2-se"... is not valid JSON`), and `co-body` keeps the whole body on
- * the error it throws (`error.body`). A line written to the log with either of those is a line that
- * holds a password or a token a client sent, so the log gets the position of the mistake and nothing
- * the client wrote. Any other failure (a body too large) says what it says.
- *
- * @param error - What the body parser threw.
- * @returns The message of the failure, without any part of the body.
- */
-function describeBodyFailure (error: any): string {
-  if (!(error instanceof SyntaxError)) { return String(error?.message ?? error) }
-
-  const position = /at position \d+(?: \(line \d+ column \d+\))?/.exec(error.message)?.[0]
-
-  return position === undefined ? 'the body is not valid JSON' : `the body is not valid JSON ${position}`
 }
 
 /**

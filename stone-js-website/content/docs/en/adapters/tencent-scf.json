@@ -61,36 +61,44 @@
     },
     {
       "type": "p",
-      "text": "The adapter reads the body for you, according to the request's <code>Content-Type</code>, with nothing to add to your configuration:"
+      "text": "The adapter reads the body for you, according to the request's <code>Content-Type</code>, with nothing to add to your configuration. Every HTTP adapter reads a body by this one rule, written once in <code>@stone-js/http-core</code>, so the same request gives the same <code>event.body</code> on every platform."
     },
     {
       "type": "table",
       "head": [
         "The request",
-        "<code>event.body</code> in your handler"
+        "<code>event.getBody()</code> in your handler"
       ],
       "rows": [
         [
-          "<code>application/json</code>",
-          "the parsed value (<code>{}</code> when the body is empty)"
+          "<code>application/json</code> and any <code>+json</code> type (<code>application/vnd.api+json</code>, <code>application/problem+json</code>)",
+          "the parsed object or array. A body that is not valid JSON, a JSON scalar such as <code>5</code> or a key that would poison a prototype (<code>__proto__</code>) is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
         ],
         [
           "<code>application/x-www-form-urlencoded</code>",
-          "a <code>URLSearchParams</code>"
+          "a plain object, one key per field name. A name that comes twice gives an array of its values. Names are not paths: <code>user[name]</code> is the key <code>user[name]</code>, not a nested object"
         ],
         [
-          "<code>text/*</code>",
+          "<code>text/*</code> (<code>text/plain</code>, <code>text/csv</code>, <code>text/html</code>...)",
           "a string"
         ],
         [
-          "binary (<code>application/octet-stream</code>, base64 encoded by the gateway)",
-          "a <code>Buffer</code> with the exact bytes"
+          "<code>application/octet-stream</code>",
+          "a <code>Buffer</code> with the exact bytes (base64 encoded by the gateway)"
+        ],
+        [
+          "<code>multipart/form-data</code>",
+          "<code>415 Unsupported Media Type</code>, unless <code>MetaFilesEventMiddleware</code> is among the adapter middleware"
+        ],
+        [
+          "any other type, or none (<code>application/xml</code>, <code>image/png</code>...)",
+          "<code>{}</code>"
         ]
       ]
     },
     {
       "type": "p",
-      "text": "The untouched payload stays on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error. The failure is still logged."
+      "text": "The untouched payload stays on <code>event.metadata.rawBody</code> (a string, or a <code>Buffer</code> for a binary body). Text is decoded with the charset the request declares (<code>application/json; charset=iso-8859-1</code>), and with <code>stone.http.body.defaultCharset</code> (<code>utf-8</code> by default) when it declares none. A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error. The failure is still logged, and the line never repeats a byte of the body."
     },
     {
       "type": "table",
@@ -100,18 +108,22 @@
       ],
       "rows": [
         [
-          "A JSON body that is not valid JSON",
+          "A body that is not valid JSON, a JSON scalar, or a JSON key that would poison a prototype",
           "<code>400 Bad Request</code>"
         ],
         [
-          "A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default)",
+          "A body larger than <code>stone.http.body.limit</code> (<code>100kb</code> by default), measured on the bytes",
           "<code>413 Payload Too Large</code>"
+        ],
+        [
+          "A charset nothing can decode, or a multipart body when nothing parses uploads",
+          "<code>415 Unsupported Media Type</code>"
         ]
       ]
     },
     {
       "type": "p",
-      "text": "The error is a <code>TencentScfHttpAdapterError</code>, so an error handler registered for it receives these two cases; it carries a <code>statusCode</code>, which is what a custom handler should read. To accept larger bodies, raise the limit:"
+      "text": "The error is a <code>TencentScfHttpAdapterError</code>, so an error handler registered for it receives these cases; it carries a <code>statusCode</code>, which is what a custom handler should read. To accept larger bodies, raise the limit:"
     },
     {
       "type": "codetabs",

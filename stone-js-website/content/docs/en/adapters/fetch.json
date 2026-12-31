@@ -138,7 +138,7 @@
     },
     {
       "type": "p",
-      "text": "The adapter reads the whole request body once, in memory, and exposes the untouched text on <code>event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body). It parses two kinds of body into <code>event.body</code>:"
+      "text": "The adapter reads the whole request body once, in memory (up to <code>stone.http.body.limit</code>), and exposes the untouched payload on <code>event.metadata.rawBody</code> (text for a UTF-8 text body, a <code>Uint8Array</code> otherwise). Every HTTP adapter reads a body by this one rule, written once in <code>@stone-js/http-core</code>, so the same request gives the same <code>event.body</code> on every platform. It works with zero configuration:"
     },
     {
       "type": "table",
@@ -148,24 +148,40 @@
       ],
       "rows": [
         [
-          "<code>application/json</code> or <code>+json</code>",
-          "the object or array as it is, or <code>{ value }</code> when the JSON is a scalar: a number, a string, a boolean or <code>null</code>"
+          "<code>application/json</code> and any <code>+json</code> type (<code>application/vnd.api+json</code>, <code>application/problem+json</code>)",
+          "the parsed object or array. A body that is not valid JSON, a JSON scalar such as <code>5</code> or a key that would poison a prototype (<code>__proto__</code>) is answered <code>400 Bad Request</code>. An empty body gives <code>{}</code>"
         ],
         [
           "<code>application/x-www-form-urlencoded</code>",
-          "a plain object of string fields"
+          "a plain object, one key per field name. A name that comes twice gives an array of its values. Names are not paths: <code>user[name]</code> is the key <code>user[name]</code>, not a nested object"
         ],
         [
-          "any other type, text or binary",
-          "<code>{}</code>: the payload is on <code>event.metadata.rawBody</code>"
+          "<code>text/*</code> (<code>text/plain</code>, <code>text/csv</code>, <code>text/html</code>...)",
+          "a string"
+        ],
+        [
+          "<code>application/octet-stream</code>",
+          "a <code>Uint8Array</code> with the exact bytes"
+        ],
+        [
+          "<code>multipart/form-data</code>",
+          "<code>{}</code>: there is no upload middleware on this adapter, the bytes are on <code>event.metadata.rawBody</code> (or read them with <code>request.formData()</code> from <code>event.source.rawEvent</code>)"
+        ],
+        [
+          "any other type, or none (<code>application/xml</code>, <code>image/png</code>...)",
+          "<code>{}</code>"
         ]
       ]
     },
     {
+      "type": "p",
+      "text": "Text is decoded with the charset the request declares (<code>application/json; charset=iso-8859-1</code>), and with <code>stone.http.body.defaultCharset</code> (<code>utf-8</code> by default) when it declares none. A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: <code>400</code> for a JSON body that is not valid JSON or is a scalar, <code>413</code> for a body larger than the limit (<code>100kb</code> by default), <code>415</code> for a charset nothing can decode. The failure is logged, and the line never repeats a byte of the body."
+    },
+    {
       "type": "callout",
       "kind": "important",
-      "title": "No size limit, no body error, and a client address you have to trust",
-      "body": "The adapter reads only <code>stone.http.cookie.options</code> and <code>stone.http.cookie.secret</code> from the <code>stone.http.*</code> keys: <code>stone.http.body.limit</code>, <code>stone.http.proxies</code> and <code>stone.http.hosts.trusted</code> have no effect here. A body of any size is read, a JSON body that does not parse reaches your handler as <code>{}</code> with the text on <code>rawBody</code> (no <code>400</code>), and the platform is the one that bounds the size of a request. <code>event.ip</code> is the first address of the first of these headers that is present: <code>cf-connecting-ip</code>, <code>x-real-ip</code>, <code>x-forwarded-for</code>. The adapter does not check that the platform wrote it, so use it for rate limiting only on a platform that overwrites those headers."
+      "title": "A client address you have to trust",
+      "body": "The adapter reads <code>stone.http.body.limit</code>, <code>stone.http.body.defaultCharset</code>, <code>stone.http.cookie.options</code> and <code>stone.http.cookie.secret</code> from the <code>stone.http.*</code> keys; <code>stone.http.proxies</code> and <code>stone.http.hosts.trusted</code> have no effect here. <code>event.ip</code> is the first address of the first of these headers that is present: <code>cf-connecting-ip</code>, <code>x-real-ip</code>, <code>x-forwarded-for</code>. The adapter does not check that the platform wrote it, so use it for rate limiting only on a platform that overwrites those headers."
     },
     {
       "type": "callout",

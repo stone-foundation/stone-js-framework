@@ -180,7 +180,7 @@ async function readChunks (body: ChunkedBody, limit: number): Promise<Uint8Array
 }
 
 /**
- * The body, read once: text for a textual content type, bytes otherwise.
+ * The body, read once: text for a textual content type in UTF-8, bytes otherwise.
  *
  * Once, because a Web request body is single-shot: reading it twice throws, and an adapter that read
  * it to sniff a type would leave nothing for the handler.
@@ -209,9 +209,25 @@ export async function readRawBody (request: WebRequestLike, limit?: number): Pro
 
   if (buffer.byteLength === 0) { return undefined }
 
-  return isTextualContentType(request.headers.get('content-type') ?? undefined)
+  const type = request.headers.get('content-type') ?? undefined
+
+  // Text is decoded here only when it is UTF-8, the charset of the Web. Bytes that declare another
+  // charset are handed over as bytes, for whoever reads the body to decode them with that charset.
+  return isTextualContentType(type) && isUtf8(type)
     ? new TextDecoder().decode(buffer)
     : buffer
+}
+
+/**
+ * Whether a content type says its text is UTF-8, or says nothing about it.
+ *
+ * @param contentType - The `content-type` header value.
+ * @returns False when it names another charset.
+ */
+function isUtf8 (contentType: string | undefined): boolean {
+  const charset = /;\s*charset="?([^;"\s]+)"?/i.exec(contentType ?? '')?.[1]
+
+  return charset === undefined || /^utf-?8$/i.test(charset)
 }
 
 /**

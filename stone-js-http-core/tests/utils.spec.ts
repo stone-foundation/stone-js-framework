@@ -238,6 +238,12 @@ describe('Utility Functions', () => {
     it('should use the default fallback when none is provided', () => {
       expect(getCharset('invalid-content-type')).toBe('utf-8')
     })
+
+    it('should return the fallback when a valid content type names no charset', () => {
+      // This is what `stone.http.body.defaultCharset` is: the charset assumed for a body that names none.
+      expect(getCharset('application/json', 'iso-8859-1')).toBe('iso-8859-1')
+      expect(getCharset(new MockIncomingMessage({ 'content-type': 'text/plain' }), 'iso-8859-1')).toBe('iso-8859-1')
+    })
   })
 
   describe('isIpTrusted', () => {

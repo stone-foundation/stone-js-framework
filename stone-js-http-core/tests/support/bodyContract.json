@@ -1,0 +1,262 @@
+{
+  "about": "The same request, as every HTTP adapter must read it. Each adapter test builds the raw event of its own platform from these cases and checks what the handler received (`body`, as JSON, or `bytes`) or the status it was refused with. `bodyBase64` carries bytes that are not UTF-8 text. `plainObject` asks for an object whose prototype is Object.prototype. `limit` is stone.http.body.limit.",
+  "cases": [
+    {
+      "name": "a JSON object",
+      "contentType": "application/json",
+      "body": "{\"a\":1,\"b\":[true,null],\"c\":{\"d\":\"é\"}}",
+      "expect": {
+        "body": {
+          "a": 1,
+          "b": [
+            true,
+            null
+          ],
+          "c": {
+            "d": "é"
+          }
+        }
+      }
+    },
+    {
+      "name": "a JSON array",
+      "contentType": "application/json",
+      "body": "[1,\"two\",{\"three\":3}]",
+      "expect": {
+        "body": [
+          1,
+          "two",
+          {
+            "three": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "JSON with a charset parameter",
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"ok\":true}",
+      "expect": {
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "a +json type",
+      "contentType": "application/vnd.api+json",
+      "body": "{\"data\":{\"id\":\"1\"}}",
+      "expect": {
+        "body": {
+          "data": {
+            "id": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "problem+json",
+      "contentType": "application/problem+json",
+      "body": "{\"title\":\"x\"}",
+      "expect": {
+        "body": {
+          "title": "x"
+        }
+      }
+    },
+    {
+      "name": "JSON in latin1",
+      "contentType": "application/json; charset=iso-8859-1",
+      "bodyBase64": "eyJuYW1lIjoiY2Fm6SJ9",
+      "expect": {
+        "body": {
+          "name": "café"
+        }
+      }
+    },
+    {
+      "name": "an empty JSON body",
+      "contentType": "application/json",
+      "body": "",
+      "expect": {
+        "body": {}
+      }
+    },
+    {
+      "name": "a JSON number",
+      "contentType": "application/json",
+      "body": "5",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "a JSON string",
+      "contentType": "application/json",
+      "body": "\"just text\"",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "JSON null",
+      "contentType": "application/json",
+      "body": "null",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "a scalar in a +json type",
+      "contentType": "application/vnd.api+json",
+      "body": "true",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "truncated JSON",
+      "contentType": "application/json",
+      "body": "{\"a\":",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "JSON with trailing text",
+      "contentType": "application/json",
+      "body": "{\"a\":1} tail",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "JSON with a __proto__ key",
+      "contentType": "application/json",
+      "body": "{\"__proto__\":{\"admin\":true}}",
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "a form",
+      "contentType": "application/x-www-form-urlencoded",
+      "body": "a=1&b=x%20y&tag=a+b",
+      "expect": {
+        "body": {
+          "a": "1",
+          "b": "x y",
+          "tag": "a b"
+        },
+        "plainObject": true
+      }
+    },
+    {
+      "name": "a form with a repeated name",
+      "contentType": "application/x-www-form-urlencoded",
+      "body": "tag=a&tag=b&tag=c&one=1",
+      "expect": {
+        "body": {
+          "tag": [
+            "a",
+            "b",
+            "c"
+          ],
+          "one": "1"
+        }
+      }
+    },
+    {
+      "name": "a form is read flat, names are not paths",
+      "contentType": "application/x-www-form-urlencoded; charset=utf-8",
+      "body": "user[name]=ann&a.b=1",
+      "expect": {
+        "body": {
+          "user[name]": "ann",
+          "a.b": "1"
+        }
+      }
+    },
+    {
+      "name": "a form field called __proto__",
+      "contentType": "application/x-www-form-urlencoded",
+      "body": "__proto__=x&a=1",
+      "expect": {
+        "body": {
+          "a": "1"
+        },
+        "plainObject": true
+      }
+    },
+    {
+      "name": "plain text",
+      "contentType": "text/plain",
+      "body": "hello, world",
+      "expect": {
+        "body": "hello, world"
+      }
+    },
+    {
+      "name": "CSV text",
+      "contentType": "text/csv; charset=utf-8",
+      "body": "a,b\n1,2",
+      "expect": {
+        "body": "a,b\n1,2"
+      }
+    },
+    {
+      "name": "binary",
+      "contentType": "application/octet-stream",
+      "bodyBase64": "AP8QgA==",
+      "expect": {
+        "bytes": [
+          0,
+          255,
+          16,
+          128
+        ]
+      }
+    },
+    {
+      "name": "a type nobody reads (XML)",
+      "contentType": "application/xml",
+      "body": "<a/>",
+      "expect": {
+        "body": {}
+      }
+    },
+    {
+      "name": "no content type",
+      "contentType": null,
+      "body": "a=1",
+      "expect": {
+        "body": {}
+      }
+    },
+    {
+      "name": "no body",
+      "contentType": null,
+      "body": "",
+      "expect": {
+        "body": {}
+      }
+    },
+    {
+      "name": "multipart with no parser to read it",
+      "contentType": "multipart/form-data; boundary=stone",
+      "body": "--stone\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--stone--\r\n",
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "name": "a body over stone.http.body.limit",
+      "contentType": "application/json",
+      "body": "{\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "limit": "1kb",
+      "expect": {
+        "status": 413
+      }
+    }
+  ]
+}

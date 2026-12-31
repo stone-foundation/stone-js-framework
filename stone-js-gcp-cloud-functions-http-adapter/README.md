@@ -77,7 +77,20 @@ functions.http('stone', await stoneApp({ modules: [Application] }).run())
 
 ### Request bodies
 
-The Functions Framework consumes the request stream before your handler runs and hands it the already-parsed `body` and the untouched `rawBody`. The adapter reads both, so JSON, form and text bodies work with zero configuration: `event.body` is the parsed value (an object for JSON and form bodies, a string for text), or a `Buffer` of the exact bytes for a binary body such as `application/octet-stream`. The payload as the client sent it stays available as text on `event.metadata.rawBody` (webhook signature verification, etc.). That text is the bytes decoded as UTF-8, so for a binary body read the exact bytes from `event.body` or from `event.source.rawEvent.rawBody`.
+The Functions Framework consumes the request stream before your handler runs and keeps the untouched bytes on `rawBody`. The adapter reads those bytes by the rule every HTTP adapter shares, whatever the framework's own body parser made of them, with nothing to add to your configuration:
+
+| The request | `event.body` in your handler |
+| ----------- | ---------------------------- |
+| `application/json` and any `+json` type | the parsed object or array. A body that is not valid JSON, a JSON scalar or a key that would poison a prototype (`__proto__`) is a `400`. An empty body gives `{}` |
+| `application/x-www-form-urlencoded` | a plain object, one key per field name. A name that comes twice gives an array. Names are not paths: `user[name]` is a key, not a nested object |
+| `text/*` | a string |
+| `application/octet-stream` | a `Buffer` with the exact bytes |
+| `multipart/form-data` | `415`, unless `MetaFilesEventMiddleware` is among the adapter middleware |
+| any other type, or none | `{}` |
+
+Every HTTP adapter reads a body by this one rule, written once in `@stone-js/http-core`. Text is decoded with the charset the request declares, and with `stone.http.body.defaultCharset` (`utf-8`) when it declares none.
+
+A body the client sent that cannot be read is answered as the client's mistake, before your handler runs: `400` for a JSON body that is not valid JSON or is a scalar, `413` for a body larger than `stone.http.body.limit` (`100kb` by default), `415` for a charset nothing can decode or a multipart body nothing parses. The payload as the client sent it stays available as text on `event.metadata.rawBody` (webhook signature verification, etc.). That text is the bytes decoded as UTF-8, so for a binary body read the exact bytes from `event.body` or from `event.source.rawEvent.rawBody`.
 
 ## Deploy
 

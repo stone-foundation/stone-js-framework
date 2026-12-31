@@ -75,12 +75,26 @@ export const AppConfig = defineConfig({
 
 ### Request bodies
 
-The adapter reads the body according to its `Content-Type` (JSON, text, urlencoded, binary). A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error:
+The adapter reads the body according to the request's `Content-Type`, with nothing to add to your configuration:
+
+| The request | `event.body` in your handler |
+| ----------- | ---------------------------- |
+| `application/json` and any `+json` type | the parsed object or array. A body that is not valid JSON, a JSON scalar or a key that would poison a prototype (`__proto__`) is a `400`. An empty body gives `{}` |
+| `application/x-www-form-urlencoded` | a plain object, one key per field name. A name that comes twice gives an array. Names are not paths: `user[name]` is a key, not a nested object |
+| `text/*` | a string |
+| `application/octet-stream` | a `Buffer` (base64 encoded by API Gateway) with the exact bytes |
+| `multipart/form-data` | `415`, unless `MetaFilesEventMiddleware` is among the adapter middleware |
+| any other type, or none | `{}` |
+
+Every HTTP adapter reads a body by this one rule, written once in `@stone-js/http-core`. Text is decoded with the charset the request declares, and with `stone.http.body.defaultCharset` (`utf-8`) when it declares none.
+
+A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error:
 
 | The request | The adapter answers |
 | ----------- | ------------------- |
-| A JSON body that is not valid JSON | `400 Bad Request` |
+| A body that is not valid JSON, a JSON scalar, or a JSON key that would poison a prototype | `400 Bad Request` |
 | A body larger than `stone.http.body.limit` (`100kb` by default) | `413 Payload Too Large` |
+| A charset nothing can decode, or a multipart body when nothing parses uploads | `415 Unsupported Media Type` |
 
 ## What It Enables
 

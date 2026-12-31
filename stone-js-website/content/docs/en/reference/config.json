@@ -45,16 +45,6 @@
           "Detailed errors with stack traces. Off by default."
         ],
         [
-          "stone.locale / fallback_locale",
-          "string",
-          "Active and fallback locale. Both default to \"en\"."
-        ],
-        [
-          "stone.timezone",
-          "string",
-          "Default timezone. Defaults to \"UTC\"."
-        ],
-        [
           "stone.logger",
           "object",
           "Logger settings, e.g. { level: \"info\" }."
@@ -276,12 +266,12 @@
         [
           "stone.http.body.limit",
           "string",
-          "The largest request body an HTTP adapter reads, as a size such as <code>'1mb'</code>. Defaults to <code>100kb</code>. A larger body is answered <code>413 Payload Too Large</code> on the Node, AWS Lambda and Tencent SCF HTTP adapters; not every HTTP adapter reads this key, and the adapter pages say which do (<link to=\"/docs/adapters/aws-lambda\">AWS Lambda</link>, <link to=\"/docs/adapters/tencent-scf\">Tencent SCF</link>). Set it in a configuration step (a <code>@Configuration</code> class or <code>defineConfig</code>), which runs after the blueprints merge: the same value in the <code>@StoneApp</code> options is overridden by the adapter's default when <code>@NodeHttp</code> is declared above <code>@StoneApp</code>. A refusal by the limit is explained in the log, at the <code>info</code> level: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>."
+          "The largest request body an HTTP adapter reads, as a size such as <code>'1mb'</code>. Defaults to <code>100kb</code>. A larger body is answered <code>413 Payload Too Large</code>, on every HTTP adapter. Set it in a configuration step (a <code>@Configuration</code> class or <code>defineConfig</code>), which runs after the blueprints merge: the same value in the <code>@StoneApp</code> options is overridden by the adapter's default when <code>@NodeHttp</code> is declared above <code>@StoneApp</code>. A refusal by the limit is explained in the log, at the <code>info</code> level: see <link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>."
         ],
         [
           "stone.http.body.defaultCharset",
           "string",
-          "The charset assumed for a request body whose <code>Content-Type</code> names none. Defaults to <code>utf-8</code>. Read by the Node HTTP, AWS Lambda HTTP and Tencent SCF HTTP adapters."
+          "The charset assumed for a request body whose <code>Content-Type</code> names none. Defaults to <code>utf-8</code>. Read by every HTTP adapter."
         ],
         [
           "stone.http.cors",
@@ -346,7 +336,7 @@
         [
           "stone.http.allowMethodOverride",
           "boolean",
-          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form or JSON body. On by default; <code>false</code> keeps every request as it was sent. Read by the Node HTTP and Google Cloud Functions HTTP adapters. See <link to=\"/docs/adapters/node-http#method-override\">Forms and method override</link>."
+          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form or JSON body. Off by default: an opt-in, <code>true</code> turns it on and <code>false</code> keeps every request as it was sent. Only a <code>POST</code> is ever overridden, and only to one of those three methods. Read by the Node HTTP, Google Cloud Functions HTTP, AWS Lambda HTTP and Tencent SCF HTTP adapters. See <link to=\"/docs/adapters/node-http#method-override\">Forms and method override</link>."
         ],
         [
           "stone.http.files.upload",
@@ -397,19 +387,19 @@
         ],
         [
           "AWS Lambda HTTP",
-          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>files.upload</code>"
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>"
         ],
         [
           "Tencent SCF HTTP",
-          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>files.upload</code>"
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>"
         ],
         [
           "Google Cloud Functions HTTP",
-          "<code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>, <code>files.download</code>, and <code>body</code> only when you add its body middleware (the Functions Framework parses the body otherwise)"
+          "<code>body</code>, <code>cookie</code>, <code>proxies</code>, <code>hosts.trusted</code>, <code>allowMethodOverride</code>, <code>files.upload</code>, <code>files.download</code>"
         ],
         [
           "Fetch, Azure Functions HTTP, Alibaba FC HTTP",
-          "<code>cookie</code> only: no body limit, no trusted proxies, no trusted hosts"
+          "<code>body</code>, <code>cookie</code>: no trusted proxies, no trusted hosts"
         ]
       ]
     },

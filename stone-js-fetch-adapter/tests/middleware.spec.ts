@@ -44,9 +44,8 @@ describe('IncomingEventMiddleware', () => {
     expect(data.metadata.rawBody).toBe('{"name":"Bob"}')
   })
 
-  it('wraps a non-object JSON body under `value`', async () => {
-    const data = await build(new Request('https://api.test/', { method: 'POST', body: '42', headers: { 'content-type': 'application/json' } }))
-    expect(data.body).toEqual({ value: 42 })
+  it('refuses a JSON body that is a scalar, with a 400', async () => {
+    await expect(build(new Request('https://api.test/', { method: 'POST', body: '42', headers: { 'content-type': 'application/json' } }))).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('parses a URL-encoded body', async () => {
@@ -54,10 +53,12 @@ describe('IncomingEventMiddleware', () => {
     expect(data.body).toEqual({ a: '1', b: '2' })
   })
 
-  it('tolerates a malformed JSON body (falls back to empty, keeps rawBody)', async () => {
-    const data = await build(new Request('https://api.test/', { method: 'POST', body: '{bad', headers: { 'content-type': 'application/json' } }))
-    expect(data.body).toEqual({})
-    expect(data.metadata.rawBody).toBe('{bad')
+  it('refuses a malformed JSON body with a 400 that quotes nothing of it', async () => {
+    const failure = await (build(new Request('https://api.test/', { method: 'POST', body: '{bad', headers: { 'content-type': 'application/json' } }))).catch((error: any) => error)
+
+    expect(failure.statusCode).toBe(400)
+    expect(failure.message).toMatch(/^The request body is not valid JSON/)
+    expect(failure.message).not.toContain('bad')
   })
 
   it('leaves body empty when there is none', async () => {
