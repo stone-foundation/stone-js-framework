@@ -25,8 +25,9 @@ const COLLIDES = [
   /^[ \t]*\[[ \t]*mcp_servers[ \t]*\.[ \t]*(?:stone|"stone"|'stone')[ \t]*\./m,
   // `mcp_servers = { ... }`: every server written inline.
   /^[ \t]*mcp_servers[ \t]*=/m,
-  // `mcp_servers.stone.command = ...`: the server written with dotted keys.
-  /^[ \t]*mcp_servers[ \t]*\.[ \t]*(?:stone|"stone"|'stone')\b/m
+  // `mcp_servers.stone.command = ...`: the server written with dotted keys. A bare name has to end
+  // there (`stonex` is another server), and a quoted one ends with its quote.
+  /^[ \t]*mcp_servers[ \t]*\.[ \t]*(?:stone\b|"stone"|'stone')/m
 ]
 
 /** The block that declares the server in a TOML file. */

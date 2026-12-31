@@ -533,6 +533,11 @@ describe('Codex project configuration (TOML)', () => {
     ['mcp_servers\t=\t{}\n'],
     ['mcp_servers.stone.command = "x"\n'],
     ['mcp_servers . stone = { command = "x" }\n'],
+    ['mcp_servers."stone".command = "x"\n'],
+    ["mcp_servers.'stone'.command = \"x\"\n"],
+    ['mcp_servers."stone" = { command = "x" }\n'],
+    ["  mcp_servers . 'stone' . command = \"x\"\n"],
+    ['model = "x"\nmcp_servers."stone".args = ["a"]\n'],
     ['mcp_servers.stone={}\n'],
     ['[mcp_servers.stone.env]\nA = "1"\n'],
     ['[ mcp_servers . stone . env ]\n'],
@@ -572,6 +577,11 @@ describe('Codex project configuration (TOML)', () => {
     ['[mcp_servers.stone_x]\n'],
     ['mcp_servers.stonex = 1\n'],
     ['mcp_servers.stone_x = 1\n'],
+    ['mcp_servers."stonex".command = "x"\n'],
+    ["mcp_servers.'stone_x'.command = \"x\"\n"],
+    ['mcp_servers."other".command = "x"\n'],
+    ['mcp_servers."Stone".command = "x"\n'],
+    ['key = "mcp_servers.\\"stone\\".command"\n'],
     ['key = "mcp_servers = {}"\n'],
     ['']
   ])('appends its block to a file that holds %j, which does not collide', (other) => {
