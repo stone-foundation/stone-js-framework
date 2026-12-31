@@ -324,6 +324,15 @@ NodeHttpAdapterContext
       await this.executeEventHandlerHooks('onInit', eventHandler)
       return await this.sendEventThroughDestination(context, eventHandler)
     } catch (error: any) {
+      // Once the status line has gone out (a stream that failed halfway), there is no answer left to
+      // write: building one throws again, and nothing says why the response was cut. The connection
+      // is closed, so the client sees a truncated body rather than one that looks complete.
+      if (rawResponse.headersSent) {
+        this.logger.error(error?.message ?? 'The response failed after it had started.', { error })
+        rawResponse.destroy()
+        return rawResponse
+      }
+
       const rawResponseBuilder = await this.handleError(error, context)
       return await this.buildRawResponse({ ...context, rawResponseBuilder })
     }
