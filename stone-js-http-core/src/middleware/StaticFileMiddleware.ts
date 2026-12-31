@@ -13,7 +13,7 @@ import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone
  * @param path - Any path.
  * @returns The path to compare.
  */
-const normalize = (path: string): string => resolve(path).split('\\').join('/')
+const normalize = (path: string): string => resolve(path).replaceAll('\\', '/')
 
 /**
  * A path or pattern as a case-insensitive regular expression over normalized paths.
@@ -29,7 +29,7 @@ const normalize = (path: string): string => resolve(path).split('\\').join('/')
 const toMatcher = (pattern: string): RegExp => {
   const source = normalize(pattern)
     .split('**')
-    .map((part) => part.split('*').map((text) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&')).join('[^/]*'))
+    .map((part) => part.split('*').map((text) => text.replace(/[.+^${}()|[\]\\?]/g, String.raw`\$&`)).join('[^/]*'))
     .join('.*')
 
   return new RegExp(`^${source}$`, 'i')
