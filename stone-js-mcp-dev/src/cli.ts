@@ -85,7 +85,7 @@ export function mcpDevCliPlugin (): StoneCliPlugin {
 
     blueprintMiddleware: mcpDevPluginMiddleware,
 
-    onPrepare: async (context: StonePluginContext): Promise<void> => {
+    onPrepare: (context: StonePluginContext): void => {
       // Only while developing: a production artifact must carry none of this.
       if (!DEV_COMMANDS.includes(context.command)) { return }
 

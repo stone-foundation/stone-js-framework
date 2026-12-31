@@ -36,6 +36,17 @@ describe('the MCP dev CLI plugin', () => {
     expect(context.addModule).not.toHaveBeenCalled()
   })
 
+  it('lets a failure of the build reach the step that runs the hook, which awaits it', async () => {
+    const context = makeContext('dev')
+    context.writeFile = vi.fn(() => { throw new Error('disk full') })
+
+    // The CLI awaits every hook inside an async step: whether the hook is synchronous or not, a throw
+    // in it is a rejection of that step, never an exception that escapes it.
+    const step = async (): Promise<void> => { await mcpDevCliPlugin().onPrepare?.(context) }
+
+    await expect(step()).rejects.toThrow('disk full')
+  })
+
   it('injects a hook that publishes, and restates nothing', () => {
     // The redaction rules and the file format stay in the package; the generated module only wires
     // them into the app that is running.
