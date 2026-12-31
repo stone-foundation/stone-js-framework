@@ -33,6 +33,7 @@ export class RawResponseWrapper implements IRawResponseWrapper<ReactNativeRespon
    * @returns The platform response.
    */
   async respond (): Promise<ReactNativeResponse> {
-    return this.options?.render?.()
+    // The effect answers a value or a promise (`Promiseable`): resolving it gives both one shape to await.
+    return await Promise.resolve(this.options?.render?.())
   }
 }
