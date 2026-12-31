@@ -94,6 +94,52 @@
     },
     {
       "type": "h3",
+      "id": "two-levels-of-test",
+      "text": "Two levels: the whole app, or one component"
+    },
+    {
+      "type": "p",
+      "text": "A frontend application is tested at one of two levels. They answer different questions, so pick by the question, not by habit."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Level",
+        "Helper",
+        "It asserts on",
+        "Use it when"
+      ],
+      "rows": [
+        [
+          "Integration",
+          "<code>createTestApp()</code> from <code>@stone-js/testing</code>",
+          "The response the application gives for a URL: its status, its headers, <code>response.html()</code>.",
+          "The question is what a caller receives: a route, its middleware, its data, the page that comes back."
+        ],
+        [
+          "Component",
+          "<code>renderPage()</code> from <code>@stone-js/use-react/testing</code>",
+          "The DOM that Testing Library renders for one view.",
+          "The question is what one view shows for the data and the services it is given, and how it reacts to a click."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "<code>renderPage()</code> boots the application in memory with <code>createTestApp()</code>, so <code>bindings</code> substitutes a service exactly as above, then mounts the element you give it under the context a page gets: the real container, router and event. A component that calls <code>useService()</code>, <code>useData()</code> or <code>useRoute()</code> is tested without a server and without parsing an HTML string. It ships no assertion library, matcher or snapshot format: query the result with Testing Library."
+    },
+    {
+      "type": "code",
+      "snippet": "c13",
+      "file": "tests/Welcome.spec.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "p",
+      "text": "A component test needs a DOM, which Vitest does not provide by default. Ask for it once in <code>stone.config.mjs</code> with <code>vitest: { environment: 'happy-dom' }</code>, as in the configuration shown in <em>One config file, tests included</em> below, and install <code>@testing-library/react</code> next to <code>@stone-js/testing</code>. The <link to=\"/docs/frontend/components#testing-a-view-with-renderpage\">Components</link> page shows <code>renderPage()</code> with a route name, a loader's data and a substituted service."
+    },
+    {
+      "type": "h3",
       "id": "substituting-a-dependency",
       "text": "Substituting a dependency"
     },
