@@ -367,6 +367,28 @@ describe('what the rules do with the unusual', () => {
     expect(findings[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', docs: '/docs/start/troubleshooting', where: 'RangeError' })
   })
 
+  it.each(['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'])('does not take the error code %j, a member every object has, for one it knows', (code) => {
+    const findings = check({ complete: true, failure: { name: 'Error', message: 'boom', code } }, bare)
+
+    expect(findings).toEqual([{
+      code: 'STONE_CHECK_BOOT_FAILED',
+      severity: 'error',
+      message: 'The application could not be assembled: boom',
+      fix: 'Fix the error the message names, then run `stone check` again.',
+      docs: '/docs/start/troubleshooting',
+      where: 'Error'
+    }])
+  })
+
+  it.each([
+    ['STONE_ROUTER_DUPLICATE_ROUTE', 'STONE_CHECK_DUPLICATE_ROUTE'],
+    ['STONE_ROUTER_NO_HANDLER', 'STONE_CHECK_ROUTE_WITHOUT_HANDLER'],
+    ['STONE_NO_EVENT_HANDLER', 'STONE_CHECK_NO_EVENT_HANDLER'],
+    ['STONE_LEGACY_DECORATORS', 'STONE_CHECK_LEGACY_DECORATORS']
+  ])('still knows the error code %s', (code, finding) => {
+    expect(check({ complete: true, failure: { name: 'Error', message: 'boom', code } }, bare)[0].code).toBe(finding)
+  })
+
   it('names the route a handler is missing from when the router says which, and falls back when it does not', () => {
     const named = check({ complete: true, failure: { name: 'RouterError', message: 'no handler', code: 'STONE_ROUTER_NO_HANDLER', metadata: { where: '/orphan' } } }, bare)
     const unnamed = check({ complete: true, failure: { name: 'RouterError', message: 'no handler', code: 'STONE_ROUTER_NO_HANDLER' } }, bare)

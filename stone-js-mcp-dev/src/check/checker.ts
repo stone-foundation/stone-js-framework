@@ -274,7 +274,8 @@ const couldNotBeAssembled: CheckRule = (snapshot) => {
 
   if (failure === undefined) { return [] }
 
-  const known = failure.code === undefined ? undefined : BOOT_FAILURES[failure.code]
+  // An own entry only: `constructor` or `__proto__` is a member of every object, not a code we know.
+  const known = failure.code !== undefined && Object.hasOwn(BOOT_FAILURES, failure.code) ? BOOT_FAILURES[failure.code] : undefined
 
   if (known !== undefined) { return [{ ...known(failure), severity: 'error' }] }
 
