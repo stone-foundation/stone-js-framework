@@ -231,6 +231,13 @@ describe('where the explorer looks for the document', () => {
     expect(html).not.toContain('"/openapi.json"')
   })
 
+  it('serves the explorer with the digest of the files it loads', () => {
+    // What the page serves to every visitor, from the handler that answers `/docs`.
+    const html = handlerWith({}).docs({} as any)
+
+    expect(html).toMatch(/<script src="https:\/\/unpkg\.com\/swagger-ui-dist@5\.\d+\.\d+\/swagger-ui-bundle\.js" integrity="sha384-[^"]+" crossorigin="anonymous">/)
+  })
+
   it('lets a document hosted elsewhere be stated outright', () => {
     const html = handlerWith({ swaggerUi: { specUrl: 'https://cdn.example.test/api.json' } }, routerAt('/v1/openapi.json')).docs({} as any)
 
