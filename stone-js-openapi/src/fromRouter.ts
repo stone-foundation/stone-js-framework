@@ -559,7 +559,7 @@ function listsItems (route: RouteLike, itemPaths: Set<string>): boolean {
 
   const shape = shapeOf(route)
 
-  return shape.length > 0 && shape[shape.length - 1] !== ':' && itemPaths.has([...shape, ':'].join('/'))
+  return shape.length > 0 && shape.at(-1) !== ':' && itemPaths.has([...shape, ':'].join('/'))
 }
 
 /**
