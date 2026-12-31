@@ -74,8 +74,8 @@ export class Kernel<
   OutgoingResponseType extends OutgoingResponse
 > implements ILifecycleAdapterEventHandler<IncomingEventType, OutgoingResponseType> {
   private readonly container: Container
-  private readonly blueprint: IBlueprint
   private readonly eventEmitter: EventEmitter
+  private readonly processBlueprint: IBlueprint
   private readonly providers: Set<IServiceProvider>
   private readonly registeredProviders: Set<IServiceProvider>
   private readonly bootedProviders: Map<IServiceProvider, Promise<void>>
@@ -83,6 +83,7 @@ export class Kernel<
   private readonly middleware: Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
   private readonly resolvedErrorHandlers: Record<string, IErrorHandler<IncomingEventType, OutgoingResponseType>>
 
+  private blueprint: IBlueprint
   private resolvedEventHandler?: IEventHandler<IncomingEventType, OutgoingResponseType>
 
   /**
@@ -108,6 +109,7 @@ export class Kernel<
 
     this.providers = new Set()
     this.blueprint = blueprint
+    this.processBlueprint = blueprint
     this.container = container
     this.resolvedErrorHandlers = {}
     this.eventEmitter = eventEmitter
@@ -124,6 +126,7 @@ export class Kernel<
    * Note: Execution order is important here, never change it.
    */
   public async onInit (): Promise<void> {
+    this.isolateLiveConfigurations()
     this.registerBaseBindings()
 
     await this.runLiveConfigurations()
@@ -516,8 +519,28 @@ export class Kernel<
   }
 
   /**
+   * Give the event its own Blueprint when the application declares live configurations.
+   *
+   * A live configuration runs for each event and writes what it needs for that event. The Blueprint
+   * of the process is shared by every event, so writing on it would carry a key set while answering
+   * one event over to the next, and append to a list once more for each event for as long as the
+   * process lives. The live configurations work on a copy instead: the container binds that copy,
+   * so every provider and handler of the event reads it, and the Blueprint of the process stays as it
+   * was built. Without a live configuration there is nothing to isolate and nothing is copied.
+   *
+   * @private
+   */
+  private isolateLiveConfigurations (): void {
+    const liveConfigurations = this.processBlueprint.get<MixedConfiguration[]>('stone.liveConfigurations', [])
+
+    this.blueprint = liveConfigurations.length > 0
+      ? Config.create(this.processBlueprint.all() as Record<PropertyKey, unknown>)
+      : this.processBlueprint
+  }
+
+  /**
    * Run live configurations.
-   * Live configurations are loaded at each request.
+   * Live configurations are loaded at each request, on the Blueprint of that request.
    */
   private async runLiveConfigurations (): Promise<void> {
     const liveConfigurations = this.blueprint.get<MixedConfiguration[]>('stone.liveConfigurations', [])

@@ -24,6 +24,9 @@ const createKernel = (blueprint?: IBlueprint): Kernel<TestEvent, TestResponse> =
   return Kernel.create({ blueprint: config, container, eventEmitter })
 }
 
+/** The Blueprint the container of the kernel's event holds, the one providers and handlers read. */
+const eventBlueprintOf = (kernel: Kernel<TestEvent, TestResponse>): IBlueprint => (kernel as any).container.make('blueprint')
+
 describe('Kernel', () => {
   describe('create', () => {
     it('should create a Kernel instance with valid options', () => {
@@ -133,7 +136,10 @@ describe('Kernel', () => {
       const kernel = createKernel(config)
       await kernel.onInit()
 
-      expect(config.get('stone.test.config')).toBe(true)
+      // What the live configuration writes belongs to the event: the container hands it out, the
+      // Blueprint of the process stays as it was built.
+      expect(eventBlueprintOf(kernel).get('stone.test.config')).toBe(true)
+      expect(config.has('stone.test.config')).toBe(false)
     })
 
     it('should run class-based live configuration', async () => {
@@ -149,7 +155,8 @@ describe('Kernel', () => {
       const kernel = createKernel(config)
       await kernel.onInit()
 
-      expect(config.get('stone.test.config')).toBe(true)
+      expect(eventBlueprintOf(kernel).get('stone.test.config')).toBe(true)
+      expect(config.has('stone.test.config')).toBe(false)
     })
   })
 
@@ -543,7 +550,8 @@ describe('Kernel', () => {
     await kernel.onInit()
 
     expect(fn).toHaveBeenCalledOnce()
-    expect(config.get('stone.live.executed')).toBe(true)
+    expect(eventBlueprintOf(kernel).get('stone.live.executed')).toBe(true)
+    expect(config.has('stone.live.executed')).toBe(false)
   })
 
   it('should execute response lifecycle hooks', async () => {
