@@ -36,7 +36,7 @@ export class RateLimitServiceProvider implements IServiceProvider {
 
     this.container
       .instanceIf(RateLimitManager, manager)
-      .alias(RateLimitManager, ['rateLimit', 'rateLimiter'])
+      .alias(RateLimitManager, ['rateLimitManager', 'rateLimit', 'rateLimiter'])
   }
 
   /**
