@@ -41,9 +41,10 @@ export const TaskScreen = ({ tasks }) => ({
 })
 
 export const TaskScreenBlueprint = definePage(TaskScreen, { path: '/tasks/:id' })
-=== c03 skip: a file of the reader's own project (./Splash is not shown) ===
+=== c03 compile ===
 import { StoneNativeApp } from '@stone-js/use-react-native'
-import { Splash } from './Splash'
+
+const Splash = () => null   // your own view, shown until the first route has resolved
 
 export default function App () {
   return <StoneNativeApp fallback={<Splash />} />
@@ -60,12 +61,19 @@ export default function App () {
 === c06 compile ===
 import { useNavigate, useGoBack } from '@stone-js/use-react-native'
 
-const navigate = useNavigate()
+export function useTaskNavigation () {
+  const navigate = useNavigate()
+  const { goBack, canGoBack } = useGoBack()
 
-navigate('/tasks/42')                                 // push a screen
-navigate('/tasks/42', 'replace')                      // swap the current one
-navigate('/sign-in', 'reset')                         // start again, leaving no history
-navigate({ name: 'tasks.show', params: { id: 42 } })  // by route name
+  return {
+    canGoBack,
+    goBack,                                                     // false when there is nowhere to go
+    open: (id: number) => navigate('/tasks/' + id),             // push a screen
+    swap: (id: number) => navigate('/tasks/' + id, 'replace'),  // swap the current one
+    signIn: () => navigate('/sign-in', 'reset'),                // start again, leaving no history
+    show: (id: number) => navigate({ name: 'tasks.show', params: { id } })   // by route name
+  }
+}
 === c07 skip: needs expo, which the workspace does not install ===
 const { getDefaultConfig } = require('expo/metro-config')
 const { withStone } = require('@stone-js/use-react-native/metro')
@@ -97,3 +105,23 @@ const app = await createTestApp({ platform: REACT_NATIVE_PLATFORM })
 const response = await app.send(makeIncomingBrowserEvent({ url: 'myapp://tasks/42' }))
 
 expect(response.statusCode).toBe(200)
+=== c12 ===
+stone dev native                    # expo start
+stone dev native --platform ios     # expo start --platform ios
+stone build native --platform ios   # expo export --platform ios
+=== c13 compile ===
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      // Under Node there is no React Native: resolve it to inert identifiers.
+      'react-native': fileURLToPath(new URL('./tests/stubs/react-native.ts', import.meta.url))
+    }
+  },
+  test: {
+    // createTestApp() imports your modules at run time: let Vite transform them.
+    server: { deps: { inline: ['@stone-js/testing'] } }
+  }
+})
