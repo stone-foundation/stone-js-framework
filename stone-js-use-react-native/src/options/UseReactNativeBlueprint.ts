@@ -1,5 +1,4 @@
 import { ScreenStack } from '../ScreenStack'
-import { StoneBlueprint } from '@stone-js/core'
 import { MetaNativeRuntime } from '../NativeRuntime'
 import { UseReactBlueprint } from '@stone-js/use-react-core'
 import { metaUseReactNativeBlueprintMiddleware } from '../middleware/BlueprintMiddleware'
@@ -48,8 +47,3 @@ export const useReactNativeBlueprint: UseReactNativeBlueprint = {
     }
   } as unknown as UseReactNativeBlueprint['stone']
 } as unknown as UseReactNativeBlueprint
-
-/**
- * Alias kept for symmetry with the web renderer's internal blueprint name.
- */
-export const internalUseReactNativeBlueprint: StoneBlueprint = useReactNativeBlueprint as unknown as StoneBlueprint
