@@ -147,8 +147,17 @@ export class ProcessManager {
    *
    * Synchronous, because it runs inside an `exit` handler, where nothing asynchronous completes.
    * That rules out a graceful stop and a wait: this is the net under `stop()`, not a replacement.
+   *
+   * It never raises. A handler of `exit` that throws replaces the way the process was leaving by an
+   * uncaught exception, and one child that cannot be killed must not spare the others.
    */
   private killRemaining (): void {
-    this.alive.forEach((child) => child.kill('SIGKILL'))
+    this.alive.forEach((child) => {
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // Nothing left to do for this one: the process is already on its way out.
+      }
+    })
   }
 }

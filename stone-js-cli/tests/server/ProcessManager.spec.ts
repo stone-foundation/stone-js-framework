@@ -255,6 +255,25 @@ describe('ProcessManager', () => {
       expect(running.kill).toHaveBeenCalledWith('SIGKILL')
     })
 
+    it('never raises on the way out, and a child that cannot be killed does not spare the others', () => {
+      // An `exit` handler that throws turns the way the process was leaving into an uncaught exception.
+      const unkillable = new FakeChild()
+      unkillable.kill = vi.fn(() => { throw new TypeError('child.kill is not a function') })
+      const running = new FakeChild()
+      spawnMock.mockReturnValueOnce(unkillable).mockReturnValueOnce(running)
+
+      const first = ProcessManager.create({ command: 'node', args: [] })
+      first.start()
+      const second = ProcessManager.create({ command: 'node', args: [] })
+      second.start()
+
+      const [leaveFirst, leaveSecond] = handlersOf(onceSpy, 'exit').slice(-2)
+
+      expect(() => { leaveFirst(); leaveSecond() }).not.toThrow()
+      expect(unkillable.kill).toHaveBeenCalledWith('SIGKILL')
+      expect(running.kill).toHaveBeenCalledWith('SIGKILL')
+    })
+
     it('still kills a child whose stop is under way when the process is forced out', () => {
       const child = new FakeChild()
       spawnMock.mockReturnValue(child)
