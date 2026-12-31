@@ -36,9 +36,9 @@ const places = (items: string[]): string => items.length <= 3 ? items.join(', ')
 
 /** The platform an adapter names, or a phrase for one that names none (or names it with something that is not text). */
 const platformName = ({ platform }: Record<string, unknown>): string =>
-  typeof platform === 'object' || typeof platform === 'function' || typeof platform === 'symbol' || platform === undefined
-    ? 'an adapter with no platform'
-    : String(platform)
+  typeof platform === 'string' || typeof platform === 'number' || typeof platform === 'boolean' || typeof platform === 'bigint'
+    ? String(platform)
+    : 'an adapter with no platform'
 
 /** What an error says about where it is and what to read, as text. */
 const hint = (failure: BootFailure, key: 'docs' | 'where', fallback: string): string => {

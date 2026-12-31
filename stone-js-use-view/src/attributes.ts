@@ -47,6 +47,16 @@ function hasStringForm (value: object): value is WithStringForm {
 }
 
 /**
+ * An object that has a string form of its own, written as that string.
+ *
+ * @param value - The object, which `hasStringForm` accepted.
+ * @returns Its string form.
+ */
+function writtenAs (value: WithStringForm): string {
+  return String(value)
+}
+
+/**
  * The string a value of a head descriptor is written as, or `undefined` when there is none to write.
  *
  * A missing value has no string. A string, a number or an object that has a string form of its own
@@ -60,9 +70,13 @@ function hasStringForm (value: object): value is WithStringForm {
  */
 export function stringFormOf (value: unknown): string | undefined {
   if (typeof value === 'object' || typeof value === 'function') {
-    return value !== null && hasStringForm(value) ? String(value) : undefined
+    return value !== null && hasStringForm(value) ? writtenAs(value) : undefined
   }
-  return isUnset(value) ? undefined : String(value)
+  // What is left is `undefined` (no value) or a primitive, and a primitive always has a string.
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ||
+    typeof value === 'bigint' || typeof value === 'symbol'
+    ? String(value)
+    : undefined
 }
 
 /**
