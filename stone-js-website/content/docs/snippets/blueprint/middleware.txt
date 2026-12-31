@@ -16,7 +16,7 @@ export const withEdgeTuning = defineBlueprintMiddleware((context, next) => {
   // stone.adapters is a list: look for the adapter by its platform.
   const adapters = blueprint.get('stone.adapters', [])
   if (adapters.some((adapter) => adapter.platform === 'fetch')) {
-    blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+    blueprint.set('stone.cache.default', 'edge')   // the name of a store you configured
   }
   return next(context)
 })
@@ -43,8 +43,30 @@ export class WithEdgeTuning {
     // stone.adapters is a list: look for the adapter by its platform.
     const adapters = blueprint.get<Array<{ platform?: string }>>('stone.adapters', [])
     if (adapters.some((adapter) => adapter.platform === 'fetch')) {
-      blueprint.set('stone.cache.default', 'edge')   // adapt to what is already there
+      blueprint.set('stone.cache.default', 'edge')   // the name of a store you configured
     }
     return next(context)
   }
 }
+=== c05 compile ===
+import { BlueprintContext, ConfigMiddleware, IBlueprint, NextMiddleware } from '@stone-js/core'
+
+// Runs after the steps of default priority (10), and receives its params after `next`.
+@ConfigMiddleware({ priority: 20, params: ['tasks'] })
+export class AnnounceFeature {
+  handle (context: BlueprintContext, next: NextMiddleware<BlueprintContext, IBlueprint>, name: string) {
+    context.blueprint.set('stone.tasks.announced', name)
+    return next(context)
+  }
+}
+=== c06 compile ===
+import { defineBlueprintMiddleware } from '@stone-js/core'
+
+// The same step: the options are the second argument of the helper.
+export const announceFeature = defineBlueprintMiddleware(
+  (context, next, name) => {
+    context.blueprint.set('stone.tasks.announced', name)
+    return next(context)
+  },
+  { priority: 20, params: ['tasks'] }
+)

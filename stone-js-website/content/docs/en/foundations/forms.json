@@ -5,7 +5,7 @@
   },
   "eyebrow": "Foundations",
   "title": "The three forms",
-  "lead": "Nearly everything in Stone.js, handlers, services, middleware, listeners, can be written in three shapes: a class, a factory, or a plain function. The three are interchangeable, with one deliberate rule about the container that follows from what each shape is.",
+  "lead": "Most of what you write in Stone.js, handlers, middleware, error handlers, listeners, can take three shapes: a class, a factory, or a plain function. The three are interchangeable, with one deliberate rule about the container that follows from what each shape is. A few things need the container by nature, services, providers and loggers, and take only the first two.",
   "blocks": [
     {
       "type": "h2",
@@ -53,6 +53,108 @@
     {
       "type": "p",
       "text": "<strong>Providers</strong> always need the container, to register into it, so they forbid the function form: a provider is a class or a factory, never a plain function. Everywhere else, pick the form that fits, and switch freely as a piece of code grows from a pure function into something that needs a dependency."
+    },
+    {
+      "type": "h2",
+      "id": "which-forms-where",
+      "text": "Which forms where"
+    },
+    {
+      "type": "p",
+      "text": "Each helper is typed for the forms its kind of module can take. A module that needs the container to be built, a service, a provider, a logger, has no function form: a function that takes the container is a factory."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Module",
+        "Helper",
+        "Class",
+        "Factory",
+        "Function"
+      ],
+      "rows": [
+        [
+          "Event handler",
+          "<code>defineEventHandler</code>, route pairs",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Middleware",
+          "<code>defineMiddleware</code>",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Error handler",
+          "<code>defineErrorHandler</code>",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Event listener, subscriber",
+          "<code>defineEventListener</code>, <code>defineEventSubscriber</code>",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Adapter middleware, adapter error handler",
+          "<code>defineAdapterMiddleware</code>, <code>defineAdapterErrorHandler</code>",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Blueprint middleware",
+          "<code>defineBlueprintMiddleware</code>",
+          "yes",
+          "yes",
+          "yes"
+        ],
+        [
+          "Service",
+          "<code>defineService</code>",
+          "yes",
+          "yes",
+          "no"
+        ],
+        [
+          "Service provider",
+          "<code>defineServiceProvider</code>",
+          "yes",
+          "yes",
+          "no"
+        ],
+        [
+          "Logger",
+          "<code>defineLogger</code>",
+          "yes",
+          "yes",
+          "no"
+        ],
+        [
+          "Lifecycle hook",
+          "<code>defineHookListener</code>, <code>@Hook</code> on a method",
+          "a class, through <code>@Hook</code>",
+          "no",
+          "yes"
+        ],
+        [
+          "Configuration",
+          "<code>defineConfig</code>",
+          "no",
+          "no",
+          "a function, or <code>{ configure, afterConfigure }</code>"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A plain function and a factory look alike, so a factory says so: <code>{ isFactory: true }</code>. A class says <code>{ isClass: true }</code>. The decorators need neither, a decorator sits on a class."
     },
     {
       "type": "callout",

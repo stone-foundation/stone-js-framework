@@ -39,9 +39,9 @@
       "nameHeader": "Member",
       "rows": [
         {
-          "name": "Pipeline.create()",
-          "type": "<T, R>() => Pipeline",
-          "desc": "Start a pipeline."
+          "name": "Pipeline.create(options?)",
+          "type": "<T, R>(options?) => Pipeline",
+          "desc": "Start a pipeline. The options are a <code>resolver</code>, which turns a class, factory or alias pipe into something callable, and <code>hooks</code>, listeners for <code>onProcessingPipe</code> and <code>onPipeProcessed</code>."
         },
         {
           "name": ".send(passable)",
@@ -59,6 +59,11 @@
           "desc": "Add pipes to the ones already set."
         },
         {
+          "name": ".defaultPriority(n)",
+          "type": "(number) => this",
+          "desc": "The priority of a pipe that gives none (10 unless changed)."
+        },
+        {
           "name": ".via(method)",
           "type": "(name) => this",
           "desc": "The method to call on class pipes (default handle)."
@@ -72,8 +77,45 @@
           "name": ".sync(value?)",
           "type": "(boolean = true) => this",
           "desc": "Run synchronously: then returns the result itself, not a promise. Asynchronous by default."
+        },
+        {
+          "name": ".thenReturn()",
+          "type": "() => R",
+          "desc": "Like then, with no destination: the value that comes out of the last pipe."
+        },
+        {
+          "name": ".on(hook, listener)",
+          "type": "(name, fn | fn[]) => this",
+          "desc": "Listen to <code>onProcessingPipe</code> or <code>onPipeProcessed</code>: each receives <code>{ passable, instance, pipe, pipes }</code>."
         }
       ]
+    },
+    {
+      "type": "h3",
+      "id": "priority-and-parameters",
+      "text": "Priority, parameters and aliases"
+    },
+    {
+      "type": "p",
+      "text": "A pipe written as a bare function runs at the default priority. To place it, give an object instead: <code>{ module, priority, params, isClass, isFactory }</code>. The lowest priority runs first, and pipes of the same priority run in the order they were added. A module added twice runs once: it keeps the place of its first occurrence and takes the priority and parameters of its last. An alias counts by its name, so <code>'times:5'</code> and <code>'times:2'</code> are one pipe, the second."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "example.ts"
+    },
+    {
+      "type": "p",
+      "text": "A string is an alias, with parameters after a colon: <code>'throttle:60,1'</code> calls the pipe named <code>throttle</code> with <code>60</code> and <code>1</code> after <code>next</code> (numbers, <code>true</code>, <code>false</code> and <code>null</code> are converted, the rest stays text). The pipeline does not know what an alias means: the <code>resolver</code> option does, which is how the framework hands it the container."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "example.ts"
+    },
+    {
+      "type": "p",
+      "text": "Two mistakes are named. Sending nothing, or never calling <code>send</code>, fails with <code>No passable object has been set for this pipeline.</code>; a pipe the pipeline cannot turn into a function, an array handed to <code>through</code> for one, fails with <code>Cannot resolve this pipe</code> and the pipe in question. Both are a <code>PipelineError</code>."
     },
     {
       "type": "h3",

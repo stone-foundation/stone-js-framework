@@ -69,12 +69,12 @@
         {
           "name": "getBoolean(key, default?)",
           "type": "boolean",
-          "desc": "Parses true/false/1/0."
+          "desc": "Parses true or false, 1 or 0, in any case. yes, on and the like are refused."
         },
         {
           "name": "getUrl(key, default?)",
-          "type": "URL",
-          "desc": "Validates a URL."
+          "type": "string",
+          "desc": "Validates a URL and returns it as the string it was written: not a URL object."
         },
         {
           "name": "getEnum(key, values, default?)",
@@ -84,7 +84,7 @@
         {
           "name": "getJson(key, default?)",
           "type": "object",
-          "desc": "Parses a JSON value."
+          "desc": "Parses a JSON value. A malformed value throws, unless you gave a <code>{ default }</code> option: then the default answers silently."
         },
         {
           "name": "getArray(key, options?)",
@@ -97,11 +97,45 @@
           "desc": "A map of key:value entries. The format is below."
         },
         {
-          "name": "getEmail / getHost",
+          "name": "getEmail(key, default?)",
           "type": "string",
-          "desc": "Validate an email address or a host name."
+          "desc": "Validates an email address."
+        },
+        {
+          "name": "getHost(key, default?)",
+          "type": "string",
+          "desc": "Validates an IP address or a URL. A bare host name such as example.com is refused."
+        },
+        {
+          "name": "get(key, options?)",
+          "type": "T",
+          "desc": "The raw string, or the type named by <code>options.type</code>."
+        },
+        {
+          "name": "custom(key, validator, options?)",
+          "type": "T",
+          "desc": "Your own parser: <code>validator(key, value, options)</code> returns the value or throws an <code>EnvError</code>."
+        },
+        {
+          "name": "getEnv(key)",
+          "type": "string | undefined",
+          "desc": "The variable as the platform has it, with no validation."
+        },
+        {
+          "name": "isProd() / isNotProd() / isProduction() / isNotProduction()",
+          "type": "boolean",
+          "desc": "Whether <code>NODE_ENV</code> is <code>production</code> (or <code>prod</code>). Not <code>stone.env</code>: this one reads the process environment."
+        },
+        {
+          "name": "isTesting() / is(name)",
+          "type": "boolean",
+          "desc": "Whether <code>NODE_ENV</code> is <code>test</code> (or <code>testing</code>), or the name you give."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "Every getter takes a default (a value of the right type) or an options object: <code>default</code>, <code>optional</code>, <code>separator</code> for lists and maps, <code>enums</code>, and <code>format</code> for <code>getString</code>. A variable that is not set and has no default is <strong>required</strong>: reading it throws <code>EnvError: Value for X is required.</code> A plain object passed as the second argument is read as options, never as the default: for an object default write <code>{ default: { ... } }</code>."
     },
     {
       "type": "h2",

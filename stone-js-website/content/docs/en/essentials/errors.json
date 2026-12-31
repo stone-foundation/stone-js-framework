@@ -53,6 +53,38 @@
     },
     {
       "type": "h3",
+      "id": "which-handler-answers",
+      "text": "Which handler answers"
+    },
+    {
+      "type": "p",
+      "text": "The kernel looks a handler up by name, in this order, and the first one registered wins:"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "The <code>name</code> of the error, when it differs from its class name (the <code>this.name = 'TaskNotFoundError'</code> above).",
+        "The name of its class, then of each parent class up the chain: a handler for <code>RuntimeError</code> also answers <code>TaskNotFoundError</code>, unless one registered for <code>TaskNotFoundError</code> itself exists, which is looked up first.",
+        "The handler named <code>default</code>, the catch-all."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The <code>error</code> option is the name a handler answers for, and it is required: <code>@ErrorHandler</code> without it registers nothing. The HTTP layer registers a <code>default</code> of its own, which is how an error with no handler answers its status (or 500). Register yours to replace it, and own the mapping from then on: the default is what turns a <code>NotFoundError</code> into 404, so a replacement keeps the status an error carries."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c04",
+      "imp": "c05",
+      "file": "app/errors.ts"
+    },
+    {
+      "type": "p",
+      "text": "A kernel with no handler for an error, and no <code>default</code>, does not map it at all: the error goes to the adapter, whose own error handler answers."
+    },
+    {
+      "type": "h3",
       "id": "status-from-the-error",
       "text": "Status from the error"
     },

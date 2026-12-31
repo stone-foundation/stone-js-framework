@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "The two phases must stay separate. <code>register()</code> only declares bindings and must not resolve anything, because other providers may not have registered yet. Once all have, the kernel calls each <code>boot()</code>, where resolving is safe."
+      "text": "The two phases must stay separate. <code>register()</code> only declares bindings and must not resolve anything, because other providers may not have registered yet. Once all have, the kernel calls each <code>boot()</code>, where resolving is safe. All of it happens for every event, in that event's container."
     },
     {
       "type": "codetabs",
@@ -44,7 +44,7 @@
         {
           "name": "mustSkip()",
           "type": "() => Promiseable<boolean>",
-          "desc": "Return true to skip this provider in a context it does not apply to."
+          "desc": "Return true to skip this provider in a context it does not apply to. Asked first, before <code>register()</code>: a skipped provider neither registers nor boots."
         }
       ]
     },

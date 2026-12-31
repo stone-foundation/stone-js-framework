@@ -65,6 +65,10 @@
       "file": "app/Tasks.ts"
     },
     {
+      "type": "p",
+      "text": "<code>get</code> is the one door that reads a name wherever the value travelled: an HTTP event looks in the route parameters, then the body, then the query, then its metadata; a command looks in its parsed arguments. When you do know the event is HTTP and mean the body, <code>getBody</code>, <code>getParam</code> and <code>getUser</code> say so."
+    },
+    {
       "type": "h3",
       "id": "the-two-failure-modes-in-code",
       "text": "The two failure modes, in code"

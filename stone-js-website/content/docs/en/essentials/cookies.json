@@ -100,6 +100,15 @@
       "text": "A default only fills in what a cookie does not give. With the setting above, a cookie set with <code>{ path: '/app', httpOnly: false }</code> keeps its own path and its own <code>httpOnly</code>, and takes <code>SameSite=Strict</code> from the default; the <code>sameSite: CookieSameSite.Lax</code> of the example above goes out as <code>Lax</code>. An option given as <code>undefined</code> counts as not given, and a cookie cleared with <code>maxAge: -1</code> stays cleared. Put in it what should hold for all your cookies unless one says otherwise."
     },
     {
+      "type": "h3",
+      "id": "signing-cookies",
+      "text": "Signing cookies"
+    },
+    {
+      "type": "p",
+      "text": "Cookies are signed as soon as the application has a secret: <code>stone.http.cookie.secret</code>, or else <code>stone.secret</code> (the <code>secret</code> option of the application). Every cookie the response sets is then signed (<code>$$s$$:value.signature</code>), an object value is stored as JSON, and the HTTP adapters verify the signature when they read the request with the same secret. With no secret nothing is signed. A secret shorter than 32 characters is refused rather than used: setting any cookie then fails, and the request answers 500, because a short secret would make the signature forgeable."
+    },
+    {
       "type": "callout",
       "kind": "important",
       "title": "Secure defaults for anything sensitive",

@@ -44,7 +44,7 @@
     },
     {
       "type": "p",
-      "text": "A <code>singleton: true</code> service is created once per container, which means once per event, not once per process. It is the natural default for services that are stateless within a request. Because the container is discarded after the event, singletons cannot leak between requests."
+      "text": "A service is a singleton by default: <code>@Service</code> and <code>defineService</code> build it once per container, which means once per event, not once per process. Because the container is discarded after the event, singletons cannot leak between requests. Pass <code>singleton: false</code> on a class to build a new instance each time something asks for it. A factory is always built once per container: <code>singleton: false</code> does not apply to it."
     },
     {
       "type": "h2",
@@ -53,12 +53,80 @@
     },
     {
       "type": "p",
-      "text": "Destructured injection covers almost everything. When you need the container itself, for dynamic or conditional resolution, it is available and typed."
+      "text": "Destructured injection covers almost everything. When you need the container itself, for dynamic or conditional resolution, it is available and typed. <code>make</code> fails fast: it throws a <code>ContainerError</code> for a key nothing is bound under. <code>resolve</code> is the forgiving twin: a key that is not bound yet is bound and built on the spot."
     },
     {
       "type": "code",
-      "snippet": "c03",
-      "file": "app/Tasks.ts"
+      "snippet": "c04",
+      "file": "app/Digest.ts"
+    },
+    {
+      "type": "h2",
+      "id": "how-destructuring-works",
+      "text": "How destructuring resolves"
+    },
+    {
+      "type": "p",
+      "text": "The container is a proxy: reading a property on it is resolving a binding of that name, so <code>{ tasks }</code> in a constructor is <code>container.make('tasks')</code>. A name nothing is bound under does not give <code>undefined</code>, it throws: <code>ContainerError: Failed to resolve a binding with a key of type string with a value of 'tasks' from the service container.</code> A cycle (a service that needs one that needs it) throws too, and the message names the chain, <code>Circular dependency detected: A → B → A</code>, instead of overflowing the stack."
+    },
+    {
+      "type": "h2",
+      "id": "what-a-container-already-holds",
+      "text": "What a container already holds"
+    },
+    {
+      "type": "p",
+      "text": "Before any of your providers runs, the kernel binds what every event needs. These names are ready to destructure in any class or factory:"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "config, blueprint",
+          "type": "IBlueprint",
+          "desc": "The Blueprint store, under both names."
+        },
+        {
+          "name": "logger",
+          "type": "ILogger",
+          "desc": "The application logger."
+        },
+        {
+          "name": "container",
+          "type": "IContainer",
+          "desc": "The container itself."
+        },
+        {
+          "name": "events, eventEmitter",
+          "type": "EventEmitter",
+          "desc": "The emitter of this event: it is as ephemeral as the container."
+        },
+        {
+          "name": "event, request",
+          "type": "IncomingEvent",
+          "desc": "The intention being handled, under both names. Bound when the kernel receives the event, so a provider's <code>register()</code> and <code>boot()</code> have no <code>event</code> yet."
+        },
+        {
+          "name": "originalEvent",
+          "type": "IncomingEvent",
+          "desc": "A clone of the event taken before any middleware touched it."
+        },
+        {
+          "name": "response",
+          "type": "OutgoingResponse",
+          "desc": "Bound just before the response is prepared. Not there while the handler runs."
+        },
+        {
+          "name": "error",
+          "type": "Error",
+          "desc": "Bound only on the error path, for the error handler."
+        }
+      ],
+      "nameHeader": "Name"
+    },
+    {
+      "type": "p",
+      "text": "Asking for <code>response</code> or <code>error</code> where nothing is bound throws the <code>ContainerError</code> above. The adapter and module packages bind more (<code>commandOutput</code>, <code>router</code>, <code>i18n</code>...), each documented with its module."
     },
     {
       "type": "callout",

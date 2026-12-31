@@ -105,6 +105,12 @@
           "name": "params",
           "type": "unknown[]",
           "desc": "Arguments passed to the middleware."
+        },
+        {
+          "name": "singleton",
+          "type": "boolean",
+          "default": "true",
+          "desc": "For a class: bind it once per event (the default), so the same instance serves the whole event, or build a new one every time it is asked for. The container is per event, so a singleton lives as long as one event."
         }
       ]
     },
@@ -149,6 +155,10 @@
       "decl": "c10",
       "imp": "c06",
       "file": "app/middleware/rawTiming.ts"
+    },
+    {
+      "type": "p",
+      "text": "Adapter middleware runs before there is an event or a container: a class or a factory is built with <code>{ blueprint, logger }</code> and nothing else (the container belongs to the kernel, and is per event). It takes fewer options: <code>priority</code> and <code>params</code>, as above, and two that say which adapter it is for. With neither, it runs for every adapter. With <code>platform</code> (<code>'node_http'</code>, <code>'aws_lambda'</code>, <code>'browser'</code>...) it is kept only when the adapter that was selected has that platform; with <code>adapterAlias</code>, only for the adapter that has that alias (see <em>Which adapter is kept</em> on the Adapters page). A middleware kept this way is added to <code>stone.adapter.middleware</code>."
     },
     {
       "type": "callout",

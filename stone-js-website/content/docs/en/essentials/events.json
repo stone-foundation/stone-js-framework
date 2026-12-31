@@ -23,6 +23,14 @@
       "file": "app/Tasks.ts"
     },
     {
+      "type": "p",
+      "text": "The emitter is the one of the event being handled. It is built with the container and discarded with it, so a listener attached to it by hand does not exist for the next request, and <code>@Listener</code> and <code>@Subscriber</code> classes are registered on a fresh emitter for each event. <code>emit</code> returns a promise that settles after every listener has run, one after the other, in the order they were registered; the emitter also has <code>on</code>, <code>once</code> and <code>off</code>."
+    },
+    {
+      "type": "p",
+      "text": "Errors depend on who listens. A <code>@Listener</code> that throws is logged and swallowed: <code>emit</code> still resolves and the next listener runs. A handler you attach yourself with <code>emitter.on</code> (a subscriber, typically) that throws makes <code>emit</code> reject, with that error, or with an <code>AggregateError</code> when several failed. So <code>void emit(...)</code> is safe for listeners and an unhandled rejection for a subscriber that can throw: <code>await</code> it, or catch."
+    },
+    {
       "type": "aphorism",
       "text": "The handler states what happened. Listeners decide what to do about it."
     },
