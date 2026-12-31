@@ -158,6 +158,7 @@
 [spi]      interface MetaEventSubscriber
 [spi]      interface MetaService
 [spi]      interface MetaServiceProvider
+[spi]      interface MiddlewareLayers
 [spi]      type      AdapterErrorHandlerType
 [spi]      type      AdapterEventHandlerResolver
 [spi]      type      AdapterEventHandlerType
@@ -202,6 +203,7 @@
 [spi]      type      ListenerHandler
 [spi]      type      LoggerResolver
 [spi]      type      MiddlewareClass
+[spi]      type      MiddlewareLayer
 [spi]      type      MixedConfiguration
 [spi]      type      MixedEventHandler
 [spi]      type      MixedEventSubscriber

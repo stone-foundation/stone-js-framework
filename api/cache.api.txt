@@ -19,6 +19,7 @@
 [api]      interface RedisStoreOptions
 [spi]      type      CacheDriver
 [spi]      type      CacheKeyOption
+[spi]      type      CacheStoreFactory
 [internal] class     CacheManager
 [internal] class     MemoryCacheStore
 [internal] class     RedisCacheStore
@@ -27,5 +28,4 @@
 [internal] function  managerOf
 [internal] function  resolveDecoratorKey
 [internal] function  singleFlight
-[internal] type      CacheStoreFactory
 [internal] type      CacheStoreThunk

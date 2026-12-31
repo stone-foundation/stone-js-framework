@@ -22,6 +22,7 @@
 [spi]      interface JobHandlerMeta
 [spi]      type      JobHandlerFn
 [spi]      type      JobHandlerType
+[spi]      type      QueueConnectionFactory
 [spi]      type      QueueConnectionThunk
 [spi]      type      QueueDriver
 [internal] class     MemoryQueue
@@ -31,4 +32,3 @@
 [internal] const     ON_JOB_KEY
 [internal] function  backoffDelay
 [internal] function  makeJob
-[internal] type      QueueConnectionFactory

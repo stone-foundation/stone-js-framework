@@ -36,6 +36,7 @@
 [spi]      interface ConnectionStore
 [spi]      interface PresenceMember
 [spi]      interface RealtimeMessage
+[spi]      type      BroadcasterFactory
 [spi]      type      BroadcasterThunk
 [spi]      type      RealtimeDriver
 [spi]      type      RealtimeListener
@@ -43,4 +44,3 @@
 [internal] class     RealtimeClientServiceProvider
 [internal] class     RealtimeServiceProvider
 [internal] class     RedisBroadcaster
-[internal] type      BroadcasterFactory

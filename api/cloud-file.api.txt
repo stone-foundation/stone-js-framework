@@ -5,12 +5,13 @@
 [api]      interface CloudFileAppConfig
 [api]      interface CloudFileBlueprint
 [api]      interface CloudFileConfig
+[api]      interface CloudFileModuleConfig
 [api]      interface CloudFileOptions
 [api]      interface DiskConfig
-[api]      interface FilesystemConfig
 [api]      interface GcsDriverOptions
 [api]      interface S3DriverOptions
 [spi]      type      CloudFileDriver
+[spi]      type      CloudFileDriverFactory
 [internal] class     AzureBlobFileSystem
 [internal] class     CloudFileServiceProvider
 [internal] class     GcsFileSystem
@@ -18,4 +19,3 @@
 [internal] function  declaredUpload
 [internal] function  trimSlashes
 [internal] function  trimTrailingSlashes
-[internal] type      CloudFileDriverFactory

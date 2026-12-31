@@ -55,6 +55,8 @@
 [api]      const     unavailableHttpResponse
 [api]      enum      CookieSameSite
 [api]      enum      HttpMethods
+[api]      function  parseRequestBody
+[api]      function  requestBodyKind
 [api]      function  streamFile
 [api]      interface BinaryFileResponseOptions
 [api]      interface CookieErrorOptions
@@ -103,6 +105,7 @@
 [spi]      type      HeadersType
 [spi]      type      HttpMethod
 [spi]      type      NegotiationResult
+[spi]      type      RequestBodyKind
 [spi]      type      StreamContent
 [spi]      type      UploadLimitName
 [internal] class     CompressionMiddleware
@@ -194,5 +197,6 @@
 [internal] function  isValidHostname
 [internal] function  readRawBody
 [internal] interface DeclaredResponse
+[internal] interface HttpErrorBody
 [internal] type      DeclaredResponseType
 [internal] type      IIncomingHttpEvent
