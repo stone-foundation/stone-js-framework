@@ -90,14 +90,6 @@ in its package.json. Installed starter packages are additionally auto-detected (
 
 ***
 
-### startersRepo
-
-```ts
-startersRepo: string;
-```
-
-***
-
 ### template
 
 ```ts
