@@ -30,6 +30,33 @@ describe('errorStatusCode', () => {
     })
   })
 
+  describe('a class that declares none but goes by a name the default error handler answers', () => {
+    // The `ForbiddenError` of CASL, re-exported by `@stone-js/authz`, is the real case: it is a 403 to
+    // the Node error handler, which reads the name, and was a 500 to the adapters that read the status.
+    const named = (name: string): Error => Object.assign(new Error('x'), { name })
+
+    it.each([
+      ['BadRequestError', 400],
+      ['UnauthorizedError', 401],
+      ['ForbiddenError', 403],
+      ['NotFoundError', 404],
+      ['MethodNotAllowedError', 405]
+    ])('reads %s as %i', (name, status) => {
+      expect(errorStatusCode(named(name))).toBe(status)
+    })
+
+    it('prefers a status the error declares to its name', () => {
+      expect(errorStatusCode(Object.assign(named('ForbiddenError'), { statusCode: 451 }))).toBe(451)
+    })
+
+    it('does not read the name of anything else, nor a name from the prototype chain', () => {
+      expect(errorStatusCode(named('ValidationError'))).toBe(500)
+      expect(errorStatusCode(named('constructor'))).toBe(500)
+      expect(errorStatusCode(named('__proto__'))).toBe(500)
+      expect(errorStatusCode({ name: 403 })).toBe(500)
+    })
+  })
+
   describe('when no one declares a status', () => {
     it('is an internal error', () => {
       expect(errorStatusCode(new Error('boom'))).toBe(500)
