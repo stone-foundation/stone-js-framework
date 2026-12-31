@@ -1,13 +1,13 @@
 # Stone.js Roadmap
 
-Stone.js is currently in **public beta (0.8.x)**. This document describes the path to a stable 1.0 release and the directions we are exploring beyond it.
+Stone.js is on the **0.x line**, on its way to 1.0. This document describes the path to the stable 1.0 release and the directions we are exploring beyond it.
 
 **How to read this roadmap:**
 
 - Milestones are defined by **exit criteria, not dates**. A milestone ships when its criteria are met.
 - The only public time window is for 1.0: we are **targeting early 2027**.
 - Every roadmap item is (or will become) a real GitHub issue, tracked on the public [Stone.js Roadmap project board](https://github.com/orgs/stone-foundation/projects/3).
-- All `@stone-js/*` packages are versioned together (lockstep). During the beta, fixes and new modules ship continuously as patch releases.
+- All `@stone-js/*` packages are versioned together (lockstep). Until the API freeze, fixes and new modules ship continuously as patch releases; after it, only fixes do, until 1.0.
 
 Want to influence this roadmap? Open a thread in [GitHub Discussions](https://github.com/stone-foundation/stone-js-framework/discussions) (Ideas / RFC), or pick up a [`good first issue`](https://github.com/stone-foundation/stone-js-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
@@ -15,7 +15,7 @@ Want to influence this roadmap? Open a thread in [GitHub Discussions](https://gi
 
 ## Route to 1.0
 
-### 0.8.x · Beta consolidation (in progress)
+### 0.8.x · Consolidation (in progress)
 
 Goal: complete the module catalogue and harden the developer experience with real-world feedback.
 
@@ -110,4 +110,4 @@ Building the framework is half the work. This track covers how Stone.js grows as
 
 ## History
 
-- **2026-07**: 0.8.x beta published: 45+ packages, cloud adapters for AWS, Azure, GCP, Alibaba, Tencent and edge runtimes, realtime, i18n, validation, auth, and the [stonejs.dev](https://stonejs.dev) documentation site.
+- **2026-07**: 0.8.x published: 45+ packages, cloud adapters for AWS, Azure, GCP, Alibaba, Tencent and edge runtimes, realtime, i18n, validation, auth, and the [stonejs.dev](https://stonejs.dev) documentation site.

@@ -924,7 +924,7 @@ a.market-card.is-link { text-decoration: none; color: inherit; display: block; }
   html { scroll-behavior: auto; }
 }
 
-/* ── Public-beta banner ─────────────────────────────────────────────── */
+/* ── Announcement banner ─────────────────────────────────────────────── */
 /* The announcement bar, one for every page (AnnouncementView). --an-ink is its text; the landing, always dark, sets its own. */
 .announcement { --an-ink: var(--encre); color: var(--an-ink); background: linear-gradient(90deg, rgba(255,90,31,.14), rgba(255,196,107,.09)); border-bottom: 1px solid rgba(255,90,31,.3); }
 .announcement-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 9px 20px; }
