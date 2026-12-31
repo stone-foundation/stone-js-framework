@@ -166,6 +166,19 @@
       "file": "app/BodyLimitConfiguration.ts"
     },
     {
+      "type": "h3",
+      "id": "method-override",
+      "text": "Forms and method override"
+    },
+    {
+      "type": "p",
+      "text": "An HTML form can only send <code>GET</code> and <code>POST</code>. A <code>POST</code> may name the method it stands for, with the <code>X-HTTP-Method-Override</code> header or with a <code>$method$</code> field in a form or JSON body, and the router then sees a <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>. The header wins when both are sent."
+    },
+    {
+      "type": "p",
+      "text": "Three limits keep it safe. Only a <code>POST</code> can be overridden, so a <code>GET</code> carrying the header stays a <code>GET</code>. The target must be <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>: any other value is ignored. And <code>stone.http.allowMethodOverride = false</code> switches the whole feature off. The Google Cloud Functions HTTP adapter does the same, and the other HTTP adapters do not read the header or the field."
+    },
+    {
       "type": "h2",
       "id": "request-limits",
       "text": "Request limits"

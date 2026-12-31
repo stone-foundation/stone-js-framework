@@ -346,7 +346,7 @@
         [
           "stone.http.allowMethodOverride",
           "boolean",
-          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form body. On by default; <code>false</code> keeps every request as it was sent. Read by the Node HTTP adapter."
+          "Lets a <code>POST</code> stand in for <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, for clients such as HTML forms that only send <code>GET</code> and <code>POST</code>. The target is named by the <code>X-HTTP-Method-Override</code> header or by a <code>$method$</code> field of a form or JSON body. On by default; <code>false</code> keeps every request as it was sent. Read by the Node HTTP and Google Cloud Functions HTTP adapters. See <link to=\"/docs/adapters/node-http#method-override\">Forms and method override</link>."
         ],
         [
           "stone.http.files.upload",
