@@ -379,6 +379,6 @@ describe('a value with no string form of its own is left out, never written as "
 
   it('keeps writing a function as its source, as before: it does say how it is written', () => {
     const fn = (): number => 1
-    expect(serializeHead(meta(fn))).toContain(`content="${String(fn).replace('>', '&gt;')}"`)
+    expect(serializeHead(meta(fn))).toContain(`content="${String(fn).replace(/>/g, '&gt;')}"`)
   })
 })
