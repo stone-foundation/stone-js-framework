@@ -1,11 +1,11 @@
 {
   "head": {
     "title": "Store: universal state",
-    "description": "State that crosses the server-to-browser boundary: declared once, resolved from the container, isolated from other requests by default, and hydrated from the render snapshot before the first render."
+    "description": "State declared once, resolved from the container, isolated from other requests by default, and able to read its initial state from the render snapshot before the first render."
   },
   "eyebrow": "Extensions",
   "title": "Store: universal state",
-  "lead": "A store holds state your pages and services read. What makes this one worth having in the framework is not the API, which is small on purpose. It is that state has to cross the server-to-browser boundary, and crossing it correctly is not something a store can do from the outside.",
+  "lead": "A store holds state your pages and services read. What makes this one worth having in the framework is not the API, which is small on purpose. It is that a store is a binding of the container: one declaration serves the server and the browser, each with the lifetime of its own event, and the state a server render left in the snapshot is adopted before anything reads it.",
   "blocks": [
     {
       "type": "h2",
@@ -49,7 +49,7 @@
     },
     {
       "type": "p",
-      "text": "Everything a data store gets, a class store gets too: resolved under <code>store.competition</code>, hydrated from the snapshot before the first render, and given the same lifetime, described below. The decorator carries the module's blueprint with it, so declaring the class is the whole setup. Imperatively, <code>storeBlueprint</code> enables the module and <code>stone.store.stores</code> lists what it registers. Name the action methods anything but <code>select</code>, which a class extending <code>StateStore</code> already has."
+      "text": "Everything a data store gets, a class store gets too: resolved under <code>store.competition</code>, read from the snapshot before the first render when the snapshot holds it, and given the same lifetime, described below. The decorator carries the module's blueprint with it, so declaring the class is the whole setup. Imperatively, <code>storeBlueprint</code> enables the module and <code>stone.store.stores</code> lists what it registers. Name the action methods anything but <code>select</code>, which a class extending <code>StateStore</code> already has."
     },
     {
       "type": "p",
@@ -106,18 +106,24 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "Server rendering already serialises a page's data into the HTML: keyed per request, escaped against injection, read before anything renders. A solved channel. This store does not invent one, it <em>uses</em> that one, which is exactly what a store outside the framework cannot do, because it cannot write into a snapshot it does not know exists."
+          "text": "Server rendering already serialises a page's data into the HTML: keyed per request, escaped against injection, read before anything renders. This store does not invent a second channel, it <em>reads</em> that one when it is registered. Reading is all it does: the module never writes the snapshot, and nothing else in the framework puts a store's state there for you (see below)."
         }
       ]
     },
     {
       "type": "h3",
-      "id": "hydration-happens-at-registration-before-the-first-render",
-      "text": "Hydration happens at registration, before the first render"
+      "id": "hydration-happens-at-registration-before-the-first-read",
+      "text": "Hydration happens at registration, before the first read"
     },
     {
       "type": "p",
-      "text": "The store is filled from the snapshot when it is registered in the container, not in an effect after the tree has mounted. That ordering is the difference between a page that renders its real state immediately and one that renders empty, then flashes. The flash is not a styling problem; it is what hydrating too late looks like."
+      "text": "A store adopts the state of the snapshot when it is registered in the container, not in an effect after the tree has mounted. That ordering is the difference between a page that renders its real state immediately and one that renders empty, then flashes. The flash is not a styling problem; it is what hydrating too late looks like. The state is read from the snapshot key <code>stores</code> (<code>stone.store.snapshotKey</code> renames it), as an object keyed by store name, and merged over the initial state, so a snapshot written before a key existed still hydrates into a usable state."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Nothing writes that key for you",
+      "body": "The module reads <code>stores</code>, and the framework does not fill it: the page snapshot of <code>@stone-js/use-react</code> carries what each page's data and loader produced, keyed by the request, and no store's state. A store therefore starts from its declared state in the browser unless your own code put <code>{ tasks: store.dehydrate() }</code> under <code>stores</code> of the snapshot on the server. Until the framework does that itself, a state a store needs in the browser comes from the page's data, as <link to=\"/docs/frontend/data\">Data fetching</link> shows, and goes into the store with <code>hydrate</code> or <code>setState</code>."
     },
     {
       "type": "h3",
@@ -157,7 +163,7 @@
     },
     {
       "type": "p",
-      "text": "A snapshot carries JSON. A store holding a <code>Map</code>, a <code>Date</code> or a class instance therefore either says how it serialises, or is told that it cannot, because the alternative is <code>[object Object]</code> appearing after hydration, in a place far from the declaration that caused it. <code>dehydrate</code> and <code>hydrate</code> are where that conversion lives when the state is not plain data."
+      "text": "A snapshot carries JSON. A store holding a <code>Map</code>, a <code>Date</code> or a class instance therefore either says how it serialises, or is told that it cannot, because the alternative is <code>[object Object]</code> appearing after hydration, in a place far from the declaration that caused it. a store whose state is not plain data overrides <code>dehydrate</code> and <code>hydrate</code> to say how."
     },
     {
       "type": "h3",
@@ -170,7 +176,7 @@
     },
     {
       "type": "aphorism",
-      "text": "State crosses the boundary once, and arrives before the first paint."
+      "text": "A store is filled before it is read, never after."
     },
     {
       "type": "h2",
@@ -184,7 +190,7 @@
         {
           "name": "getState()",
           "type": "() => State",
-          "desc": "The current state, as a copy."
+          "desc": "The current state object itself, not a copy. Read it, and change it only through <code>setState</code> or <code>replaceState</code>, which are what tell the listeners."
         },
         {
           "name": "setState(patch)",
@@ -219,7 +225,7 @@
         {
           "name": "dehydrate() / hydrate(v)",
           "type": "() => JSON / (JSON) => void",
-          "desc": "How the state crosses the boundary when it is not plain data."
+          "desc": "What reads and writes the state for the snapshot: <code>dehydrate()</code> answers the state as it is, <code>hydrate(v)</code> merges what it is given over the initial state. A store whose state is not plain data overrides them."
         }
       ]
     },

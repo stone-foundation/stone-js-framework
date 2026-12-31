@@ -5,7 +5,7 @@
   },
   "eyebrow": "Extensions",
   "title": "Internationalization (i18n)",
-  "lead": "One i18n layer for the backend and the frontend. Drop your catalogs in any <code>i18n</code> directory, and the request locale is resolved and scoped for you: on the server every request gets its own translator, concurrency-safe; in the browser you switch the active locale in one call. Translation runs on <a href=\"https://www.i18next.com\">i18next</a>; numbers, dates and lists use the native <code>Intl</code> APIs.",
+  "lead": "One i18n layer for the backend and the frontend. Drop your catalogs in any <code>i18n</code> directory, and the request locale is resolved and scoped for you: on the server every request gets its own translator, concurrency-safe; in the browser you switch the active locale with <code>setLocale</code>, once its catalog is loaded. Translation runs on <a href=\"https://www.i18next.com\">i18next</a>; numbers, dates and lists use the native <code>Intl</code> APIs.",
   "blocks": [
     {
       "type": "h2",
