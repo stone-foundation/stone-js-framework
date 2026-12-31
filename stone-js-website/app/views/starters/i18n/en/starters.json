@@ -96,6 +96,21 @@
       "description": "A React app that exercises the head, Open Graph and structured-data APIs.",
       "about": "A small test bed for the frontend features of the 1.0 line: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime."
     },
+    "basic-react-native-declarative": {
+      "title": "Basic React Native · Decorators",
+      "description": "A minimal React Native app with Expo, decorator API.",
+      "about": "The welcome screen of the web starters, on a phone. app/HomeScreen.tsx is a page with handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device. Same mark, same palette, same words, because it is the same domain."
+    },
+    "basic-react-native-imperative": {
+      "title": "Basic React Native · define*",
+      "description": "A minimal React Native app with Expo, imperative API.",
+      "about": "The same welcome screen as the decorator starter, declared with the define* helpers. A page is still handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device."
+    },
+    "monorepo-declarative": {
+      "title": "Monorepo · one domain, two apps",
+      "description": "A shared domain package consumed by a web application and a React Native one.",
+      "about": "A pnpm workspace: packages/domain holds the entities and the behaviour and imports nothing about a platform, apps/web runs it in the browser with @Browser() and @UseReact(), apps/mobile runs it on a phone with @ReactNative() and @UseReactNative(). Two decorators differ between the applications, everything else is the same file. The domain is tested alone in milliseconds, the web app through the real kernel, the mobile app by sending a deep link under Node."
+    },
     "realtime-chat": {
       "title": "Realtime chat",
       "description": "A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.",
