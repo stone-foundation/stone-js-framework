@@ -43,6 +43,9 @@ export const CORE_MODULES: readonly CoreModule[] = [
   { key: 'mcp', decorator: 'Mcp' }
 ]
 
+/** The package `@Routing()` comes from: the router, installed whenever the code the composer writes routes. */
+const ROUTER_PACKAGE = '@stone-js/router'
+
 /** What the three things the kernel is built on are called. */
 export const KERNEL_PARTS: readonly string[] = ['pipeline', 'service-container', 'config']
 
@@ -61,8 +64,10 @@ export type CoreLine =
 export interface CoreComposition {
   shape: Shape
   lines: CoreLine[]
-  /** What to install, in the order of the catalogue. */
+  /** What to install, in the order of the catalogue: the adapters, the router when the app routes, then the modules. */
   packages: string[]
+  /** Whether the app routes: the code writes `@Routing()` and the router is installed with it. */
+  routed: boolean
   adapterCount: number
   moduleCount: number
 }
@@ -92,11 +97,12 @@ export function compose (adapterKeys: readonly string[], moduleKeys: readonly st
   const adapters = CORE_ADAPTERS.filter((a) => adapterKeys.includes(a.key))
   const modules = CORE_MODULES.filter((m) => moduleKeys.includes(m.key))
   const onlyTool = adapters.length === 1 && adapters[0].kind === 'tool'
+  const routed = adapters.length > 0 && !onlyTool
 
   const lines: CoreLine[] = []
   if (adapters.length === 0) lines.push({ kind: 'note' })
   // copy-ok: the lines of this composer are code, not words
-  if (adapters.length > 0 && !onlyTool) lines.push({ kind: 'decorator', text: '@Routing()' })
+  if (routed) lines.push({ kind: 'decorator', text: '@Routing()' })
   adapters.forEach((a, i) => lines.push({
     kind: 'decorator',
     text: `@${a.decorator}${adapters.length > 1 && i === 0 ? '({ default: true })' : '()'}`
@@ -108,7 +114,8 @@ export function compose (adapterKeys: readonly string[], moduleKeys: readonly st
   return {
     shape: shapeOf(adapters),
     lines,
-    packages: [...adapters.map((a) => a.pkg), ...modules.map((m) => `@stone-js/${m.key}`)],
+    packages: [...adapters.map((a) => a.pkg), ...(routed ? [ROUTER_PACKAGE] : []), ...modules.map((m) => `@stone-js/${m.key}`)],
+    routed,
     adapterCount: adapters.length,
     moduleCount: modules.length
   }
