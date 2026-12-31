@@ -212,6 +212,36 @@ describe('what resolves, or may still be registered, starts and validates', () =
     expect((await post(app, { title: 'tea' }, '/api/orders')).content).toEqual({ placed: true })
   })
 
+  it('words the whole refusal exactly: the routes, their groups, the names that exist and what to do', () => {
+    // Read from the blueprint alone, so the message is the only thing under test.
+    const names = Object.fromEntries(Array.from({ length: 13 }, (_, index) => [`set${String(index).padStart(2, '0')}`, rules]))
+    const blueprint = Config.create({
+      stone: {
+        validation: { schemas: names },
+        router: {
+          definitions: [
+            { path: '/api', children: [{ path: '/orders//:id', methods: ['PUT', 'PATCH'], handler: () => 1, validation: 'ord' }] },
+            { path: '/me', method: 'GET', handler: () => 2, validation: 'me' },
+            { path: '/health', handler: () => 3, validation: 'status' }
+          ]
+        }
+      }
+    })
+
+    let error: Error | undefined
+    try { refuseUnregisteredSchemas({ blueprint } as never) } catch (e) { error = e as Error }
+
+    expect(error?.message).toBe(
+      'Some routes name a validation rule set that is not registered, so each would answer 500 to every request:\n' +
+      '  - PUT, PATCH /api/orders/:id names `validation: \'ord\'`.\n' +
+      '  - GET /me names `validation: \'me\'`.\n' +
+      '  - GET /health names `validation: \'status\'`.\n' +
+      'Registered: set00, set01, set02, set03, set04, set05, set06, set07, set08, set09, set10, set11, and 1 more.\n' +
+      'Register the name (`@ValidationSchema(\'name\')` on a schema class, or ' +
+      '`blueprint.set(\'stone.validation.schemas\', { name: { … } })`), or declare the rules inline on the route.'
+    )
+  })
+
   it('starts an application that declares no validation, with or without a route', async () => {
     await expect(start(defineRoutes([[() => 'ok', { path: '/healthy', method: 'GET' }]] as never))).resolves.toBeDefined()
     await expect(start()).resolves.toBeDefined()
