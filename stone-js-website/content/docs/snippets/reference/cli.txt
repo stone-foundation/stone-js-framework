@@ -9,3 +9,16 @@ stone build &
 pid=$!
 kill -TERM $pid     # a CI timeout, a supervisor, kill
 wait $pid; echo $?  # 143: an interrupted build is not a success
+=== c03 skip: an entry file of the reader's own project, which imports the modules the CLI generates beside it ===
+import { stoneApp } from '@stone-js/core'
+import * as rawModules from './modules.mjs'
+
+const modules = Object.values(rawModules)
+  // %concat%
+
+export const stone = await stoneApp({ modules })
+  .configure((blueprint) => {
+    blueprint.setIf('stone.adapter.printUrls', '%printUrls%')
+    // %blueprint%
+  })
+  .run()

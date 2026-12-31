@@ -107,11 +107,6 @@
           "name": "liveConfigurations",
           "type": "array",
           "desc": "Configurations that run again for every event (see Configuration)."
-        },
-        {
-          "name": "timezone, locale, fallback_locale",
-          "type": "string",
-          "desc": "Accepted, with the defaults UTC, en and en, but nothing in the framework reads them today."
         }
       ]
     },

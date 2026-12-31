@@ -88,12 +88,6 @@
           "default": "false"
         },
         {
-          "name": "useColors",
-          "type": "boolean",
-          "desc": "Declared, but nothing reads it today.",
-          "default": "false"
-        },
-        {
           "name": "resolver",
           "type": "(blueprint) => ILogger",
           "desc": "Builds the logger once, at startup. <code>defineLogger</code> sets it.",

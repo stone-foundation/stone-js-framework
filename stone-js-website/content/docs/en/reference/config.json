@@ -690,9 +690,9 @@
           "The PKCS8 private key that signs tokens with an asymmetric <code>algorithm</code> such as <code>RS256</code>; the <code>publicKey</code> (SPKI PEM) verifies them. Without an <code>algorithm</code> the default <code>HS256</code> is used, which a private key cannot sign. When <code>secret</code> is set it wins. See <link to=\"/docs/extensions/auth\">Auth</link>."
         ],
         [
-          "stone.realtime.url",
+          "stone.realtime.clientUrl",
           "string",
-          "The WebSocket endpoint a <code>RealtimeClient</code> connects to, such as <code>wss://api.example.com/ws</code>. The client requires it: without it the app fails at start with <code>A realtime client requires stone.realtime.url</code>. It is not the address of a broker; connections are listed under <code>stone.realtime.connections</code>. See <link to=\"/docs/extensions/realtime\">Realtime</link>."
+          "The WebSocket endpoint a <code>RealtimeClient</code> connects to, such as <code>wss://api.example.com/ws</code>. The client requires it: without it the app fails at start with <code>A realtime client requires `stone.realtime.clientUrl` (the WebSocket endpoint).</code>. It is not the address of a broker; connections are listed under <code>stone.realtime.connections</code>. See <link to=\"/docs/extensions/realtime\">Realtime</link>."
         ]
       ]
     },
