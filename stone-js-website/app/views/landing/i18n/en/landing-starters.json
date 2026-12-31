@@ -1,7 +1,7 @@
 {
   "eyebrow": "Then build",
   "title": "Start from a real shape.",
-  "lead": "Every starter is a working app, written in both paradigms. Scaffold one with a single command and grow from there.",
+  "lead": "Every starter is a working app. The core templates come in both paradigms, decorators and define*. Scaffold one with a single command and grow from there.",
   "items": {
     "services": {
       "title": "APIs and services",
