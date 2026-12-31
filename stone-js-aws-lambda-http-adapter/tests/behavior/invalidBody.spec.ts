@@ -2,10 +2,10 @@ import { stoneApp, defineStoneApp, type LoggerResolver } from '@stone-js/core'
 import { awsLambdaHttpAdapterBlueprint } from '../../src/options/AwsLambdaHttpAdapterBlueprint'
 
 /** A logger that records the error messages it is given, so a test can tell that a failure was logged. */
-const recordingLogger = (errors: string[] = []): LoggerResolver => () => ({
+const recordingLogger = (errors: string[] = [], infos: string[] = []): LoggerResolver => () => ({
   error: (message: string) => { errors.push(message) },
   warn: () => {},
-  info: () => {},
+  info: (message: string) => { infos.push(message) },
   debug: () => {},
   trace: () => {}
 }) as any
@@ -56,12 +56,12 @@ const restApiEvent = (body: string): Record<string, unknown> => ({
  * What the client of the API gets: the real adapter, kernel and body parser, one real handler that
  * counts the calls it receives and echoes the body it was given.
  */
-async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[] } = {}): Promise<{ response: any, calls: unknown[] }> {
+async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[], infos?: string[] } = {}): Promise<{ response: any, calls: unknown[] }> {
   const calls: unknown[] = []
 
   const app = defineStoneApp(
     async (event: any) => { calls.push(event.body); return { received: event.body } },
-    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors) } },
+    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors, options.infos) } },
     [awsLambdaHttpAdapterBlueprint]
   )
 
@@ -81,12 +81,15 @@ describe('a request whose JSON body cannot be parsed', () => {
     ['single quotes', "{'order':'A-1'}"]
   ])('is a bad request from the client, not a server error: %s', async (_label, body) => {
     const errors: string[] = []
+    const infos: string[] = []
 
-    const { response, calls } = await call(httpApiEvent(body), { errors })
+    const { response, calls } = await call(httpApiEvent(body), { errors, infos })
 
     expect(response, `the client sent an unreadable body and got ${JSON.stringify(response)}`).toMatchObject({ statusCode: 400 })
     expect(calls, 'the handler must not run on a body it cannot read').toEqual([])
-    expect(errors).toEqual(['Failed to parse request body.'])
+    // A body the client could not write is the client's: one info line, and nothing at the error level.
+    expect(errors).toEqual([])
+    expect(infos).toEqual(['Failed to parse request body.'])
   })
 
   it('is a bad request too when the body is base64 encoded', async () => {

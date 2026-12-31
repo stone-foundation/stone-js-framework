@@ -31,7 +31,8 @@ describe('NodeHttpErrorHandler', () => {
 
   beforeEach(() => {
     mockLogger = {
-      error: vi.fn()
+      error: vi.fn(),
+      info: vi.fn()
     } as unknown as ILogger
 
     vi.spyOn(process, 'exit').mockImplementation(() => 0 as never)

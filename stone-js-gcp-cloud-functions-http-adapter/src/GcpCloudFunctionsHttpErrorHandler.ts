@@ -46,9 +46,16 @@ export class GcpCloudFunctionsHttpErrorHandler implements IAdapterErrorHandler<I
     error: Error,
     context: AdapterErrorContext<IncomingMessage, ServerResponse, undefined>
   ): AdapterEventBuilderType<ServerResponse> {
-    this.logger.error(error.message, { error })
-
     const statusCode = errorStatusCode(error)
+
+    // A 4xx is what the client sent, not a fault of the server: one line at the `info` level, with the
+    // message and nothing else. The error object is not logged with it, because its cause can carry the
+    // request (an unreadable JSON body holds the raw body), and a stack says nothing about a bad request.
+    if (statusCode >= 500) {
+      this.logger.error(error.message, { error })
+    } else {
+      this.logger.info(error.message)
+    }
     const type = accepts(context.rawEvent).type(['json', 'html']) as string | false
     const contentType = mime.getType(type !== false ? type : 'txt') ?? context.rawEvent.headers['content-type'] ?? 'text/plain'
     const headers = new Headers({ 'Content-Type': contentType })
