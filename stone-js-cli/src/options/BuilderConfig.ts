@@ -221,6 +221,14 @@ export interface BuilderConfig {
      * Files to be ignored during watching.
      */
     ignored?: string[]
+
+    /**
+     * How long to wait, in milliseconds, after the last change before rebuilding (default `120`).
+     *
+     * Rapid successive saves are coalesced inside this window, so a multi-file save produces one
+     * rebuild instead of a burst. `0` rebuilds on the next tick.
+     */
+    debounce?: number
   }
 
   /**

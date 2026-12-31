@@ -33,7 +33,7 @@ import { serveCloudflare } from '@stone-js/edge-adapter'
 import { Application } from './Application'
 
 // Cloudflare Workers entry point:
-export default serveCloudflare(Application)
+export default serveCloudflare({ modules: [Application] })
 
 // Also: serveVercel, serveNetlify, serveFetch (generic WinterCG fetch handler).
 ```

@@ -5,9 +5,11 @@ import { addMetadata, methodDecoratorLegacyWrapper } from '@stone-js/core'
 /**
  * Declare what a handler method is throttled by.
  *
- * The form that needs no router: a single-handler application, a command, a queue consumer. When a
- * router is in play, declaring it on the route is usually better, because the route is then the single
- * description of itself and a group can compose its own budget on top.
+ * The declaration is recorded on the handler, and it is enforced where the router runs: the middleware
+ * that reads it is registered on the router's middleware (`stone.router.middleware`), so it throttles
+ * what the router dispatches to the method. An application with no router has nothing that reads it.
+ * Declaring it on the route is usually better, because the route is then the single description of
+ * itself and a group can compose its own budget on top.
  *
  * @param rateLimit - One rule, or several that all apply.
  * @returns A method decorator.

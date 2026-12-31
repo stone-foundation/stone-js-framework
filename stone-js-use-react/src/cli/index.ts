@@ -13,6 +13,7 @@ export * from './react-utils'
 export * from './ssg'
 export * from './ssr-dev'
 export * from './stubs'
+export * from './UnknownScriptVitePlugin'
 export * from './vite-config'
 
 /**

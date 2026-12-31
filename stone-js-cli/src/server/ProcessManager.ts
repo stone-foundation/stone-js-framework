@@ -29,12 +29,17 @@ export interface ProcessManagerOptions {
  * A naive `kill(); spawn()` restart races on the listening port (the old process has not yet
  * released it → intermittent `EADDRINUSE`). This manager makes restarts deterministic: it
  * sends `SIGTERM`, **waits for the child's `exit` event** (force-killing with `SIGKILL` after a
- * timeout), and only then spawns the replacement. It also owns the stop of the process: on `SIGINT`/
- * `SIGTERM` it stops the child, waits until it is gone, and leaves with `0` (see {@link ownShutdown}),
- * so `Ctrl+C` always tears the child down instead of leaving an orphan.
+ * timeout), and only then spawns the replacement.
+ *
+ * It owns the shutdown too (see {@link ownShutdown}), so that nothing the session started outlives
+ * it: on `SIGINT`, `SIGTERM` or `SIGHUP` it stops the child, waits until it is gone, and only then
+ * lets the process exit with `0`; and whatever way the process leaves (`process.exit`, a crash), a
+ * child still running is killed on the way out. It only ever signals the processes it spawned.
  */
 export class ProcessManager {
   private child?: ChildProcess
+  private termination?: Promise<void>
+  private readonly alive = new Set<ChildProcess>()
   private restarting = false
   private stopped = false
   private signalsBound = false
@@ -69,8 +74,12 @@ export class ProcessManager {
   start (): void {
     if (this.stopped) { return }
     this.bindSignals()
-    this.child = spawn(this.options.command, this.options.args, { stdio: 'inherit', cwd: this.options.cwd })
-    this.child.on('exit', (code, signal) => {
+    const child = spawn(this.options.command, this.options.args, { stdio: 'inherit', cwd: this.options.cwd })
+
+    this.child = child
+    this.alive.add(child)
+    child.on('exit', (code, signal) => {
+      this.alive.delete(child)
       if (!this.restarting && !this.stopped) { this.options.onExit?.(code, signal ?? null) }
     })
   }
@@ -95,28 +104,51 @@ export class ProcessManager {
 
   /**
    * Terminate the current child and resolve once it has exited (or been force-killed).
+   *
+   * A termination already under way is THE termination: a signal that arrives while a restart is
+   * waiting for the old child waits for that child too, instead of finding nothing to stop and
+   * letting the process exit while the old one still holds the port.
    */
   private async terminateChild (): Promise<void> {
+    if (this.termination !== undefined) { return await this.termination }
+
     const child = this.child
     this.child = undefined
 
     if (child === undefined) { return }
 
     this.restarting = true
-    await stopChild(child, this.options.killTimeout)
-    this.restarting = false
+    this.termination = stopChild(child, this.options.killTimeout).finally(() => {
+      this.restarting = false
+      this.termination = undefined
+    })
+
+    return await this.termination
   }
 
   /**
-   * Take over the process's stop, once, so the child is always cleaned up on shutdown.
+   * Take over the process's stop, once, so the child is always cleaned up when the session ends.
    *
-   * The process-wide handlers belong to {@link ownShutdown}: a handler of our own that exits would
-   * race the entry point's, which ends the process at once and leaves the child running.
+   * The signal handlers belong to {@link ownShutdown}: a handler of our own that exits would race
+   * the entry point's, which ends the process at once and leaves the child running. What is left to
+   * this manager is the net under it: the `exit` handler is what keeps every other way out (a crash,
+   * a `process.exit`) from orphaning the child.
    */
   private bindSignals (): void {
     if (this.signalsBound) { return }
     this.signalsBound = true
 
     ownShutdown(async () => await this.stop())
+    process.once('exit', () => this.killRemaining())
+  }
+
+  /**
+   * Kill whatever this manager started that is still running.
+   *
+   * Synchronous, because it runs inside an `exit` handler, where nothing asynchronous completes.
+   * That rules out a graceful stop and a wait: this is the net under `stop()`, not a replacement.
+   */
+  private killRemaining (): void {
+    this.alive.forEach((child) => child.kill('SIGKILL'))
   }
 }

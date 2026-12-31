@@ -16,6 +16,7 @@ import {
 import { onPreparingResponse } from '../../src/UseReactPageHooks'
 import { onPreparingServerResponse } from '../../src/server/UseReactServerHooks'
 import { SetUseReactHooksMiddleware } from '../../src/middleware/BlueprintMiddleware'
+import { MetaSSRStaticFileMiddleware } from '../../src/server/middleware/SSRStaticFileMiddleware'
 import { SetReactKernelErrorPageMiddleware, SetReactRouteDefinitionsMiddleware, SetReactPageLayoutMiddleware, SetReactViewProvidersMiddleware, SetUseReactEventHandlerMiddleware } from '@stone-js/use-react-core'
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
@@ -124,9 +125,9 @@ describe('BlueprintMiddleware Server', () => {
     expect(blueprint.set).toHaveBeenCalledWith('stone.adapter.errorHandlers.default', expect.objectContaining({ isClass: true }))
   })
 
-  it('SetSSRStaticFileMiddleware adds static middleware only on SSR', async () => {
+  it('SetSSRStaticFileMiddleware adds the SSR static middleware, not the working-directory one, only on SSR', async () => {
     const { blueprint } = await runMiddleware(SetSSRStaticFileMiddleware)
-    expect(blueprint.add).toHaveBeenCalledWith('stone.kernel.middleware', expect.any(Array))
+    expect(blueprint.add).toHaveBeenCalledWith('stone.kernel.middleware', [MetaSSRStaticFileMiddleware])
   })
 
   it('SetSSRCompressionMiddleware adds compression middleware only on SSR', async () => {

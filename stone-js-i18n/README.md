@@ -196,6 +196,7 @@ export class GreetController {
 
 Or inject the service (`constructor ({ i18n })`) and bind a locale with `i18n.forLocale(locale)`.
 On the frontend, switch the active locale with `await i18n.setLocale('fr')`.
+The methods are bound to their instance, so they can be taken out of it: `const { t, number } = i18n`.
 
 ## Namespaces and structured values
 
@@ -304,6 +305,8 @@ Resolved in order (first match wins), each candidate negotiated against `locales
 5. the `locale` cookie,
 6. the standard `Accept-Language` header,
 7. the event's own locale, then `fallbackLocale`.
+
+**Caches.** When the locale may have been read from `Accept-Language` (the negotiation is on, `locales` is set, and the locale did not come from the route), the HTTP response carries `Vary: Accept-Language`, merged into any `Vary` it already has, so a shared cache (a CDN, a reverse proxy) keeps one copy of the page per language instead of serving the first caller's language to everyone. A path-based locale (`param`) does not need it: the URL already carries the language.
 
 ## Configure
 

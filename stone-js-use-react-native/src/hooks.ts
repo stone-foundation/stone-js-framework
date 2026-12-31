@@ -75,7 +75,21 @@ export function useScreens (): NativeScreen[] {
   const stack = useScreenStack()
   const [screens, setScreens] = useState<NativeScreen[]>(() => stack.all())
 
-  useEffect(() => stack.subscribe(setScreens), [stack])
+  useEffect(() => {
+    const unsubscribe = stack.subscribe(setScreens)
+
+    // Read again once subscribed. The stack is read when the component renders and subscribed to in an
+    // effect, and a screen pushed in between (the launch intent resolving while the root component
+    // mounts, which of the two finishes first is the platform's to decide) reached nobody: the stack
+    // had it, the component showed nothing, and nothing would ever be pushed again to wake it.
+    // Unchanged screens keep their identity, so the usual case, where nothing moved, renders nothing.
+    setScreens((shown) => {
+      const current = stack.all()
+      return current.length === shown.length && current.every((screen, index) => screen === shown[index]) ? shown : current
+    })
+
+    return unsubscribe
+  }, [stack])
 
   return screens
 }

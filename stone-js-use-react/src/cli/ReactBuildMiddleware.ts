@@ -333,33 +333,41 @@ export const GenerateReactServerFileMiddleware = async (
   // the raw marker for the life of the build.
   const hasEnvFile = generatePublicEnvironmentsFile(context.blueprint, distPath('env'))
 
+  // The document is DATA, so it is written as a string literal and not pasted between two backticks:
+  // as a template literal it was code. A backtick or a backslash in the page (a code sample, a
+  // Windows path in a help text) made `template.mjs` a syntax error and the built server died at
+  // start, and a `${...}` in it was evaluated, in silence, and served as its result.
+  // `JSON.stringify` escapes all of them, and a JSON string is a JavaScript string.
   outputFileSync(
     buildPath('tmp/template.mjs'),
-    `export const indexHtmlTemplate = \`${injectEnvScript(
+    `export const indexHtmlTemplate = ${JSON.stringify(injectEnvScript(
       readFileSync(distPath('.stone/tmp/index.html'), 'utf-8'),
       hasEnvFile ? '/env/environments.js' : undefined
-    )}\`;`,
+    ))};`,
     'utf-8'
   )
 
-  // The server serves the client assets itself (the kernel's static file middleware, registered by
-  // this package), and a static root left unset is the working directory: the files next to the
-  // bundle only when it is started from inside `dist/`. From anywhere else (the project root, a
-  // container's `/app`) it served the project instead (`package.json`, the sources) and none of the
-  // assets the page links to. The bundle knows where it is: the assets are beside it.
+  // Where the static files are is a fact about the build, not about where the server is started
+  // from, so it is written into the entry: the directory this very file ends up in, which is the
+  // client output (`index.html`, `assets/`) next to it. `import.meta.url` is read when the server
+  // starts, so the value follows `dist/` wherever it is copied to (an image, another machine) and
+  // never depends on the working directory. `setIf`, so an application's own
+  // `stone.http.files.rootDir` still wins. The aliased imports cannot collide with the entry's own.
   //
-  // The bundle is beside them too: the client and the server are written to the same folder, so the
-  // server also served `server.mjs`, the chunks it loads and their source maps. The server build
+  // The bundle is beside the assets too: the client and the server are written to the same folder, so
+  // the server also served `server.mjs`, the chunks it loads and their source maps. The server build
   // names its output (`entryFileNames` and `chunkFileNames` in `BuildReactServerAppMiddleware`) and
   // writes nothing else, so these patterns are all of it, and never a client asset. They are added,
   // not set: what the application configures stays, and an `ignore` of its own adds to them.
-  content = `import { indexHtmlTemplate } from './template.mjs';\nimport { dirname as stoneDirname, join as stoneJoin } from 'node:path';\nimport { fileURLToPath as stoneFileURLToPath } from 'node:url';\n ${content}`.replace(
+  content = `import { dirname as __stoneDirname, join as __stoneJoin } from 'node:path';
+import { fileURLToPath as __stoneFileURLToPath } from 'node:url';
+import { indexHtmlTemplate } from './template.mjs';\n ${content}`.replace(
     '// %blueprint%',
     [
       "blueprint.setIf('stone.useReact.htmlTemplateContent', indexHtmlTemplate);",
-      'const stoneHere = stoneDirname(stoneFileURLToPath(import.meta.url));',
-      "blueprint.setIf('stone.http.files.rootDir', stoneHere);",
-      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `stoneJoin(stoneHere, '${pattern}')`).join(', ')}]);`
+      'const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));',
+      "blueprint.setIf('stone.http.files.rootDir', __stoneHere);",
+      `blueprint.add('stone.http.files.ignore', [${SERVER_BUNDLE_PATTERNS.map((pattern) => `__stoneJoin(__stoneHere, '${pattern}')`).join(', ')}]);`
     ].join('\n    ')
   )
 

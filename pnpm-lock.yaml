@@ -264,9 +264,9 @@ importers:
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
-      '@stone-js/router':
+      '@stone-js/testing':
         specifier: workspace:*
-        version: link:../stone-js-router
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -340,6 +340,9 @@ importers:
       '@stone-js/router':
         specifier: workspace:*
         version: link:../stone-js-router
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -419,6 +422,9 @@ importers:
       '@stone-js/realtime':
         specifier: workspace:*
         version: link:../stone-js-realtime
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -960,6 +966,9 @@ importers:
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -1205,9 +1214,9 @@ importers:
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
-      '@stone-js/testing':
+      '@stone-js/service-container':
         specifier: workspace:*
-        version: link:../stone-js-testing
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -1608,6 +1617,9 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -2169,33 +2181,15 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
-      '@stone-js/use-react-core':
-        specifier: workspace:*
-        version: link:../stone-js-use-react-core
-      '@testing-library/react':
-        specifier: ^16.3.0
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
-      '@types/react':
-        specifier: ^19.0.7
-        version: 19.3.4
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
       husky:
         specifier: ^9.1.7
         version: 9.1.7
-      jsdom:
-        specifier: ^29.1.1
-        version: 29.1.1
-      react:
-        specifier: ^19.0.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.3.1(react@19.3.1)
       rimraf:
         specifier: ^6.1.6
         version: 6.1.6
@@ -2755,64 +2749,6 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
 
-  stone-js-lab/apps/ssr-mixed:
-    dependencies:
-      '@stone-js/browser-adapter':
-        specifier: workspace:*
-        version: link:../../../stone-js-browser-adapter
-      '@stone-js/core':
-        specifier: workspace:*
-        version: link:../../../stone-js-core
-      '@stone-js/node-cli-adapter':
-        specifier: workspace:*
-        version: link:../../../stone-js-node-cli-adapter
-      '@stone-js/node-http-adapter':
-        specifier: workspace:*
-        version: link:../../../stone-js-node-http-adapter
-      '@stone-js/router':
-        specifier: workspace:*
-        version: link:../../../stone-js-router
-      '@stone-js/use-react':
-        specifier: workspace:*
-        version: link:../../../stone-js-use-react
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      '@babel/plugin-proposal-decorators':
-        specifier: ^7.29.17
-        version: 7.29.17(@babel/core@7.29.7)
-      '@babel/preset-env':
-        specifier: ^7.29.20
-        version: 7.29.20(@babel/core@7.29.7)
-      '@babel/preset-typescript':
-        specifier: ^7.29.17
-        version: 7.29.17(@babel/core@7.29.7)
-      '@stone-js/cli':
-        specifier: workspace:*
-        version: link:../../../stone-js-cli
-      '@stone-js/http-core':
-        specifier: workspace:*
-        version: link:../../../stone-js-http-core
-      '@stone-js/testing':
-        specifier: workspace:*
-        version: link:../../../stone-js-testing
-      '@types/node':
-        specifier: ^24.19.5
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.4)
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@types/node@24.19.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.0))
-
   stone-js-mcp:
     dependencies:
       '@stone-js/config':
@@ -3234,6 +3170,9 @@ importers:
       '@stone-js/realtime':
         specifier: workspace:*
         version: link:../stone-js-realtime
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3319,6 +3258,9 @@ importers:
       '@stone-js/router':
         specifier: workspace:*
         version: link:../stone-js-router
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3528,6 +3470,9 @@ importers:
       '@stone-js/http-core':
         specifier: workspace:*
         version: link:../stone-js-http-core
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3601,6 +3546,9 @@ importers:
       '@stone-js/router':
         specifier: workspace:*
         version: link:../stone-js-router
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3741,6 +3689,9 @@ importers:
       '@stone-js/core':
         specifier: workspace:*
         version: link:../stone-js-core
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3814,12 +3765,18 @@ importers:
       '@rollup/plugin-typescript':
         specifier: ^12.1.4
         version: 12.3.0(rollup@4.62.2)(tslib@2.8.1)(typescript@5.9.3)
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
       '@stone-js/router':
         specifier: workspace:*
         version: link:../stone-js-router
       '@stone-js/service-container':
         specifier: workspace:*
         version: link:../stone-js-service-container
+      '@stone-js/testing':
+        specifier: workspace:*
+        version: link:../stone-js-testing
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -3887,6 +3844,9 @@ importers:
       '@rollup/plugin-typescript':
         specifier: ^12.3.0
         version: 12.3.0(rollup@4.62.2)(tslib@2.8.1)(typescript@5.9.3)
+      '@stone-js/http-core':
+        specifier: workspace:*
+        version: link:../stone-js-http-core
       '@types/node':
         specifier: ^24.0.7
         version: 24.19.5
@@ -4320,6 +4280,9 @@ importers:
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1
+      esbuild:
+        specifier: ^0.25.0 || ^0.27.0 || ^0.28.0
+        version: 0.25.12
     devDependencies:
       '@commitlint/cli':
         specifier: ^19.8.1
@@ -4690,6 +4653,9 @@ importers:
       '@stone-js/cli':
         specifier: workspace:*
         version: link:../stone-js-cli
+      '@stone-js/service-container':
+        specifier: workspace:*
+        version: link:../stone-js-service-container
       '@testing-library/react':
         specifier: ^16.3.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -12523,7 +12489,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 4.1.12(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@26.6.12)(jiti@2.6.1)(yaml@2.9.0))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.0))
 
   '@vitest/expect@4.1.12':
     dependencies:

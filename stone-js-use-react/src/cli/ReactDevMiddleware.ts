@@ -168,9 +168,14 @@ export const GeneratePublicEnvFileDevMiddleware = async (
   next: NextPipe<ConsoleContext, IBlueprint>
 ): Promise<IBlueprint> => {
   const content = readFileSync(buildPath('index.html'), 'utf-8')
+  // Where the build puts the script (`dist/env/environments.js`) and the address it names in the page
+  // (`/env/environments.js`). The development server serves `.stone/` as its root, so the same folder
+  // and the same address make the page that works built work here: a page that names the script
+  // itself (a `head()` that adds it, a hand-written template) names the build's address, and the
+  // copy that used to sit at `.stone/environments.js` answered that address with a 500.
   const hasEnvFile = generatePublicEnvironmentsFile(
     context.blueprint,
-    buildPath()
+    buildPath('env')
   )
 
   outputFileSync(
@@ -179,7 +184,7 @@ export const GeneratePublicEnvFileDevMiddleware = async (
     // and one of them was wrong for the life of a release.
     // From the root, not relative: the same document is now served at any path (a server-rendered
     // `/tasks/12`), and a relative script would be looked for under `/tasks/`.
-    injectEnvScript(content, hasEnvFile ? '/environments.js' : undefined),
+    injectEnvScript(content, hasEnvFile ? '/env/environments.js' : undefined),
     'utf-8'
   )
 

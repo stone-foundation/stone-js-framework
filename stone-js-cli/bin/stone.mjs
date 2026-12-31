@@ -13,9 +13,10 @@ import { stoneBlueprint, stoneApp } from '@stone-js/core'
 import { MetaCommandRouterEventHandler, nodeConsoleAdapterBlueprint } from '@stone-js/node-cli-adapter'
 
 try {
-  // A signal ends the process with 128 + its number (130 for SIGINT, 143 for SIGTERM): a build that was
-  // interrupted did not finish, and a script waiting on it has to see that. A command that keeps a
-  // server running takes this over and stops what it started first (see `ownShutdown`).
+  // A signal ends the process with 128 + its number (130 for SIGINT, 143 for SIGTERM, 129 for SIGHUP): a
+  // build that was interrupted did not finish, and a script waiting on it has to see that. A command that
+  // keeps a server running takes this over and stops what it started first (see `ownShutdown`), so this
+  // handler never exits underneath it.
   listenForShutdown()
   
   /**

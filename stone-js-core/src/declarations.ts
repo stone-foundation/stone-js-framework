@@ -270,14 +270,17 @@ export interface MiddlewareOptions {
   priority?: number
 
   /**
-   * Set as Kernel middleware
+   * Set as Kernel middleware: it then runs for every event.
    */
   global?: boolean
 
   /**
    * Which pipeline the middleware belongs to.
    *
-   * - `app` (the default): the application's own middleware, run for every event.
+   * - `app` (the default): the middleware is declared and bound in the container, under its class and
+   *   its aliases, so a route or a group can name it in its `middleware` option. It does not run by
+   *   itself: nothing executes it until a route attaches it. Use `global: true` (or `layer: 'kernel'`)
+   *   for a middleware that must run for every event.
    * - `kernel`: the kernel's own pipeline, the same place `global: true` puts it.
    * - `router`: after a route has been matched, which is the only layer where a middleware can read
    *   the route and what it declares.
@@ -429,6 +432,12 @@ export interface IServiceProvider {
 
   /**
    * Boots the provider after registration. This method is used to initialize services that need to be started.
+   *
+   * It runs once per container, on the first event the container handles, and registration has
+   * already run by then. A server (Node HTTP, FaaS) builds one container per event, so it runs
+   * once per event there; a browser or a mobile app keeps one container for the whole visit, so
+   * it runs once for all the navigations. To run something once per cold start, use the `onStart`
+   * hook; to run something on every event, use the `onHandlingEvent` hook.
    */
   boot?: () => Promiseable<void>
 
@@ -950,11 +959,15 @@ export interface IConfiguration<TValues extends object = any> {
  *
  * Represents a function that configures the system based on the provided blueprint.
  *
+ * It is called for its effect and what it returns is ignored, so the return type accepts anything:
+ * the expression body `(blueprint) => blueprint.set(...)`, which returns the blueprint, is the
+ * shortest way to write it and is as valid as a block body. A promise is awaited.
+ *
  * @template TValues
  * @param blueprint - The blueprint to configure.
- * @returns A promise that resolves when the configuration is complete.
+ * @returns Anything, or a promise that resolves when the configuration is complete.
  */
-export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<void>
+export type FunctionalConfiguration<TValues extends object = any> = (blueprint: IBlueprint<TValues>) => Promiseable<unknown>
 
 /**
  * MetaConfiguration Interface.

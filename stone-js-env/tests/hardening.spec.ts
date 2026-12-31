@@ -3,15 +3,14 @@ import * as Env from '../src/Env'
 
 describe('Env — hardening', () => {
   beforeEach(() => {
-    Env.clearCache()
     process.env.H_PORT = '8080'
     delete process.env.H_MISSING
     delete process.env.H_FLAG
   })
 
-  it('does not poison the cache across types (string then number)', () => {
+  it('reads the same variable as another type (string then number)', () => {
     expect(Env.getString('H_PORT')).toBe('8080')
-    // Same key, different accessor type must return the coerced number, not the cached string.
+    // Same key, different accessor type must return the coerced number, not the string read before.
     expect(Env.getNumber('H_PORT')).toBe(8080)
     expect(typeof Env.getNumber('H_PORT')).toBe('number')
   })

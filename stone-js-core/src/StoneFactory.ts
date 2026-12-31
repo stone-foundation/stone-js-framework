@@ -8,7 +8,7 @@ import {
   FunctionalConfiguration
 } from './declarations'
 import { Logger } from './logger/Logger'
-import { Config } from '@stone-js/config'
+import { Config, cloneValue } from '@stone-js/config'
 import { IncomingEvent } from './events/IncomingEvent'
 import { StoneBlueprint } from './options/StoneBlueprint'
 import { defineConfig } from './blueprint/BlueprintUtils'
@@ -123,6 +123,13 @@ export class StoneFactory<TEvent extends IncomingEvent, UResponse extends Outgoi
    * Initialize the blueprint by processing the provided modules.
    * This method extracts metadata and configurations from the modules and populates the blueprint.
    *
+   * A module's blueprint is handed to the store as a copy, never as itself. The blueprint is written
+   * to for the whole build (the current adapter is selected, adapter middleware is added, a platform
+   * flips a `default` flag), and a module's blueprint is a constant shared by every application of
+   * the process: a store holding the constant's own objects rewrites it on the first boot, and the
+   * next application, or the next boot of this one, starts from the rewritten constant. Copying here
+   * covers every later write, whoever makes it, at the one place where module data enters.
+   *
    * @returns A promise that resolves when the blueprint is initialized.
    */
   private async initBlueprint (): Promise<void> {
@@ -130,10 +137,10 @@ export class StoneFactory<TEvent extends IncomingEvent, UResponse extends Outgoi
 
     for (const module of this.modules) {
       if (isStoneBlueprint(module)) { // Blueprint configuration (Plain object)
-        this.blueprint.set(module)
+        this.blueprint.set(cloneValue(module))
       } else if (isConstructor<ClassType>(module)) {
         if (hasBlueprint(module)) { // From @StoneApp()
-          this.blueprint.set(getBlueprint(module, { stone: {} }))
+          this.blueprint.set(cloneValue(getBlueprint(module, { stone: {} })))
         }
 
         if (hasMetadata(module, LIFECYCLE_HOOK_KEY)) { // From @Hook()

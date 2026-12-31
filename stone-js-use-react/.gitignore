@@ -79,3 +79,6 @@ pnpm-debug.log*
 RAPPORT-AUDIT.md
 FEUILLE-DE-ROUTE.md
 PASSE-CONTINUUM-*.md
+
+# Throwaway applications the build tests create (removed by the tests themselves)
+tests/cli/.lazy-pages-*/

@@ -10,6 +10,7 @@ import { ChildProcess } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import Dotenv, { DotenvPopulateInput } from 'dotenv'
 import { isPlainObject } from '@stone-js/config'
+import { CliError } from './errors/CliError'
 import { findClassDecoratorNames } from './source-scan'
 import { readSourceDeclarations, SourceDeclarations } from './class-scan'
 import { builder, BuilderConfig } from './options/BuilderConfig'
@@ -158,10 +159,13 @@ export function generatePublicEnvironmentsFile (blueprint: IBlueprint, baseOutpu
     options.path = value.path ?? '.env.public'
     options.override = value.override ?? options.override ?? false
 
+    // The JSON text goes into the file as a JavaScript string literal of its own: `JSON.stringify` a
+    // second time, so that an apostrophe, a backslash or a line break in a value cannot end it early.
+    const variables = JSON.stringify(JSON.stringify(getEnvVariables(options) ?? {}))
     const content = `window.process = window.process || {}
 window.process.env = {
   ...window.process.env,
-  ...JSON.parse('${JSON.stringify(getEnvVariables(options) ?? {})}')
+  ...JSON.parse(${variables})
 }`
 
     outputFileSync(join(baseOutputPath, `environments.${env}.js`), content, 'utf-8')
@@ -217,17 +221,29 @@ const isMergeable = (value: unknown): boolean => Array.isArray(value) || isPlain
 /**
  * Get the Stone.js builder configuration.
  *
+ * A project with no `stone.config` gets the defaults. A `stone.config` that is there but cannot be
+ * loaded (a syntax error, an exception while it runs, an import inside it that is missing) is an
+ * error, and it names the file: the defaults would run a build the developer did not ask for.
+ *
  * `stone.config` is merged into the defaults, plain objects recursively and arrays by concatenation.
  * What is not plain data is handed over as it is, so a Zod schema, a validator or any other object a
  * setting carries reaches the code that reads it still being what it was.
  *
  * @returns The Stone.js builder configuration.
+ * @throws {CliError} When a `stone.config` file exists and cannot be loaded.
  */
 export const getStoneBuilderConfig = async (): Promise<BuilderConfig> => {
   const configPaths = ['./stone.config.mjs', './stone.config.js']
 
   for (const path of configPaths) {
-    const module = await importModule<Record<string, BuilderConfig>>(path)
+    let module: Record<string, BuilderConfig> | undefined
+
+    try {
+      module = await importModule<Record<string, BuilderConfig>>(path)
+    } catch (error) {
+      throw new CliError(`Cannot load ${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error as Error })
+    }
+
     const config = Object.values(module ?? {}).shift()
     if (isNotEmpty<BuilderConfig>(config)) {
       return deepmerge<BuilderConfig>(builder, config, { isMergeableObject: isMergeable })

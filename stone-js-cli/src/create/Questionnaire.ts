@@ -63,12 +63,20 @@ export class Questionnaire {
 
   /**
    * Returns the available Stone.js modules.
+   *
+   * Everything here is installed as a runtime dependency, so a development tool does not belong:
+   * `@stone-js/testing` and `@stone-js/mcp-dev` are left out on purpose (every starter already
+   * carries the first as a devDependency). The same goes for starter packs and for the building
+   * blocks a module brings along. `tests/create/QuestionnaireModules.spec.ts` lists those
+   * exclusions and fails when a published package is neither offered nor excused.
    */
   private get stoneModules (): Array<Record<'value' | 'title', string>> {
     return [
       // Core
       { value: '@stone-js/router', title: 'Router (universal routing)' },
       { value: '@stone-js/env', title: 'Dotenv (environment variables)' },
+      { value: '@stone-js/config-source', title: 'Config sources (files, AWS SSM, secrets, live reload)' },
+      { value: '@stone-js/filesystem', title: 'Filesystem (files, paths, uploads)' },
       // Frontend
       { value: '@stone-js/use-react', title: 'React (SSR / SSG / SPA)' },
       { value: '@stone-js/use-view', title: 'View engine (framework-agnostic)' },
@@ -80,8 +88,10 @@ export class Questionnaire {
       { value: '@stone-js/validation', title: 'Validation (schemas, decorators)' },
       { value: '@stone-js/resources', title: 'Resources (typed representations)' },
       { value: '@stone-js/openapi', title: 'OpenAPI (derived from your routes)' },
+      { value: '@stone-js/mcp', title: 'MCP (your routes as tools for AI agents)' },
       { value: '@stone-js/auth', title: 'Auth (stateless JWT / OAuth)' },
       { value: '@stone-js/authz', title: 'Authorization (abilities, per-route ACL)' },
+      { value: '@stone-js/rate-limit', title: 'Rate limit (per subject, any context)' },
       { value: '@stone-js/i18n', title: 'i18n (per-request locale)' },
       { value: '@stone-js/store', title: 'Store (state, with SSR hydration)' },
       // Infrastructure
@@ -89,6 +99,7 @@ export class Questionnaire {
       { value: '@stone-js/queue', title: 'Queue' },
       { value: '@stone-js/event-bus', title: 'Event bus' },
       { value: '@stone-js/realtime', title: 'Realtime (WebSocket rooms and presence)' },
+      { value: '@stone-js/notifications', title: 'Notifications (email and in-app, delivered out of band)' },
       { value: '@stone-js/cloud-file', title: 'Cloud file storage' },
       { value: '@stone-js/telemetry', title: 'Telemetry (traces, metrics, logs)' },
       // Node runtimes

@@ -7,6 +7,14 @@ import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
 
+/**
+ * The cross-origin policy, `stone.http.cors`.
+ *
+ * Every key is optional when you write it, in `@Cors`, in `blueprint.set('stone.http.cors', { ... })`
+ * or key by key: what you leave out takes its default when the policy is read. The defaults are no
+ * origin (the app stays same-origin), every method, `maxAge` 86400, no credentials, no exposed
+ * header, the request's own headers echoed back, `successStatus` 204 and no `preflightStop`.
+ */
 export interface HttpCorsConfig {
   /**
    * The allowed origins for CORS requests.
@@ -17,7 +25,7 @@ export interface HttpCorsConfig {
    */
   methods: string | string[]
   /**
-   * The maximum age for preflight requests.
+   * The maximum age for preflight requests, in seconds. `null` sends no `Access-Control-Max-Age`.
    */
   maxAge: number | null
   /**
@@ -29,7 +37,8 @@ export interface HttpCorsConfig {
    */
   exposedHeaders: string | string[]
   /**
-   * The headers that are allowed in CORS requests.
+   * The headers that are allowed in CORS requests: a list, or a string of comma-separated names,
+   * which answer the same. Empty by default: the headers the browser asked for are echoed back.
    */
   allowedHeaders: string | string[]
   /**
@@ -136,7 +145,8 @@ export interface HttpConfig {
      */
     secret?: string
     /**
-     * Additional cookie options.
+     * Default options for every cookie a response sets, such as `httpOnly`, `sameSite` and `path`.
+     * They fill in what a `setCookie` call did not give: the option passed to the call wins.
      */
     options: CookieOptions
   }
@@ -164,7 +174,14 @@ export interface HttpConfig {
      */
     upload: Record<string, any>
     /**
-     * Configuration for file responses.
+     * Configuration for file responses: the options of `send`, and `headers`.
+     *
+     * `dotfiles` says what becomes of a request for a dotfile or for a file in a dot folder
+     * (`/.env`, `/.git/config`) that `StaticFileMiddleware` would serve: `'ignore'`, the default,
+     * answers as for a file that is not there; `'deny'` answers 403; `'allow'` serves it. Only the
+     * path of the request is read, below `rootDir`: a dot in the path of `rootDir` itself
+     * (`/srv/.app/dist`, `.output/public`) is where the application lives, and it never counts. The
+     * path of a file an application hands to a response is trusted as it is.
      */
     download: Record<string, any>
     /**
@@ -182,7 +199,16 @@ export interface HttpConfig {
      */
     extensions?: string[]
     /**
-     * The default encoding for compressed static files.
+     * The precompressed copies of static files that are served instead of the file: the extension of
+     * a copy, mapped to the encoding it is served under.
+     *
+     * When a client's `Accept-Encoding` names an encoding of the key, a request for `/app.js` is
+     * answered with `app.js.gz` if it exists (the extensions are tried in the order of the key). The
+     * answer carries that encoding as `Content-Encoding`, the type and the name of `app.js`, and
+     * `Vary: Accept-Encoding`. A file requested by its own name (`/archive.gz`) is not a copy of
+     * anything: it is served as itself.
+     *
+     * Defaults to `.br` and `.brotli` as `br`, `.gzip` and `.gz` as `gzip`.
      */
     defaultCompressionEncoding: Record<string, string>
   }
@@ -321,17 +347,11 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
       },
       etag: {
         function: undefined
-      },
-      cors: {
-        origin: [],
-        methods: [],
-        maxAge: 86400,
-        credentials: false,
-        exposedHeaders: [],
-        allowedHeaders: [],
-        successStatus: 204,
-        preflightStop: false
       }
+      // No `cors` here, on purpose: its defaults are applied where the policy is read, by
+      // `HandleCorsMiddleware`. This blueprint is spread into every adapter's, and merged after a
+      // `@Cors` written below the adapter's decorator, so a default declared here would silently
+      // replace what `@Cors` said (`maxAge`, `credentials`, `successStatus`, `preflightStop`).
     }
   }
 }

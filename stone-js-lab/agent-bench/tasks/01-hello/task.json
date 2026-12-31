@@ -1,0 +1,5 @@
+{
+  "title": "An application that answers GET /hello",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative, with app/ and tests/ removed"
+}

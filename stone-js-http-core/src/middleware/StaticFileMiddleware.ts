@@ -1,8 +1,10 @@
-import { join, relative, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
+import contentDisposition from 'content-disposition'
 import { File } from '@stone-js/filesystem'
 import { IncomingHttpEvent } from '../IncomingHttpEvent'
 import { BinaryFileResponse } from '../BinaryFileResponse'
 import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
+import { ForbiddenError } from '../errors/ForbiddenError'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /**
@@ -34,20 +36,32 @@ const toMatcher = (pattern: string): RegExp => {
 }
 
 /**
+ * What a request for a static file is answered with.
+ */
+interface StaticTarget {
+  /** The file whose bytes are sent. */
+  file: File
+  /** The file the request named. It is `file` itself unless `file` is a compressed copy of it. */
+  requested: File
+  /** The `Content-Encoding` of `file` when it is a compressed copy of `requested`. */
+  encoding?: string
+}
+
+/**
  * Kernel Middleware for serving static files from a directory.
  * If a static file is found, it serves the file; otherwise, the request is passed to the next middleware.
  *
  * Two kinds of file are never served from that directory: the ones `stone.http.files.ignore` names
  * (paths or patterns, relative to the root unless absolute), and dotfiles (`.env`, `.git/`, anything
- * with a segment that starts with a dot) unless `stone.http.files.download.dotfiles` is `'allow'`,
- * the same option the response uses to stream a file. Both answer as a file that does not exist.
+ * below the root with a segment that starts with a dot) unless `stone.http.files.download.dotfiles`
+ * is `'allow'`, the same option the response uses to stream a file. Both answer as a file that does
+ * not exist, except that `dotfiles: 'deny'` answers 403.
  */
 export class StaticFileMiddleware {
   private readonly logger: ILogger
   private readonly rootDir: string
   private readonly ignored: RegExp[]
   private readonly blueprint: IBlueprint
-  private readonly dotfilesAllowed: boolean
 
   /**
    * Create a new StaticFileMiddleware instance.
@@ -61,7 +75,6 @@ export class StaticFileMiddleware {
     this.ignored = blueprint
       .get<string[]>('stone.http.files.ignore', [])
       .map((pattern) => toMatcher(resolve(this.rootDir, pattern)))
-    this.dotfilesAllowed = blueprint.get<Record<string, unknown>>('stone.http.files.download', {}).dotfiles === 'allow'
   }
 
   /**
@@ -73,12 +86,20 @@ export class StaticFileMiddleware {
    * @throws {ForbiddenError|InternalServerError} If access to the file is forbidden.
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
-    try {
-      const file = this.makeFile(event)
+    if (this.asksForDotfile(event)) {
+      if (this.dotfiles() === 'deny') {
+        throw new ForbiddenError(`Access to "${event.pathname}" is forbidden.`)
+      }
 
-      if (file.exists() && !file.isDir()) {
-        this.logger.info(`Serving file: ${file.getPath()}`)
-        return this.serveFile(file)
+      return await next(event)
+    }
+
+    try {
+      const target = this.makeFile(event)
+
+      if (target.file.exists() && !target.file.isDir()) {
+        this.logger.info(`Serving file: ${target.file.getPath()}`)
+        return this.serveFile(target)
       }
     } catch (error: any) {
       // Ignore errors and pass the request to the next middleware
@@ -93,57 +114,125 @@ export class StaticFileMiddleware {
   }
 
   /**
-   * Serve a static file.
+   * What the application decided for dotfiles: `'ignore'` (the default), `'allow'` or `'deny'`.
+   *
+   * It is the `dotfiles` option of `stone.http.files.download`, read off that object the way the
+   * response reads its own download options.
+   *
+   * @returns The policy for dotfiles.
    */
-  private serveFile (file: File): BinaryFileResponse {
-    return BinaryFileResponse.file({ file, autoEtag: true, autoLastModified: true, autoEncoding: true })
+  private dotfiles (): string {
+    const { dotfiles = 'ignore' } = this.blueprint.get<{ dotfiles?: string }>('stone.http.files.download', {})
+
+    return dotfiles
   }
 
   /**
-   * Whether a file under the root is one this middleware never serves.
+   * Whether the request asks for a dotfile, and the application did not allow it.
+   *
+   * A part of the path of the request that starts with a dot (`/.env`, `/.git/config`, `/a/.hidden`)
+   * is the part a client chose, and it is not served by default: the request goes on as a request for
+   * a file that is not there, which is what `dotfiles: 'ignore'` means for `send`. The application
+   * says otherwise with the `dotfiles` option of `stone.http.files.download` (`'allow'`, `'deny'` for
+   * a 403, `'ignore'`), the key that already carried it. Only the path below `rootDir` is read, the
+   * way `send` reads a path below its `root`: the dot in `/srv/.app/dist` is where the application was
+   * put, not something a request asked for.
+   *
+   * @param event - The incoming HTTP event.
+   * @returns `true` when the request names a dotfile and the application did not allow it.
+   */
+  private asksForDotfile (event: IncomingHttpEvent): boolean {
+    if (this.dotfiles() === 'allow') {
+      return false
+    }
+
+    return relative(this.rootDir, join(this.rootDir, event.pathname))
+      .split(sep)
+      .some((part) => part.length > 1 && part.startsWith('.') && part !== '..')
+  }
+
+  /**
+   * Serve a static file.
+   *
+   * A file asked for by its own name is served as what it is: `autoEncoding` labels a `.br`, `.brotli`
+   * or `.gzip` file as encoded, as it always did, and an archive such as `archive.gz` stays an archive.
+   *
+   * A compressed copy that was picked for a request which named another file is a different thing:
+   * it is that file, encoded. It is sent with the `Content-Encoding` the configuration gives for its
+   * extension, with the type and the name of the file that was asked for rather than those of the
+   * copy (`app.js.gz` answers `/app.js` as `text/javascript`, not as `application/gzip`), and with
+   * `Vary: Accept-Encoding`, because the same URL is answered with different bytes to clients that
+   * accept different encodings.
+   *
+   * @param target - What the request is answered with.
+   * @returns The response.
+   */
+  private serveFile ({ file, requested, encoding }: StaticTarget): BinaryFileResponse {
+    const response = BinaryFileResponse.file({ file, autoEtag: true, autoLastModified: true, autoEncoding: encoding === undefined })
+
+    if (encoding === undefined) {
+      return response
+    }
+
+    return response
+      .setHeader('Content-Encoding', encoding)
+      .setHeader('Content-Type', requested.getMimeType() ?? 'application/octet-stream')
+      .setHeader('Content-Disposition', contentDisposition(requested.getPath(), { type: 'inline' }))
+      .addVary('Accept-Encoding')
+  }
+
+  /**
+   * Whether a file under the root is one `stone.http.files.ignore` names, so this middleware never serves it.
    *
    * It is decided on the path the request resolved to, not on the one it was written with, so
    * `/./server.mjs`, `/assets/../server.mjs` and `/SERVER.MJS` are the same file as `/server.mjs`.
    *
    * @param filePath - The path of the file the request resolved to.
-   * @returns True for a file that is ignored, or that is a dotfile and dotfiles are not allowed.
+   * @returns True for a file that is ignored.
    */
-  private isWithheld (filePath: string): boolean {
+  private isIgnored (filePath: string): boolean {
     const target = normalize(filePath)
 
-    return this.ignored.some((matcher) => matcher.test(target)) ||
-      (!this.dotfilesAllowed && relative(this.rootDir, filePath).split(/[\\/]/).some((segment) => segment.startsWith('.')))
+    return this.ignored.some((matcher) => matcher.test(target))
   }
 
   /**
    * Determine the file to serve, prioritizing compressed versions if supported by the client.
    *
+   * `stone.http.files.defaultCompressionEncoding` maps the extension of a compressed copy to the
+   * encoding it is served under: the copy is looked for (`app.js` -> `app.js.gz`) when the client's
+   * `Accept-Encoding` names that encoding, in the order of the key, and that encoding is the
+   * `Content-Encoding` of the answer.
+   *
+   * A file the application ignores is not served, and neither is its compressed copy.
+   *
    * @param event - The incoming HTTP event.
-   * @returns The file to serve.
+   * @returns The file to serve, and what it is a copy of when it is a compressed one.
    */
-  private makeFile (event: IncomingHttpEvent): File {
+  private makeFile (event: IncomingHttpEvent): StaticTarget {
     const filePath = join(this.rootDir, event.pathname)
     const file = File.create(filePath, false)
-    const encoding = this.blueprint.get<Record<string, string>>(
+    const encodings = this.blueprint.get<Record<string, string>>(
       'stone.http.files.defaultCompressionEncoding',
-      { '.br': 'br', '.brotli': 'br', '.gzip': 'gzip', '.gz': 'gz' }
+      { '.br': 'br', '.brotli': 'br', '.gzip': 'gzip', '.gz': 'gzip' }
     )
 
     // Ensure the file is within the root directory, and is one that is meant to be served
-    if (!file.isPathPrefix(this.rootDir) || this.isWithheld(filePath)) {
-      return File.create('', false)
+    if (!file.isPathPrefix(this.rootDir) || this.isIgnored(filePath)) {
+      const none = File.create('', false)
+      return { file: none, requested: none }
     }
 
     // Check for pre-compressed versions of the file
-    for (const [ext, value] of Object.entries(encoding)) {
-      if (event.getHeader('accept-encoding', '').includes(value)) {
-        const compressedFile = File.create(`${filePath}${ext}`, false)
-        if (compressedFile.exists()) { return compressedFile }
+    for (const [extension, encoding] of Object.entries(encodings)) {
+      if (event.getHeader('accept-encoding', '').includes(encoding)) {
+        const compressedFile = File.create(`${filePath}${extension}`, false)
+        if (compressedFile.exists()) { return { file: compressedFile, requested: file, encoding } }
       }
     }
 
     // Default to the uncompressed file
-    return file
+    return { file, requested: file }
   }
 }
 

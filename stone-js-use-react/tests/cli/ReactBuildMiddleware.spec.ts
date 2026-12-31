@@ -446,12 +446,13 @@ describe('GenerateReactServerFileMiddleware', () => {
     expect(serverPath).toContain('server.ts')
     expect(serverContent).toContain('import { indexHtmlTemplate }')
     expect(serverContent).toContain("blueprint.setIf('stone.useReact.htmlTemplateContent'")
-    // The assets are served from the folder the bundle is in, wherever the process was started.
-    expect(serverContent).toContain('import { dirname as stoneDirname, join as stoneJoin } from \'node:path\'')
-    expect(serverContent).toContain('const stoneHere = stoneDirname(stoneFileURLToPath(import.meta.url));')
-    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', stoneHere);")
+    // The static root is the directory of the built entry, read when the server starts, and only a default.
+    expect(serverContent).toContain("import { dirname as __stoneDirname, join as __stoneJoin } from 'node:path'")
+    expect(serverContent).toContain("import { fileURLToPath as __stoneFileURLToPath } from 'node:url'")
+    expect(serverContent).toContain('const __stoneHere = __stoneDirname(__stoneFileURLToPath(import.meta.url));')
+    expect(serverContent).toContain("blueprint.setIf('stone.http.files.rootDir', __stoneHere);")
     // The bundle that sits beside them is not served: added to what the application configures.
-    expect(serverContent).toContain("blueprint.add('stone.http.files.ignore', [stoneJoin(stoneHere, 'server.mjs*'), stoneJoin(stoneHere, 'assets/server-*.mjs*')]);")
+    expect(serverContent).toContain("blueprint.add('stone.http.files.ignore', [__stoneJoin(__stoneHere, 'server.mjs*'), __stoneJoin(__stoneHere, 'assets/server-*.mjs*')]);")
     expect(serverContent).not.toContain('%pattern%')
     expect(serverContent).not.toContain('%printUrls%')
   })
@@ -484,6 +485,9 @@ describe('GenerateReactServerFileMiddleware', () => {
 
     const [, serverContent] = (outputFileSync as any).mock.calls[1]
     expect(serverContent).toContain('indexHtmlTemplate')
+    // No blueprint marker in a hand-written entry, so nothing is injected into it: it serves no static
+    // files until it sets `stone.http.files.rootDir`, rather than the working directory.
+    expect(serverContent).not.toContain("blueprint.setIf('stone.http.files.rootDir'")
   })
 })
 

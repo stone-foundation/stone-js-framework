@@ -106,7 +106,9 @@ import { reactNativeAdapterBlueprint } from '@stone-js/react-native-adapter'
 export const Application = defineStoneReactNativeApp({ name: 'my-app' }, [reactNativeAdapterBlueprint])
 ```
 
-Write a page exactly as you would for the web, with React Native components in its `render`:
+Write a page exactly as you would for the web, with React Native components in its `render`. The container builds a
+page by handing it itself, so a page names the services it needs by destructuring its first parameter, never by
+declaring them as parameter properties:
 
 ```tsx
 import { Text, View } from 'react-native'
@@ -114,7 +116,11 @@ import { Page, IPage } from '@stone-js/use-react-native'
 
 @Page('/tasks/:id')
 export class TaskScreen implements IPage<any> {
-  constructor (private readonly tasks: TaskService) {}
+  private readonly tasks: TaskService
+
+  constructor ({ tasks }: { tasks: TaskService }) {
+    this.tasks = tasks
+  }
 
   async handle (event) {
     return await this.tasks.find(event.get('id'))
@@ -176,7 +182,9 @@ registerRootComponent(() => <StoneNativeStack screenOptions={{ headerShown: true
 ```
 
 Nothing about your pages changes. Each Stone screen becomes a native one, keyed by its own identity
-so the navigator keeps its state as the stack grows, and titled from the page's `head`.
+so the navigator keeps its state as the stack grows, and titled from the page's `head`. Whatever the
+router resolves is what the navigator shows: a `push`, a `replace`, a `reset` or a `goBack` each end
+with the screen on top of Stone's stack on display, and the navigator's own transition does the rest.
 
 **It is behind `/navigation` so the dependencies stay optional.** An application happy with the floor
 installs none of them, and a bundler never looks for them: the package's main entry imports nothing

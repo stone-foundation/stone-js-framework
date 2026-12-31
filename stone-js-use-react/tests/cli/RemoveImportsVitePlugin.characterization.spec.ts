@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { removeImportsVitePlugin } from '../../src/cli/RemoveImportsVitePlugin'
 
+// Every address is taken for a file that exists, see `RemoveImportsVitePlugin.missing.spec.ts` for the others.
 vi.mock('node:fs', () => ({
-  readFileSync: vi.fn()
+  readFileSync: vi.fn(),
+  existsSync: vi.fn(() => true)
 }))
 
 /**

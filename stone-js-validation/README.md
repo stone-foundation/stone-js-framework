@@ -76,6 +76,14 @@ The handler reads what the schema produced (it coerces and strips) with `getMeta
 `event.get('validatedBody')`: `get` looks a field up in the request first, and a client can send one called that.
 A request that carries a field named like a validated value is refused with a `ValidationError` that names it.
 
+### What a failed validation answers
+
+`ValidationError` carries `statusCode = 422`, the way `AuthorizationError` carries `403`. An HTTP
+application therefore answers `422 Unprocessable Entity` with no error handler of its own. The default
+body is the error message only; the field errors are on `error.issues` and `error.toIssuesRecord()`.
+To change the format (for instance a problem+json body that lists the fields), register an error
+handler for `ValidationError`: a handler of the application always wins over the default.
+
 ## Rule sets by name
 
 A route can name a rule set instead of importing its schemas. Register the rule sets once, under

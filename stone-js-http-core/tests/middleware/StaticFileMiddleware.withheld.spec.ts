@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { IBlueprint, ILogger } from '@stone-js/core'
 import { IncomingHttpEvent } from '../../src/IncomingHttpEvent'
+import { ForbiddenError } from '../../src/errors/ForbiddenError'
 import { BinaryFileResponse } from '../../src/BinaryFileResponse'
 import { StaticFileMiddleware } from '../../src/middleware/StaticFileMiddleware'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -70,7 +71,9 @@ describe('StaticFileMiddleware: files that are never served', () => {
     const settings = { 'stone.http.files.download': { dotfiles: 'allow' } }
 
     expect(await serve('/.well-known/security.txt', settings)).toBe(join(root, '.well-known/security.txt'))
-    expect(await serve('/.env', { 'stone.http.files.download': { dotfiles: 'deny' } })).toBeUndefined()
+    // `deny` is refused with a 403 and not passed on as a file that is not there (`staticDotfiles.spec.ts`
+    // pins the 403 on a real server); the request is not served either way.
+    await expect(serve('/.env', { 'stone.http.files.download': { dotfiles: 'deny' } })).rejects.toBeInstanceOf(ForbiddenError)
   })
 
   it('does not serve a dotfile of a root that is itself inside a dot folder', async () => {
