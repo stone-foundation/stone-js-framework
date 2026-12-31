@@ -18,6 +18,14 @@ import {
 const handler = (): object => ({})
 const aMiddleware = (event: IIncomingEvent, next: (event: IIncomingEvent) => unknown): unknown => next(event)
 
+// A middleware written for the event its application receives (narrower than the router's own event
+// interface) is a middleware for a decorator too: the decorator cannot know the event, so it must not
+// refuse the one the middleware names.
+interface NarrowEvent extends IIncomingEvent { readonly extra: string }
+const narrowMiddleware = (event: NarrowEvent, next: (event: NarrowEvent) => Promise<string>): Promise<string> => next(event)
+export const narrowEvent = Get('/users', { middleware: [narrowMiddleware] })
+export const narrowGroup = Controller('/users', { middleware: [narrowMiddleware] })
+
 // What the documentation shows compiles, on every decorator.
 export const named = Get('/users', { name: 'users.index' })
 export const everyKey = Match('/users', {

@@ -419,18 +419,25 @@ export type OmitKnown<T, K extends PropertyKey> = { [P in keyof T as P extends K
 
 /**
  * Defines a route using a decorator.
+ *
+ * A decorator is written on a class or a method that does not say which event it will be given or
+ * what it will answer, so both types default to `any` here, unlike the other route types: a middleware
+ * written for `IncomingHttpEvent` and `OutgoingHttpResponse` is a middleware for the routes of a
+ * decorator, and a default that is narrower than what the middleware names would refuse it (a function
+ * is contravariant in its parameters, `next` included). Everything that does not depend on the event
+ * or on the response keeps its own type.
  */
 export type DecoratorRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<RouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
  * Defines a page route using a decorator.
  */
 export type DecoratorPageRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<PageRouteDefinition<IncomingEventType, OutgoingResponseType>, 'path' | 'handler' | 'method' | 'children'>
 
 /**
@@ -453,8 +460,8 @@ export type FunctionalPageRouteDefinition<
  * Defines a decorator route group without fallback, alias, or methods.
  */
 export type DecoratorGroupRouteDefinition<
-  IncomingEventType extends IIncomingEvent = IIncomingEvent,
-  OutgoingResponseType = unknown
+  IncomingEventType extends IIncomingEvent = any,
+  OutgoingResponseType = any
 > = OmitKnown<DecoratorRouteDefinition<IncomingEventType, OutgoingResponseType>, 'fallback' | 'alias' | 'methods'>
 
 /**
