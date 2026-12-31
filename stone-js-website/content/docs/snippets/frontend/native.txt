@@ -125,3 +125,7 @@ export default defineConfig({
     server: { deps: { inline: ['@stone-js/testing'] } }
   }
 })
+=== c14 ===
+npm create @stone-js@latest my-app -- --starter basic-react-native-declarative
+npm create @stone-js@latest my-app -- --starter basic-react-native-imperative
+npm create @stone-js@latest my-app -- --starter monorepo-declarative

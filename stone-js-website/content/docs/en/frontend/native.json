@@ -35,6 +35,21 @@
     },
     {
       "type": "h2",
+      "id": "starting-a-project",
+      "text": "Starting a project"
+    },
+    {
+      "type": "p",
+      "text": "Three starters scaffold a phone app: <code>basic-react-native-declarative</code> and <code>basic-react-native-imperative</code>, one Expo app per paradigm, and <code>monorepo-declarative</code>, one domain package behind a web application and a React Native one. Each ships tests that run under Node, with no device and no simulator."
+    },
+    {
+      "type": "code",
+      "snippet": "c14",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "h2",
       "id": "the-stack-as-plain-state",
       "text": "The stack, as plain state"
     },
