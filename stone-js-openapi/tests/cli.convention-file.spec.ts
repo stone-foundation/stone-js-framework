@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
-import { openapiCliPlugin } from '../src/cli'
+import { openApiCliPlugin } from '../src/cli'
 import { createPluginContributions, createStonePluginContext } from '@stone-js/cli'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
@@ -25,7 +25,7 @@ let previousCwd: string
 let warnings: string[]
 let contributions: ReturnType<typeof createPluginContributions>
 
-const context = (): Parameters<NonNullable<ReturnType<typeof openapiCliPlugin>['onPrepare']>>[0] => {
+const context = (): Parameters<NonNullable<ReturnType<typeof openApiCliPlugin>['onPrepare']>>[0] => {
   const reporter: any = { warn: (message: string) => warnings.push(message), step: vi.fn(), info: vi.fn(), error: vi.fn() }
   return createStonePluginContext({ event: {}, blueprint: {} } as any, 'build', reporter, contributions)
 }
@@ -48,11 +48,11 @@ afterEach(() => {
   rmSync(project, { recursive: true, force: true })
 })
 
-describe('openapiCliPlugin convention file (no `source` option)', () => {
+describe('openApiCliPlugin convention file (no `source` option)', () => {
   it('stays silent when there is no document yet', async () => {
     // The plugin is auto-discovered whenever @stone-js/openapi is installed, so for an application
     // that only serves its contract there is, normally, nothing to read.
-    await openapiCliPlugin().onPrepare?.(context())
+    await openApiCliPlugin().onPrepare?.(context())
 
     expect(warnings).toEqual([])
     expect(existsSync(join(project, '.stone', 'plugins', 'openapi-types.ts'))).toBe(false)
@@ -62,7 +62,7 @@ describe('openapiCliPlugin convention file (no `source` option)', () => {
   it('generates the types from the document a build script left in .stone/openapi.json', async () => {
     writeProjectFile('.stone/openapi.json', JSON.stringify(DOCUMENT))
 
-    await openapiCliPlugin().onPrepare?.(context())
+    await openApiCliPlugin().onPrepare?.(context())
 
     expect(warnings).toEqual([])
     expect(readFileSync(join(project, '.stone', 'plugins', 'openapi-types.ts'), 'utf-8')).toContain('"/ping"')
@@ -73,7 +73,7 @@ describe('openapiCliPlugin convention file (no `source` option)', () => {
   it('reports a document that is not valid JSON, and generates nothing', async () => {
     writeProjectFile('.stone/openapi.json', '{ "openapi": "3.0.3", ')
 
-    await openapiCliPlugin().onPrepare?.(context())
+    await openApiCliPlugin().onPrepare?.(context())
 
     expect(warnings).toHaveLength(1)
     expect(warnings[0]).toContain('.stone/openapi.json')
@@ -86,7 +86,7 @@ describe('openapiCliPlugin convention file (no `source` option)', () => {
     // A directory where the file should be: the path exists, it just cannot be read as a document.
     mkdirSync(join(project, '.stone', 'openapi.json'), { recursive: true })
 
-    await openapiCliPlugin().onPrepare?.(context())
+    await openApiCliPlugin().onPrepare?.(context())
 
     expect(warnings).toHaveLength(1)
     expect(warnings[0]).toContain('.stone/openapi.json')
@@ -97,16 +97,16 @@ describe('openapiCliPlugin convention file (no `source` option)', () => {
   it('does not read a stale copy under .stone/tmp, which every build sweeps', async () => {
     writeProjectFile('.stone/tmp/openapi.json', JSON.stringify(DOCUMENT))
 
-    await openapiCliPlugin().onPrepare?.(context())
+    await openApiCliPlugin().onPrepare?.(context())
 
     expect(warnings).toEqual([])
     expect(contributions.modules).toEqual([])
   })
 })
 
-describe('openapiCliPlugin with a declared source', () => {
+describe('openApiCliPlugin with a declared source', () => {
   it('still fails loudly when a declared file is missing: the developer asked for it', async () => {
-    await expect(openapiCliPlugin({ source: 'contracts/missing.json' }).onPrepare?.(context())).rejects.toThrow(/ENOENT/)
+    await expect(openApiCliPlugin({ source: 'contracts/missing.json' }).onPrepare?.(context())).rejects.toThrow(/ENOENT/)
     expect(warnings).toEqual([])
   })
 
@@ -120,11 +120,11 @@ describe('openapiCliPlugin with a declared source', () => {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
     try {
-      await openapiCliPlugin({ source: `${base}/contract.json` }).onPrepare?.(context())
+      await openApiCliPlugin({ source: `${base}/contract.json` }).onPrepare?.(context())
       // Types are erased before anything runs: they are written for the developer, never added to the bundle.
       expect(contributions.modules).toEqual([])
 
-      await expect(openapiCliPlugin({ source: `${base}/gone.json` }).onPrepare?.(context())).rejects.toThrow(/returned 404/)
+      await expect(openApiCliPlugin({ source: `${base}/gone.json` }).onPrepare?.(context())).rejects.toThrow(/returned 404/)
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()))
     }

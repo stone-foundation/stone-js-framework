@@ -6,7 +6,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class EventBusError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'EVENT_BUS_ERROR', ...options })
     this.name = 'EventBusError'
   }
 }

@@ -1,7 +1,7 @@
 import { NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { AWS_APIGW_WS_PLATFORM } from '../constants'
-import { ApiGatewayWsAdapterError } from '../errors/ApiGatewayWsAdapterError'
-import { ApiGatewayWsAdapterContext, ApiGatewayWsResponseBuilder } from '../declarations'
+import { AwsApiGatewayWsAdapterError } from '../errors/AwsApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapterContext, AwsApiGatewayWsResponseBuilder } from '../declarations'
 
 /**
  * Normalizes a raw API Gateway WebSocket event into a Stone.js incoming event.
@@ -13,11 +13,11 @@ export class IncomingEventMiddleware {
    * @param context - The adapter context.
    * @param next - The next middleware.
    * @returns The response builder.
-   * @throws {ApiGatewayWsAdapterError} When the context is missing required components.
+   * @throws {AwsApiGatewayWsAdapterError} When the context is missing required components.
    */
-  async handle (context: ApiGatewayWsAdapterContext, next: NextMiddleware<ApiGatewayWsAdapterContext, ApiGatewayWsResponseBuilder>): Promise<ApiGatewayWsResponseBuilder> {
+  async handle (context: AwsApiGatewayWsAdapterContext, next: NextMiddleware<AwsApiGatewayWsAdapterContext, AwsApiGatewayWsResponseBuilder>): Promise<AwsApiGatewayWsResponseBuilder> {
     if ((context.rawEvent === undefined) || ((context.incomingEventBuilder?.add) === undefined)) {
-      throw new ApiGatewayWsAdapterError('The context is missing required components.')
+      throw new AwsApiGatewayWsAdapterError('The context is missing required components.')
     }
 
     context
@@ -34,7 +34,7 @@ export class IncomingEventMiddleware {
    * @param context - The adapter context.
    * @returns The incoming event source.
    */
-  private getSource (context: ApiGatewayWsAdapterContext): unknown {
+  private getSource (context: AwsApiGatewayWsAdapterContext): unknown {
     return {
       rawEvent: context.rawEvent,
       platform: AWS_APIGW_WS_PLATFORM,

@@ -68,7 +68,7 @@
       "imperative": [
         "Add a feature to my existing Stone.js app: [describe what it does].",
         "Stone.js is recent. Do not rely on memory and do not invent APIs. Read {{llms}}, then {{page}}.",
-        "Work in the existing project and keep its structure. Put the logic in a service (`defineService`) and expose it through a handler (`defineEventHandler`), as the page shows. No decorators.",
+        "Work in the existing project and keep its structure. Put the logic in a service (`defineService`) and expose it through a handler (`defineRouteHandler`), as the page shows. No decorators.",
         "Keep the domain free of any platform: the handler takes an event and returns plain data.",
         "Write a test that boots the app and sends it a real event, then run the project's tests: `npm test`.",
         "Report the commands you ran and what they printed."

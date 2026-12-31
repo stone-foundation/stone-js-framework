@@ -58,7 +58,7 @@ const init = async (name: string): Promise<{ output: string, manifest: Record<st
   })
 
   try {
-    const outcome = await runCli(cwd, ['init', name, '--yes', '--starters', starterPack(), '--starter', 'acme-starter'])
+    const outcome = await runCli(cwd, ['init', name, '--yes', '--from', starterPack(), '--starter', 'acme-starter'])
     const manifest = JSON.parse(readFileSync(path.join(cwd, name, 'package.json'), 'utf-8'))
     return { output: outcome.output, manifest, code: outcome.code }
   } finally {

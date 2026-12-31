@@ -122,9 +122,9 @@ export interface IArgv {
 }
 
 /**
- * CLI command options, structurally compatible with `@stone-js/node-cli-adapter`'s `CommandOptions`.
+ * CLI command options, structurally compatible with `@stone-js/node-cli-adapter`'s `McpDevCommandOptions`.
  */
-export interface CommandOptions {
+export interface McpDevCommandOptions {
   name: string
   alias?: string | string[]
   args?: string | string[]

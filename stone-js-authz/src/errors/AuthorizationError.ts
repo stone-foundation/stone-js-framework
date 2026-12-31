@@ -11,7 +11,7 @@ export class AuthorizationError extends IntegrationError {
   readonly statusCode = 403
 
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'AUTHORIZATION_DENIED', ...options })
     this.name = 'AuthorizationError'
   }
 }

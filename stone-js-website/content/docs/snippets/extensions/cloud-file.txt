@@ -63,7 +63,7 @@ export class UploadController {
   }
 }
 === c06 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 export class UploadController {
   constructor ({ fileSystem }) { this.fileSystem = fileSystem }
@@ -81,7 +81,7 @@ export class UploadController {
 export const routes = defineRoutes([{
   path: '/uploads/sign',
   method: 'POST',
-  handler: defineEventHandler(UploadController, { isClass: true, action: 'sign' })
+  handler: defineRouteHandler(UploadController, { isClass: true, action: 'sign' })
 }])
 === c07 compile ===
 import { S3Client } from '@aws-sdk/client-s3'

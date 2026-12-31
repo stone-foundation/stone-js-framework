@@ -7,25 +7,25 @@ import {
   defaultLoggerResolver,
   AdapterEventBuilderType
 } from '@stone-js/core'
-import { ApiGatewayWsEvent, RawWsResponse, LambdaContext } from './declarations'
+import { AwsApiGatewayWsEvent, RawWsResponse, LambdaContext } from './declarations'
 
 /**
- * Options for the {@link ApiGatewayWsErrorHandler}.
+ * Options for the {@link AwsApiGatewayWsErrorHandler}.
  */
-export interface ApiGatewayWsErrorHandlerOptions {
+export interface AwsApiGatewayWsErrorHandlerOptions {
   blueprint: IBlueprint
 }
 
 /**
  * Handles errors raised while processing an API Gateway WebSocket event.
  */
-export class ApiGatewayWsErrorHandler implements IAdapterErrorHandler<ApiGatewayWsEvent, RawWsResponse, LambdaContext> {
+export class AwsApiGatewayWsErrorHandler implements IAdapterErrorHandler<AwsApiGatewayWsEvent, RawWsResponse, LambdaContext> {
   private readonly logger: ILogger
 
   /**
    * @param options - The handler options.
    */
-  constructor ({ blueprint }: ApiGatewayWsErrorHandlerOptions) {
+  constructor ({ blueprint }: AwsApiGatewayWsErrorHandlerOptions) {
     this.logger = blueprint.get<LoggerResolver>('stone.logger.resolver', defaultLoggerResolver)(blueprint)
   }
 
@@ -38,7 +38,7 @@ export class ApiGatewayWsErrorHandler implements IAdapterErrorHandler<ApiGateway
    */
   public handle (
     error: Error,
-    context: AdapterErrorContext<ApiGatewayWsEvent, RawWsResponse, LambdaContext>
+    context: AdapterErrorContext<AwsApiGatewayWsEvent, RawWsResponse, LambdaContext>
   ): AdapterEventBuilderType<RawWsResponse> {
     this.logger.error(error.message, { error })
     return context.rawResponseBuilder.add('statusCode', 500)

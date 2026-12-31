@@ -1,4 +1,4 @@
-import { ErrorOptions, RuntimeError } from '@stone-js/core'
+import { ErrorOptions, IntegrationError } from '@stone-js/core'
 
 /** One reason the data did not match the contract. */
 export interface ContractIssue {
@@ -23,7 +23,7 @@ export interface ResourceContractErrorOptions extends ErrorOptions {
  * extra fields are simply not exposed. Reaching this means something the contract requires is missing
  * or has the wrong type.
  */
-export class ResourceContractError extends RuntimeError {
+export class ResourceContractError extends IntegrationError {
   /** What failed, so a log says which field rather than "validation failed". */
   readonly issues: ContractIssue[]
 
@@ -32,7 +32,7 @@ export class ResourceContractError extends RuntimeError {
    * @param options - Additional error options, including the issues.
    */
   constructor (message: string, options: ResourceContractErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'RESOURCE_CONTRACT_VIOLATION', ...options })
     this.name = 'ResourceContractError'
     this.issues = options.issues ?? []
   }

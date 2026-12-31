@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import { UserModel } from '../models/User'
 import { Session } from '../models/Session'
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { sessions } from '../database/schema'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { ISessionRepository } from './contracts/ISessionRepository'
@@ -127,4 +127,4 @@ export function factorySessionRepository ({ database }: SessionRepositoryOptions
 /**
  * Session Repository
  */
-export const SessionRepository = defineStone(factorySessionRepository, { isFactory: true, singleton: true, alias: 'sessionRepository' })
+export const SessionRepository = defineService(factorySessionRepository, { isFactory: true, singleton: true, alias: 'sessionRepository' })

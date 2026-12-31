@@ -43,17 +43,49 @@ function asStringArray (value: unknown): string[] {
 const ENVIRONMENT_MODULE = 'plugins/stone-environment.mjs'
 
 /**
+ * What a registered command is, as far as its name is concerned.
+ *
+ * Read from `stone.adapter.commands`, the list the CLI's own blueprint carries and the command router
+ * dispatches from, so what a plugin is told and what the router runs cannot disagree.
+ */
+interface RegisteredCommand {
+  options?: { name?: string, alias?: string | string[] }
+}
+
+/**
+ * Resolve what the user typed after `stone` to the name its command is registered under.
+ *
+ * `stone dev` and `stone serve` are the same command, `stone prod` and `stone build` too. A plugin
+ * (and the CLI's own environment rule) asks which command is running, and it must not have to know
+ * every alias to answer: the answer is always the registered name. The registered commands are read
+ * from the blueprint, so the ones a plugin adds (`stone mcp`) resolve like the built-in ones. A word
+ * that matches no registered command (a script the project defines, for instance) is returned as typed.
+ *
+ * @param context - The CLI build context, whose blueprint lists the registered commands.
+ * @param typed - What the user typed after `stone`.
+ * @returns The registered name of the command, or the word itself when none matches.
+ */
+function canonicalCommandName (context: ConsoleContext, typed: string): string {
+  const commands = context.blueprint.get<RegisteredCommand[]>('stone.adapter.commands', []) ?? []
+  const registered = commands.find(({ options }) => {
+    return options?.name === typed || [options?.alias ?? []].flat().includes(typed)
+  })
+
+  return registered?.options?.name ?? typed
+}
+
+/**
  * Tell whether a command is a developer working on the application right now.
  *
- * Taken from the registered command, name and alias, so typing `stone dev` or `stone serve` means the
- * same thing here as it does to the command router. Nothing else qualifies: `stone preview` runs an
- * artifact that was built, and a custom command is as likely to run in a deployment as on a laptop.
+ * Taken from the registered command, so typing `stone dev` or `stone serve` means the same thing here
+ * as it does to the command router. Nothing else qualifies: `stone preview` runs an artifact that was
+ * built, and a custom command is as likely to run in a deployment as on a laptop.
  *
- * @param command - What the user typed after `stone`.
+ * @param command - The registered name of the command, see {@link canonicalCommandName}.
  * @returns `true` for the dev server.
  */
 function isDevelopmentCommand (command: string): boolean {
-  return [serveCommandOptions.name, serveCommandOptions.alias].includes(command)
+  return command === serveCommandOptions.name
 }
 
 /**
@@ -116,13 +148,15 @@ function contributeEnvironment (context: ConsoleContext, command: string): void 
 }
 
 /**
- * The command driving this run, as the user typed it.
+ * The command driving this run, under the name it is registered with.
+ *
+ * The word the user typed is resolved through {@link canonicalCommandName}: `stone dev` is `serve`.
  *
  * @param context - The CLI build context.
  * @returns `build` when the run carries no command, as it always has.
  */
 function currentCommand (context: ConsoleContext): string {
-  return context.event.getMetadataValue<string>('_task') ?? 'build'
+  return canonicalCommandName(context, context.event.getMetadataValue<string>('_task') ?? 'build')
 }
 
 /**

@@ -106,6 +106,25 @@ export const AppConfig = defineConfig({
 
 > You can also register commands using metadata decorators. See the main Stone.js documentation on [Command Handlers](https://stonejs.dev/docs/deeper/commands) for more.
 
+## Naming
+
+The package is `@stone-js/node-cli-adapter`, and everything it exports is named after its platform, `node_console`: the `NodeConsole` decorator, `nodeConsoleAdapterBlueprint`, `NodeConsoleAdapter`, `NodeConsoleEvent`, `NodeConsoleAdapterError`, and so on.
+
+## Errors
+
+The adapter fails with a `NodeConsoleAdapterError` (the command does not implement `handle`, the context is incomplete, it runs outside a console). The adapter looks an error handler up by the `name` of the error, so the key to register your own handler under is `NodeConsoleAdapterError`, with `default` as the fallback for every other error:
+
+```ts
+import { NodeConsole } from '@stone-js/node-cli-adapter'
+
+@NodeConsole({
+  errorHandlers: {
+    NodeConsoleAdapterError: { module: MyConsoleErrorHandler, isClass: true }
+  }
+})
+export class Application {}
+```
+
 ## Summary
 
 The `@stone-js/node-cli-adapter` lets you run your Stone.js system as a CLI, turning terminal arguments and commands into system-level events. It enables you to reuse your event-handling logic, configuration, and hooks across environments without rewriting platform-specific glue code.

@@ -4,14 +4,14 @@ import { MemoryEventBus } from './drivers/MemoryEventBus'
 import { EventBusError } from './errors/EventBusError'
 import { EventBridgeEventBus } from './drivers/EventBridgeEventBus'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { EventBusConfig, ConnectionOptions, ConnectionFactory } from './declarations'
+import { EventBusConfig, EventBusConnectionOptions, EventBusConnectionFactory } from './declarations'
 
 /**
  * Built-in connection factories, keyed by driver name. `memory` needs nothing; `eventbridge` imports
  * `@aws-sdk/client-eventbridge` lazily as an optional peer dependency. `local` is wired separately
  * because it needs the container's event emitter.
  */
-const DRIVERS: Record<string, ConnectionFactory> = {
+const DRIVERS: Record<string, EventBusConnectionFactory> = {
   memory: (options) => MemoryEventBus.create(options.name),
   eventbridge: (options) => EventBridgeEventBus.create(options as any)
 }
@@ -54,7 +54,7 @@ export class EventBusServiceProvider implements IServiceProvider {
    * @param connection - The connection options.
    * @throws {EventBusError} When the connection names an unknown driver.
    */
-  private registerConnection (manager: EventBusManager, connection: ConnectionOptions): void {
+  private registerConnection (manager: EventBusManager, connection: EventBusConnectionOptions): void {
     const factory = DRIVERS[connection.driver]
     if (factory === undefined) {
       throw new EventBusError(`Unknown event-bus driver "${String(connection.driver)}" for connection "${connection.name}".`)

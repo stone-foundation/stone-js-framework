@@ -23,14 +23,14 @@ export type RawResponse = number
 export type CommandBuilder = Argv<{}>
 
 /**
- * Represents the Node Cli execution context as yargs.
+ * Represents the Node Console execution context as yargs.
  */
-export type NodeCliExecutionContext = CommandBuilder
+export type NodeConsoleExecutionContext = CommandBuilder
 
 /**
  * Represents the response builder for the Node cli Adapter.
  */
-export type NodeCliAdapterResponseBuilder = IAdapterEventBuilder<RawResponseOptions, RawResponseWrapper>
+export type NodeConsoleAdapterResponseBuilder = IAdapterEventBuilder<RawResponseOptions, RawResponseWrapper>
 
 /**
  * Represents CommandHandlerClass.
@@ -41,7 +41,7 @@ export type CommandHandlerClass<
 > = new (...args: any[]) => ICommandHandler<W, X>
 
 /**
- * Represents the CommandHandler function for the Node Cli Adapter.
+ * Represents the CommandHandler function for the Node Console Adapter.
  */
 export interface ICommandHandler<
   W extends IncomingEvent = IncomingEvent,
@@ -89,24 +89,24 @@ export interface MetaCommandHandler<
 }
 
 /**
- * Represents a generic Node Cli event as a key-value pair.
+ * Represents a generic Node Console event as a key-value pair.
  */
-export interface NodeCliEvent {
+export interface NodeConsoleEvent {
   [x: string]: unknown
   _script: string
   _extra: Array<string | number>
 }
 
 /**
- * Represents the context for the Node Cli Adapter.
+ * Represents the context for the Node Console Adapter.
  *
  * This interface extends `AdapterContext` and includes additional properties
- * specific to generic Node Cli events.
+ * specific to generic Node Console events.
  */
-export interface NodeCliAdapterContext extends AdapterContext<
-NodeCliEvent,
+export interface NodeConsoleAdapterContext extends AdapterContext<
+NodeConsoleEvent,
 RawResponse,
-NodeCliExecutionContext,
+NodeConsoleExecutionContext,
 IncomingEvent,
 IncomingEventOptions,
 OutgoingResponse

@@ -1,4 +1,4 @@
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { User, UserInput } from '../models/User'
 import { IUserClient } from './contracts/IUserClient'
 import { IAxiosClient } from './contracts/IAxiosClient'
@@ -90,4 +90,4 @@ export const UserClient = ({ httpClient: client }: UserClientOptions): IUserClie
 /**
  * User client blueprint.
 */
-export const UserClientBlueprint = defineStone(UserClient, { alias: 'userClient' })
+export const UserClientBlueprint = defineService(UserClient, { alias: 'userClient' })

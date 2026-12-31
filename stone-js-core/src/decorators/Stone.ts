@@ -1,18 +1,20 @@
 import { Service } from './Service'
 
 /**
- * Stone decorator to mark a class as a stone and automatically bind it to the container.
+ * Another name for the {@link Service} decorator.
  *
- * This decorator can be used to easily mark a class as injectable within the Stone.js framework,
- * allowing it to be managed by the service container.
+ * Marks a class as a service and binds it to the container, exactly as `@Service` does.
+ *
+ * @deprecated Use `@Service`, which does the same thing. `Stone` is the name of the framework, and
+ * a decorator that shares it says less than the one that says what it does. Removed in 1.0.0.
  *
  * @param options - The configuration options for the service.
  * @returns A function to set the class as a service.
  *
  * @example
  * ```typescript
- * @Injectable({ singleton: true, alias: 'MyInjectableService' })
- * class MyInjectableService {
+ * @Service({ alias: 'myService', singleton: true })
+ * class MyService {
  *   // Service class logic here.
  * }
  * ```

@@ -10,7 +10,7 @@ export class AdminTaskController {
   @Get('/:id')    show ()   { /* GET  /admin/tasks/:id (auth required) */ }
 }
 === c02 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth } from '@stone-js/auth'
 
 // The same AdminTaskController, as a plain class: `action` names the method to call.
@@ -26,9 +26,9 @@ export const routes = defineRoutes([
     path: '/admin/tasks',
     middleware: [requireAuth()],
     children: [
-      { path: '/',    method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'list' }) },
-      { path: '/',    method: 'POST', handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'create' }) },
-      { path: '/:id', method: 'GET',  handler: defineEventHandler(AdminTaskController, { isClass: true, action: 'show' }) }
+      { path: '/',    method: 'GET',  handler: defineRouteHandler(AdminTaskController, { isClass: true, action: 'list' }) },
+      { path: '/',    method: 'POST', handler: defineRouteHandler(AdminTaskController, { isClass: true, action: 'create' }) },
+      { path: '/:id', method: 'GET',  handler: defineRouteHandler(AdminTaskController, { isClass: true, action: 'show' }) }
     ]
   }
 ])

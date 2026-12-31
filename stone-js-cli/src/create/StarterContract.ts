@@ -92,7 +92,7 @@ export interface StarterFetchContext {
 export const DEFAULT_STARTER_LINK = '@stone-js/starters'
 
 /**
- * Resolves the starter links to use: those given via `--starters` / `stone.createApp.starters`,
+ * Resolves the starter links to use: those given via `--from` / `stone.createApp.starters`,
  * otherwise the single built-in default. Passing links never disables the user's other options.
  *
  * @param blueprint - The application blueprint.
@@ -171,8 +171,8 @@ export async function fetchStarter (link: string, context: StarterFetchContext):
 /**
  * The message shown when a link cannot be installed from npm.
  *
- * `--starters` takes provider LINKS while `--starter` takes a starter ID, and a bare id passed to
- * the plural flag is indistinguishable from an unscoped package name until npm answers 404. That
+ * `--from` takes provider LINKS while `--starter` takes a starter ID, and a bare id passed to
+ * `--from` is indistinguishable from an unscoped package name until npm answers 404. That
  * mistake is the likeliest reason to land here, so the message names it instead of leaving the raw
  * registry error as the only clue.
  *
@@ -182,8 +182,8 @@ export async function fetchStarter (link: string, context: StarterFetchContext):
 function unresolvableLinkMessage (link: string): string {
   const looksLikeAnId = !link.includes('/') && !link.includes(':') && !link.includes('.')
   const hint = looksLikeAnId
-    ? `\nDid you mean \`--starter ${link}\`? \`--starters\` expects a package or git link (e.g. @stone-js/blog-starters, github:owner/repo, ./local-dir), while \`--starter\` selects a starter by id inside a linked package.`
-    : '\n`--starters` expects a package or git link, e.g. @stone-js/blog-starters, github:owner/repo, npm:pkg, or a local path.'
+    ? `\nDid you mean \`--starter ${link}\`? \`--from\` expects a package or git link (e.g. @stone-js/blog-starters, github:owner/repo, ./local-dir), while \`--starter\` selects a starter by id inside a linked package.`
+    : '\n`--from` expects a package or git link, e.g. @stone-js/blog-starters, github:owner/repo, npm:pkg, or a local path.'
   return `Could not install starter link "${link}".${hint}`
 }
 
@@ -195,7 +195,7 @@ function unresolvableLinkMessage (link: string): string {
  */
 export function formatStarterList (starters: ResolvedStarter[]): string {
   if (starters.length === 0) {
-    return '  (none resolved: pass a link with `--starters <link>` or install a starter package)'
+    return '  (none resolved: pass a link with `--from <link>` or install a starter package)'
   }
   return starters.map(({ value, provider }) => `  - ${value} (${provider})`).join('\n')
 }

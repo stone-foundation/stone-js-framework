@@ -2,7 +2,6 @@ import { Put } from '../../src/decorators/Put'
 import { Get } from '../../src/decorators/Get'
 import { Any } from '../../src/decorators/Any'
 import { Post } from '../../src/decorators/Post'
-import { Page } from '../../src/decorators/Page'
 import { Match } from '../../src/decorators/Match'
 import { Patch } from '../../src/decorators/Patch'
 import { Delete } from '../../src/decorators/Delete'
@@ -104,17 +103,6 @@ describe('Decorators', () => {
   describe('Get', () => {
     it('should call addMetadata with default options if none are provided', () => {
       Get('/users/:id')(() => {}, { name: 'save', kind: 'method' } as any, {})
-      expect(addMetadata).toHaveBeenCalledWith(
-        expect.objectContaining({ kind: 'method' }),
-        MATCH_KEY,
-        expect.objectContaining({ path: '/users/:id', methods: [GET], handler: { action: 'save' } })
-      )
-    })
-  })
-
-  describe('Page', () => {
-    it('should call addMetadata with default options if none are provided', () => {
-      Page('/users/:id')(() => {}, { name: 'save', kind: 'method' } as any, {})
       expect(addMetadata).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'method' }),
         MATCH_KEY,

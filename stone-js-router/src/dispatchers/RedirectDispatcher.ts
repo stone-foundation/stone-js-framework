@@ -1,7 +1,7 @@
 import { Route } from '../Route'
 import { RouterError } from '../errors/RouterError'
 import { isFunctionModule, isNotEmpty } from '@stone-js/core'
-import { DispatcherContext, IDispacher, IIncomingEvent, RouteDefinitionRedirect } from '../declarations'
+import { DispatcherContext, IDispatcher, IIncomingEvent, RouteDefinitionRedirect } from '../declarations'
 
 /**
  * RedirectDispatcher
@@ -11,7 +11,7 @@ import { DispatcherContext, IDispacher, IIncomingEvent, RouteDefinitionRedirect 
 export class RedirectDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-  > implements IDispacher<IncomingEventType, OutgoingResponseType> {
+  > implements IDispatcher<IncomingEventType, OutgoingResponseType> {
   /**
    * Get the name of the handler
    *

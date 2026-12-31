@@ -1,5 +1,5 @@
 import { ManagementClient, ManagementClientOptions } from './declarations'
-import { ApiGatewayWsAdapterError } from './errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapterError } from './errors/AwsApiGatewayWsAdapterError'
 
 /**
  * Posts messages back to WebSocket connections through the API Gateway Management API.
@@ -57,12 +57,12 @@ export class ApiGatewayManagementClient implements ManagementClient {
    * Lazily build (and memoize) the underlying client and command.
    *
    * @returns The client and the `PostToConnectionCommand` constructor.
-   * @throws {ApiGatewayWsAdapterError} When the AWS SDK is not installed.
+   * @throws {AwsApiGatewayWsAdapterError} When the AWS SDK is not installed.
    */
   private async resolve (): Promise<{ client: any, PostToConnectionCommand: any }> {
     this.clientPromise = this.clientPromise ?? import('@aws-sdk/client-apigatewaymanagementapi')
       .catch(() => {
-        throw new ApiGatewayWsAdapterError('The API Gateway WebSocket adapter requires "@aws-sdk/client-apigatewaymanagementapi". Install it: npm i @aws-sdk/client-apigatewaymanagementapi')
+        throw new AwsApiGatewayWsAdapterError('The API Gateway WebSocket adapter requires "@aws-sdk/client-apigatewaymanagementapi". Install it: npm i @aws-sdk/client-apigatewaymanagementapi')
       })
 
     const { ApiGatewayManagementApiClient, PostToConnectionCommand } = await this.clientPromise

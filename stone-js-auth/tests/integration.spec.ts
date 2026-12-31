@@ -2,7 +2,7 @@ import { Authenticator } from '../src/Authenticator'
 import { authBlueprint } from '../src/options/AuthBlueprint'
 import { AuthServiceProvider } from '../src/AuthServiceProvider'
 import { AuthenticateMiddleware } from '../src/middleware/AuthenticateMiddleware'
-import { AuthConfigError, AuthenticationError, InsufficientScopeError } from '../src/errors/AuthErrors'
+import { AuthConfigurationError, AuthenticationError, InsufficientScopeError } from '../src/errors/AuthErrors'
 
 describe('AuthServiceProvider', () => {
   it('registers the Authenticator singleton from stone.auth with aliases', () => {
@@ -30,6 +30,6 @@ describe('auth errors', () => {
   it('carry the right HTTP status codes', () => {
     expect(new AuthenticationError('x').statusCode).toBe(401)
     expect(new InsufficientScopeError('x').statusCode).toBe(403)
-    expect(new AuthConfigError('x').name).toBe('AuthConfigError')
+    expect(new AuthConfigurationError('x').name).toBe('AuthConfigurationError')
   })
 })

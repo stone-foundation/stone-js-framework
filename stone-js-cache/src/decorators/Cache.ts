@@ -1,5 +1,5 @@
 import { cloneValue } from '@stone-js/config'
-import { StoreConfig } from '../declarations'
+import { CacheStoreConfig } from '../declarations'
 import { cacheBlueprint } from '../options/CacheBlueprint'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
 
@@ -7,7 +7,7 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/
  * Options for the `@Cache` decorator: a single store's configuration. Every field is optional: the
  * `driver` defaults to `memory`, which needs nothing.
  */
-export interface CacheOptions extends Partial<StoreConfig> {}
+export interface CacheOptions extends Partial<CacheStoreConfig> {}
 
 /**
  * Class decorator: enable caching with a single store, declaratively.

@@ -14,7 +14,7 @@ import { AdapterConfig, defaultKernelResolver, IncomingEvent, IncomingEventOptio
  * customizable options specific to the Alibaba FC platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface AlibabaFcAdapterAdapterConfig extends AdapterConfig<
+export interface AlibabaFcAdapterEntryConfig extends AdapterConfig<
 AlibabaFcEvent,
 RawResponse,
 AlibabaFcContext,

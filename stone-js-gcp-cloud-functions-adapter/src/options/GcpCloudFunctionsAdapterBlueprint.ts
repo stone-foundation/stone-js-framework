@@ -14,7 +14,7 @@ import { AdapterConfig, defaultKernelResolver, IncomingEvent, IncomingEventOptio
  * customizable options specific to the GCP Cloud Functions platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface GcpCloudFunctionsAdapterAdapterConfig extends AdapterConfig<
+export interface GcpCloudFunctionsAdapterEntryConfig extends AdapterConfig<
 GcpCloudFunctionsEvent,
 RawResponse,
 GcpCloudFunctionsContext,

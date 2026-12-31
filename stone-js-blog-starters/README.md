@@ -7,7 +7,7 @@ These are kept **separate from the default starters** on purpose: `npm create @s
 ## Use one
 
 ```bash
-npm create @stone-js@latest my-app -- --starters @stone-js/blog-starters
+npm create @stone-js@latest my-app -- --from @stone-js/blog-starters
 ```
 
 The scaffolder lists the recipes declared in this package's `stone.starters` manifest; pick one and it is copied into `my-app`.
@@ -22,7 +22,7 @@ The CLI knows nothing hard-coded about these templates. This package simply decl
 ] } }
 ```
 
-Any package (first- or third-party) that declares `stone.starters` works the same way, passed via `--starters <github|npm|path>`, or auto-detected when installed as a dependency.
+Any package (first- or third-party) that declares `stone.starters` works the same way, passed via `--from <github|npm|path>`, or auto-detected when installed as a dependency.
 
 ## Recipes
 

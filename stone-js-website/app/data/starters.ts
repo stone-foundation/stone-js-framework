@@ -21,10 +21,10 @@ export const STARTER_FILTERS: { [K in keyof StarterSelection]: Array<StarterSele
 const BLOG_PACK = '@stone-js/blog-starters'
 const FRAMEWORK = 'stone-js-framework/tree/main'
 // `--` forwards the flags to the `stone` sub-command; without it npm would swallow them.
-// `--starter <id>` names one starter; `--starters <link>` adds the package that declares it. The
+// `--starter <id>` names one starter; `--from <link>` adds the package that declares it. The
 // official pack is the built-in default, so first-party starters need the id alone.
 const command = (id: string): string => `npm create @stone-js@latest my-app -- --starter ${id}`
-const blogCommand = (id: string): string => `npm create @stone-js@latest my-app -- --starters ${BLOG_PACK} --starter ${id}`
+const blogCommand = (id: string): string => `npm create @stone-js@latest my-app -- --from ${BLOG_PACK} --starter ${id}`
 
 /** A first-party starter from the blog's opt-in pack. */
 function blogStarter (id: string, blogSlug: string): StarterFact {

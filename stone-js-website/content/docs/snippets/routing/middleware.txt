@@ -21,7 +21,7 @@ export class TaskController {
 }
 === c02 skip: framework: TS2769 requireAuth(), validate(), requireScopes() and authorize() return a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth, authz, validation) ===
 import { z } from 'zod'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth, requireScopes } from '@stone-js/auth'
 import { authorize } from '@stone-js/authz'
 import { validate } from '@stone-js/validation'
@@ -37,11 +37,11 @@ class TaskController {
 
 export const routes = defineRoutes([
   { path: '/tasks', method: 'GET', middleware: [requireAuth()],
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'list' }) },
   { path: '/tasks', method: 'POST', middleware: [requireAuth(), validate({ body: NewTask }), requireScopes('tasks:write')],
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) },
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'create' }) },
   { path: '/tasks/:id', method: 'DELETE', middleware: [requireAuth(), authorize('delete', 'Task')],
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'remove' }) }
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'remove' }) }
 ])
 === c03 compile ===
 import { EventHandler, Get } from '@stone-js/router'
@@ -84,7 +84,7 @@ export class OrganizationGuard {
   }
 }
 === c05 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth } from '@stone-js/auth'
 
 const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
@@ -99,10 +99,10 @@ export const routes = defineRoutes([{
   path: '/tasks',
   middleware: [signedIn],
   children: [
-    { path: '/', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    { path: '/', method: 'GET', handler: defineRouteHandler(TaskController, { isClass: true, action: 'list' }) },
     // A public endpoint inside an otherwise-guarded group.
     { path: '/public', method: 'GET', excludeMiddleware: [signedIn],
-      handler: defineEventHandler(TaskController, { isClass: true, action: 'publicList' }) }
+      handler: defineRouteHandler(TaskController, { isClass: true, action: 'publicList' }) }
   ]
 }])
 === c06 compile ===
@@ -124,7 +124,7 @@ export class OrganizationController {
   tasks (event: IncomingHttpEvent) { return { organization: event.getParam('orgCode') } }
 }
 === c07 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { ForbiddenError } from '@stone-js/http-core'
 
 // The route is resolved before its middleware run: the parameter is already on the event.
@@ -141,7 +141,7 @@ class OrganizationController {
 
 export const routes = defineRoutes([
   { path: '/orgs/:orgCode/tasks', method: 'GET', middleware: [sameOrganization],
-    handler: defineEventHandler(OrganizationController, { isClass: true, action: 'tasks' }) }
+    handler: defineRouteHandler(OrganizationController, { isClass: true, action: 'tasks' }) }
 ])
 === c08 compile ===
 import { defineMiddleware } from '@stone-js/core'

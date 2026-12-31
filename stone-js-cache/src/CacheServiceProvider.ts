@@ -3,7 +3,7 @@ import { CacheError } from './errors/CacheError'
 import { MemoryCacheStore } from './drivers/MemoryCacheStore'
 import { RedisCacheStore } from './drivers/RedisCacheStore'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { CacheConfig, StoreConfig, CacheStoreFactory } from './declarations'
+import { CacheConfig, CacheStoreConfig, CacheStoreFactory } from './declarations'
 
 /**
  * Built-in store factories, keyed by driver name. `memory` needs nothing; `redis` imports `ioredis`
@@ -62,7 +62,7 @@ export class CacheServiceProvider implements IServiceProvider {
    * @param store - The store configuration.
    * @throws {CacheError} When the store names an unknown driver.
    */
-  private registerStore (manager: CacheManager, store: StoreConfig): void {
+  private registerStore (manager: CacheManager, store: CacheStoreConfig): void {
     const factory = DRIVERS[store.driver]
     if (factory === undefined) {
       throw new CacheError(`Unknown cache driver "${String(store.driver)}" for store "${store.name}".`)

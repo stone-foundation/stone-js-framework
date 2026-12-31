@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { azureFunctionsAdapterBlueprint, AzureFunctionsAdapterAdapterConfig } from '../options/AzureFunctionsAdapterBlueprint'
+import { azureFunctionsAdapterBlueprint, AzureFunctionsAdapterEntryConfig } from '../options/AzureFunctionsAdapterBlueprint'
 
 /**
  * Configuration options for the `AzureFunctions` decorator.
  * These options extend the default Azure Functions adapter configuration.
  */
-export interface AzureFunctionsOptions extends Partial<AzureFunctionsAdapterAdapterConfig> {}
+export interface AzureFunctionsOptions extends Partial<AzureFunctionsAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the Azure Functions Adapter with a class.

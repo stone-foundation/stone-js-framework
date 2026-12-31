@@ -1,7 +1,7 @@
 import { Route } from './Route'
 import { MatcherOptions } from './matchers'
 import { MixedPipe, PipeType } from '@stone-js/pipeline'
-import { Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
+import { BindingKey, BindingValue, Event, FunctionalEventListener, IContainer, IncomingEvent, OutgoingResponse, Promiseable } from '@stone-js/core'
 
 /**
  * Parameters passed in a route.
@@ -27,16 +27,6 @@ export type IBoundModel = Function & { resolveRouteBinding: BindingResolver }
  * Represents a bound instance.
  */
 export type IBoundInstance = Record<string, (key: string, value: unknown) => Promiseable<unknown>>
-
-/**
- * Represents a valid key for dependency binding.
- */
-export type BindingKey = number | boolean | string | Function | object | symbol
-
-/**
- * Represents a valid value for dependency binding.
- */
-export type BindingValue = BindingKey
 
 /**
  * Represents an outgoing response.
@@ -167,15 +157,15 @@ export interface DispatcherContext<
 /**
  * Represents a class dispatcher.
  */
-export type DispacheClass<
+export type DispatchClass<
 IncomingEventType extends IIncomingEvent,
 OutgoingResponseType = unknown
-> = new (...args: any[]) => IDispacher<IncomingEventType, OutgoingResponseType>
+> = new (...args: any[]) => IDispatcher<IncomingEventType, OutgoingResponseType>
 
 /**
  * Defines the structure for route dispatchers.
  */
-export interface IDispacher<
+export interface IDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
 > {
@@ -191,12 +181,12 @@ export interface IDispacher<
 export type IDispatchers<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-> = Record<DispacherType, DispacheClass<IncomingEventType, OutgoingResponseType>>
+> = Record<DispatcherType, DispatchClass<IncomingEventType, OutgoingResponseType>>
 
 /**
  * Represents dispatcher types.
  */
-export type DispacherType = 'callable' | 'class' | 'component' | 'redirect'
+export type DispatcherType = 'callable' | 'class' | 'component' | 'redirect'
 
 /**
  * Represents an event handler class.
@@ -734,7 +724,7 @@ export interface IArgv {
  *
  * Represents the configuration options for a CLI command.
  */
-export interface CommandOptions {
+export interface RouterCommandOptions {
   name: string
   desc?: string
   args?: string | string[]
@@ -751,7 +741,7 @@ export type CommandHandlerClass<
 > = new (...args: any[]) => ICommandHandler<W, X>
 
 /**
- * Represents the CommandHandler function for the Node Cli Adapter.
+ * Represents the CommandHandler function for the Node Console Adapter.
  */
 export interface ICommandHandler<
   W extends IIncomingEvent = IIncomingEvent,
@@ -770,6 +760,6 @@ export interface MetaCommandHandler<
 > {
   isClass?: boolean
   isFactory?: boolean
-  options: CommandOptions
+  options: RouterCommandOptions
   module: CommandHandlerClass<W, X>
 }

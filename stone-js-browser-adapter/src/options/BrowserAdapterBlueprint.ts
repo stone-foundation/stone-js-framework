@@ -13,7 +13,7 @@ import { AdapterConfig, AppConfig, defaultKernelResolver, StoneBlueprint } from 
  * customizable options specific to the Browser platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface BrowserAdapterAdapterConfig extends AdapterConfig {
+export interface BrowserAdapterEntryConfig extends AdapterConfig {
   /**
    * Browser-specific events that the adapter should listen for.
    */
@@ -24,7 +24,7 @@ export interface BrowserAdapterAdapterConfig extends AdapterConfig {
  * Represents the BrowserAdapterConfig configuration options for the application.
  */
 export interface BrowserAdapterConfig extends Partial<AppConfig> {
-  adapters: BrowserAdapterAdapterConfig[]
+  adapters: BrowserAdapterEntryConfig[]
   browser: {
     cookie: {
       options: CookieOptions

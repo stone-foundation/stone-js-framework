@@ -122,9 +122,9 @@ const scaffold = (language: 'typescript' | 'javascript', withDocument: boolean):
   writeFileSync(join(project, 'openapi-plugin.mjs'), plugin)
   writeFileSync(join(project, 'stone.config.mjs'), `
 import { defineBuilderConfig } from '@stone-js/cli'
-import { openapiCliPlugin } from './openapi-plugin.mjs'
+import { openApiCliPlugin } from './openapi-plugin.mjs'
 
-export default defineBuilderConfig({ autoDiscoverPlugins: false, plugins: [openapiCliPlugin()] })
+export default defineBuilderConfig({ autoDiscoverPlugins: false, plugins: [openApiCliPlugin()] })
 `)
 
   mkdirSync(join(project, 'app'))
@@ -210,7 +210,7 @@ afterEach(() => {
   rmSync(project, { recursive: true, force: true })
 })
 
-describe('openapiCliPlugin in a real `stone build`', () => {
+describe('openApiCliPlugin in a real `stone build`', () => {
   it.each([
     ['TypeScript', 'typescript'],
     ['JavaScript, with no tsconfig at all', 'javascript']

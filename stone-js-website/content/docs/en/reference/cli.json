@@ -144,7 +144,7 @@
           "Scaffold this starter id, e.g. basic-react-declarative. Skips the starter question."
         ],
         [
-          "<code>--starters, -s</code>",
+          "<code>--from, -s</code>",
           "init",
           "Comma-separated packages that declare starters (npm, git or local), e.g. <code>@stone-js/blog-starters</code>. They replace the built-in official pack, <code>@stone-js/starters</code>, for this run: name it too to keep its starters."
         ],

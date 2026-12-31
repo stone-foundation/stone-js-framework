@@ -1,4 +1,4 @@
-import { internalUseReactNativeBlueprint } from '../options/UseReactNativeBlueprint'
+import { useReactNativeBlueprint } from '../options/UseReactNativeBlueprint'
 import { isFunctionModule, isNotEmpty, isObjectLikeModule, mergeBlueprints, stoneBlueprint, StoneBlueprint } from '@stone-js/core'
 import { FactoryPage, PageClass, PageType, ReactIncomingEvent, UseReactAppConfig } from '@stone-js/use-react-core'
 
@@ -95,7 +95,7 @@ export function defineStoneReactNativeApp<U extends ReactIncomingEvent = ReactIn
 
   return mergeBlueprints<ReactIncomingEvent>(
     stoneBlueprint,
-    internalUseReactNativeBlueprint,
+    useReactNativeBlueprint as unknown as StoneBlueprint,
     ...blueprints,
     { stone: stonePart }
   )

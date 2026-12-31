@@ -76,7 +76,7 @@
         {
           "name": "Starter template",
           "type": "one of the starters",
-          "desc": "Skipped when you pass --starter. The starters come from the official pack, or from the links you pass with --starters."
+          "desc": "Skipped when you pass --starter. The starters come from the official pack, or from the links you pass with --from."
         },
         {
           "name": "Package manager",

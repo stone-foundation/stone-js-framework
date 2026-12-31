@@ -1,11 +1,11 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { reactNativeAdapterBlueprint, ReactNativeAdapterAdapterConfig } from '../options/ReactNativeAdapterBlueprint'
+import { reactNativeAdapterBlueprint, ReactNativeAdapterEntryConfig } from '../options/ReactNativeAdapterBlueprint'
 
 /**
  * Options for the `ReactNative` decorator.
  */
-export interface ReactNativeOptions extends Partial<ReactNativeAdapterAdapterConfig> {}
+export interface ReactNativeOptions extends Partial<ReactNativeAdapterEntryConfig> {}
 
 /**
  * Run a Stone.js application as a native mobile application.

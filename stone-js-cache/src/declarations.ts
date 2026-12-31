@@ -59,7 +59,7 @@ export interface CacheStore {
 /**
  * A factory that builds a {@link CacheStore} from disk-like options.
  */
-export type CacheStoreFactory = (config: StoreConfig) => CacheStore
+export type CacheStoreFactory = (config: CacheStoreConfig) => CacheStore
 
 /**
  * Built-in driver identifiers. `memory` and `redis` ship now; provider KV follows.
@@ -69,7 +69,7 @@ export type CacheDriver = 'memory' | 'redis' | (string & {})
 /**
  * Options common to every store, plus the driver selector. Driver-specific options live alongside.
  */
-export interface StoreConfig {
+export interface CacheStoreConfig {
   /** The store name, used to resolve it via `cacheManager.store(name)`. */
   name: string
   /** Which driver backs this store. */
@@ -89,7 +89,7 @@ export interface StoreConfig {
 /**
  * Options for the Redis store.
  */
-export interface RedisStoreOptions extends StoreConfig {
+export interface RedisStoreOptions extends CacheStoreConfig {
   /** A Redis connection URL (e.g. `redis://localhost:6379`). */
   url?: string
   /** An existing `ioredis` client to reuse instead of creating one. */
@@ -144,5 +144,5 @@ export interface CacheConfig {
   /** The default store name (resolved by `cacheManager.store()` / injected as `cache`). */
   default?: string
   /** The stores to register. */
-  stores?: StoreConfig[]
+  stores?: CacheStoreConfig[]
 }

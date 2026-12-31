@@ -16,7 +16,7 @@ import { RouterBlueprint } from '../options/RouterBlueprint'
  * @param module - The EventHandler module.
  * @returns The MetaEventHandler.
  */
-export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
+export function defineRouteHandler <U extends IIncomingEvent = IIncomingEvent> (
   module: FunctionalEventHandler<U>
 ): MetaEventHandler<U>
 
@@ -28,7 +28,7 @@ export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
  * @param options.isFactory - Indicates that the handler is a factory function.
  * @returns The MetaEventHandler.
  */
-export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
+export function defineRouteHandler <U extends IIncomingEvent = IIncomingEvent> (
   module: FactoryEventHandler<U>,
   options: { isFactory: true, isClass?: undefined, action?: string }
 ): MetaEventHandler<U>
@@ -42,7 +42,7 @@ export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
  * @param options.action - The action name for the event handler.
  * @returns The MetaEventHandler.
  */
-export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
+export function defineRouteHandler <U extends IIncomingEvent = IIncomingEvent> (
   module: EventHandlerClass<U>,
   options: { isClass: true, action: string, isFactory?: undefined }
 ): MetaEventHandler<U>
@@ -57,7 +57,7 @@ export function defineEventHandler <U extends IIncomingEvent = IIncomingEvent> (
  * @param options.action - The action name for the event handler.
  * @returns The MetaEventHandler.
  */
-export function defineEventHandler<U extends IIncomingEvent = IIncomingEvent> (
+export function defineRouteHandler<U extends IIncomingEvent = IIncomingEvent> (
   module: EventHandlerType<U>,
   options?: { isFactory?: boolean, isClass?: boolean, action?: string }
 ): MetaEventHandler<U> {

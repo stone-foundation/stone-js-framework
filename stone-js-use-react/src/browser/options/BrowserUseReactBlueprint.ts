@@ -1,5 +1,5 @@
 import { metaBrowserUseReactBlueprintMiddleware } from '../middleware/BlueprintMiddleware'
-import { internalUseReactBlueprint } from '../../options/UseReactBlueprint'
+import { internalUseReactBlueprint } from '../../options/InternalUseReactBlueprint'
 import { UseReactBlueprint } from '@stone-js/use-react-core'
 
 /**

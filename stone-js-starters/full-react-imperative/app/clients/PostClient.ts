@@ -1,4 +1,4 @@
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { Post, PostInput } from '../models/Post'
 import { IPostClient } from './contracts/IPostClient'
 import { IAxiosClient } from './contracts/IAxiosClient'
@@ -83,4 +83,4 @@ export const PostClient = ({ httpClient: client }: PostClientOptions): IPostClie
 /**
  * Post Client blueprint.
 */
-export const PostClientBlueprint = defineStone(PostClient, { alias: 'postClient' })
+export const PostClientBlueprint = defineService(PostClient, { alias: 'postClient' })

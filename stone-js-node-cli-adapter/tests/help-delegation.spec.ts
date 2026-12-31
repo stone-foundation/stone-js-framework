@@ -1,6 +1,6 @@
 import { Config } from '@stone-js/config'
 import { argv } from 'node:process'
-import { NodeCliAdapter } from '../src/NodeCliAdapter'
+import { NodeConsoleAdapter } from '../src/NodeConsoleAdapter'
 
 /**
  * Real yargs, real command line. The adapter is the program the user typed, and `--help` is a flag it
@@ -18,7 +18,7 @@ const original = [...argv]
 const run = async (commands: any[], ...args: string[]): Promise<{ printed: string, events: any[], exited: boolean }> => {
   argv.splice(0, argv.length, 'node', 'stone', ...args)
 
-  const adapter = NodeCliAdapter.create(Config.create({ stone: { adapter: { commands } } }) as any)
+  const adapter = NodeConsoleAdapter.create(Config.create({ stone: { adapter: { commands } } }) as any)
   const events: any[] = []
   let printed = ''
   let exited = false
@@ -44,7 +44,7 @@ afterEach(() => {
   process.exitCode = 0
 })
 
-describe('NodeCliAdapter, `--help` after a task', () => {
+describe('NodeConsoleAdapter, `--help` after a task', () => {
   const withWildcard = [command('list'), command('build', { alias: 'b' }), command('*')]
 
   it('hands `--help` to the wildcard command when the task is not one of its own', async () => {

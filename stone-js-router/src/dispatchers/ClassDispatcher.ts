@@ -1,13 +1,13 @@
 import {
   isNotEmpty,
+  BindingKey,
+  BindingValue,
   isMetaClassModule,
   EventHandlerClass,
   isObjectLikeModule
 } from '@stone-js/core'
 import {
-  BindingKey,
-  IDispacher,
-  BindingValue,
+  IDispatcher,
   IEventHandler,
   IIncomingEvent,
   MetaEventHandler,
@@ -26,7 +26,7 @@ import { RouterError } from '../errors/RouterError'
 export class ClassDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-> implements IDispacher<IncomingEventType, OutgoingResponseType> {
+> implements IDispatcher<IncomingEventType, OutgoingResponseType> {
   /**
    * Create a new instance of ClassDispatcher
    *

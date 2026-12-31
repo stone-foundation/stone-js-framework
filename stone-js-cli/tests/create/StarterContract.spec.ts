@@ -126,11 +126,11 @@ describe('fetchStarter', () => {
     expect(res.dir).toContain('node_modules/plain')
   })
 
-  it('explains the --starter / --starters mix-up when a bare id cannot be installed', async () => {
+  it('explains the --starter / --from mix-up when a bare id cannot be installed', async () => {
     vi.mocked(fsExtra.existsSync).mockReturnValue(true)
     vi.mocked(execFileSync).mockImplementationOnce(() => { throw new Error('npm 404') })
 
-    // The reported bug: an id passed to the plural flag 404s on the registry. The message must
+    // The reported bug: an id passed to `--from` 404s on the registry. The message must
     // name the actual mistake instead of leaving the raw npm error as the only clue.
     await expect(fetchStarter('basic-react-declarative', ctx)).rejects.toThrow(/Did you mean `--starter basic-react-declarative`/)
   })
@@ -213,6 +213,6 @@ describe('formatStarterList', () => {
   })
 
   it('hints at the flags when nothing resolved', () => {
-    expect(formatStarterList([])).toContain('--starters <link>')
+    expect(formatStarterList([])).toContain('--from <link>')
   })
 })

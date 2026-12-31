@@ -3,7 +3,7 @@ import { RealtimeError } from './errors/RealtimeError'
 import { MemoryBroadcaster } from './drivers/MemoryBroadcaster'
 import { RedisBroadcaster } from './drivers/RedisBroadcaster'
 import { IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { RealtimeConfig, ConnectionOptions, BroadcasterFactory } from './declarations'
+import { RealtimeConfig, RealtimeConnectionOptions, BroadcasterFactory } from './declarations'
 
 /**
  * Built-in broadcaster factories, keyed by driver name. `memory` needs nothing; `redis` imports
@@ -56,7 +56,7 @@ export class RealtimeServiceProvider implements IServiceProvider {
    * @param connection - The connection configuration.
    * @throws {RealtimeError} When the connection names an unknown driver.
    */
-  private registerConnection (manager: RealtimeManager, connection: ConnectionOptions): void {
+  private registerConnection (manager: RealtimeManager, connection: RealtimeConnectionOptions): void {
     const factory = DRIVERS[connection.driver]
     if (factory === undefined) {
       throw new RealtimeError(`Unknown realtime driver "${String(connection.driver)}" for connection "${connection.name}".`)

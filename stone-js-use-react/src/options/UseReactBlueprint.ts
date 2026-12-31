@@ -1,7 +1,3 @@
-import { MetaReactRuntime } from '../ReactRuntime'
-import { UseReactBlueprint } from '@stone-js/use-react-core'
-import { MetaUseReactServiceProvider } from '../UseReactServiceProvider'
-
 declare module '@stone-js/use-react-core' {
   /**
    * The options only the web renderer reads, declared by the package that reads them: the native
@@ -22,15 +18,6 @@ declare module '@stone-js/use-react-core' {
   }
 }
 
-/**
- * Default blueprint for a React-based Stone.js application.
- *
- * - Defines middleware, lifecycle hooks, and the default HTML template path.
- */
-export const internalUseReactBlueprint: UseReactBlueprint = {
-  stone: {
-    useReact: {},
-    services: [MetaReactRuntime],
-    providers: [MetaUseReactServiceProvider]
-  }
-}
+// This file only augments `UseReactConfig`: the empty export keeps it a module, and so keeps the
+// `declare module` above an augmentation rather than a replacement of the declaration it extends.
+export {}

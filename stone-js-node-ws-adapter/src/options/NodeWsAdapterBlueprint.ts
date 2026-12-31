@@ -9,7 +9,7 @@ import { AdapterConfig, AppConfig, defaultKernelResolver, IncomingEvent, Incomin
 /**
  * Configuration for the Node.js WebSocket adapter.
  */
-export interface NodeWsAdapterAdapterConfig extends AdapterConfig<
+export interface NodeWsAdapterEntryConfig extends AdapterConfig<
 RawWsEvent,
 RawWsResponse,
 NodeWsExecutionContext,
@@ -48,7 +48,7 @@ OutgoingResponse
  * written, instead of being accepted as unknown extras on the generic shape.
  */
 export interface NodeWsAdapterConfig extends Partial<AppConfig<IncomingEvent, OutgoingResponse>> {
-  adapters: NodeWsAdapterAdapterConfig[]
+  adapters: NodeWsAdapterEntryConfig[]
 }
 
 /**

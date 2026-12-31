@@ -13,11 +13,16 @@ export default createRollupConfig({
   nodeExternals,
   extensions: ['.js', '.jsx', '.ts', '.tsx', '.mjs'],
   builds: [
-    { input: ['src/**/*.{ts,tsx}', '!src/server/**/*', '!src/cli/**/*', '!src/testing/**/*'], file: 'dist/browser.js' },
+    // `options/InternalUseReactBlueprint` is the object the browser and the server variants complete
+    // and hand out as `useReactBlueprint`: shared by both, owned by neither entry point, public in none.
     {
-      input: ['src/**/*.{ts,tsx}', '!src/browser/**/*', '!src/cli/**/*', '!src/testing/**/*'],
+      input: ['src/**/*.{ts,tsx}', '!src/server/**/*', '!src/cli/**/*', '!src/testing/**/*', '!src/options/InternalUseReactBlueprint.ts'],
+      file: 'dist/browser.js'
+    },
+    {
+      input: ['src/**/*.{ts,tsx}', '!src/browser/**/*', '!src/cli/**/*', '!src/testing/**/*', '!src/options/InternalUseReactBlueprint.ts'],
       file: 'dist/index.js',
-      barrel: { exclude: ['server/', 'cli/', 'testing/'] }
+      barrel: { exclude: ['server/', 'cli/', 'testing/', 'options/InternalUseReactBlueprint'] }
     },
     // The build-time plugin (`./cli`). Never part of the runtime bundles: it reads the filesystem
     // and drives Vite, and a browser has no business seeing either. `multiEntry: false` because

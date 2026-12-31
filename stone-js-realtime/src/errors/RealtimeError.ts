@@ -6,7 +6,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class RealtimeError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'REALTIME_ERROR', ...options })
     this.name = 'RealtimeError'
   }
 }

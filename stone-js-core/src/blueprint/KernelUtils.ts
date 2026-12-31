@@ -482,17 +482,17 @@ function resolveModuleKind<T> (
 }
 
 /**
- * Defines a core Stone.js service.
+ * Another name for {@link defineService}.
  *
- * This is a specialized alias for `defineService`, used to register essential services
- * that are part of the application’s foundation. It supports both factory and class-based service definitions.
+ * @deprecated Use `defineService`, which does the same thing; `defineStone` is its alias and nothing
+ * else. Removed in 1.0.0.
  *
  * @see defineService
  *
  * @example
  * ```ts
- * defineStone(MyStoneServiceClass, { alias: 'stone.core', isClass: true })
- * defineStone((container) => ({ save(){} }), { alias: 'myService' })
+ * defineService(MyServiceClass, { alias: 'myService', isClass: true })
+ * defineService((container) => ({ save(){} }), { alias: 'myService' })
  * ```
  */
 export const defineStone: typeof defineService = defineService

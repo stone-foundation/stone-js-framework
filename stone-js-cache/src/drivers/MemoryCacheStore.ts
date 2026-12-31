@@ -1,5 +1,5 @@
 import { singleFlight } from '../utils'
-import { CacheStore, CacheSetOptions, StoreConfig } from '../declarations'
+import { CacheStore, CacheSetOptions, CacheStoreConfig } from '../declarations'
 
 /** A stored entry with an optional absolute expiry (epoch ms). */
 interface Entry {
@@ -62,14 +62,14 @@ export class MemoryCacheStore implements CacheStore {
    * @param config - The store options.
    * @returns A new store.
    */
-  static create (config: Partial<StoreConfig> = {}): MemoryCacheStore {
+  static create (config: Partial<CacheStoreConfig> = {}): MemoryCacheStore {
     return new this(config)
   }
 
   /**
    * @param config - The store options.
    */
-  constructor (config: Partial<StoreConfig> = {}) {
+  constructor (config: Partial<CacheStoreConfig> = {}) {
     this.name = config.name ?? 'memory'
     this.prefix = config.prefix ?? ''
     this.defaultTtl = config.ttl ?? 0

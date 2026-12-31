@@ -11,13 +11,13 @@ import { AdapterConfig, AppConfig, defaultKernelResolver, StoneBlueprint } from 
 import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpResponse, httpCoreBlueprint } from '@stone-js/http-core'
 
 /**
- * NodeHttpAdapterAdapterConfig Interface.
+ * NodeHttpAdapterEntryConfig Interface.
  *
  * This interface defines the configuration options for the Node HTTP adapter
  * within the Stone.js framework. It includes settings such as the adapter's alias,
  * resolver, middleware, hooks, and server configurations.
  */
-export interface NodeHttpAdapterAdapterConfig extends AdapterConfig<
+export interface NodeHttpAdapterEntryConfig extends AdapterConfig<
 IncomingMessage,
 ServerResponse,
 NodeHttpServer,
@@ -79,7 +79,7 @@ OutgoingHttpResponse
  */
 export interface NodeHttpAdapterConfig extends Partial<AppConfig<IncomingHttpEvent, OutgoingHttpResponse>> {
   http: Partial<HttpConfig>
-  adapters: NodeHttpAdapterAdapterConfig[]
+  adapters: NodeHttpAdapterEntryConfig[]
 }
 
 /**

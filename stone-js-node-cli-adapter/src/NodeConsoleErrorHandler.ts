@@ -7,27 +7,27 @@ import {
   defaultLoggerResolver,
   AdapterEventBuilderType
 } from '@stone-js/core'
-import { NodeCliEvent, NodeCliExecutionContext, RawResponse } from './declarations'
+import { NodeConsoleEvent, NodeConsoleExecutionContext, RawResponse } from './declarations'
 
 /**
- * NodeCliErrorHandler options.
+ * NodeConsoleErrorHandler options.
  */
-export interface NodeCliErrorHandlerOptions {
+export interface NodeConsoleErrorHandlerOptions {
   blueprint: IBlueprint
 }
 
 /**
- * Class representing an NodeCliErrorHandler.
+ * Class representing an NodeConsoleErrorHandler.
  */
-export class NodeCliErrorHandler implements IAdapterErrorHandler<NodeCliEvent, RawResponse, NodeCliExecutionContext> {
+export class NodeConsoleErrorHandler implements IAdapterErrorHandler<NodeConsoleEvent, RawResponse, NodeConsoleExecutionContext> {
   private readonly logger: ILogger
 
   /**
-   * Create an NodeCliErrorHandler.
+   * Create an NodeConsoleErrorHandler.
    *
-   * @param options - NodeCliErrorHandler options.
+   * @param options - NodeConsoleErrorHandler options.
    */
-  constructor ({ blueprint }: NodeCliErrorHandlerOptions) {
+  constructor ({ blueprint }: NodeConsoleErrorHandlerOptions) {
     this.logger = blueprint.get<LoggerResolver>('stone.logger.resolver', defaultLoggerResolver)(blueprint)
   }
 
@@ -40,7 +40,7 @@ export class NodeCliErrorHandler implements IAdapterErrorHandler<NodeCliEvent, R
    */
   public handle (
     error: Error,
-    context: AdapterErrorContext<NodeCliEvent, RawResponse, NodeCliExecutionContext>
+    context: AdapterErrorContext<NodeConsoleEvent, RawResponse, NodeConsoleExecutionContext>
   ): AdapterEventBuilderType<RawResponse> {
     this.logger.error(error.message, { error })
 

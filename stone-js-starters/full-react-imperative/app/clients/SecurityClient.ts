@@ -1,6 +1,6 @@
 
 import { Axios } from 'axios'
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { IAxiosClient } from './contracts/IAxiosClient'
 import { ISecurityClient } from './contracts/ISecurityClient'
 import { UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
@@ -59,4 +59,4 @@ export const SecurityClient = ({ axios, httpClient: client }: SecurityClientOpti
 /**
  * Security Client blueprint.
 */
-export const SecurityClientBlueprint = defineStone(SecurityClient, { alias: 'securityClient' })
+export const SecurityClientBlueprint = defineService(SecurityClient, { alias: 'securityClient' })

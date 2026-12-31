@@ -6,7 +6,7 @@ import { MetaAdapterErrorPage, MetaErrorPage, MetaPage, MetaPageLayout, ReactInc
  * The interfaces live here because both renderers configure the same keys: pages, layouts,
  * error pages and providers are declared identically whether a document or a native screen
  * displays them. Only the values differ, so each renderer assembles its own blueprint from
- * these interfaces (`internalUseReactBlueprint` for the web one), naming its own runtime
+ * these interfaces (the web one in `@stone-js/use-react`), naming its own runtime
  * and service provider.
  */
 
