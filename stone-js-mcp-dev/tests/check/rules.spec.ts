@@ -273,6 +273,84 @@ describe('what the rules find when the application cannot be assembled', () => {
     })
   })
 
+  describe('when what was thrown cannot be read', () => {
+    const NO_TEXT = 'a thrown value with no text form'
+    const thrown = async (value: unknown): Promise<CheckSnapshot> => await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw value } })
+    /** An object whose property throws when it is read. */
+    const withGetter = (key: string, rest: Record<string, unknown> = {}): Record<string, unknown> =>
+      Object.defineProperty({ ...rest }, key, { enumerable: true, get: () => { throw new Error(`reading ${key} throws`) } })
+
+    it.each([
+      ['an object with no prototype', () => Object.create(null)],
+      ['an object whose toString throws', () => ({ toString: () => { throw new Error('toString throws') } })],
+      ['an object whose Symbol.toPrimitive throws', () => ({ [Symbol.toPrimitive]: () => { throw new Error('toPrimitive throws') } })],
+      ['an object whose toString and valueOf give no primitive', () => ({ toString: () => ({}), valueOf: () => ({}) })]
+    ])('still answers, with a message that says there is no text, for %s', async (_label, make) => {
+      const snapshot = await thrown(make())
+
+      expect(snapshot.complete).toBe(false)
+      expect(snapshot.failure).toEqual({ name: 'Error', message: NO_TEXT })
+      expect(check(snapshot, bare)[0]).toMatchObject({ code: 'STONE_CHECK_BOOT_FAILED', message: `The application could not be assembled: ${NO_TEXT}`, where: 'Error' })
+    })
+
+    it.each([
+      ['null', null, 'null'],
+      ['undefined', undefined, 'undefined'],
+      ['a number', 42, '42'],
+      ['a symbol', Symbol('s'), 'Symbol(s)']
+    ])('still answers when what was thrown is %s, which has no properties to read', async (_label, value, message) => {
+      expect((await thrown(value)).failure).toEqual({ name: 'Error', message })
+    })
+
+    it('keeps the rest of the error when the name throws when read', async () => {
+      const error = withGetter('name', { message: 'boom', code: 'STONE_NO_EVENT_HANDLER', metadata: { docs: '/docs/n' } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'Error', message: 'boom', code: 'STONE_NO_EVENT_HANDLER', metadata: { docs: '/docs/n' } })
+    })
+
+    it('keeps the rest of the error when the message throws when read, and writes what String() gives of it', async () => {
+      const error = withGetter('message', { name: 'RouterError', code: 'STONE_X' })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: '[object Object]', code: 'STONE_X' })
+    })
+
+    it('says there is no text when the message throws on an Error, whose own text reads it again', async () => {
+      const error = Object.defineProperty(new TypeError('boom'), 'message', { get: () => { throw new Error('reading message throws') } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'TypeError', message: NO_TEXT })
+    })
+
+    it('keeps the rest of the error when the code throws when read', async () => {
+      const error = withGetter('code', { name: 'RouterError', message: 'boom', metadata: { where: '/w' } })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: 'boom', metadata: { where: '/w' } })
+    })
+
+    it('keeps the rest of the error when the metadata throws when read, and has no metadata', async () => {
+      const error = withGetter('metadata', { name: 'RouterError', message: 'boom', code: 'STONE_X' })
+
+      expect((await thrown(error)).failure).toEqual({ name: 'RouterError', message: 'boom', code: 'STONE_X' })
+    })
+
+    it.each(['docs', 'where'])('keeps the other entry of the metadata when %s throws when read, and the finding falls back for the one that is missing', async (key) => {
+      const other = key === 'docs' ? 'where' : 'docs'
+      const metadata = withGetter(key, { [other]: other === 'docs' ? '/docs/kept' : 'stone.kept' })
+
+      const snapshot = await thrown(Object.assign(new Error('boom'), { metadata }))
+      const finding = check(snapshot, bare)[0]
+
+      expect(snapshot.failure?.metadata).toEqual({ [other]: other === 'docs' ? '/docs/kept' : 'stone.kept' })
+      expect(finding.docs).toBe(key === 'docs' ? '/docs/start/troubleshooting' : '/docs/kept')
+      expect(finding.where).toBe(key === 'where' ? 'Error' : 'stone.kept')
+    })
+
+    it('still answers when every property of what was thrown throws, as a proxy can make them', async () => {
+      const everything = new Proxy({}, { get: () => { throw new Error('every read throws') } })
+
+      expect((await thrown(everything)).failure).toEqual({ name: 'Error', message: NO_TEXT })
+    })
+  })
+
   it('does not start an adapter, however the application is declared', async () => {
     const listened: string[] = []
     const snapshot = await bootForCheck({

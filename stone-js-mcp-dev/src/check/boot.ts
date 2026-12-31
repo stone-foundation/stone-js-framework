@@ -52,15 +52,48 @@ function plainMetadata (metadata: object): Record<string, unknown> {
   return Object.fromEntries(kept)
 }
 
-/** What an error says about itself, as plain data that survives being written to a file. */
+/** What to write as the message of a thrown value that cannot be written as text. */
+const NO_TEXT = 'a thrown value with no text form'
+
+/**
+ * A property of what was thrown.
+ *
+ * @returns The value, or `undefined` when there is none: nothing was thrown that has properties
+ *   (`null`, `undefined`), or reading it throws (a getter, a proxy).
+ */
+function readOf (thrown: unknown, key: string): unknown {
+  try {
+    return (thrown as Record<string, unknown> | null | undefined)?.[key]
+  } catch {
+    return undefined
+  }
+}
+
+/** What was thrown as text, or {@link NO_TEXT} when it has none (no prototype, a `toString` that throws). */
+function textOf (thrown: unknown): string {
+  try {
+    return String(thrown)
+  } catch {
+    return NO_TEXT
+  }
+}
+
+/**
+ * What an error says about itself, as plain data that survives being written to a file.
+ *
+ * Whatever was thrown is read with care: the check is made from what is left when an application
+ * fails to build, so a value that cannot be read is a part that is missing, never a second failure.
+ */
 function describeFailure (error: unknown): BootFailure {
-  const failure = error as { name?: unknown, message?: unknown, code?: unknown, metadata?: unknown }
-  const metadata = failure.metadata
+  const name = readOf(error, 'name')
+  const message = readOf(error, 'message')
+  const code = readOf(error, 'code')
+  const metadata = readOf(error, 'metadata')
 
   return {
-    name: typeof failure.name === 'string' ? failure.name : 'Error',
-    message: typeof failure.message === 'string' ? failure.message : String(error),
-    ...(typeof failure.code === 'string' ? { code: failure.code } : {}),
+    name: typeof name === 'string' ? name : 'Error',
+    message: typeof message === 'string' ? message : textOf(error),
+    ...(typeof code === 'string' ? { code } : {}),
     ...(typeof metadata === 'object' && metadata !== null ? { metadata: plainMetadata(metadata) } : {})
   }
 }
