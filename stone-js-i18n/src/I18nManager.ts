@@ -12,7 +12,7 @@ type LocaleLoaders = Record<string, () => Promise<unknown>>
  * instance when the instance is built.
  */
 const PUBLIC_METHODS = [
-  't', 'has', 'getLocale', 'setLocale', 'forLocale', 'forNamespace', 'loadLocale', 'addResources',
+  't', 'has', 'items', 'object', 'getLocale', 'setLocale', 'forLocale', 'forNamespace', 'loadLocale', 'addResources',
   'number', 'compact', 'currency', 'percent', 'dir', 'date', 'relativeTime', 'list'
 ] as const
 
