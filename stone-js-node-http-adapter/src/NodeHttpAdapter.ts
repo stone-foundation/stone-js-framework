@@ -469,7 +469,7 @@ NodeHttpAdapterContext
         // Process state is undefined after an uncaught exception: schedule the hard abort FIRST so
         // shutdown always completes even if the async cleanup never resolves, then best-effort clean.
         setTimeout(() => process.abort(), 1000).unref()
-        void this.executeHooks('onStop').finally(() => this.server.close(() => process.exit(1)))
+        void this.executeStopHooks().then(() => this.server.close(() => process.exit(1)))
       })
       .on('unhandledRejection', (reason, promise) => {
         this.logger.error(chalk.red('Unhandled promise rejection detected.'), {
@@ -477,6 +477,26 @@ NodeHttpAdapterContext
           reason: String(reason)
         })
       })
+  }
+
+  /**
+   * Runs the `onStop` hooks one after the other, whatever each of them does.
+   *
+   * A hook that throws is written to the log and the next one runs: the hooks are independent
+   * (closing a database, flushing a queue), and one that fails is no reason to leave the others
+   * undone, nor to leave the process running. The caller bounds the time they take, since a hook that
+   * never returns cannot be made to.
+   *
+   * @protected
+   */
+  protected async executeStopHooks (): Promise<void> {
+    for (const listener of this.hooks.onStop ?? []) {
+      try {
+        await listener({ blueprint: this.blueprint })
+      } catch (error: any) {
+        this.logger.error(`An onStop hook failed, and the shutdown goes on: ${String(error?.message ?? error)}`, { error })
+      }
+    }
   }
 
   /**
@@ -495,16 +515,26 @@ NodeHttpAdapterContext
     // Idempotent alongside setupGlobalErrorHandlers (both bind once; see the shared guard flag).
     if (this.signalHandlersBound) { return }
 
+    let shuttingDown = false
+
     const shutdown = async (): Promise<void> => {
-      await this.executeHooks('onStop')
+      // A second signal (a Ctrl-C pressed twice, an orchestrator that insists) is already answered by
+      // the shutdown that is running: it must not run the hooks a second time.
+      if (shuttingDown) { return }
+      shuttingDown = true
 
-      this.server.close(() => process.exit(0))
-      this.server.closeIdleConnections?.()
-
+      // The grace period starts with the signal and covers everything below, the hooks included. It
+      // used to start after them, so a hook that never returned (a broker that does not answer) made
+      // a signalled process wait for ever, and a slow one stretched the period it was meant to bound.
       setTimeout(() => {
         this.server.closeAllConnections?.()
         process.exit(0)
       }, this.blueprint.get('stone.adapter.shutdownGracePeriod', 10000)).unref()
+
+      await this.executeStopHooks()
+
+      this.server.close(() => process.exit(0))
+      this.server.closeIdleConnections?.()
     }
 
     process
