@@ -89,6 +89,8 @@ export class UploadService {
 }
 ```
 
+A disk's `root` makes it a confined view of the bucket: `{ name: 'acme', driver: 's3', bucket: 'shared', root: 'tenants/acme' }` reads and writes only under `tenants/acme/`, so one bucket can serve several tenants. A path that would leave the root, one with a `..` segment (`../other/secret.txt`) or a NUL byte, is refused with a `CloudFileError` before the store is asked for anything, so a path taken from a request cannot reach another tenant's objects.
+
 ## Signed URLs (direct-to-cloud upload)
 
 ```ts
