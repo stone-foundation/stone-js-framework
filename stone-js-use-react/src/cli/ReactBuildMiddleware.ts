@@ -18,22 +18,11 @@ import { MetaAdapterErrorPage, MetaErrorPage, MetaPageLayout, ReactIncomingEvent
 const { outputFileSync, moveSync, removeSync, readFileSync } = fsExtra
 
 /**
- * Lazy: Generates an index file for all views in the application.
+ * Write the index that imports every view of the application, for the build that reads them.
  *
  * @param context The console context.
- * @param next The next pipe function.
- * @returns The updated blueprint object.
  */
-export const GenerateViewsIndexMiddleware = async (
-  context: ConsoleContext,
-  next: NextPipe<ConsoleContext, IBlueprint>
-): Promise<IBlueprint> => {
-  if (!isLazyViews(context.blueprint, context.event)) {
-    return await next(context)
-  }
-
-  context.commandOutput.info('Generating lazy pages...')
-
+function writeViewsIndex (context: ConsoleContext): void {
   let imports = ''
   let exportsMap = ''
   const path = buildPath('tmp/viewsIndex.mjs')
@@ -56,25 +45,12 @@ export const GenerateViewsIndexMiddleware = async (
   `
 
   outputFileSync(path, value, 'utf-8')
-
-  return await next(context)
 }
 
 /**
- * Lazy: Builds the views using Vite.
- *
- * @param context The console context.
- * @param next The next pipe function.
- * @returns The updated blueprint object.
-*/
-export const BuildViewsMiddleware = async (
-  context: ConsoleContext,
-  next: NextPipe<ConsoleContext, IBlueprint>
-): Promise<IBlueprint> => {
-  if (!isLazyViews(context.blueprint, context.event)) {
-    return await next(context)
-  }
-
+ * Build the views index with Vite, so Node can load the views the way the build reads them.
+ */
+async function buildViews (): Promise<void> {
   const userConfig = await getViteConfig('build', 'production')
 
   const viteConfig = mergeConfig(userConfig, {
@@ -98,35 +74,31 @@ export const BuildViewsMiddleware = async (
   })
 
   await build(viteConfig)
-
-  return await next(context)
 }
 
 /**
- * Lazy: Generates a lazy pages file.
+ * What the views declare, read from the views index the build produced.
+ */
+interface ScannedViews {
+  definitions: PageRouteDefinition[]
+  layouts: Record<string, MetaPageLayout>
+  errorPages: Record<string, MetaErrorPage<ReactIncomingEvent>>
+  adapterErrorPages: Record<string, MetaAdapterErrorPage<unknown, unknown, unknown>>
+}
+
+/**
+ * Load the built views and read what they declare: pages (as route definitions), layouts and error pages.
  *
  * @param context The console context.
- * @param next The next pipe function.
- * @returns The updated blueprint object.
+ * @returns The page route definitions, the layouts and the error pages.
  */
-export const GenerateLazyPageMiddleware = async (
-  context: ConsoleContext,
-  next: NextPipe<ConsoleContext, IBlueprint>
-): Promise<IBlueprint> => {
-  if (!isLazyViews(context.blueprint, context.event)) {
-    return await next(context)
-  }
-
+async function scanViews (context: ConsoleContext): Promise<ScannedViews> {
   const definitions: PageRouteDefinition[] = []
   const layouts: Record<string, MetaPageLayout> = {}
   const errorPages: Record<string, MetaErrorPage<ReactIncomingEvent>> = {}
   const adapterErrorPages: Record<string, MetaAdapterErrorPage<unknown, unknown, unknown>> = {}
 
   const { views } = await import(buildPath('tmp/viewsIndex.mjs'))
-  const viewsPattern = relative(
-    buildPath('tmp'),
-    basePath(context.blueprint.get('stone.builder.input.views', 'app/**/*.{tsx,jsx,mjsx}'))
-  )
 
   // One verdict for the whole project: it depends on the application and not on the view or the export,
   // and the CLI reads and parses the files of the application to give it. It is asked the first time
@@ -156,6 +128,72 @@ export const GenerateLazyPageMiddleware = async (
       }
     }
   }
+
+  return { definitions, layouts, errorPages, adapterErrorPages }
+}
+
+/**
+ * Lazy: Generates an index file for all views in the application.
+ *
+ * @param context The console context.
+ * @param next The next pipe function.
+ * @returns The updated blueprint object.
+ */
+export const GenerateViewsIndexMiddleware = async (
+  context: ConsoleContext,
+  next: NextPipe<ConsoleContext, IBlueprint>
+): Promise<IBlueprint> => {
+  if (!isLazyViews(context.blueprint, context.event)) {
+    return await next(context)
+  }
+
+  context.commandOutput.info('Generating lazy pages...')
+
+  writeViewsIndex(context)
+
+  return await next(context)
+}
+
+/**
+ * Lazy: Builds the views using Vite.
+ *
+ * @param context The console context.
+ * @param next The next pipe function.
+ * @returns The updated blueprint object.
+*/
+export const BuildViewsMiddleware = async (
+  context: ConsoleContext,
+  next: NextPipe<ConsoleContext, IBlueprint>
+): Promise<IBlueprint> => {
+  if (!isLazyViews(context.blueprint, context.event)) {
+    return await next(context)
+  }
+
+  await buildViews()
+
+  return await next(context)
+}
+
+/**
+ * Lazy: Generates a lazy pages file.
+ *
+ * @param context The console context.
+ * @param next The next pipe function.
+ * @returns The updated blueprint object.
+ */
+export const GenerateLazyPageMiddleware = async (
+  context: ConsoleContext,
+  next: NextPipe<ConsoleContext, IBlueprint>
+): Promise<IBlueprint> => {
+  if (!isLazyViews(context.blueprint, context.event)) {
+    return await next(context)
+  }
+
+  const { definitions, layouts, errorPages, adapterErrorPages } = await scanViews(context)
+  const viewsPattern = relative(
+    buildPath('tmp'),
+    basePath(context.blueprint.get('stone.builder.input.views', 'app/**/*.{tsx,jsx,mjsx}'))
+  )
 
   const dynamicBlueprint = {
     stone: {
@@ -190,6 +228,47 @@ export const GenerateLazyPageMiddleware = async (
     pagesContent,
     'utf-8'
   )
+
+  return await next(context)
+}
+
+/**
+ * Eager views: reads the pages the application declares, so a static site can pre-render them.
+ *
+ * Only the lazy build reads the views (it needs them to split the bundle), and the pre-render set
+ * is derived from what it read. An application with eager views (`--lazy false`, or one that
+ * declares itself in a `.tsx` file) got no set at all, and a site of any size pre-rendered its home
+ * page and nothing else. The views are read the same way here, but only for their routes: nothing is
+ * generated, and the client file stays what an eager build makes of it.
+ *
+ * A project whose views cannot be loaded by the build (a module that reaches for `window` when it is
+ * imported) is told so and keeps the routes it names in `stone.builder.ssg.routes`, as it always has.
+ *
+ * @param context The console context.
+ * @param next The next pipe function.
+ * @returns The updated blueprint object.
+ */
+const DeriveStaticRoutesMiddleware = async (
+  context: ConsoleContext,
+  next: NextPipe<ConsoleContext, IBlueprint>
+): Promise<IBlueprint> => {
+  // The lazy build reads the views itself, a step later in this same pipeline.
+  if (isLazyViews(context.blueprint, context.event)) {
+    return await next(context)
+  }
+
+  try {
+    writeViewsIndex(context)
+    await buildViews()
+    const { definitions } = await scanViews(context)
+
+    context.blueprint.set('stone.builder.ssg.definitions', definitions)
+  } catch (error) {
+    context.commandOutput.warn(
+      'SSG could not read the pages of the application to find its routes, so only `/` and the ' +
+      `routes named in \`stone.builder.ssg.routes\` are pre-rendered. Cause: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
 
   return await next(context)
 }
@@ -758,5 +837,6 @@ async function stopServer (child: ChildProcess, killTimeout = 3000): Promise<voi
  */
 export const ReactSSGBuildMiddleware: Array<MetaPipe<ConsoleContext, IBlueprint>> = [
   ...ReactSSRBuildMiddleware,
+  { module: DeriveStaticRoutesMiddleware, priority: 0.5 },
   { module: GenerateStaticSiteMiddleware, priority: 10 }
 ]

@@ -14,6 +14,7 @@ import {
   GenerateIndexHtmlFileMiddleware,
   GeneratePublicEnvFileMiddleware,
   GenerateReactServerFileMiddleware,
+  ReactSSGBuildMiddleware,
   stylesheetLink
 } from '../../src/cli/ReactBuildMiddleware'
 import { generateImperativeLazyPages, generateDeclarativeLazyPages } from '../../src/cli/react-utils'
@@ -398,6 +399,70 @@ describe('ReactBuildMiddleware', () => {
 
     expect(result).toEqual(await mockNext(context))
     expect(checkAppLevelDecoratorsInTsx).not.toHaveBeenCalled()
+  })
+})
+
+describe('the routes a static site pre-renders, with eager views', () => {
+  // The step of the SSG pipeline that reads the views when the lazy build does not.
+  const derive: any = ReactSSGBuildMiddleware.find((entry) => entry.priority === 0.5)?.module
+  const next = vi.fn(async (context: any) => context.blueprint)
+  const context: any = {
+    blueprint: { get: vi.fn(() => 'views/**/*.tsx'), set: vi.fn() },
+    event: {},
+    commandOutput: { info: vi.fn(), warn: vi.fn() }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(isLazyViews).mockReturnValue(false)
+    vi.mocked(isDeclarative).mockReturnValue(false)
+  })
+
+  it('runs before the build, after the plugins, and is part of the SSG pipeline only', () => {
+    expect(derive).toBeTypeOf('function')
+    expect(ReactSSGBuildMiddleware.filter((entry) => entry.module === derive)).toHaveLength(1)
+  })
+
+  it('reads the pages and keeps their routes for the pre-render, and generates no lazy pages', async () => {
+    const definitions = [{ path: '/about', method: 'GET' }]
+    vi.mocked(generateImperativeLazyPages).mockReturnValueOnce({ definitions, layouts: {}, errorPages: {}, adapterErrorPages: {} } as any)
+
+    await derive(context, next)
+
+    expect(vite.build).toHaveBeenCalledOnce()
+    expect(context.blueprint.set).toHaveBeenCalledWith('stone.builder.ssg.definitions', definitions)
+    // The client file stays what an eager build makes of it: no `pages` file is written.
+    expect(vi.mocked(outputFileSync).mock.calls.map(([path]) => String(path))).toEqual([expect.stringContaining('viewsIndex.mjs')])
+    expect(next).toHaveBeenCalledOnce()
+  })
+
+  it('leaves it to the lazy build when the views are lazy: they are read there, once', async () => {
+    vi.mocked(isLazyViews).mockReturnValue(true)
+
+    await derive(context, next)
+
+    expect(vite.build).not.toHaveBeenCalled()
+    expect(context.blueprint.set).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledOnce()
+  })
+
+  it('says so, and goes on with the routes the application names, when the pages cannot be read', async () => {
+    vi.mocked(vite.build).mockRejectedValueOnce(new Error('the views do not build'))
+
+    await derive(context, next)
+
+    expect(context.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('the views do not build'))
+    expect(context.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('stone.builder.ssg.routes'))
+    expect(context.blueprint.set).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledOnce()
+  })
+
+  it('names an error that is not an Error as it is', async () => {
+    vi.mocked(vite.build).mockRejectedValueOnce('plain text')
+
+    await derive(context, next)
+
+    expect(context.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('plain text'))
   })
 })
 
