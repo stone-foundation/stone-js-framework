@@ -616,6 +616,35 @@
     },
     {
       "type": "h2",
+      "id": "browser-adapter-keys",
+      "text": "Browser adapter keys"
+    },
+    {
+      "type": "p",
+      "text": "Read from <code>stone.adapter</code> and <code>stone.browser</code>. See <link to=\"/docs/adapters/browser#what-it-listens-to\">Browser</link> for the adapter itself."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Key",
+        "Type",
+        "Purpose"
+      ],
+      "rows": [
+        [
+          "stone.adapter.events",
+          "string[]",
+          "The window events that run the application again. <code>['popstate', '@stonejs/router.navigate']</code> by default: the Back and Forward buttons, and a navigation made through the router. Any other window event name you add runs it too."
+        ],
+        [
+          "stone.browser.cookie.options",
+          "object",
+          "The defaults of every cookie you add through <code>event.cookies.add()</code> in the browser: <code>path</code>, <code>domain</code>, <code>maxAge</code>, <code>expires</code>, <code>secure</code>, <code>httpOnly</code>, <code>sameSite</code>. Options given in the call win. Empty by default."
+        ]
+      ]
+    },
+    {
+      "type": "h2",
       "id": "extension-keys",
       "text": "Extension keys"
     },

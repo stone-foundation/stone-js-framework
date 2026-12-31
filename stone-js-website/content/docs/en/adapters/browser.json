@@ -55,6 +55,43 @@
     },
     {
       "type": "h2",
+      "id": "what-it-listens-to",
+      "text": "What it listens to"
+    },
+    {
+      "type": "p",
+      "text": "On start the adapter runs the application once for the page that is open, then once more for every window event it listens to. <code>stone.adapter.events</code> lists them, and by default they are two."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Event",
+        "When it fires",
+        "What the handler sees"
+      ],
+      "rows": [
+        [
+          "<code>popstate</code>",
+          "The user goes Back or Forward.",
+          "The History <code>state</code> of the entry, in <code>event.metadata</code>."
+        ],
+        [
+          "<code>@stonejs/router.navigate</code>",
+          "A navigation made through the router (<code>router.navigate()</code>, <code>StoneLink</code>) has pushed or replaced a History entry.",
+          "The <code>state</code> it pushed, in <code>event.metadata</code>."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Whatever the event, the intention is built from the page the browser is on at that moment: <code>event.url</code> is a <code>URL</code> of <code>location.href</code>, <code>queryString</code> and <code>protocol</code> come from <code>location</code>, and the cookies come from <code>document.cookie</code>. The router then resolves the path, and the page is rendered. Add an event name to <code>stone.adapter.events</code> and that event runs the application too, as <code>hashchange</code> would. Any other window event is ignored."
+    },
+    {
+      "type": "p",
+      "text": "A failure does not stop the adapter. The default error handler logs the message at <code>error</code> level and the adapter keeps listening for the next navigation. Outside a browser, <code>window</code> is missing and the adapter refuses to start with <code>This `BrowserAdapter` must be used only in Browser context.</code>. The defaults of the cookies you add are set under <code>stone.browser.cookie.options</code>; both keys are in the <link to=\"/docs/reference/config#browser-adapter-keys\">configuration reference</link>."
+    },
+    {
+      "type": "h2",
       "id": "browser-primitives",
       "text": "Browser primitives"
     },
