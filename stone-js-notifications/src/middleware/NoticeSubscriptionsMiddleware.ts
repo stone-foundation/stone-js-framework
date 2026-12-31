@@ -49,7 +49,12 @@ export const NoticeSubscriptionsMiddleware = async (
 
   refuseSharedEvents(subscribed)
 
-  const subscriptions = subscribed.map((notice) => ({ notice, module: subscriptionTo(notice) }))
+  // One subscription per notice. The same notice declared twice is one notice (`refuseSharedEvents`
+  // lets it through), so it is subscribed once: a second class under the same alias would be a second
+  // service claiming the first one's name, and the container refuses that.
+  const subscriptions = subscribed
+    .filter((notice, index) => subscribed.findIndex((other) => isSameNotice(other, notice)) === index)
+    .map((notice) => ({ notice, module: subscriptionTo(notice) }))
 
   blueprint.add('stone.services', subscriptions.map(({ notice, module }) => ({
     module,
@@ -68,6 +73,17 @@ export const NoticeSubscriptionsMiddleware = async (
 }
 
 /**
+ * Whether two declarations are one notice: the same name, carried by the same module.
+ *
+ * @param first - A declaration.
+ * @param second - Another declaration.
+ * @returns `true` when both declare the same notice.
+ */
+function isSameNotice (first: NoticeDeclaration, second: NoticeDeclaration): boolean {
+  return first.name === second.name && first.module === second.module
+}
+
+/**
  * Refuse an event that two different notices name.
  *
  * The same notice declared twice, for instance by its decorator and again by configuration, is one
@@ -81,7 +97,7 @@ function refuseSharedEvents (notices: NoticeDeclaration[]): void {
 
   for (const notice of notices) {
     const claiming = byEvent.get(notice.on as string) ?? []
-    const known = claiming.some((other) => other.name === notice.name && other.module === notice.module)
+    const known = claiming.some((other) => isSameNotice(other, notice))
 
     byEvent.set(notice.on as string, known ? claiming : [...claiming, notice])
   }
