@@ -76,6 +76,20 @@ describe('SetCurrentAdapterMiddleware', () => {
     expect(blueprint.set).toHaveBeenCalledWith('stone.adapter', adapter)
   })
 
+  it('should select the adapter when no logger was initialised, a blueprint built without the factory has none', async () => {
+    // The line that names the selected adapter goes to the logger, and a line of diagnosis never stops a
+    // boot: nothing in this file initialises one.
+    const adapter = { platform: 'node', default: true }
+    const blueprint = createMockBlueprint()
+    blueprint.get.mockImplementation((key: string) => {
+      if (key === 'stone.adapters') return [adapter, { platform: 'cli' }]
+    })
+
+    await expect(SetCurrentAdapterMiddleware({ modules: [], blueprint }, vi.fn().mockResolvedValue(blueprint))).resolves.toBe(blueprint)
+
+    expect(blueprint.set).toHaveBeenCalledWith('stone.adapter', adapter)
+  })
+
   it('should select the adapter with `current` set to true', async () => {
     const adapter1 = { platform: 'node' }
     const adapter2 = { platform: 'lambda', current: true }

@@ -32,6 +32,7 @@ import {
   ADAPTER_MIDDLEWARE_KEY,
   ADAPTER_ERROR_HANDLER_KEY
 } from '../decorators/constants'
+import { Logger } from '../logger/Logger'
 import { SetupError } from '../errors/SetupError'
 import { AdapterConfig } from '../options/AdapterConfig'
 import { isMatchedAdapter } from '../blueprint/AdapterUtils'
@@ -86,11 +87,65 @@ export const MainEventHandlerMiddleware = async (
 }
 
 /**
+ * What an adapter is called in a log line: its alias, else its platform.
+ *
+ * @param adapter - The adapter configuration.
+ * @returns The name, or `unnamed` when it carries neither.
+ */
+const adapterName = (adapter: AdapterConfig): string => adapter.alias ?? adapter.platform ?? 'unnamed'
+
+/**
+ * Pick the adapter among the registered ones, and say why.
+ *
+ * The order is the rule: the only adapter there is, then one marked `current`, then the alias that was
+ * requested, then the platform that was requested, and last the one marked `default`. An explicit
+ * `default: true` is therefore kept in every runtime: it gives way to a request that names another
+ * adapter, never to the place the code happens to run in.
+ *
+ * @param adapters - The registered adapters.
+ * @param requested - What the blueprint already says about the adapter to use (`stone.adapter`).
+ * @returns The adapter (an empty configuration when none qualifies) and the reason, empty when there was no choice to explain.
+ */
+const selectAdapter = (adapters: AdapterConfig[], requested?: AdapterConfig): { adapter: AdapterConfig, reason: string } => {
+  const alias = requested?.alias
+  const platform = requested?.platform
+  const byCurrent = adapters.find(v => v.current === true)
+  const byAlias = adapters.find(v => isNotEmpty(alias) && v.alias === alias)
+  const byPlatform = adapters.find(v => isNotEmpty(platform) && v.platform === platform)
+  const byDefault = adapters.find(v => v.default === true)
+
+  // Nothing to explain: there was no choice to make, so there is no line.
+  if (adapters.length === 1) return { adapter: adapters[0], reason: '' }
+  if (byCurrent !== undefined) return { adapter: byCurrent, reason: 'it is marked `current: true`' }
+  if (byAlias !== undefined) return { adapter: byAlias, reason: 'its alias matches the requested one' }
+  if (byPlatform !== undefined) return { adapter: byPlatform, reason: 'its platform matches the requested one' }
+  if (byDefault === undefined) return { adapter: {} as unknown as AdapterConfig, reason: '' }
+
+  const unmatched = isNotEmpty<string>(alias)
+    ? `the requested alias "${alias}"`
+    : isNotEmpty<string>(platform) ? `the requested platform "${platform}"` : undefined
+
+  return {
+    adapter: byDefault,
+    reason: unmatched === undefined
+      ? 'it is marked `default: true` and no adapter was requested'
+      : `it is marked \`default: true\` and ${unmatched} matches no adapter`
+  }
+}
+
+/**
  * Middleware to set the current adapter configuration in the blueprint.
  *
  * This middleware checks if there is only one adapter in the list, if yes return it,
  * otherwise it looks for the preferred adapter, followed by the adapter with the matching alias,
- * and finally the default adapter. The selected adapter is then set in the blueprint.
+ * and finally the default adapter. The selected adapter is then set in the blueprint, and, when there
+ * was a choice to make (more than one adapter registered), one line at the `info` level says which it
+ * is and why.
+ *
+ * The line goes to the logger the run started with, which `StoneFactory` initialises before the build.
+ * A logger that a blueprint middleware contributes is installed after the build, so it does not see this
+ * line, and a blueprint built without the factory has no logger at all: the line is then skipped, because
+ * a line of diagnosis never stops a boot.
  *
  * @param context - The configuration context containing the modules and blueprint.
  * @param next - The next function in the pipeline to continue processing.
@@ -105,21 +160,20 @@ export const SetCurrentAdapterMiddleware = async (
   context: BlueprintContext<IBlueprint, ClassType>,
   next: NextPipe<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promise<IBlueprint> => {
-  const current = context.blueprint.get<AdapterConfig>('stone.adapter')
-  const adapters = context.blueprint.get<AdapterConfig[]>('stone.adapters', [])
-  const adapter = (
-    adapters.length === 1
-      ? adapters[0]
-      : (
-          adapters.find(v => v.current === true) ??
-          adapters.find(v => isNotEmpty(current?.alias) && v.alias === current?.alias) ??
-          adapters.find(v => isNotEmpty(current?.platform) && v.platform === current?.platform) ??
-          adapters.find(v => v.default === true) ??
-          {}
-        )
+  const { adapter, reason } = selectAdapter(
+    context.blueprint.get<AdapterConfig[]>('stone.adapters', []),
+    context.blueprint.get<AdapterConfig>('stone.adapter')
   )
 
   context.blueprint.set('stone.adapter', adapter)
+
+  if (reason !== '') {
+    try {
+      Logger.info(`Adapter selected: ${adapterName(adapter)}, ${reason}.`)
+    } catch {
+      // A line of diagnosis never stops a boot: a blueprint built without `StoneFactory` has no logger yet.
+    }
+  }
 
   return await next(context)
 }

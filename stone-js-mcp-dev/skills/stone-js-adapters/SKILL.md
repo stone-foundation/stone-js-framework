@@ -37,9 +37,16 @@ class Application {}
 ## How selection works (the runtime collapse)
 
 When several adapters are registered, the kernel selects one per invocation, in order: a single
-adapter wins outright; else the one marked `current: true`; else a match on `stone.adapter.platform`;
-else a match on `alias`; else the one marked `default: true`. So one build can target many
-platforms, and the environment decides which context applies.
+adapter wins outright; else the one marked `current: true`; else a match on `stone.adapter.alias`;
+else a match on `stone.adapter.platform`; else the one marked `default: true`. So one build can
+target many platforms, and the environment decides which context applies.
+
+`default: true` chooses the adapter everywhere, including in a runtime where another adapter would
+have marked itself the default: an explicit default is not weighed against the environment, and when
+two adapters end up marked, the first in the list wins. To run different adapters in different
+environments, put the default in the configuration of each environment instead of on the adapter's
+decorator. With more than one adapter registered and the log level at `info`, the start writes one
+line that names the adapter it kept and the rule that kept it.
 
 ## Rules
 
