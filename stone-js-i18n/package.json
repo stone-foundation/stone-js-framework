@@ -64,7 +64,7 @@
     "@stone-js/cli": "workspace:*"
   },
   "dependencies": {
-    "glob": "^15.0.9",
+    "glob": "^15.0.14",
     "i18next": "^26.3.4"
   },
   "devDependencies": {
