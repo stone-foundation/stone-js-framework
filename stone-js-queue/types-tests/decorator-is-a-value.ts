@@ -11,8 +11,8 @@ import { Job, JobHandler, JobHandlerType } from '@stone-js/queue'
  */
 @JobHandler('send-receipt')
 export class SendReceipt {
-  async handle (payload: { orderId: string }, job: Job<{ orderId: string }>): Promise<string> {
-    return `${payload.orderId}:${job.name}`
+  handle (payload: { orderId: string }, job: Job<{ orderId: string }>): Promise<string> {
+    return Promise.resolve(`${payload.orderId}:${job.name}`)
   }
 }
 
