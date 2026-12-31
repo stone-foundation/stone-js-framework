@@ -80,6 +80,10 @@ export class LocalFileSystem implements FileSystem {
   /** @inheritdoc */
   async delete (path: string): Promise<boolean> {
     const target = this.resolvePath(path)
+    // The root is the disk: `.`, `''` and `./` resolve to it, and removing it is not deleting a file.
+    if (target === this.root) {
+      throw new FilesystemError(`Cannot delete "${path}": it is the root of the "${this.name}" disk, not a file on it.`)
+    }
     if (!(await this.exists(path))) { return false }
     await rm(target, { recursive: true, force: true })
     return true
