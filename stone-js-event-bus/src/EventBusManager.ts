@@ -8,7 +8,7 @@ export type ConnectionThunk = () => EventBusConnection
 /**
  * Multi-connection event bus.
  *
- * Publishes to one or more target connections (`emit(name, payload, { targets: ['local','cloud'] })`),
+ * Publishes to one or more target connections (`emit(name, payload, { targets: ['local', 'eventbridge'] })`, a target being the name of a connection),
  * so the same domain code reaches in-process listeners in a monolith and a cloud bus when distributed.
  * A process-wide default instance lets adapters (the listener side) reach it without wiring.
  */

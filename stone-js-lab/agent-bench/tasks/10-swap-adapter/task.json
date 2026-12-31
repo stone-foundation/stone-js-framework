@@ -1,0 +1,5 @@
+{
+  "title": "Swap the adapter, keep the domain",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative, plus @stone-js/aws-lambda-http-adapter"
+}

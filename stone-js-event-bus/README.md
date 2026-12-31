@@ -13,7 +13,7 @@
 [![Dependabot Status](https://img.shields.io/badge/Dependabot-enabled-brightgreen.svg)](https://github.com/stone-foundation/stone-js-framework/network/updates)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 
-**Agnostic cloud event bus for Stone.js.** `emit` on one side, `@OnBusEvent` on the other. The core `EventEmitter` already handles in-process events; this module handles the cloud: publish domain events to `local` and/or `cloud` targets, and route incoming bus events to their handlers via the `key-router`, on **any** simple cloud adapter (AWS Lambda, GCP, Azure...). No dedicated adapter: the listener side injects itself as the kernel event handler, exactly like `@stone-js/router`. The core is never touched.
+**Agnostic cloud event bus for Stone.js.** `emit` on one side, `@OnBusEvent` on the other. The core `EventEmitter` already handles in-process events; this module handles the cloud: publish domain events to the `local` target and/or your cloud connection, and route incoming bus events to their handlers via the `key-router`, on **any** simple cloud adapter (AWS Lambda, GCP, Azure...). No dedicated adapter: the listener side injects itself as the kernel event handler, exactly like `@stone-js/router`. The core is never touched.
 
 ---
 
@@ -39,21 +39,29 @@ import { EventBus } from '@stone-js/event-bus'
 export class Application {}
 ```
 
-`eventBus` is injected. Emit to the default targets, or pick them per call:
+`eventBus` is injected. The container builds a class by handing it itself, so a class names what it needs by
+destructuring its first parameter, never by declaring it as a parameter property. Emit to the default targets, or
+pick them per call:
 
 ```ts
-export class OrderService {
-  constructor (private readonly eventBus) {}
+import type { EventBusManager } from '@stone-js/event-bus'
 
-  async ship (order) {
+export class OrderService {
+  private readonly eventBus: EventBusManager
+
+  constructor ({ eventBus }: { eventBus: EventBusManager }) {
+    this.eventBus = eventBus
+  }
+
+  async ship (order: { id: string }) {
     // reaches in-process listeners AND the cloud bus: same code, monolith or distributed
-    await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'cloud'] })
+    await this.eventBus.emit('order.shipped', { id: order.id }, { targets: ['local', 'eventbridge'] })
   }
 }
 ```
 
 - `local` uses the app's own `EventEmitter` (used, never modified).
-- `cloud` publishes through the driver (EventBridge `PutEvents`).
+- `eventbridge` is the connection `@EventBus` builds from its `driver` (a connection takes the name of its driver unless you give it a `name`). It publishes through EventBridge `PutEvents`.
 
 ### When a target fails
 

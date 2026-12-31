@@ -1,0 +1,5 @@
+{
+  "title": "A behavioural test for an existing handler",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative, with its tests removed"
+}

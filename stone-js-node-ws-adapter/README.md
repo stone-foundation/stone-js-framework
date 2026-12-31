@@ -44,11 +44,15 @@ export class Application {}
 That is all: connect a client, subscribe to a channel, and `broadcast` from anywhere reaches it.
 
 ```ts
-import { RealtimeGateway, OnConnect, OnEvent, connectionOf } from '@stone-js/realtime'
+import { RealtimeGateway, OnConnect, OnEvent, connectionOf, type Broadcaster } from '@stone-js/realtime'
 
 @RealtimeGateway()
 export class Chat {
-  constructor (private readonly realtime) {}
+  private readonly realtime: Broadcaster
+
+  constructor ({ realtime }: { realtime: Broadcaster }) {
+    this.realtime = realtime
+  }
 
   @OnConnect() onConnect (_, event) { const connection = connectionOf(event) /* … */ }
 
