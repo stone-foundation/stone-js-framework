@@ -256,7 +256,10 @@ was not what you asked for.
 
 `notify()` never throws at its caller. A notification is almost always a side effect of something
 that already succeeded, and failing that operation because a mail provider was down would undo work
-that was correct.
+that was correct. What went wrong is in the answer instead, and in the log: a recipient the directory
+cannot answer for is dropped (the others are still told), a template that throws is a `failed` outcome
+that is not retried, and a queue that refuses the work gives `queued: false` with a `failed` outcome on
+each channel that was meant to be queued. `queued` is `true` only when something is in the queue.
 
 ## Configuration
 
@@ -267,7 +270,7 @@ that was correct.
 | `recipients` | How to turn an id into a person. The one thing this module cannot ship. |
 | `templates` | Templates, for an application with no translation catalogue. |
 | `dispatch` | `queue` or `inline`. Defaults to `queue` when a queue is enabled. |
-| `queue` / `attempts` | Which queue, and how many retries. |
+| `queue` / `attempts` | Which queue, and how many times in all a queued delivery is tried (the queue's `maxAttempts`). |
 | `notices` | Notices declared in configuration rather than with `@Notice`. Both are read. |
 | `dedupe` | `{ ttl, store }`. Keys live in `@stone-js/cache`, so this module stores nothing of its own. |
 | `announce` | Emit `notification.delivered` and `notification.failed` on the bus. On when a bus is enabled. |

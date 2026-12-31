@@ -134,8 +134,33 @@ describe('decide now, deliver later', () => {
       queue: { dispatch: async () => { throw new Error('the queue is down') } }
     })
 
-    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({ queued: true })
+    // It answers, and tells the truth: nothing is in the queue, and the delivery is reported failed.
+    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({
+      queued: false,
+      deliveries: [{ status: 'failed', retryable: true, channel: 'log', reason: expect.stringContaining('the queue is down') }]
+    })
     expect(errors.some(([m]) => String(m).includes('could not be queued'))).toBe(true)
+  })
+})
+
+describe('what is thrown is not always an Error', () => {
+  it('reports a queue that rejects with a bare string, and a template that throws one', async () => {
+    const throwsString = (): never => { throw 'plain text' } // eslint-disable-line @typescript-eslint/no-throw-literal
+    const channel = recordingChannel('log')
+    const { notifier } = notifierWith({
+      channels: [channel],
+      config: { default: ['log'], templates: { broken: throwsString } },
+      queue: { dispatch: async () => { throw 'the queue is down' } } // eslint-disable-line @typescript-eslint/no-throw-literal
+    })
+
+    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({
+      queued: false,
+      deliveries: [{ status: 'failed', reason: 'The delivery could not be queued: the queue is down' }]
+    })
+    await expect(notifier.deliver({
+      recipient: { id: 'u1' }, template: 'broken', params: {}, locale: 'en', channels: ['log']
+    })).resolves.toMatchObject([{ status: 'failed', retryable: false, reason: "The template 'broken' threw: plain text" }])
+    expect(channel.sent).toEqual([])
   })
 })
 
