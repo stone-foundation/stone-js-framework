@@ -541,7 +541,7 @@ const PRINT_URLS_ENV = 'STONE_PRINT_URLS'
  */
 function announcedOrigin (output: string): string | undefined {
   // `FORCE_COLOR` wraps the URL in escape sequences even on a pipe.
-  const text = output.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
+  const text = output.replace(new RegExp(String.raw`${String.fromCodePoint(27)}\[[0-9;]*m`, 'g'), '')
   const candidate = /Local:\s+(https?:\/\/\S+)/.exec(text)?.[1] ?? /https?:\/\/(?:\[[0-9a-f:.]+\]|[^\s:/]+):\d+\S*/i.exec(text)?.[0]
 
   if (candidate === undefined) { return undefined }
