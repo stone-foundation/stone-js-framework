@@ -38,7 +38,7 @@ const applyEdits = (source: string, edits: Edit[]): string => {
 
   // By start, and the longest first for the same start: the sort is stable, so the first pass settles ties.
   for (const edit of [...edits].sort((a, b) => b.end - a.end).sort((a, b) => a.start - b.start)) {
-    const last = kept[kept.length - 1]
+    const last = kept.at(-1)
     if (last === undefined || edit.start >= last.end) kept.push(edit)
   }
 
@@ -325,6 +325,48 @@ const addVarNames = (node: ts.Node, into: Set<string>): void => {
 }
 
 /**
+ * Adds the names of the type parameters of a declaration, if it has any.
+ *
+ * @param node - A function, a class, an interface or a type alias.
+ * @param into - Where the names go.
+ */
+const addTypeParameterNames = (node: { typeParameters?: ts.NodeArray<ts.TypeParameterDeclaration> }, into: Set<string>): void => {
+  node.typeParameters?.forEach(parameter => into.add(parameter.name.text))
+}
+
+/**
+ * Adds the names that a function declares for its own body: its parameters, its type parameters, its
+ * own name when it is a function expression, and the `var` of its body.
+ *
+ * @param node - A function, a method, an accessor, a constructor or an arrow function.
+ * @param into - Where the names go.
+ */
+const addFunctionNames = (node: ts.SignatureDeclaration, into: Set<string>): void => {
+  node.parameters.forEach(parameter => addBindingNames(parameter.name, into))
+  addTypeParameterNames(node, into)
+
+  if (ts.isFunctionExpression(node) && node.name !== undefined) into.add(node.name.text)
+
+  const body = (node as ts.FunctionLikeDeclaration).body
+  if (body !== undefined) addVarNames(body, into)
+}
+
+/**
+ * Adds the names that a `let` or a `const` in the head of a loop declares for the loop. A `var` there
+ * belongs to the function around it.
+ *
+ * @param node - A `for`, `for in` or `for of` statement.
+ * @param into - Where the names go.
+ */
+const addLoopNames = (node: ts.ForStatement | ts.ForInStatement | ts.ForOfStatement, into: Set<string>): void => {
+  const initializer = node.initializer
+
+  if (initializer !== undefined && ts.isVariableDeclarationList(initializer) && (initializer.flags & ts.NodeFlags.BlockScoped) !== 0) {
+    initializer.declarations.forEach(declaration => addBindingNames(declaration.name, into))
+  }
+}
+
+/**
  * The names that a node declares for what is inside it, if it opens a scope.
  *
  * Value names and type names are not told apart: a name that is declared in a scope is not the import
@@ -337,13 +379,7 @@ const declaredBy = (node: ts.Node): Set<string> => {
   const names = new Set<string>()
 
   if (ts.isFunctionLike(node)) {
-    node.parameters.forEach(parameter => addBindingNames(parameter.name, names))
-    node.typeParameters?.forEach(parameter => names.add(parameter.name.text))
-
-    if (ts.isFunctionExpression(node) && node.name !== undefined) names.add(node.name.text)
-
-    const body = (node as ts.FunctionLikeDeclaration).body
-    if (body !== undefined) addVarNames(body, names)
+    addFunctionNames(node, names)
   } else if (ts.isClassStaticBlockDeclaration(node)) {
     addVarNames(node.body, names)
   } else if (ts.isBlock(node)) {
@@ -354,18 +390,14 @@ const declaredBy = (node: ts.Node): Set<string> => {
   } else if (ts.isCaseBlock(node)) {
     node.clauses.forEach(clause => addBlockNames(clause.statements, names))
   } else if (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) {
-    const initializer = node.initializer
-
-    if (initializer !== undefined && ts.isVariableDeclarationList(initializer) && (initializer.flags & ts.NodeFlags.BlockScoped) !== 0) {
-      initializer.declarations.forEach(declaration => addBindingNames(declaration.name, names))
-    }
+    addLoopNames(node, names)
   } else if (ts.isCatchClause(node)) {
     if (node.variableDeclaration !== undefined) addBindingNames(node.variableDeclaration.name, names)
   } else if (ts.isClassLike(node)) {
-    node.typeParameters?.forEach(parameter => names.add(parameter.name.text))
+    addTypeParameterNames(node, names)
     if (ts.isClassExpression(node) && node.name !== undefined) names.add(node.name.text)
   } else if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
-    node.typeParameters?.forEach(parameter => names.add(parameter.name.text))
+    addTypeParameterNames(node, names)
   }
 
   return names
@@ -438,9 +470,23 @@ const isExportable = (name: string): boolean => parseSource(`export const ${name
  */
 const stubExports = (exported: string[]): string => {
   const values = exported.filter(name => name !== 'default' && isExportable(name))
-  const statements = values.length === 0 ? [] : [`export const ${values.map(name => `${name} = ${STUB}`).join(', ')}`]
+  const declarations = values.map(name => `${name} = ${STUB}`).join(', ')
+  const statements = values.length === 0 ? [] : [`export const ${declarations}`]
 
   return (exported.includes('default') ? [...statements, `export default ${STUB}`] : statements).join('; ')
+}
+
+/**
+ * The names that `export ... from 'x'` brings in and exports again.
+ *
+ * @param clause - The export clause: absent for `export *`, a namespace for `export * as ns`, a list of names otherwise.
+ * @returns The names that are exported, those of a type-only specifier left out.
+ */
+const reExportedNames = (clause: ts.NamedExportBindings | undefined): string[] => {
+  if (clause === undefined) return []
+  if (ts.isNamespaceExport(clause)) return [clause.name.text]
+
+  return clause.elements.filter(element => !element.isTypeOnly).map(element => element.name.text)
 }
 
 /**
@@ -465,11 +511,7 @@ const exportEdit = (file: ts.SourceFile, source: string, node: ts.ExportDeclarat
   if (node.moduleSpecifier !== undefined) {
     if (!isRemoved((node.moduleSpecifier as ts.StringLiteral).text)) return undefined
 
-    const exported = clause === undefined
-      ? []
-      : ts.isNamespaceExport(clause) ? [clause.name.text] : clause.elements.filter(element => !element.isTypeOnly).map(element => element.name.text)
-
-    return { start, end: afterSemicolon(source, (node.attributes ?? node.moduleSpecifier).end), text: stubExports(exported) }
+    return { start, end: afterSemicolon(source, (node.attributes ?? node.moduleSpecifier).end), text: stubExports(reExportedNames(clause)) }
   }
 
   // Without a module, the clause is a list of names: `export * as ns` needs a module.
@@ -485,6 +527,137 @@ const exportEdit = (file: ts.SourceFile, source: string, node: ts.ExportDeclarat
   ].filter(statement => statement !== '')
 
   return { start, end: afterSemicolon(source, (clause as ts.NamedExports).end), text: statements.join('; ') }
+}
+
+/**
+ * Whether a node is a plain call of a callee: `callee(...)`, with no type arguments and no `?.`.
+ *
+ * @param node - The node to test, if there is one.
+ * @param callee - The node that must be called.
+ * @returns True when the node calls the callee.
+ */
+const isCallOf = (node: ts.Node | undefined, callee: ts.Node): boolean => (
+  node !== undefined && ts.isCallExpression(node) && node.expression === callee &&
+  node.typeArguments === undefined && node.questionDotToken === undefined
+)
+
+/**
+ * Whether a node is a plain `new` of a constructor: `new callee(...)`, with arguments and no type arguments.
+ *
+ * @param node - The node to test, if there is one.
+ * @param callee - The node that must be constructed.
+ * @returns True when the node constructs the callee.
+ */
+const isNewOf = (node: ts.Node | undefined, callee: ts.Node): boolean => (
+  node !== undefined && ts.isNewExpression(node) && node.expression === callee &&
+  node.typeArguments === undefined && node.arguments !== undefined
+)
+
+/**
+ * The expression that a stub replaces whole when a removed name starts it, so that what is left of the
+ * statement parses: `new Http(...)`, `Http(...)`, `Http.get(...)`, `new Http.Client(...)` and `Http.base`.
+ * A call or a `new` with type arguments, or a member read with `?.`, is not one of these.
+ *
+ * @param id - The identifier that names the removed import.
+ * @param parent - The parent of the identifier.
+ * @param grandParent - The parent of the parent, when there is one.
+ * @returns The expression, or undefined when the name stands for itself.
+ */
+const headedExpression = (id: ts.Identifier, parent: ts.Node, grandParent: ts.Node | undefined): ts.Node | undefined => {
+  if (isNewOf(parent, id) || isCallOf(parent, id)) return parent
+
+  if (!ts.isPropertyAccessExpression(parent) || parent.expression !== id || parent.questionDotToken !== undefined) return undefined
+
+  return isCallOf(grandParent, parent) || isNewOf(grandParent, parent) ? grandParent : parent
+}
+
+/**
+ * The edit for a comparison with a removed name, `value === Http`, which becomes a comparison with `undefined`.
+ *
+ * @param file - The parsed file.
+ * @param parent - The parent of the identifier.
+ * @param id - The identifier that names the removed import.
+ * @returns The edit, or undefined when the parent is not an equality test with the name on its right.
+ */
+const comparisonEdit = (file: ts.SourceFile, parent: ts.Node, id: ts.Identifier): Edit | undefined => {
+  if (!ts.isBinaryExpression(parent) || parent.right !== id) return undefined
+
+  const kind = parent.operatorToken.kind
+  const equal = kind === ts.SyntaxKind.EqualsEqualsToken || kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+  const different = kind === ts.SyntaxKind.ExclamationEqualsToken || kind === ts.SyntaxKind.ExclamationEqualsEqualsToken
+
+  if (!equal && !different) return undefined
+
+  return { start: parent.operatorToken.getStart(file), end: id.end, text: `${equal ? '===' : '!=='} undefined` }
+}
+
+/**
+ * The edit that removes a decorator, with the white space after it, so the line it stood on keeps no gap.
+ *
+ * @param file - The parsed file.
+ * @param source - The file's text.
+ * @param node - The decorator.
+ * @returns The edit.
+ */
+const decoratorCut = (file: ts.SourceFile, source: string, node: ts.Decorator): Edit => {
+  let end = node.end
+  while (/\s/.test(source.charAt(end))) end++
+
+  return { start: node.getStart(file), end, text: '' }
+}
+
+/**
+ * The runs of consecutive `true` in a list of flags.
+ *
+ * @param flags - The flags.
+ * @returns The index of the first flag and of the last one of each run, in order.
+ */
+const runsOf = (flags: boolean[]): Array<[number, number]> => {
+  const runs: Array<[number, number]> = []
+  let index = 0
+
+  while (index < flags.length) {
+    let last = index
+
+    if (flags[index]) {
+      while (flags[last + 1]) last++
+      runs.push([index, last])
+    }
+
+    index = last + 1
+  }
+
+  return runs
+}
+
+/**
+ * The edits that take the removed names out of a heritage clause.
+ *
+ * @param file - The parsed file.
+ * @param source - The file's text.
+ * @param clause - The `extends` or `implements` clause.
+ * @param removed - For each type of the clause, whether it names a removed import.
+ * @param isValue - Whether the clause reads values, as the `extends` of a class does, and not only types.
+ * @returns The edits.
+ */
+const heritageCuts = (file: ts.SourceFile, source: string, clause: ts.HeritageClause, removed: boolean[], isValue: boolean): Edit[] => {
+  const types = clause.types
+
+  // A base class is a value that stands in the code: the clause stays, with a stub for the base.
+  if (isValue) return types.filter((_, index) => removed[index]).map(type => ({ start: type.getStart(file), end: type.end, text: STUB }))
+
+  // Nothing is left of a clause of types: it goes, with the spaces that led to it.
+  if (!removed.includes(false)) {
+    let start = clause.getStart(file)
+    while (source[start - 1] === ' ') start--
+
+    return [{ start, end: clause.end, text: '' }]
+  }
+
+  // A run is cut with the comma after it, or with the comma before it when it ends the list.
+  return runsOf(removed).map(([first, last]) => last < types.length - 1
+    ? { start: types[first].getStart(file), end: types[last + 1].getStart(file), text: '' }
+    : { start: types[first - 1].end, end: types[last].end, text: '' })
 }
 
 /**
@@ -527,82 +700,47 @@ const rewriteUses = (file: ts.SourceFile, source: string, names: Set<string>, is
     stubEdit(file, [...chain.slice(0, index), node], index, { chain: 'where-needed', arrowBody: STUB })
 
   const referenceEdit = (id: ts.Identifier): Edit | undefined => {
-    const parent = chain[chain.length - 1]
-    const grandParent = chain[chain.length - 2]
+    // An identifier is always inside a statement, so the chain holds a parent.
+    const parent = chain.at(-1) as ts.Node
 
     if (isNotReference(id, parent) || isShadowed(id.text) || isJsxTag(id, chain)) return undefined
 
-    // `new Http(...)`
-    if (ts.isNewExpression(parent) && parent.expression === id && parent.typeArguments === undefined && parent.arguments !== undefined) {
-      return stub(parent, chain.length - 1)
-    }
+    const head = headedExpression(id, parent, chain.at(-2))
+    if (head !== undefined) return stub(head, chain.indexOf(head))
 
-    // `Http(...)`
-    if (ts.isCallExpression(parent) && parent.expression === id && parent.typeArguments === undefined && parent.questionDotToken === undefined) {
-      return stub(parent, chain.length - 1)
-    }
-
-    if (ts.isPropertyAccessExpression(parent) && parent.expression === id && parent.questionDotToken === undefined) {
-      // `Http.get(...)`
-      if (ts.isCallExpression(grandParent) && grandParent.expression === parent && grandParent.typeArguments === undefined && grandParent.questionDotToken === undefined) {
-        return stub(grandParent, chain.length - 2)
-      }
-
-      // `new Http.Client(...)`
-      if (ts.isNewExpression(grandParent) && grandParent.expression === parent && grandParent.typeArguments === undefined && grandParent.arguments !== undefined) {
-        return stub(grandParent, chain.length - 2)
-      }
-
-      // `Http.base`
-      return stub(parent, chain.length - 1)
-    }
-
-    // `value === Http`
-    if (ts.isBinaryExpression(parent) && parent.right === id) {
-      const kind = parent.operatorToken.kind
-      const equal = kind === ts.SyntaxKind.EqualsEqualsToken || kind === ts.SyntaxKind.EqualsEqualsEqualsToken
-      const different = kind === ts.SyntaxKind.ExclamationEqualsToken || kind === ts.SyntaxKind.ExclamationEqualsEqualsToken
-
-      if (equal || different) return { start: parent.operatorToken.getStart(file), end: id.end, text: `${equal ? '===' : '!=='} undefined` }
-    }
-
-    return stub(id)
+    return comparisonEdit(file, parent, id) ?? stub(id)
   }
+
+  // `{ Http }` is `{ Http: Http }`: the key stays and the value is the stub, unless a scope declares
+  // the name again or a default value follows it.
+  const shorthandEdit = (node: ts.ShorthandPropertyAssignment): Edit | undefined => {
+    if (node.objectAssignmentInitializer !== undefined || isShadowed(node.name.text)) return undefined
+
+    return { start: node.name.getStart(file), end: node.name.end, text: `${node.name.text}: ${STUB}` }
+  }
+
+  const add = (edit: Edit | undefined): void => {
+    if (edit !== undefined) edits.push(edit)
+  }
+
+  const isRemovedTypeUse = (node: ts.Node): boolean => (
+    (ts.isTypeReferenceNode(node) && isRemovedName(node.typeName)) || (ts.isTypeQueryNode(node) && isRemovedName(node.exprName))
+  )
 
   let inInterface = false
 
   const heritageEdits = (clause: ts.HeritageClause): boolean => {
-    const types = clause.types
-    const removed = types.map(type => isRemovedName(type.expression))
+    const removed = clause.types.map(type => isRemovedName(type.expression))
 
     if (!removed.includes(true)) return false
 
     // `class A extends Base<T>` reads a value, `implements` and `interface extends` only read types.
     const isValue = clause.token === ts.SyntaxKind.ExtendsKeyword && !inInterface
 
-    if (isValue) {
-      types.filter((_, index) => removed[index]).forEach(type => edits.push({ start: type.getStart(file), end: type.end, text: STUB }))
-    } else if (!removed.includes(false)) {
-      let start = clause.getStart(file)
-      while (source[start - 1] === ' ') start--
-      edits.push({ start, end: clause.end, text: '' })
-    } else {
-      for (let first = 0; first < types.length; first++) {
-        if (!removed[first]) continue
-
-        let last = first
-        while (removed[last + 1]) last++
-
-        // A run is cut with the comma after it, or with the comma before it when it ends the list.
-        edits.push(last < types.length - 1
-          ? { start: types[first].getStart(file), end: types[last + 1].getStart(file), text: '' }
-          : { start: types[first - 1].end, end: types[last].end, text: '' })
-        first = last
-      }
-    }
+    edits.push(...heritageCuts(file, source, clause, removed, isValue))
 
     chain.push(clause)
-    types.forEach((type, index) => { if (!removed[index]) visit(type) })
+    clause.types.forEach((type, index) => { if (!removed[index]) visit(type) })
     chain.pop()
 
     return true
@@ -612,37 +750,29 @@ const rewriteUses = (file: ts.SourceFile, source: string, names: Set<string>, is
     if (ts.isImportDeclaration(node)) return
 
     if (ts.isExportDeclaration(node)) {
-      const edit = exportEdit(file, source, node, names, isRemoved)
-      if (edit !== undefined) edits.push(edit)
+      add(exportEdit(file, source, node, names, isRemoved))
       return
     }
 
     if (ts.isDecorator(node) && isRemovedName(node.expression)) {
-      let end = node.end
-      while (/\s/.test(source.charAt(end))) end++
-
-      edits.push({ start: node.getStart(file), end, text: '' })
+      add(decoratorCut(file, source, node))
       return
     }
 
-    if ((ts.isTypeReferenceNode(node) && isRemovedName(node.typeName)) || (ts.isTypeQueryNode(node) && isRemovedName(node.exprName))) {
-      edits.push({ start: node.getStart(file), end: node.end, text: STUB })
+    if (isRemovedTypeUse(node)) {
+      add({ start: node.getStart(file), end: node.end, text: STUB })
       return
     }
 
     if (ts.isHeritageClause(node) && heritageEdits(node)) return
 
     if (ts.isShorthandPropertyAssignment(node) && names.has(node.name.text)) {
-      if (node.objectAssignmentInitializer === undefined && !isShadowed(node.name.text)) {
-        edits.push({ start: node.name.getStart(file), end: node.name.end, text: `${node.name.text}: ${STUB}` })
-      }
-
+      add(shorthandEdit(node))
       return
     }
 
     if (ts.isIdentifier(node)) {
-      const edit = names.has(node.text) ? referenceEdit(node) : undefined
-      if (edit !== undefined) edits.push(edit)
+      add(names.has(node.text) ? referenceEdit(node) : undefined)
       return
     }
 
