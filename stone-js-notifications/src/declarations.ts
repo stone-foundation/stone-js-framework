@@ -257,6 +257,8 @@ export interface NoticeDeclaration {
   module?: unknown
   /** Whether `module` is a class. */
   isClass?: boolean
+  /** Whether `module` is a factory: it is given the container and returns the notice. */
+  isFactory?: boolean
 }
 
 /** What one call to the notifier reports back. */
