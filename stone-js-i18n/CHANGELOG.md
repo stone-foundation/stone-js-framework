@@ -1,5 +1,105 @@
 # @stone-js/i18n
 
+## 0.8.21
+
+### Patch Changes
+
+- bde91f6: fix(i18n): a request that carries the locale cookie is answered, in the language of the cookie
+
+  The locale of a request is read from the event sources in order: a route parameter, the `x-locale` family of headers, the `lang` query parameter, the `locale` cookie, then the `Accept-Language` header. On an HTTP event, `getCookie` does not answer the text of the cookie: it answers the `Cookie` object the event parsed, whose text is its `value`. The resolution handed that object to code that reads text (`candidate.trim()`), which threw `TypeError: candidate.trim is not a function`, and the request answered 500. Every request that carried a `locale` cookie failed, which is the visitor who had already chosen a language, while a request without the cookie worked. Setting `cookie: false` was the only way out, and it gave up the source.
+
+  `resolveLocale` now reads the text of the cookie: the `value` of the `Cookie` an HTTP event answers, or the text itself from an event built by hand, as before. A cookie that holds more than text (a `$$j$$:` value is parsed into the JSON it carries) is no locale and is left out, like a locale the application does not support, so the next source answers. The order of the sources does not change, and neither does any public type: the comment of `LocaleAwareEvent.getCookie` says what an HTTP event answers.
+
+  The new tests use the real HTTP event and a real Node server on an ephemeral port: the cookie by its default and by a chosen name, a base language (`es-MX` to `es`), a cookie among others, a JSON value, an unsupported locale, the cookie source turned off, and the order against the query parameter and `Accept-Language`. 11 of the 13 fail on the previous sources; the two that passed pin what did not change.
+
+- ca09000: fix(i18n): the methods of I18nManager keep working when they are taken out of the service
+
+  `I18nManager` is documented and typed (`II18n`) as a bag of functions: `t`, `has`, `number`, `date` and the others are declared as function properties, and the natural way to use a translator is to take what you need out of it: `const { t } = i18n`, or `const translate = i18n.t`. The methods were plain prototype methods that nothing bound, so the function handed over had lost its `this` and the first call failed with `Cannot read properties of undefined (reading 'i18next')` (`t`, `has`) or `(reading 'getLocale')` (`number`, `date`, ...), an error that names neither the method nor the file at fault. A measured run on the version before this change: all fifteen public methods throw when called this way.
+
+  Every public method of the service (`t`, `has`, `getLocale`, `setLocale`, `forLocale`, `loadLocale`, `addResources`, `number`, `compact`, `currency`, `percent`, `dir`, `date`, `relativeTime`, `list`) is now bound to its instance when the instance is built, including the request-bound clone `forLocale()` returns. A destructured `t` from a request translator stays on that request's locale, and one taken from the shared instance still follows `setLocale`, because it reads the active locale when it is called.
+
+  Nothing that worked before changes: a call made on the instance behaves as it did, and a call that used to throw now answers. The README says that the methods can be taken out of the service.
+
+  The new tests take every public method out of a real service and call it, compare the result with the call made on the instance, check that a request translator stays bound to its locale, and fail when a new public method is added without being bound.
+
+- f848bc9: feat(i18n): a translator bound to namespaces, structured catalog values, and a README that no longer drops the catalogs
+
+  A UI hook on top of the translator had to re-implement four things the library did not offer. They are now in it.
+
+  **`forNamespace(ns)`.** Returns a translator whose `t`, `has`, `items` and `object` look in `ns` (a name, or a list tried in order, the first namespace holding the key winning) when the call names none, so a view writes `t('hero.title')` instead of repeating `{ ns }` on every call. It is the sibling of `forLocale`: same i18next instance, locale binding, loaders and loaded set, and each keeps the other's binding in either order. An explicit `ns` in a call still wins. `TranslateOptions.ns` and `has(..., { ns })` now accept a list, which i18next already resolved natively but the types did not allow.
+
+  **`items(key)` and `object(key)`.** A catalog holds lists (FAQ entries, a row of cards) and objects as well as sentences, and the only way to read them was through the raw i18next instance, which bypasses the fallback locale. `items` returns an array stored in the catalog, or an object keyed `0`, `1`, ... in numeric order, and `[]` when the key is missing. `object` returns an object, and `{}` when missing. Both go through the same lookup as `t`, so the fallback locale and a list of namespaces resolve exactly as they do for a string, and a missing key (which i18next renders as the key itself) is detected as missing instead of being returned as a list. Interpolation is not applied to nested values. They are named `items` and `object` because `list` already formats a list of strings with `Intl.ListFormat`.
+
+  **Callable translators.** What `forNamespace` and `forLocale` hand back can be called: `t('hero.title')` is `t.t('hero.title')`, with everything the service offers on the same object (`t.items`, `t.object`, `t.has`, `t.number`, `t.date`, `t.locale`). The injected service stays the one thing to remember (`constructor ({ i18n })`): `this.i18n.forNamespace('blog')` gives the translate function a view reads best, and nothing else has to be imported. A method pulled off it (`const { items } = t`) keeps working, and `t.locale` follows a locale moved by the middleware. The service itself is deliberately not callable, because a container treats a function value as something to call. The new `Translator` type describes it, and `forLocale`/`forNamespace` are typed to return it (a superset of what they returned, so no caller changes).
+
+  **README.** The "Configure" example used `blueprint.set('stone.i18n', { ... })`. The build plugin injects the catalogs it found into that same bucket (`stone.i18n.resources`, or `stone.i18n.loaders` when lazy) and a configuration runs after it, so replacing the whole bucket dropped them, and the application rendered raw keys without failing anywhere. A new behavioural test boots the real blueprint pipeline to prove it: the whole-bucket form loses the catalogs, while setting each option on its own key, `blueprint.add`, and `@I18n({ ... })` keep them. The example now sets one key at a time and says why. The by-hand `import.meta.glob('/app/i18n/**')` example was also fragile: a pattern starting with `/` is resolved against Vite's root, which is the generated `.stone` folder under `stone dev` (it matched nothing there, with no error) and the project folder under `stone build`. It is now written relative to the file that holds it, which behaves the same in both. The doc comments of `loadTranslations`, `i18nBlueprint` and `I18nOptions.loaders` carried the same two mistakes and are corrected.
+
+- 37476e8: feat(i18n): a `useT` hook for React views, at `@stone-js/i18n/react`
+
+  A page or a service takes `{ i18n }` from the container and calls `this.i18n.forNamespace(...)`. A React view has no constructor, so every application wrote the same eight lines: take the service from the container, derive a translator, memoise it. They are now a hook, `useT(namespaces?)`, taking a namespace, a list tried in order, or none for the default namespace.
+
+  It reads the service from the container of the render in progress, so on the server each request translates in its own locale, and it derives the translator once per service, namespaces and locale: a re-render allocates nothing and a locale change hands the view a translator for the new locale.
+
+  It is its own entry point (`./react`), so the main entry point still never loads React: the runtime bundle and the type barrel are unchanged. `react` and `@stone-js/use-react-core` are optional peers, needed only by the applications that import it. `@stone-js/use-react` and `@stone-js/use-react-native` both depend on `@stone-js/use-react-core`.
+
+- 2e74069: fix(i18n): a response whose locale was negotiated from Accept-Language says so with Vary
+
+  The locale of a request is read from the event sources in order: a route parameter, the `x-locale` family of headers, the `lang` query parameter, the `locale` cookie, then the standard `Accept-Language` header. `SetLocaleMiddleware` stored the answer on the event and the response went out without a `Vary` header. The same URL then answers differently for each language, and a shared cache (a CDN, a reverse proxy) stored the first caller's language under that URL and served it to everyone, unless the operator knew to add `Accept-Language` to the cache key by hand.
+
+  `SetLocaleMiddleware` now adds `Vary: Accept-Language` to the response when the locale may have been negotiated from that header: the negotiation is on (`acceptLanguage` is not `false`), supported `locales` are configured, and the locale did not come from the route. It is announced whether or not the request carried the header, because another request would have been answered differently. It is merged into any `Vary` the response already has (a CORS `Vary: Origin`, a compression `Vary: Accept-Encoding`) rather than replacing it, through the `addVary` of the HTTP response, which i18n reaches by duck-typing: a response without `addVary` (a CLI or browser response) is left alone, and the module stays free of HTTP vocabulary.
+
+  Behaviour change, in the safe direction: a localized HTTP response gains one header. An application that already put `Accept-Language` in its cache key is unaffected. A locale carried by the route (`param: 'lang'`, `/fr/products`) gets no `Vary`, since the URL already holds the language. When an explicit source wins (a cookie, a query parameter, an `x-locale` header) `Vary: Accept-Language` is still announced: it costs some cache fragmentation and never serves a wrong language.
+
+  Not covered by this change: a response built for an error thrown by the handler is made after the middleware, so it does not carry the header, and the explicit sources (`Vary: Cookie`, `Vary: X-Locale`) are not announced.
+
+  The new tests use the real HTTP event and response: the negotiated language, an existing `Vary` kept, a request without the header, two requests with different languages, a route-carried locale, a configured but absent route parameter, the negotiation turned off, no supported locales, and a response that cannot announce anything.
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [b42d056]
+- Updated dependencies [435e526]
+- Updated dependencies [6e7d350]
+- Updated dependencies [4431dd7]
+- Updated dependencies [b918c53]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [f746174]
+- Updated dependencies [253cf8f]
+- Updated dependencies [9294d57]
+- Updated dependencies [7f4a492]
+- Updated dependencies [6e7d350]
+- Updated dependencies [5e2fa3a]
+- Updated dependencies [bb70f6c]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [6c1b4e1]
+- Updated dependencies [6e7d350]
+- Updated dependencies [6e7d350]
+- Updated dependencies [1fd6b6c]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [407f9ce]
+- Updated dependencies [dde13cf]
+- Updated dependencies [bd5c22b]
+- Updated dependencies [7bf6614]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/cli@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/use-react-core@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

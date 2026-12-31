@@ -1,5 +1,173 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- a5dd947: fix(router): a custom not-found page answers 404, not 500
+
+  An application that declared an error page for `RouteNotFoundError` answered `500` to a URL nobody had declared. Without the page, the same request answered `404`.
+
+  The router's own error handler matches `RouteNotFoundError` by name and knows the answer is `404`. An error page is registered under the same name, so it replaces that handler, and the React error handler then reads the status off the error. `RouteNotFoundError` carried none, so it was taken for an internal error. A wrong method had the same effect: a page declared for `MethodNotAllowedError` answered `500` instead of `405`. Robots, caches and monitoring all read that status, and the body of the page said "not found" while the status said the server had failed.
+
+  `RouteNotFoundError` now declares `statusCode = 404` and `MethodNotAllowedError` declares `statusCode = 405`, the way `AuthorizationError` declares `403` and a rate limiter's error declares `429`. A handler that reads the status off the error, the React one included, now answers what the router's own handler does. The declaration is a `number`, so a subclass can still stand for another status.
+
+  Nothing else changes. An error with no status is still a `500`, an error that declares one still answers it, and a page that sets its own status with `@PageStatus` still wins.
+
+  The new test boots a real server-rendered application (the kernel, the router, the Node HTTP platform and the React error pages), asks for an unknown URL and for a wrong method, and checks both the status and the body the custom page rendered. To run it, `@stone-js/use-react` now has `@stone-js/testing` and `@stone-js/node-http-adapter` as development dependencies.
+
+- 253cf8f: feat(core,router): the errors that stop an application at start carry a stable `code` and a pointer to the documentation
+
+  A mistake that stops an application at start was an error message and nothing a program could rely on: a person read it, and a tool (an assistant, a CI log parser, `stone check`) had to match on the wording. Seven errors now carry a `code`, and a `metadata` with `docs` (the documentation page that explains it) and `where` (the blueprint key, the route or the decorated member it is about). `RuntimeError` already had both fields, so no public name changes.
+
+  | Code                           | Raised when                                                              |
+  | ------------------------------ | ------------------------------------------------------------------------ |
+  | `STONE_NO_ADAPTER_RESOLVER`    | the application registers no adapter, or several and none is the default |
+  | `STONE_NO_ADAPTER`             | the adapter that was selected resolves to nothing                        |
+  | `STONE_NO_EVENT_HANDLER`       | no main event handler is declared                                        |
+  | `STONE_LEGACY_DECORATORS`      | a decorator is called in the legacy form (a transformer set to emit it)  |
+  | `STONE_ROUTER_DUPLICATE_ROUTE` | two routes share a method, a path, a domain and a protocol               |
+  | `STONE_ROUTER_NO_HANDLER`      | a route declares neither an action nor a `redirect`                      |
+  | `STONE_ROUTER_INVALID_METHOD`  | a route answers a verb that HTTP does not have                           |
+
+  The messages say what to do as well as what is wrong. "No adapter resolver provided" now adds that it is missing when the application registers no adapter or registers several and marks none as the default, and "No main event handler found" names the two ways to declare one. The kernel stays agnostic: these messages name the adapter, the handler and the decorator, never a platform. The duplicate-route error also lists the two declaring handlers in `metadata.declaredBy`.
+
+- 3e4bfb2: fix(router): an application that declares what no enabled module enforces refuses to start
+
+  Behaviour change (startup failure instead of a route that answers everyone).
+
+  A route that declares `auth`, `authz`, `validation`, `rateLimit` or `resource`, or whose handler carries `@Protect`, `@Can`, `@Validate`, `@Throttle` or `@Returns`, is read by a route middleware that only exists once the module that owns it is enabled. In an application that had not enabled the module, the declaration was ignored without a word. The application started, and the route behaved as if it declared nothing: a route marked `auth: true` answered anonymous callers, a route with a `rateLimit` budget served every request, a route with a `resource` returned the whole model, and a route with a `validation` schema accepted any input. The explicit guards (`requireAuth`, `requireScopes`, `authorize`) were not affected: they fail closed.
+
+  The router now carries a table of the options a module reads (`stone.router.guardedOptions`), and each module claims its own options from its blueprint (`stone.router.enforcedOptions`), whether it is enabled by its decorator or by its blueprint. A check at the end of the blueprint build compares the two against every route definition, the decorated ones, the imperative ones and the ones a module adds itself. A declaration that no enabled module claims stops the application with a `SetupError` that lists every such route (method and path), what it declares, and the package to enable, with its decorator and its blueprint.
+
+  An application that declares none of these options sees no difference. An application that enabled the module that owns an option sees the same behaviour as before. An option that is not in the table is the application's own and is never checked. An application that enforces one of the listed names some other way (a middleware of its own, a gateway in front of it) says so with `stone.router.enforcedOptions`, and a third-party module registers its own option under `stone.router.guardedOptions`.
+
+  Only an application that declared one of these options without enabling its module stops starting, which is the point: enable the module, or remove the declaration.
+
+- 0bff285: fix(router): a lazy component handler whose load failed is loaded again, not left half resolved
+
+  A lazy component handler (`lazy: true`, with a loader in `module`) is resolved by `ComponentDispatcher.resolveHandlerModule`, which `getName` calls (route introspection, `stone route:list`). It wrote `handler.lazy = false` **before** it awaited the load, on a handler object that is shared by the route. When the load rejected (a page file gone after a deploy, a dropped network), the route was left with `lazy: false` and the loader function still standing in for the module. The next call did not load anything, took the loader for a callable and answered `"callable"`, and the route could not recover until the process restarted. The same early write also made a second caller that arrived while the first load was still running take the loader for the module.
+
+  The handler now says `lazy: false` only once its module really is the loaded one, and the two change together in one step after the load succeeds. A load that fails leaves the handler lazy, with its loader, so the next call loads it again; two callers that ask while the page is loading both get the real name. The wrong name showed in route introspection (`Route.toJSON`, which `stone route:list` uses), the only caller of `getName`; the renderer resolves a lazy component on its own (`use-react-core`) and does not go through this method. What changes is the name that introspection reports after a failed load, which was a wrong one until restart.
+
+  The new tests drive the real dispatcher with a loader that fails once, twice, and never, and with two callers in flight: after a failure the handler is still lazy with its loader, the next call loads the page and names it, and a page that loads is loaded once.
+
+- 7581329: fix(router): a route constrained to a host matches the host it names, and a group's host reaches its routes
+
+  A route declared with a `domain` never matched a real request the way it was written, in three separate ways.
+
+  **A host parameter was never captured.** `@Get('/t', { domain: '{tenant}.example.com' })` answered 404 on `acme.example.com`, the host it was declared for. Matching and extraction disagreed: the router decided the match on the event's host and path, then extracted the parameters from `event.getUri(true)`, which a real event answers with a full URL (`http://acme.example.com/t`) while the route's regex is the host followed by the path, with no scheme. The regex never matched, `tenant` was never read, and a required parameter turned the request into a 404. The router's own tests could not see it, because they handed it an event whose `getUri(true)` answered `localhost/path`, a shape no real event has. Extraction now reads the same two values the match was decided on, the event's host and its decoded path, so `event.get('tenant')` is `acme`. Path parameters of such a route are decoded as they are on a route without a host.
+
+  **A host with a port never matched.** A development server receives `acme.example.com:3000`, and a domain pattern is anchored, so `{tenant}.example.com` and `admin.example.com` matched in production and nowhere else. A pattern without a port now holds on every port. A pattern that spells a port out (`{tenant}.localhost:3000`) still matches that port only.
+
+  **A group's host, and its protocol, were dropped.** `@EventHandler('/a', { domain: 'admin.example.com' })` and a `defineRoutes` entry with `domain` and `children` served every host: only a `domain` written on the method itself acted. Flattening a group wrote `domain: undefined` and `protocol: undefined` onto every child, and a key that is present wins over its parent when the two are merged, even with no value. A definition that declares neither is now left without the key. A child that declares its own `domain` still wins over its group's, as every other option does.
+
+  Routes without a `domain` are unchanged.
+
+  `protocol` is not changed. As a route option it is carried but never read by the router, so it does not restrict a route to a scheme: `protocolPolicy: 'force-https'` does, and is unchanged.
+
+  An application that routes by host, a multi-tenant one above all, should update. The new tests build real `IncomingHttpEvent` instances the way the Node adapter does, through the real router and the real decorators, and `@stone-js/http-core` becomes a development dependency of this package for them.
+
+- 9b07a4e: fix(router): the dots of a route's `domain` are dots, not wildcards
+
+  The static part of a `domain` was compiled as regex syntax, so `.` matched any character and a route declared for `admin.example.com` also answered on `admin-example.com`, a host anyone can register and point at the application. Every character of the static part of a domain is now literal. A domain is a host name, not a pattern: a route that wrote regex syntax in the static part of its domain (`{tenant}.example.(com|org)`) must declare one route per domain, which is also what `generate()` already assumed since it prints that text as is.
+
+  The two other defects of a route declared with a `domain` (the scheme that was in the way of the parameters, and a port that kept the host from matching) are fixed, together with a group's host, in `router-domain-constraints-match`. This change keeps the tests that were written for them against the whole kernel (`@stone-js/testing`): https and http, a host parameter with a path parameter, a literal host over a pattern, capitals, a trailing slash, a port (any, and pinned), look-alike hosts, a scheme policy, and a decoded path.
+
+- dbbe0bf: fix(router): a duplicate route stops the application at start instead of failing every request
+
+  Two handlers that declare the same method and path (for example two controllers with `@Get('/tasks')`) were not noticed when the application started. The router builds its routes the first time a request needs it, and the container that holds it is rebuilt for each event, so the clash threw `Duplicate route detected` on every request: `GET /health` answered 500 as well as `GET /tasks`, and nothing at start said why.
+
+  The routes are now built once as soon as the blueprint is prepared, which is the first point where every module and every middleware that adds a route has run (the OpenAPI, telemetry and MCP routes are included). A clash makes the application refuse to start, and the error names the method, the path and both declaring handlers:
+
+  ```
+  Duplicate route detected for GET /tasks: it is declared by TasksController@list and ArchiveController@index.
+  ```
+
+  `createTestApp()` rejects with it, and a Node server exits before it listens. What counts as a duplicate is unchanged, only when it is found.
+
+- 4823864: fix(router): findParam reads a parameter and looks nothing up
+
+  `router.findParam(event, name)` is the one-call way to read a route parameter from any layer (a rate limiter keying on `orgCode`, a locale middleware reading `:lang`, a tenant guard). It was built on `getBoundRoute`, which binds the route fully, so reading a parameter of a route with a model binding (`bindings`) ran the model resolver: a read of the data store, for a read of the URL. The router then bound the route again at dispatch, so the resolver ran **twice** per request.
+
+  It also ran too early. Called from a route middleware that sits before the guard (authentication, authorization), the lookup happened before the guard had a say, which is the order the router otherwise keeps on purpose: models are resolved after the route middleware, so a caller a guard refuses causes no lookup. And it replaced the raw value of the bound parameter by its model for every middleware after the peek, where the router guarantees a route middleware reads the raw value.
+
+  `findParam` now answers the value the URI carried (or the declared default) and does nothing else. It resolves no model, stores nothing on the route, and reads the same whether it is called from a kernel middleware, from a route middleware before the guard or after it. The resolver runs once per request, at dispatch, after the route middleware, and the handler receives the model as before. A bound parameter (`:user`) reads as its raw string (`'42'`) from `findParam`, where it used to read as the model: a caller that needs the model reads it in the handler, or looks it up itself. A model that does not exist is still the dispatch's `RouteNotFoundError`, not the peek's.
+
+  `Router.getBoundRoute()` is the bound route by name and still resolves the models; its documentation now says that the router resolves them again at dispatch, and points to `findParam` for reading a parameter. The new `Route.peekParams()` is the pure read `findParam` uses (it was a private helper of `captureParams`).
+
+  The new tests dispatch through the real router, the real pipeline and the real HTTP event, with a resolver that logs its lookups next to the guard: a peek before the guard, after it and before routing, the raw value under a parameter's name and its alias, the next middleware still reading the raw value, one lookup however many peeks, one per request on a router that serves several, and the fallbacks (optional parameter, declared default, no route, no such parameter).
+
+- dbbe0bf: fix(router): the same method and path on two hosts are two routes, not a duplicate
+
+  The collection told routes apart by method and path only. `GET /` for `admin.example.com` and `GET /` for `app.example.com` were therefore reported as one route declared twice, and so was a route written with several hosts (`domain: ['a.example.com', 'b.example.com']`) or one pair of routes that differ only by protocol. Each of these answered 500 on every request.
+
+  A route is now identified by its method, its path, its domain and its protocol, the four things its matchers decide on. Each host reaches its own handler, and two routes that share all four are still a duplicate, reported at start with the host and the protocol in the message:
+
+  ```
+  Duplicate route detected for GET /tasks on admin.example.com over https: it is declared by ...
+  ```
+
+  No application that serves requests today is affected: a pair of routes that differed only by domain or protocol could not serve a single request before, and a pair that shares all four is still a duplicate.
+
+- b1826b0: fix(router): one application can route by path and by key, so an HTTP API and a realtime gateway share a codebase
+
+  `@KeyRouting()` (and `@RealtimeGateway`, `@KeyHandler`, `@BusListener`) and `@Routing()` both claimed the kernel event handler, so an application that declared both refused to start with `KeyRoutingError: @KeyRouting() and @Routing() are mutually exclusive`. A service with HTTP endpoints and a WebSocket gateway had to be cut into two applications that shared Redis.
+
+  They now work together. When both are enabled the kernel event handler is a composite that decides, event by event, and keeps nothing between two events:
+
+  - an event the key extractor finds a routing key on (`stone.keyRouting.source`, `stone.keyRouting.extractor`) goes to the key router, and only there. A key nobody routes is ignored, or a `KeyRoutingError` when `stone.keyRouting.strict` is set, exactly as in an application that only routes by key. It is never offered to the path routes.
+  - any other event (an HTTP request) goes to the path router, and only there. A path nobody routes is still a 404, a wrong method a 405.
+
+  Nothing is configured and nothing changes for an application that enables only one of the two. The path router is resolved when the first path event needs it, so a keyed event does not pay for building the path routes, and a bundle that only routes by key still leaves the path router out. This works whichever of the two is declared first, and the console router still wins in console mode.
+
+  An HTTP adapter next to `@KeyRouting()` without `@Routing()` still refuses to start, now with a message that says what to do: `stone.router` is also where the HTTP adapter puts its own router options, so the old message about two handlers was wrong for that case.
+
+- 3606b86: fix(router): a raw event reaches its handler, the key is read from the event's metadata
+
+  Key routing, the light router behind `@KeyRouting()`, `@stone-js/event-bus` and the realtime gateways, takes its routing key from the raw platform event that an adapter keeps as the incoming event's metadata: `detail-type` for EventBridge, and for the WebSocket adapters. The default extractor read it with `event.get('metadata')`. But `get(key)` reads a path **inside** the metadata, so that was `metadata.metadata`, a property no adapter sets. The extractor found no key, and a raw event never reached its handler: the handler was called zero times and the platform answered an empty `{}`.
+
+  The same slip was in `connectionOf(event)` of `@stone-js/realtime`: `event.get('metadata')?.connection` read `metadata.metadata.connection`, so a gateway method could not reach the connection that sent the frame.
+
+  The default extractor now reads `event.metadata`, the raw event itself, and `connectionOf` reads `event.metadata.connection`. A raw event whose adapter stores its discriminant in the metadata (`detail-type`) is routed to the handler registered for it, with its `detail` as the payload, and a gateway method gets its connection.
+
+  If you wrote your own `extractor` for `@KeyRouting()` or `@BusListener()` on the model of the documentation, check it: an extractor that reads `event.get('metadata', {})` gets an empty object, and should read `event.metadata`.
+
+  Five tests of the key-routing handler passed only because they built a fake event whose `get('metadata')` answered the raw event, which no real event does. They now use a real incoming event, as does the `connectionOf` test, and a new one drives a gateway method through the real key-router to its connection.
+
+- 834ef64: fix(router): a route middleware reads the parameters of its own request
+
+  The router bound a route to its event only after the route's middleware had run. A middleware that read a parameter through the event (`event.get('id')`, `event.getParam('id')`, `event.params`) therefore hit a route that was "not bound" yet, and every request to the route answered `RouterError: Event is not bound`, a valid one as well as an invalid one. Anything that validates, authorizes or rate-limits on a route parameter, or on a field `event.get()` finds behind one, could not work as a route middleware. (A router that is kept and dispatched several times, as the tests do, was worse: its route kept the parameters of the previous dispatch, so a middleware read somebody else's. An application served by an adapter builds its router for each event and only had the first problem.)
+
+  The router now hands the route the raw parameters, URL and query of the event as soon as the route is resolved, before the route middleware run, so each request reads its own. The values are the strings the URI carried plus the declared defaults. Resolving a model binding (`bindings`) is still the step that comes after the middleware: it is a lookup, and a guard has to be able to refuse a caller before it happens. So inside a route middleware a bound parameter is its raw value, and the handler receives the model. A model that does not exist still answers a `RouteNotFoundError`.
+
+  `Route.bind()` is unchanged and still resolves the models. The new `Route.captureParams()` is the first half of it, called by the router. A listener on `RouteEvent.ROUTED` can read the parameters too.
+
+  The new tests dispatch through the real router, the real pipeline and the real HTTP event: parameters on the first and on following requests, a route parameter winning over a body field of the same name, several paths on one definition, the `HEAD` route derived from a `GET`, optional parameters and defaults, and model bindings (looked up once, after the middleware, never for a caller a middleware refuses).
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/pipeline@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

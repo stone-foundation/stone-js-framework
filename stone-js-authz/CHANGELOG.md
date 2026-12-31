@@ -1,5 +1,139 @@
 # @stone-js/authz
 
+## 0.8.21
+
+### Patch Changes
+
+- 4426424: fix(authz): the ability is built after authentication, whichever module is enabled first
+
+  `@stone-js/auth` and `@stone-js/authz` each add a middleware to the kernel pipeline, and both ran at the default priority, so they ran in the order the application enabled the modules in. The ability is built from the caller, which only `@stone-js/auth` establishes. With `@Auth` written above `@Authz`, or `authzBlueprint` listed before `authBlueprint`, the ability was built for an anonymous caller on every request. An administrator holding a valid token was refused with a `403`, as was everybody else, and nothing in the code said why: the same two decorators written in the other order worked.
+
+  The ability middleware now has a priority just above the default, so it always runs after authentication. Writing `@Auth` above or below `@Authz`, or listing the two blueprints in either order, no longer changes who is allowed in.
+
+  The other kernel middleware (CORS, locale, telemetry, your own) keep their place relative to authentication. One consequence: the ability is now built after the middleware that share the default priority, so a kernel middleware of your own that reads `event.getMetadataValue('ability')` must declare a priority above `10.1` (for example `priority: 11`) to see it.
+
+  The new test boots real applications (the kernel, the router, `@stone-js/auth` and `@stone-js/authz`) with the two modules enabled in both orders, by decorator and by blueprint, and sends the same request as an administrator, a reader and an anonymous caller. To run it, this package now has `@stone-js/auth` and `@stone-js/testing` as development dependencies.
+
+- f5feb53: fix(authz): each policy of a chain runs once per request, and a `definePolicy` factory can be registered
+
+  Two defects, both in how a route's `authz` is enforced.
+
+  **A group policy ran once per declaration.** The Authorization page teaches a group policy composed with a route policy (`@EventHandler('/', { authz: 'policy.parent' })` with `@Get('/name', { authz: 'platform.operate' })`). The router composes the two once for every entry of `stone.router.composableProps`, and the module blueprint, which carries that entry, is merged once for every `@Policy` class, and once more beside `@Authz()` or `authzBlueprint`. Arrays concatenate, so with two `@Policy` classes an authorized request ran `["policy.parent", "policy.parent", "platform.operate"]`, with three the group policy ran three times, and so on. A refused request ran the group policy as many times before the refusal. Naming the same policy on a group and on a route inside it ran it twice as well.
+
+  The chain is now enforced as a set: each gate runs once, in the order it first appeared, whatever the number of declarations. The first gate that refuses still answers and the later ones still never run. The cause of the repetition itself, the composition loop in `@stone-js/router`, is untouched.
+
+  **A policy built with `definePolicy` could not be registered.** `definePolicy(...)` builds a factory, and `stone.authz.policies` accepted only a policy object or a class with an `authorize` method on its prototype. A factory registered there was never called and every request it guarded answered a bare "denied this request" (403). The container now builds a registered function the way it builds a class, handing it its services, so `definePolicy(({ posts }) => ...)` receives what `constructor ({ posts })` would. Register it with `blueprint.add('stone.authz.policies', { name: policy })`, which merges with what `@Policy` declared (`set` replaces the whole registry).
+
+  A registered value that is not, and cannot be built into, a policy still denies the request, and the error now says so instead of reporting a refusal by a policy that never ran.
+
+  An application that guards routes with a group policy plus a route policy, or that registers policies built with `definePolicy`, should update. No type changes.
+
+  The new tests boot a real application (the kernel, the router, real `@Policy` classes) and count what each request ran. To run them, this package now has `@stone-js/testing` as a development dependency.
+
+- 56ebf8e: fix(authz): the policy samples in the documentation run, and the tests of mcp type-check
+
+  The two policy samples in `@stone-js/authz` read the route parameter with `event.get('id')`. A policy runs as route middleware, before the router has bound the route's parameters, so that call throws (`Event is not bound`) and the request answers 500 for every caller, the author included. The samples now ask the router, `router.findParam(event, 'id')`. Three more samples were wrong in the same way: `@Policy` defined a method nothing calls (`update (user, post)`, where the framework calls `authorize (event)`), `@Authz` destructured the user that `resolveAbility` receives whole, and `constructor ({ authz })` named a service that is bound as `authorizer`. Each sample is now mounted on a real application and called by real requests.
+
+  Only documentation comments and tests change, so nothing behaves differently once installed. The tests of `@stone-js/mcp` also type-check now: `tsc --noEmit` over the package goes from 17 errors to none.
+
+- 3e4bfb2: fix(router): an application that declares what no enabled module enforces refuses to start
+
+  Behaviour change (startup failure instead of a route that answers everyone).
+
+  A route that declares `auth`, `authz`, `validation`, `rateLimit` or `resource`, or whose handler carries `@Protect`, `@Can`, `@Validate`, `@Throttle` or `@Returns`, is read by a route middleware that only exists once the module that owns it is enabled. In an application that had not enabled the module, the declaration was ignored without a word. The application started, and the route behaved as if it declared nothing: a route marked `auth: true` answered anonymous callers, a route with a `rateLimit` budget served every request, a route with a `resource` returned the whole model, and a route with a `validation` schema accepted any input. The explicit guards (`requireAuth`, `requireScopes`, `authorize`) were not affected: they fail closed.
+
+  The router now carries a table of the options a module reads (`stone.router.guardedOptions`), and each module claims its own options from its blueprint (`stone.router.enforcedOptions`), whether it is enabled by its decorator or by its blueprint. A check at the end of the blueprint build compares the two against every route definition, the decorated ones, the imperative ones and the ones a module adds itself. A declaration that no enabled module claims stops the application with a `SetupError` that lists every such route (method and path), what it declares, and the package to enable, with its decorator and its blueprint.
+
+  An application that declares none of these options sees no difference. An application that enabled the module that owns an option sees the same behaviour as before. An option that is not in the table is the application's own and is never checked. An application that enforces one of the listed names some other way (a middleware of its own, a gateway in front of it) says so with `stone.router.enforcedOptions`, and a third-party module registers its own option under `stone.router.guardedOptions`.
+
+  Only an application that declared one of these options without enabling its module stops starting, which is the point: enable the module, or remove the declaration.
+
+- 916f792: docs: the examples in the READMEs and in the JSDoc inject services the way the container does
+
+  A class the container builds receives the container, one object, and takes what it needs from it by name. The READMEs of cache, cloud-file, event-bus, queue, realtime, notifications, node-ws-adapter, aws-apigw-ws-adapter and use-react-native, and the JSDoc of `@JobHandler`, `@RealtimeGateway`, `@Policy`, `@HealthCheck`, `@ValidationSchema` and `@ApiResource`, wrote `constructor (private readonly cache) {}` instead. A parameter property binds the whole container to `this.cache`, so every method the example then called (`remember`, `put`, `emit`, `dispatch`, `to`, `notify`, `find`) was looked up in the container as a binding and failed with `Failed to resolve a binding with a key of type string with a value of 'remember' from the service container.` An assistant copies what a README shows, so the mistake was copied with it. The examples now read `constructor ({ cache }) { this.cache = cache }`, the form the starters, `@stone-js/i18n` and the documentation use.
+
+  Each corrected example was run in a real application booted with `createTestApp` (the injected service answers; the old form throws the error above), including a gateway reached through the key router, a job handler fed by the worker, and a notice, a channel and a notifier built from their own dependencies.
+
+  Four other examples did not work either, and are corrected:
+
+  - **event-bus**: `emit(..., { targets: ['local', 'cloud'] })` threw `No event-bus connection registered under "cloud"`. A target is the name of a connection, and `@EventBus({ driver: 'eventbridge' })` names its connection after its driver, so the target is `'eventbridge'`.
+  - **edge-adapter**: `serveCloudflare(Application)` booted an application with no handler and answered `500`. The helper takes its options: `serveCloudflare({ modules: [Application] })`.
+  - **notifications**: the notice examples passed `{ lng: locale }` to `i18n.t`. The one-off locale option of the translator is `locale` (`lng` only worked by falling through to the translation engine).
+  - **rate-limit**: `event.getUser()?.userId` does not compile on a typed event, because `getUser` is generic and defaults to `undefined`. The example now says `event.getUser<{ userId: string }>()`.
+
+  The `@ApiResource` and `Resource` examples also pass what the container hands them to `super(dependencies)`. Calling `super()` with nothing left the resource with its own contract checker, whatever `contractChecker` the application had bound.
+
+  No code changes.
+
+- 5771a10: docs: the examples inject services the way the container builds a class, and say what a handler decorator needs
+
+  The container builds a class by handing it itself, a proxy that resolves a service by the name it is asked for. The README examples of nine packages wrote `constructor (private readonly realtime) {}`, which keeps that proxy as `realtime`: the first call on it (`this.realtime.to(...)`, `this.queue.dispatch(...)`) threw a `ContainerError`. A class has to name what it needs by destructuring its first parameter, `constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }`, so the examples now do, in the READMEs and in the JSDoc of `@RealtimeGateway`, `@JobHandler`, `@ApiResource`, `@ValidationSchema`, `@Policy` and `@HealthCheck`. The `@stone-js/cache` example also defines the `compute` method it calls, and the `@stone-js/resources` example, which defined a resource from a function and threw `A resource schema must be runnable`, now defines it from a schema.
+
+  `@Validate`, `@Returns`, `@Protect`, `@Can` and `@Throttle` were documented as working in a single-handler application, a CLI command or the browser, without a router. They do not: each is read by a middleware registered on the router's middleware, so an application without a router has nothing that reads it, a body that breaks the schema reaches the handler, a hidden field leaves, a caller who is not authenticated or allowed reaches the handler, and a throttled handler is never throttled. The JSDoc and the README now say so. Nothing changes in how the code behaves.
+
+  Each README example is now read from disk by a behavior test of its package, compiled the way the build compiles it, and run on the real package.
+
+- 8ed63e4: feat(types): the module keys of a route are type-checked
+
+  A module declares what it needs on a route under its own key (`rateLimit`, `validation`, `resource`, `auth`, `authz`, `mcp`, `contract`), and the router carries it without reading it. To stay agnostic, the router's `RouteDefinition` ends in an index signature, so every one of those keys was accepted with any value. `rateLimit: { max: 5, window: 60 }` compiled although a rule requires `by`, and so did `rateLimit: { maxx: 'many', by: 42 }`. At run time the first is counted on the caller's address, which is the one thing `@stone-js/rate-limit` argues against, and `tsc` said nothing.
+
+  Each of the seven modules now adds its own key to `RouteDefinition` from its own package, with `declare module '@stone-js/router'`, using the type the module already accepts for the same declaration on a handler (`RateLimitInput`, `RouteValidation`, `RouteResource`, `ProtectInput`, `CanInput`, `McpInput`, `OpenApiOperation | false`). The router still names nobody. A route written as a definition is now checked: `defineRoute`, `defineRoutes`, the `definitions` of a router's configuration, and the `children` of a group.
+
+  What stays as it was:
+
+  - A key of a module that is not installed, and any key the application adds itself, is still accepted, because the index signature is still there.
+  - The options a route decorator takes (`@Post(path, options)`, `@Controller(path, options)`) are not checked yet. The router derives their type with `Omit`, which drops every named property of a type that ends in an index signature, and fixing that narrows the router's own types, so it is left for 0.9.0.
+  - Nothing is imported at run time. The augmentation is a declaration file, and the JavaScript each package ships is unchanged.
+
+  `@stone-js/router` is now an optional peer dependency of the seven packages, for types only. Install it, which every routed application already does, and the check applies. Without it nothing changes, with one exception: an application that sets `skipLibCheck` to `false` and has no router gets `TS2307` from the package's `routeDeclarations.d.ts`. Keep the router installed, or leave `skipLibCheck` on.
+
+  An application whose routes carry a value a module does not accept now sees it as a type error. Correct the value.
+
+  `@stone-js/resources` also accepts what its documentation and its middleware already accepted and its types did not: a resource class, `@Get('/', { resource: TaskResource })` and `@Returns(TaskResource)`. `RouteResource` and `ReturnsInput` take a class in addition to a resource and a name. Without this the new check would have refused the documented form. No exported name is added.
+
+  Two stale mentions are corrected along the way. `@stone-js/mcp` named the route key `openapi` in its README and comments, where the key it reads has been `contract` since the rename, and a comment in `@stone-js/rate-limit` showed a rule without `by`.
+
+  Each package now has type tests, run by `test:types` against the built declarations under `strict` and `exactOptionalPropertyTypes`, with the forms the documentation shows that must compile and the forms that must be refused.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [e7be925]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [a5dd947]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [3e4bfb2]
+- Updated dependencies [e7b723d]
+- Updated dependencies [159507e]
+- Updated dependencies [76e57d5]
+- Updated dependencies [06c8bca]
+- Updated dependencies [763250b]
+- Updated dependencies [262a188]
+- Updated dependencies [0bff285]
+- Updated dependencies [9aa2f86]
+- Updated dependencies [541a050]
+- Updated dependencies [84eec7c]
+- Updated dependencies [73fd240]
+- Updated dependencies [c5e895c]
+- Updated dependencies [7581329]
+- Updated dependencies [9b07a4e]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [4823864]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [b1826b0]
+- Updated dependencies [3606b86]
+- Updated dependencies [834ef64]
+- Updated dependencies [7e668b2]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [2b3cb1b]
+- Updated dependencies [06ceeb7]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/http-core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/router@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

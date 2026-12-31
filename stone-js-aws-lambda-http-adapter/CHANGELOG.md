@@ -1,5 +1,69 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- 3b3d83d: fix(aws-lambda-http-adapter): an unreadable or oversized request body is a client error, not a 500
+
+  A request with `Content-Type: application/json` and a body that is not valid JSON (a truncated payload, a body sent with single quotes, plain text) was answered `500 Internal Server Error`. The client made the mistake, and the response told it, and every monitor watching for 5xx, that the server had failed. A body larger than `stone.http.body.limit` (`100kb` by default) had the same fate.
+
+  The body middleware did throw an error for both, but the error carried no status, and the error handler falls back to 500 when it finds none. The Node HTTP adapter answers `400` for an invalid JSON body and `413` for an oversized one, because its parser's errors carry their status; the Lambda adapter now says the same:
+
+  | The request                                | Before                      | Now                     |
+  | ------------------------------------------ | --------------------------- | ----------------------- |
+  | A JSON body that is not valid JSON         | `500 Internal Server Error` | `400 Bad Request`       |
+  | A body larger than `stone.http.body.limit` | `500 Internal Server Error` | `413 Payload Too Large` |
+
+  In both cases the handler does not run, as before, and the failure is still logged. The error is still an `AwsLambdaHttpAdapterError` with the same message, so an error handler registered for it keeps working; it now carries a `statusCode`.
+
+  What changes for an application: a client that sends an unreadable or oversized body gets a 4xx, and a dashboard that counted those requests as server errors stops counting them. An application with a custom error handler for `AwsLambdaHttpAdapterError` that assumed a 500 for these two cases should read `error.statusCode`. The README documents both statuses.
+
+  The new tests send real API Gateway events (HTTP API and REST API payloads, plain and base64 bodies) to a real application on the real adapter, kernel and body parser, and compare what the client receives.
+
+- 84eec7c: fix(http): the status an adapter reads off an error is one rule, in http-core
+
+  Every HTTP adapter's error handler carried its own copy of the statement that turns a failure into a status, and the copies had drifted: the Node HTTP and Google Cloud Functions handlers read only `error.cause.status` while the others also read `error.statusCode`. A rule copied seven times is a fix that has to be made seven times, and one copy is always forgotten.
+
+  The rule now lives once, in `errorStatusCode(error, fallback = 500)` of `@stone-js/http-core`, and the Node HTTP, Google Cloud Functions, AWS Lambda, Tencent SCF, Azure Functions, Alibaba FC and Fetch error handlers all call it. The order is `error.statusCode`, then `error.cause.statusCode`, then `error.cause.status`, then the fallback.
+
+  One answer changes, and only for a claim that was never a status an error can have. The helper believes an integer from 400 to 599 and skips anything else: a `statusCode` of `200` on a failure answered success, and a number outside 100 to 999 made the platform throw from inside the handler that exists to not throw. Such a place is now skipped and the next one is read, so an error that declares `200` and whose cause declares `413` answers 413, and a lone `200` answers 500. A typed error (`BadRequestError`, `HttpError`, an error from a body parser) keeps its status.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [e7be925]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [7798535]
+- Updated dependencies [bf98c36]
+- Updated dependencies [5370946]
+- Updated dependencies [941265e]
+- Updated dependencies [253cf8f]
+- Updated dependencies [e7b723d]
+- Updated dependencies [159507e]
+- Updated dependencies [76e57d5]
+- Updated dependencies [06c8bca]
+- Updated dependencies [763250b]
+- Updated dependencies [262a188]
+- Updated dependencies [7f4a492]
+- Updated dependencies [9aa2f86]
+- Updated dependencies [541a050]
+- Updated dependencies [84eec7c]
+- Updated dependencies [73fd240]
+- Updated dependencies [c5e895c]
+- Updated dependencies [7e668b2]
+- Updated dependencies [f002aaf]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [2b3cb1b]
+- Updated dependencies [06ceeb7]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/http-core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/env@0.8.21
+  - @stone-js/filesystem@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

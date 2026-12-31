@@ -1,5 +1,128 @@
 # @stone-js/use-react-native
 
+## 0.8.21
+
+### Patch Changes
+
+- f80b388: fix(use-react-native): the `/navigation` entry shares the renderer's modules, so the README's root example runs
+
+  The first navigation example of the README, `registerRootComponent(() => <StoneNativeStack />)` with `StoneNativeStack` imported from `@stone-js/use-react-native/navigation`, failed at launch with "No screen stack yet".
+
+  The root component is mounted outside every event, so it has no service container and reaches the screen stack through the one the build phase publishes in a module variable (`currentStack`). The package is built as several bundles, and `dist/navigation.js` is one of them, so that `@react-navigation/native` stays optional. A bundle of its own inlines every module it imports: it carried a second copy of the hooks and of that module variable. The build phase filled the copy inside `dist/index.js`, which is the one `.` resolves to, and the navigator read the other one, which nothing ever filled. The test suite imports `src/`, where there is a single module, so it could not see it.
+
+  `dist/navigation.js` now imports what it needs from `./index.js` instead of carrying a copy: `useScreens` and `useScreenStack` are the renderer's own, and so is the state they read. The two entry points share one module in a bundler that resolves the package's `exports` and in one that does not, because the import is a path next to the file and not the package name. The same applies to `UseReactNativeError`: the navigator throws the class the main entry exports, so an `instanceof` on it recognises it. The exports of both entries are unchanged.
+
+  An application that mounts `StoneNativeStack` at the root, as the README shows, should update. An application that uses `StoneNativeApp`, from the main entry, was not affected.
+
+  The new test imports the built package through both entry points, as an application does, boots a real application with the router and the adapter, mounts the README's example, and checks that the README still contains it as written.
+
+- cc6f6d6: fix(use-react-native): the native navigator reaches the stack the build published
+
+  `StoneNativeStack`, the root navigator the README recommends, threw "No screen stack yet" on a device after the build had published the stack. Reported against 0.8.20 by a large product built with Stone.js, and reproduced from the published tarball.
+
+  **Cause.** The navigator is a bundle of its own, `dist/navigation.js`, so that `@react-navigation/native` and its native dependencies stay optional. A bundle is a copy: `currentStack` was compiled into it a second time, with its own `let current`. The build phase calls `setCurrentScreenStack` from the renderer bundle (`dist/index.js`), so only that copy was ever filled, and the navigator, mounted at the root where there is no event and so no container, read the empty one. Inside a screen the container answers, which is why only the root failed.
+
+  **Fix.** The stack is kept under a `Symbol.for` registry key instead of a variable of the module, so every copy of the module reaches the one stack: the navigator's bundle, and a second installed copy of the package too. The public surface is unchanged.
+
+  **Why no test saw it.** Every suite loaded the source once, as one module graph, and most gave the navigator a context above it, so the root case never ran across two copies. The new suite loads the module twice with the registry reset in between, which is what two bundles are, and mounts the navigator at the root with no context. Both new failing cases reproduced the production error before the change. The same scenario run against the `dist` of the published 0.8.20 throws "No screen stack yet", and against the rebuilt `dist` it renders.
+
+- 6174ca3: fix(use-react-native): `StoneNativeStack` shows the screen Stone pushed
+
+  `StoneNativeStack` declared one `<Stack.Screen>` per screen of Stone's stack and nothing else. A native stack navigator does not move when its list of declared screens grows: declaring a screen says that it exists, and the navigator's own state decides which one is on display, which only changes when an action is dispatched. So the application launched on its first screen and stayed there. A `navigate('/tasks')` resolved the route, ran its loader, put the screen on Stone's stack, and the user kept looking at the home screen. Only a reset showed the new screen, by accident: the navigator starts again from its first declared screen when it is left with none.
+
+  The component now asks the navigator for the screen on top of Stone's stack, by name, every time it changes (`navigate(key, undefined, { pop: true })` on a container reference): a `push`, a `replace`, a `reset` and a `goBack` all end with the right screen on display, and a screen already in the navigator is gone back to instead of being stacked a second time. It also does so once the container is ready, for a screen that was already there at launch (a deep link opening a page on top of the home page). What Stone removed needs no action, because the navigator drops a route whose screen is no longer declared. A swipe back is unchanged: it is reported to Stone, and the navigator is already where Stone then is.
+
+  Nothing changes in what an application writes: `StoneNativeStack` takes the same options.
+
+  An application that uses `StoneNativeStack` should update: until it does, navigation from a screen changes Stone's stack and not the display.
+
+- db24f32: fix(use-react-native): `useScreens()` no longer loses a screen pushed before it subscribes
+
+  `useScreens()` read the stack when the component rendered and subscribed to it in an effect, and it never read the stack again once subscribed. A screen pushed between those two moments reached nobody: the stack held it, the component showed nothing, and nothing pushed afterwards would wake it up, because the next push only reports the stack as it is then.
+
+  That window exists in a real application. `registerRootComponent` mounts the root component while the adapter is still resolving the launch intent, and which of the two finishes first is the platform's to decide. When the intent won the race after the first render, `StoneNativeApp` and `StoneNativeStack` both stayed on their `fallback` for good, a splash screen that never ended. The `@stone-js/use-react-native/navigation` bundle carries its own copy of the hook, and it had the same defect.
+
+  The hook now reads the stack again right after it subscribes, so the launch screen is shown whichever finishes first. It keeps the same array when nothing moved, so the usual case does not render one more time. The same read also fixes a component that is handed a different stack: it used to keep showing the screens of the first one.
+
+  Nothing changes for an application: no new export, no signature change. An application that stayed on its splash screen on some launches should update.
+
+- 916f792: docs: the examples in the READMEs and in the JSDoc inject services the way the container does
+
+  A class the container builds receives the container, one object, and takes what it needs from it by name. The READMEs of cache, cloud-file, event-bus, queue, realtime, notifications, node-ws-adapter, aws-apigw-ws-adapter and use-react-native, and the JSDoc of `@JobHandler`, `@RealtimeGateway`, `@Policy`, `@HealthCheck`, `@ValidationSchema` and `@ApiResource`, wrote `constructor (private readonly cache) {}` instead. A parameter property binds the whole container to `this.cache`, so every method the example then called (`remember`, `put`, `emit`, `dispatch`, `to`, `notify`, `find`) was looked up in the container as a binding and failed with `Failed to resolve a binding with a key of type string with a value of 'remember' from the service container.` An assistant copies what a README shows, so the mistake was copied with it. The examples now read `constructor ({ cache }) { this.cache = cache }`, the form the starters, `@stone-js/i18n` and the documentation use.
+
+  Each corrected example was run in a real application booted with `createTestApp` (the injected service answers; the old form throws the error above), including a gateway reached through the key router, a job handler fed by the worker, and a notice, a channel and a notifier built from their own dependencies.
+
+  Four other examples did not work either, and are corrected:
+
+  - **event-bus**: `emit(..., { targets: ['local', 'cloud'] })` threw `No event-bus connection registered under "cloud"`. A target is the name of a connection, and `@EventBus({ driver: 'eventbridge' })` names its connection after its driver, so the target is `'eventbridge'`.
+  - **edge-adapter**: `serveCloudflare(Application)` booted an application with no handler and answered `500`. The helper takes its options: `serveCloudflare({ modules: [Application] })`.
+  - **notifications**: the notice examples passed `{ lng: locale }` to `i18n.t`. The one-off locale option of the translator is `locale` (`lng` only worked by falling through to the translation engine).
+  - **rate-limit**: `event.getUser()?.userId` does not compile on a typed event, because `getUser` is generic and defaults to `undefined`. The example now says `event.getUser<{ userId: string }>()`.
+
+  The `@ApiResource` and `Resource` examples also pass what the container hands them to `super(dependencies)`. Calling `super()` with nothing left the resource with its own contract checker, whatever `contractChecker` the application had bound.
+
+  No code changes.
+
+- 5771a10: docs: the examples inject services the way the container builds a class, and say what a handler decorator needs
+
+  The container builds a class by handing it itself, a proxy that resolves a service by the name it is asked for. The README examples of nine packages wrote `constructor (private readonly realtime) {}`, which keeps that proxy as `realtime`: the first call on it (`this.realtime.to(...)`, `this.queue.dispatch(...)`) threw a `ContainerError`. A class has to name what it needs by destructuring its first parameter, `constructor ({ realtime }: { realtime: Broadcaster }) { this.realtime = realtime }`, so the examples now do, in the READMEs and in the JSDoc of `@RealtimeGateway`, `@JobHandler`, `@ApiResource`, `@ValidationSchema`, `@Policy` and `@HealthCheck`. The `@stone-js/cache` example also defines the `compute` method it calls, and the `@stone-js/resources` example, which defined a resource from a function and threw `A resource schema must be runnable`, now defines it from a schema.
+
+  `@Validate`, `@Returns`, `@Protect`, `@Can` and `@Throttle` were documented as working in a single-handler application, a CLI command or the browser, without a router. They do not: each is read by a middleware registered on the router's middleware, so an application without a router has nothing that reads it, a body that breaks the schema reaches the handler, a hidden field leaves, a caller who is not authenticated or allowed reaches the handler, and a throttled handler is never throttled. The JSDoc and the README now say so. Nothing changes in how the code behaves.
+
+  Each README example is now read from disk by a behavior test of its package, compiled the way the build compiles it, and run on the real package.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [b42d056]
+- Updated dependencies [435e526]
+- Updated dependencies [6e7d350]
+- Updated dependencies [4431dd7]
+- Updated dependencies [b918c53]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [a5dd947]
+- Updated dependencies [b3675c0]
+- Updated dependencies [f746174]
+- Updated dependencies [253cf8f]
+- Updated dependencies [9294d57]
+- Updated dependencies [3e4bfb2]
+- Updated dependencies [9f8ed31]
+- Updated dependencies [7f4a492]
+- Updated dependencies [0bff285]
+- Updated dependencies [6e7d350]
+- Updated dependencies [5e2fa3a]
+- Updated dependencies [bb70f6c]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [6c1b4e1]
+- Updated dependencies [6e7d350]
+- Updated dependencies [6e7d350]
+- Updated dependencies [7581329]
+- Updated dependencies [9b07a4e]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [4823864]
+- Updated dependencies [dbbe0bf]
+- Updated dependencies [b1826b0]
+- Updated dependencies [3606b86]
+- Updated dependencies [834ef64]
+- Updated dependencies [1fd6b6c]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [407f9ce]
+- Updated dependencies [dde13cf]
+- Updated dependencies [bd5c22b]
+- Updated dependencies [7bf6614]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+- Updated dependencies [b11fac0]
+- Updated dependencies [b11fac0]
+  - @stone-js/core@0.8.21
+  - @stone-js/cli@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/browser-core@0.8.21
+  - @stone-js/react-native-adapter@0.8.21
+  - @stone-js/router@0.8.21
+  - @stone-js/use-view@0.8.21
+  - @stone-js/use-react-core@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

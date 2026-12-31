@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- 7f4a492: fix(filesystem): `importModule` reports a module that is there but broken, instead of answering as if it were absent
+
+  ```
+  $ cat stone.config.mjs
+  export default {            # a typo: the file does not parse
+  $ stone build
+  ...                         # no error, no mention of the file: the defaults ran
+  $ echo $?
+  0
+  ```
+
+  `importModule` swallowed **every** error of the module it imported. A `stone.config` or `rollup.config` with a syntax error, an exception while it runs, or an import inside it that cannot be resolved was taken for a file that does not exist, so the CLI went on with its defaults: a build the developer did not ask for, with no word about why.
+
+  Now the answer is only silent about the one case that is an answer, **there is no file at that path**, which resolves to `undefined` as before (that is how an optional `stone.config` stays optional). Anything else the module does wrong rejects with the original error. The check is on the path, not on the error code: Node reports a missing file and a missing import inside an existing file with the same `ERR_MODULE_NOT_FOUND`.
+
+  The path is now turned into a URL with `pathToFileURL`, so a project in a directory whose name holds `#`, `?` or `%` loads its modules instead of silently not finding them.
+
+  What changes for you:
+
+  - A `stone.config.mjs` or `stone.config.js` that cannot be loaded now stops the command with `Cannot load ./stone.config.mjs: <the reason>` and a failing status. A `rollup.config.mjs` or `rollup.config.js` that cannot be loaded stops the build the same way, instead of leaving the default Rollup configuration in place. A project with no `stone.config` is unchanged.
+  - A first-party plugin that advertises a CLI module which does not load is still skipped, as the plugin loader documents: a plugin is an extra, and a broken dependency must not break the build. That is the one caller that relied on the silence, and it now asks for it explicitly.
+  - If you call `importModule` yourself and relied on getting `undefined` for a module that exists but fails to load, catch the rejection. A path with no file still gives `undefined`.
+
+- f002aaf: docs(filesystem, cloud-file): the agnostic signed-URL contract says what each provider binds, and the cloud-file description names its three drivers
+
+  `TemporaryUploadUrlOptions.contentType` said it was "bound into the signature when set", `contentLength` that it was bound "if the driver supports it", and `SignedUpload.headers` that they were the headers "so the signature validates". The cloud-file README already says what each provider does (S3 signs the type and the length, Google Cloud Storage signs the type and ignores the length, Azure Blob binds neither, so the application reads `stat()` after the upload), and the JSDoc of the three drivers was corrected; the contract itself repeated the old promise. It now says the same, and that `x-ms-blob-type` on Azure is required by the provider but is not covered by the signature. The `@stone-js/cloud-file` package description still ended with "GCS and Azure Blob to follow" although both drivers ship; it now names the three. No behaviour changes: comments and package metadata only.
+
+- e57d8bb: fix(deps): glob moves past its advisory; refactor: the findings of the static analysis are cleared
+
+  **glob.** `@stone-js/cli`, `@stone-js/filesystem`, `@stone-js/i18n` and `@stone-js/use-react` now ask for `glob@^15.0.14` (GHSA-w4g8-mp59-hhc3, low severity, fixed in 15.0.14), so that what they install is fixed too.
+
+  **One behaviour changes, on a degenerate input.** In `@stone-js/use-view`, a head descriptor field whose value is a plain object, a class instance without `toString` or a `Map` used to be written literally as `[object Object]` (as an attribute value, or as the text of a `<script>` or `<style>`), and an object without a prototype made server serialization throw. Such a value now counts as "no value": no attribute, no text. Numbers, arrays, `URL`, `Date`, classes with a `toString` and objects with `Symbol.toPrimitive` are written as before, by one rule shared by the server and the browser.
+
+  **One public type is wider.** `decoratorResponseCallback` of `@stone-js/http-core` accepts a callback that returns the value or a promise of it, where it accepted a promise only. Every existing call still compiles; the response decorators of the package no longer wrap their factory in an `async` function that awaited nothing. An error thrown by the factory still reaches the caller as a rejected promise.
+
+  **Four defects of `@stone-js/mcp-dev`, found while clearing the findings.** Reading a project with `stone check` backtracked over a hostile source file (`reflect-metadata` detection was quadratic: 14 s on 450 KB, 20 ms now). A quoted server name with a dotted key (`mcp_servers."stone".command`) was not seen as a collision with the block `stone mcp --init` writes, so the file declared the server twice. An error whose `code` is a member of `Object.prototype` (`constructor`, `toString`...) was taken for a code `stone check` knows. And `bootForCheck`, which promises never to throw, threw on circular or BigInt metadata, on a thrown value with no text form, on `throw null`, and on a getter that throws.
+
+  **The rest changes nothing observable**: long functions of `@stone-js/cli` (the import scanner), `@stone-js/openapi` (the 3.0 dialect step), `@stone-js/mcp-dev` (the config snapshot and the route walk) and `@stone-js/use-view` (the head merge) are split into named steps, with their output compared before and after; nested ternaries and template literals are flattened; `String.raw`, `Set` lookups and `.at()` replace their longer forms; `@stone-js/realtime` names a failed connection as an `Error` and types `reconnect` without a redundant `undefined`; `@stone-js/cache` hands the decorated method to the store as it is.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [541a050]
+- Updated dependencies [73fd240]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

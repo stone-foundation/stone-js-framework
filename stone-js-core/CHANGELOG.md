@@ -1,5 +1,105 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- 800d94a: fix(core): booting an application leaves the blueprint constants of its modules untouched
+
+  A module exports its blueprint as a constant (`nodeHttpAdapterBlueprint`, `fetchAdapterBlueprint`, `routerBlueprint`...) and an imperative application receives it by value: `defineStoneApp(options, [routerBlueprint, nodeHttpAdapterBlueprint])`. `StoneFactory` handed those objects to its blueprint store as they were, so every write made during the build went into the constant itself. Two writes were observed:
+
+  - Adding adapter middleware (`defineAdapterMiddleware`, `@AdapterMiddleware`, a platform adding its response middleware) appended to `adapters[0].middleware` of the adapter constant. One boot of the Fetch adapter turned its 2 middleware into 3, a second boot into 4.
+  - The Node HTTP adapter makes itself the default adapter by setting `default = true` on its entry of `stone.adapters`. That entry was the constant's own, so the constant stayed `default: true` for the rest of the process.
+
+  The constant being shared by the whole process, the damage was not confined to the application that booted. A second application in the same process, or a second boot of the same one, started from the rewritten constant and ran the adapter middleware of the applications booted before it.
+
+  `StoneFactory` now gives the store a copy of each module's blueprint (the plain objects and arrays are copied, functions and classes are kept as they are), including the blueprint a `@StoneApp` class carries. Every write that follows lands on the application's own copy, whoever makes it, so the adapters, the router and the third-party modules did not need to change. Nothing about the build changes for the application being booted: it sees the same configuration, in the same order and with the same priorities. An application built with `defineStoneApp` or `@StoneApp` behaves as before; what changes is that the constants it was built from are no longer rewritten.
+
+  The new test boots the same imperative application three times, and three different ones, with the real factory, blueprint build, kernel and a real adapter. It checks that every blueprint constant is deeply equal to a copy taken before the first boot, and that no application runs another one's adapter middleware.
+
+- 91cfdeb: refactor(core): the kernel no longer knows a URL, and no longer names an event `request`
+
+  Two words of a platform were left in the kernel, which is meant to know none: `urlFingerprint(method, url)` took a `URL`, and the kernel bound every incoming event twice, as `event` and as `request`. A command, a queue message and a scheduled tick are events, not requests, and none of them has a URL.
+
+  - `urlFingerprint` is no longer exported by `@stone-js/core`. Its only two callers each build the same string themselves now, in `IncomingHttpEvent.fingerprint()` and `IncomingBrowserEvent.fingerprint()`: the method and the path with its query string, base64-encoded. The identity the generic `IncomingEvent.fingerprint()` builds is unchanged. The two platforms still cannot disagree about what identifies a page, which is what the shared function was for (a server render and its hydration keying on different strings made the page refetch what it had been sent): `@stone-js/testing` now builds a real HTTP event and a real browser event for the same page, for paths with a query string, accents and non-latin characters, and requires the two fingerprints to be equal.
+  - The kernel binds the incoming event as `event` and nothing else. `container.make('request')` still works exactly as before in the contexts where the word is true: `@stone-js/http-core` registers `HttpRequestAliasHook` on `onEvent` in `httpCoreBlueprint`, which every HTTP adapter starts from, and the browser and React Native adapters register `BrowserRequestAliasHook` (new in `@stone-js/browser-core`). It is the same object as `event`, bound before any hook or middleware the application adds. In a context that is neither (a command line, a queue worker) `request` is no longer bound, and an application that asked for it there was asking for a word that was never true.
+
+  `@stone-js/testing` gains a spec per case, on real applications booted through the full kernel: the alias in an HTTP application, ahead of the application's own `onEvent` hook, on every event and not the first; the alias in a browser application; and the absence of it where nothing registers it. Run against the previous kernel, the last one fails.
+
+- b3675c0: fix(testing): decorated classes work under plain vitest and `stone test` on Vite 6, 7 and 8
+
+  A test runner transpiles instead of building, so it has to be told to emit TC39 decorators (the form Stone.js reads through `Symbol.metadata`). Until now that was an `esbuild` option, which Vite 6 and 7 honour. Vite 8 replaced esbuild with Oxc, which ignores that option and cannot emit this form at all, so every decorated class failed with the "legacy decorator" error, under `stone test` and under plain `vitest` alike.
+
+  - `@stone-js/testing/vitest` now exports `decoratorsPlugin()`, a Vite plugin that lowers the decorators of TypeScript files with esbuild before the bundler sees them. It is the same transformer and the same semantics Vite 6 and 7 used, so it works on every Vite version. `decoratorSemantics` stays for a project that is on Vite 6 or 7 and prefers the option. `@stone-js/testing` now depends on `esbuild`.
+  - `stone test` uses the plugin when the project has a version of `@stone-js/testing` that publishes it, and falls back to the `esbuild` option otherwise.
+  - The error a legacy-form decorator throws no longer tells you to run the suite with `stone test` (which is what had just failed). It names the cause and the two fixes: `decoratorsPlugin()` on any Vite, or the `esbuild` option on Vite 6 and 7. The class, method and field forms now share one message instead of two stale copies.
+
+  A project on Vite 8 should upgrade `@stone-js/testing` and `@stone-js/cli`; with plain `vitest`, add `plugins: [decoratorsPlugin()]` to the config.
+
+  The new tests transform a file that uses the framework's real `@Service` decorator, import the output and read its metadata, and load the generated `stone test` config in a real Node process.
+
+- 253cf8f: feat(core,router): the errors that stop an application at start carry a stable `code` and a pointer to the documentation
+
+  A mistake that stops an application at start was an error message and nothing a program could rely on: a person read it, and a tool (an assistant, a CI log parser, `stone check`) had to match on the wording. Seven errors now carry a `code`, and a `metadata` with `docs` (the documentation page that explains it) and `where` (the blueprint key, the route or the decorated member it is about). `RuntimeError` already had both fields, so no public name changes.
+
+  | Code                           | Raised when                                                              |
+  | ------------------------------ | ------------------------------------------------------------------------ |
+  | `STONE_NO_ADAPTER_RESOLVER`    | the application registers no adapter, or several and none is the default |
+  | `STONE_NO_ADAPTER`             | the adapter that was selected resolves to nothing                        |
+  | `STONE_NO_EVENT_HANDLER`       | no main event handler is declared                                        |
+  | `STONE_LEGACY_DECORATORS`      | a decorator is called in the legacy form (a transformer set to emit it)  |
+  | `STONE_ROUTER_DUPLICATE_ROUTE` | two routes share a method, a path, a domain and a protocol               |
+  | `STONE_ROUTER_NO_HANDLER`      | a route declares neither an action nor a `redirect`                      |
+  | `STONE_ROUTER_INVALID_METHOD`  | a route answers a verb that HTTP does not have                           |
+
+  The messages say what to do as well as what is wrong. "No adapter resolver provided" now adds that it is missing when the application registers no adapter or registers several and marks none as the default, and "No main event handler found" names the two ways to declare one. The kernel stays agnostic: these messages name the adapter, the handler and the decorator, never a platform. The duplicate-route error also lists the two declaring handlers in `metadata.declaredBy`.
+
+- 541a050: docs(core): say what `@Middleware()` does without `global: true`
+
+  The documentation of `MiddlewareOptions.layer` said that the default layer, `app`, runs "for every event". It does not. A `@Middleware()` class is declared and bound in the container, under its class and its aliases, so a route or a group can name it in its `middleware` option. Nothing executes it until a route attaches it. A middleware that must run for every event is declared with `global: true` (or `layer: 'kernel'`).
+
+  Only the comment changes. The behaviour is the one that has always been there and is intended: the decorator says "this class is a middleware", and the developer decides where to use it.
+
+- 73fd240: fix(core): a provider is booted once per container, not once per event
+
+  A provider has two steps: `register()` and `boot()`. The kernel deduplicated `register()` by provider instance (`Kernel.registerProviders`) and left `boot()` to run on every event (`Kernel.onHandlingEvent` calls `bootProviders`). Where each event has its own container (Node HTTP, FaaS) the two are the same thing. A browser application builds one container for the whole visit and handles one event per navigation, through the same kernel, so `register()` ran once and `boot()` ran on every click: a measured run of four navigations gave `register` 1, `boot` 4.
+
+  Besides the provider an application writes, the core provider is booted too: it attaches the application's `stone.listeners` to the event emitter in `boot()`. A browser application therefore added one more subscription for each of its listeners at every navigation, and after three navigations a single `emit` ran each listener three times.
+
+  The kernel now boots a provider once per kernel, which is once per container. A provider whose `boot()` throws is booted again on the next event, until it succeeds. An event that arrives while a provider is still booting waits for that same `boot()` instead of starting another. The documentation of `boot` on `IServiceProvider` now says so.
+
+  Behaviour change, for a browser (or React Native) application only: `boot()` is no longer called on every navigation. An application that counted on a `boot()` per navigation should use the `onHandlingEvent` hook, and one that wants something once per start should use `onStart`. Nothing changes on Node HTTP, on the FaaS adapters or in tests that build one container per event: each event has its own container, so each event boots its providers, as before (measured on the Node HTTP, AWS Lambda HTTP and AWS Lambda adapters, 4 events each: `boot` 4, `register` 4, before and after).
+
+  The new tests use a real kernel and container: one provider booted once across several events, in the class and factory forms, a failed `boot()` retried and then booted once, a second event waiting for a `boot()` in flight, one container per event still booting each time, and the real core provider attaching a listener once.
+
+- f49e091: fix(core): onTerminate runs for an event whose response failed to build
+
+  An application learns that an event started on `onHandlingEvent` (a progress bar opens a counter on it) and that it is over on `onTerminate` (the bar closes it). The adapter ran `onTerminate` after the response had been built, outside any `finally` (`Adapter.buildRawResponse`). A response that failed to build, a view that throws while it renders in the browser or an `onBuildingRawResponse` hook that fails, left the event open: `onHandlingEvent` had fired and `onTerminate` never did, so the counter of that application never came back down.
+
+  `onTerminate` now runs whether or not the response could be built, and the failure that interrupted the build still reaches the caller (if `onTerminate` itself throws, its error is the one raised, as it already was after a successful build). The FaaS and WebSocket adapters answer a failed response by building a second one with the same handler, so that `onTerminate` also runs on their error path. The handler is told once per event: that second build does not run `onTerminate` again. An event that ends normally, and an event whose handler threw and was answered by an error handler, run `onTerminate` once, as before.
+
+  What changes for an application: a hook registered on `onTerminate` (or a handler method `onTerminate`) can now run for an event whose response failed to render. A hook that assumed a rendered response on `onTerminate` should not rely on it. `onTerminate` without `onHandlingEvent` stays what it was: the event that failed before the handler was entered is terminated too, so that logs are flushed and connections closed.
+
+  The new tests drive a real kernel and a real adapter: a response that throws while rendering, a hook that fails before the raw response is built, a normal event, a handler that throws, and the FaaS pattern that builds a second response (one `onTerminate`, not two).
+
+- fd3d5c0: fix(types): accept the options the documentation and the runtime already accept
+
+  Behaviour does not change. Four types refused something the runtime has always accepted, so an application written the way the documentation shows failed to compile under `tsc` while working when run. Each is widened on the input side, the side an application writes. Nothing an application reads changes shape, and code that compiles today compiles unchanged.
+
+  - **`defineConfig((blueprint) => blueprint.set(...))`** was rejected with TS2345 (`Type 'IBlueprint' is not assignable to type 'Promiseable<void>'`). The callback is called for its effect and what it returns is ignored, and `blueprint.set(...)` returns the blueprint, so the expression body is the shortest way to write it. `FunctionalConfiguration` now returns `Promiseable<unknown>`, which also covers `configure` and `afterConfigure` on a configuration class.
+  - **`logger.level: 'info'`** was rejected with TS2322, because the level was typed by the `LogLevel` enumeration only, while the runtime reads the string and `defineLogger`'s own documentation writes `level: 'debug'`. `LoggerConfig.level` and the `level` option of `defineLogger` now take the enumeration or its string values (`'info' | 'warn' | 'error' | 'debug' | 'trace'`). The enumeration is unchanged and a string that is not a level is still refused.
+  - **`defineStoneApp(options, [defineMiddleware(...)])`** was rejected, because the blueprints to merge were typed as full blueprints while `defineMiddleware`, `defineErrorHandler` and their siblings return partial ones. The parameter now takes partial blueprints, of which a full blueprint is a special case.
+  - **`builder.watcher.debounce`** (`@stone-js/cli`) and **`useReact.viewTransitions`** and **`useReact.scrollRestoration`** (`@stone-js/use-react`) are read at run time and were missing from `BuilderConfig` and `UseReactConfig`. They are now typed, as a number of milliseconds (default `120`) and two booleans (default `true`). The two React options are declared by `@stone-js/use-react`, the renderer that reads them, as an addition to the `UseReactConfig` interface of `@stone-js/use-react-core`.
+
+  The new tests compile small applications against the built declarations of each package, under `strict` and `exactOptionalPropertyTypes`, which is how a consumer sees them. Each of them fails under `tsc` on the previous sources, and each package now runs them with `test:types`, the way `@stone-js/authz` and `@stone-js/queue` do.
+
+- Updated dependencies [a15b7e7]
+- Updated dependencies [f9fd932]
+- Updated dependencies [a5c116e]
+  - @stone-js/config@0.8.21
+  - @stone-js/service-container@0.8.21
+  - @stone-js/pipeline@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- 7798535: fix(env): a read is cached with its options, so an earlier default no longer answers a later required read
+
+  The cache key of `custom()` (and so of every getter built on it: `getString`, `getNumber`, `getEnum`, ...) was the variable name plus the source of the accessor. The options were not part of it. A variable read once with a default, `getString('X', { default: 'a' })` on an unset `X`, was served back as `'a'` to a later `getString('X', { optional: false })`, which should have thrown "Value for X is required.". The same held for a different default, a `format`, or other `enums`: the first read won, silently.
+
+  The key now carries the normalized options, whatever the order of their properties. Reading a variable again with the same options is still served from the cache, and `clearCache()` still resets it. Reading it with other options is a new read.
+
+  `getEnum` also wrote into the options object of its caller (it set `enums`, and in the array form `enums`, `default` and `optional`). It now works on a copy and leaves the caller's objects as they were.
+
+  The separator of the cache key was a raw NUL byte in the source file. It is now written `\u0000`, so that git and grep read `Env.ts` as text. The key itself separates its parts the same way.
+
+  An application that reads the same variable twice with different options will now get the second read's own result, where it used to get the first one's.
+
+- bf98c36: fix(env): getObject reads values that hold colons, empty values, 1 and 0, and refuses a malformed entry with an EnvError
+
+  `getObject` split each `key:value` entry with `split(':')` and kept the first two parts, so everything after the second colon was dropped: `url:https://example.com:8080` read as `{ url: 'https' }`, and a `host:port` value lost its port. An empty value (`prefix:`) was read through `Number('')` and became `0`. The values `1` and `0` were read as numbers and then overwritten as booleans, so `retries:1,port:0,count:10` read as `{ retries: true, port: false, count: 10 }`. An entry without a colon (`flag`, or the empty entry after a trailing separator) made `w.toLowerCase()` throw a `TypeError`.
+
+  Each entry is now cut at its first colon only. An empty value stays `''`. Only `true` and `false` (any case) become booleans, so `1` and `0` stay numbers. An entry without a colon throws an `EnvError` that names the variable and does not repeat the entry.
+
+  For an application that read `flag:1` as `true` and `flag:0` as `false`, those values are now the numbers `1` and `0`. Compare against the number, or write `true` and `false` in the variable.
+
+- 5370946: fix(env): getEnum checks the value against its enumeration when a default is given
+
+  `getEnum` only checked the value against the enumeration when the read was required. Giving a default (`getEnum('TIER', ['free', 'pro'], 'free')`, or `{ enums, default }`), or marking the read optional, switched the check off: with `TIER=gold` it returned `'gold'`, which is none of the values. The default is meant to answer a variable that is not set, not to excuse a value that is.
+
+  A variable that is set is now checked in every case, and a value outside the enumeration throws the same `EnvError` it throws when there is no default (`Value for TIER must be one of: free,pro. Received: ...`, the value itself masked). A variable that is not set still returns its default, and one without a default is still refused as required.
+
+  An application that relied on `getEnum` passing an unlisted value through now fails at startup on that value. That is what an enumeration is for. An empty value (`TIER=`) is a value like any other: refused, unless the enumeration lists `''`.
+
+- 941265e: fix(env): reads are no longer cached for the life of the process, so two applications in one process each read their own environment
+
+  `custom()` (and so every getter built on it: `get`, `getString`, `getNumber`, `getEnum`, ...) kept each validated value in a module-level cache that nothing but `clearCache()` emptied. That is state held by the process, not by the event or the application. Two applications booted one after the other in the same process (two `createTestApp()` calls, a dev server that reloads its modules) read their configuration through the same cache: the second one saw the environment of the first. Reading `process.env` directly saw the change, `getString('KEY')` did not.
+
+  Every read now goes to the environment. Nothing is kept between two reads, so a change to `process.env` is seen by the next one, and a value that is parsed on each read (`getJson`, `getArray`, `getObject`) is a new object each time, which no caller can change under another.
+
+  `clearCache()` is still exported, because a public export does not disappear in a patch. It does nothing, since there is nothing left to clear, and is marked `@deprecated`: remove the calls.
+
+  A read costs one validation instead of a lookup after the first. A configuration (`defineConfig`) runs once per application, which is where a value belongs that an application reads at boot and keeps. Code that relied on a value staying fixed after `process.env` changed will now see the new value.
+
+  The README of `@stone-js/env` taught the cache ("memoized for the lifetime of the process", call `clearCache()` between test cases): it now describes the reads as they are.
+
 ## 0.8.20
 
 ## 0.8.19

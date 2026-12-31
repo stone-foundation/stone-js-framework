@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.8.21
+
+### Patch Changes
+
+- eecc778: docs(alibaba-fc-http-adapter, azure-functions-http-adapter, gcp-cloud-functions-http-adapter, tencent-scf-http-adapter): the README entry snippets now run, and the GCP body statement says where the exact bytes are
+
+  The "Usage" section of the four READMEs ended with an entry snippet that could not run. It called `stoneApp.run()`, but `stoneApp` is a factory function, not an app: the app is built with `stoneApp({ modules: [Application] }).run()`, so a reader who copied the line got a `TypeError`. On Alibaba FC and Tencent SCF the entry also wrote `exports.handler = await ...` and `exports.main_handler = await ...`, which is invalid in both module systems: the packages are ES modules, so the entry is now `export const handler = await ...` (FC) and `export const main_handler = await ...` (SCF). Every entry snippet now carries the imports it needs, and says to pass `App` instead of `Application` with the imperative form.
+
+  The GCP "Request bodies" paragraph said the raw payload stays available on the event metadata. That holds for the text of a JSON, form or text body, but `event.metadata.rawBody` is the payload decoded as UTF-8, so for a binary body it is not the bytes the client sent. The paragraph now says what `event.body` is for each kind of body, and that the exact bytes of a binary body are on `event.body` and on `event.source.rawEvent.rawBody`.
+
+  Nothing in the code changes. Each Usage snippet is now run by a test that reads it from the README of its package, compiles it the way the build does and executes it on the real adapter, router and kernel, so the README and the test cannot drift apart. `@stone-js/router` becomes a development dependency of the four packages for that purpose.
+
+- 9aa2f86: fix(http): a Host header that is not a host answers 400, not 500
+
+  `Host: ex ample`, `Host: [`, `Host: a b:80`, an empty `Host` or `Host: evil.com/path` answered `500 Internal Server Error`. The request was refused for the right reason: `getHostname` of `@stone-js/http-core` already rejected them with a `BadRequestError`. The error reached the adapter's error handler without a status, so every one of them was taken for an internal error. No handler ran, and a client that sent something malformed was told the server had failed, which monitoring and retries read as an outage.
+
+  `BadRequestError` now declares `statusCode = 400`, the same way `HttpError` carries its own status. The error handlers of the Node HTTP and the Google Cloud Functions adapters read it (they only read `error.cause.status` before, which is what a body that cannot be parsed carries, and still do). The AWS Lambda, Tencent SCF, Alibaba FC, Azure Functions and Fetch handlers already read `error.statusCode`, so a `BadRequestError` answers 400 there too.
+
+  The Alibaba FC adapter put the `host` header into the URL as it came: `evil.com/path` became `evil.com`, `user@evil.com` kept its credentials, and `ex ample` threw a `TypeError`. It now applies the same check as the other HTTP adapters and refuses all of them with a 400.
+
+  A valid Host is untouched: a name or an IPv4 address with or without a port, an IPv6 literal such as `[::1]:8080`, any letter case.
+
+- 84eec7c: fix(http): the status an adapter reads off an error is one rule, in http-core
+
+  Every HTTP adapter's error handler carried its own copy of the statement that turns a failure into a status, and the copies had drifted: the Node HTTP and Google Cloud Functions handlers read only `error.cause.status` while the others also read `error.statusCode`. A rule copied seven times is a fix that has to be made seven times, and one copy is always forgotten.
+
+  The rule now lives once, in `errorStatusCode(error, fallback = 500)` of `@stone-js/http-core`, and the Node HTTP, Google Cloud Functions, AWS Lambda, Tencent SCF, Azure Functions, Alibaba FC and Fetch error handlers all call it. The order is `error.statusCode`, then `error.cause.statusCode`, then `error.cause.status`, then the fallback.
+
+  One answer changes, and only for a claim that was never a status an error can have. The helper believes an integer from 400 to 599 and skips anything else: a `statusCode` of `200` on a failure answered success, and a number outside 100 to 999 made the platform throw from inside the handler that exists to not throw. Such a place is now skipped and the next one is read, so an error that declares `200` and whose cause declares `413` answers 413, and a lone `200` answers 500. A typed error (`BadRequestError`, `HttpError`, an error from a body parser) keeps its status.
+
+- Updated dependencies [800d94a]
+- Updated dependencies [e7be925]
+- Updated dependencies [a15b7e7]
+- Updated dependencies [91cfdeb]
+- Updated dependencies [b3675c0]
+- Updated dependencies [253cf8f]
+- Updated dependencies [e7b723d]
+- Updated dependencies [159507e]
+- Updated dependencies [76e57d5]
+- Updated dependencies [06c8bca]
+- Updated dependencies [763250b]
+- Updated dependencies [262a188]
+- Updated dependencies [7f4a492]
+- Updated dependencies [9aa2f86]
+- Updated dependencies [541a050]
+- Updated dependencies [84eec7c]
+- Updated dependencies [73fd240]
+- Updated dependencies [c5e895c]
+- Updated dependencies [7e668b2]
+- Updated dependencies [f002aaf]
+- Updated dependencies [e57d8bb]
+- Updated dependencies [2b3cb1b]
+- Updated dependencies [06ceeb7]
+- Updated dependencies [f49e091]
+- Updated dependencies [fd3d5c0]
+  - @stone-js/core@0.8.21
+  - @stone-js/http-core@0.8.21
+  - @stone-js/config@0.8.21
+  - @stone-js/filesystem@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes
