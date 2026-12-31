@@ -231,7 +231,9 @@ export class I18nManager implements II18n {
 
     const indexes = Object.keys(value)
     if (!indexes.every((index) => /^\d+$/.test(index))) { return [] }
-    return indexes.sort((a, b) => Number(a) - Number(b)).map((index) => value[index] as T)
+    // `Object.keys` hands out a fresh array, so ordering it in place touches nothing the caller holds.
+    indexes.sort((a, b) => Number(a) - Number(b))
+    return indexes.map((index) => value[index] as T)
   }
 
   /**
@@ -340,7 +342,7 @@ export class I18nManager implements II18n {
    * ```
    */
   forNamespace (ns?: string | string[]): I18nManager & Translator {
-    const namespaces = ns === undefined ? [] : typeof ns === 'string' ? [ns] : [...ns]
+    const namespaces = toNamespaceList(ns)
     return this.derive({ boundNamespaces: namespaces.length > 0 ? namespaces : undefined })
   }
 
@@ -521,6 +523,17 @@ export class I18nManager implements II18n {
  */
 function isPlainObject (value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The namespaces a caller named, as a list of its own.
+ *
+ * @param ns - A namespace, a list of them, or nothing.
+ * @returns A new array: empty for nothing, one entry for a name, a copy for a list.
+ */
+function toNamespaceList (ns?: string | string[]): string[] {
+  if (ns === undefined) { return [] }
+  return typeof ns === 'string' ? [ns] : [...ns]
 }
 
 /** Base languages written right-to-left. */
