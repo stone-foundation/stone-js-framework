@@ -1,11 +1,10 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import rawBody from 'raw-body'
 import bodyParser from 'co-body'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice } from '@stone-js/http-core'
+import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice, resolveBodyLimit } from '@stone-js/http-core'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
@@ -145,7 +144,7 @@ export class BodyEventMiddleware {
 
     const defaultOptions = { limit: '100kb', defaultType: 'text/plain', defaultCharset: 'utf-8' }
     const { defaultType, defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
-    const limit = bytes.parse(rawLimit) ?? 100000
+    const limit = resolveBodyLimit({ limit: rawLimit })
     const length = message.headers['content-length']
     const encoding = getCharset(message, defaultCharset)
 
