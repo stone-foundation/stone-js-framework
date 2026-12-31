@@ -1,13 +1,13 @@
 import { Match } from './Match'
 import { GET } from '../constants'
-import { DecoratorRouteDefinition } from '../declarations'
+import { DecoratorRouteDefinition, OmitKnown } from '../declarations'
 
 /**
  * Options for configuring the `Get` decorator.
  * Extends `DecoratorRouteDefinition` but excludes the `methods` property,
  * as it is predefined as `'GET'` by the decorator.
  */
-export interface GetOptions extends Omit<DecoratorRouteDefinition, 'methods'> {}
+export interface GetOptions extends OmitKnown<DecoratorRouteDefinition, 'methods'> {}
 
 /**
  * Decorator to mark a class method as a `GET` route action.

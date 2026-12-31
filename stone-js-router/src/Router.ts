@@ -1,6 +1,7 @@
 import {
   HttpMethod,
   RouteParams,
+  OmitKnown,
   RouterOptions,
   IIncomingEvent,
   RouteDefinition,
@@ -34,7 +35,7 @@ export class Router<
 > {
   private readonly routeMapper: RouteMapper<IncomingEventType, OutgoingResponseType>
 
-  private groupDefinition?: FunctionalRouteGroupDefinition
+  private groupDefinition?: FunctionalRouteGroupDefinition<IncomingEventType, OutgoingResponseType>
   private currentRoute?: Route<IncomingEventType, OutgoingResponseType>
   private routes: RouteCollection<IncomingEventType, OutgoingResponseType>
   /** Peeked routes, one per event, so asking twice matches once. Weak, so an event owns its entry. */
@@ -80,7 +81,7 @@ export class Router<
    */
   group (
     path: string,
-    definition?: Omit<
+    definition?: OmitKnown<
     FunctionalRouteGroupDefinition<IncomingEventType, OutgoingResponseType>,
     'path'
     >
