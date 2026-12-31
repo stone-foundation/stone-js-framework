@@ -142,6 +142,10 @@ export interface HttpConfig {
      * The secret used for signing cookies. Undefined by default: cookies are NOT signed unless a
      * strong secret (>= 32 chars) is configured. A weak/empty secret is rejected rather than
      * silently producing a forgeable signature.
+     *
+     * Once a strong secret is configured, every cookie the server sets is signed, so a cookie of the
+     * request that is not signed was not set by the server and is read as absent. A cookie whose
+     * signature does not match is refused with a 400.
      */
     secret?: string
     /**

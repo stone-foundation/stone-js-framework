@@ -56,10 +56,19 @@ describe('CookieCollection', () => {
   })
 
   it('should serialize all cookies in the collection', () => {
-    const collection = CookieCollection.create(mockCookieString, mockOptions, mockSecret)
+    const collection = CookieCollection.create(mockCookieString, mockOptions)
     const serializedCookies = collection.all(true)
     expect(serializedCookies.length).toBeGreaterThan(0)
     expect(serializedCookies[0]).toContain('test=')
+  })
+
+  it('should serialize, signed, the cookies it read with a secret: only a signed cookie is read then', () => {
+    const signed = `$$s$$:${sign('value', mockSecret)}`
+    const collection = CookieCollection.create(`test=${encodeURIComponent(signed)}; anotherTest=anotherValue`, mockOptions, mockSecret)
+
+    expect(collection.has('anotherTest')).toBe(false)
+    expect(collection.getValue('test')).toBe('value')
+    expect(collection.all(true)[0]).toContain('test=')
   })
 
   it('should clear all cookies from the collection', () => {
