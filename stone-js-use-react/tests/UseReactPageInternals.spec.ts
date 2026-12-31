@@ -158,7 +158,7 @@ describe('htmlTemplate', () => {
 })
 
 describe('getServerContent', () => {
-  it('renders SSR HTML with app and snapshot', () => {
+  it('renders SSR HTML with app and snapshot', async () => {
     const container = {
       make: vi.fn().mockReturnValue({
         add: vi.fn().mockReturnThis(),
@@ -175,7 +175,7 @@ describe('getServerContent', () => {
       <html><!--app-html--><!--app-head--></html>
     `)
 
-    const result = getServerContent(
+    const result = await getServerContent(
       component as any,
       data,
       container as any,

@@ -4,7 +4,6 @@ import {
   isNotEmpty
 } from '@stone-js/core'
 import { ReactNode } from 'react'
-import { renderToString } from 'react-dom/server'
 import { IncomingBrowserEvent } from '@stone-js/browser-core'
 import { renderWithTransition } from './dom/viewTransitions'
 import { applyHeadToHtml, renderSnapshotScript } from '@stone-js/use-view'
@@ -186,6 +185,10 @@ export function getBrowserContent (
 /**
  * Get the server content.
  *
+ * The server renderer of React (`react-dom/server`, about 62 kB gzipped) is loaded when a page is
+ * rendered to a string, and never before: this module is part of the browser bundle too, where a
+ * static import would ship the renderer to every visitor, who never renders a page to a string.
+ *
  * @param component - The React component to hydrate.
  * @param data - The data to pass to the components.
  * @param container - The service container.
@@ -193,13 +196,14 @@ export function getBrowserContent (
  * @param head - The head context.
  * @returns The server response content as a string.
  */
-export function getServerContent (
+export async function getServerContent (
   component: ReactNode,
   data: Partial<ResponseSnapshotType>,
   container: IContainer,
   event: IncomingBrowserEvent,
   head?: HeadContext
-): string {
+): Promise<string> {
+  const { renderToString } = await import('react-dom/server')
   const html = renderToString(component).concat('\n<!--app-html-->')
   const template = htmlTemplate(container.make<IBlueprint>('blueprint'))
   const snapshot = snapshotResponse(event, container, data).concat('\n<!--app-head-->')
