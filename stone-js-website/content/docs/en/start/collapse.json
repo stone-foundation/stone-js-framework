@@ -29,6 +29,10 @@
       "lang": "bash"
     },
     {
+      "type": "p",
+      "text": "The last list is empty again on purpose. The container is built for every event, so <code>TaskService</code> starts with an empty <code>Map</code> each time (<link to=\"/docs/foundations/ephemeral-context\">The ephemeral context</link>). What must outlive a request belongs to a store you choose."
+    },
+    {
       "type": "h2",
       "id": "change-the-where-keep-the-what",
       "text": "Change the where, keep the what"

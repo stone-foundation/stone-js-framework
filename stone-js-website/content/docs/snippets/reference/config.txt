@@ -172,3 +172,21 @@ export const Application = defineStoneApp(
   { name: 'tasks', logger: { level: LogLevel.DEBUG } },
   [routerBlueprint, nodeHttpAdapterBlueprint]
 )
+=== c15 compile ===
+import { StoneApp } from '@stone-js/core'
+import { Routing } from '@stone-js/router'
+import { NodeHttp } from '@stone-js/node-http-adapter'
+
+@NodeHttp()
+@Routing({ prefix: '/api', strict: true })   // stone.router.prefix and stone.router.strict
+@StoneApp({ name: 'tasks' })
+export class Application {}
+=== c16 compile ===
+import { defineConfig } from '@stone-js/core'
+
+// One key at a time: setting stone.router as a whole would drop its defaults.
+export const RouterConfiguration = defineConfig((blueprint) => {
+  blueprint
+    .set('stone.router.prefix', '/api')
+    .set('stone.router.strict', true)
+})

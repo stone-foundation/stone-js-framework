@@ -44,14 +44,17 @@ export const ECOSYSTEM: EcosystemTier[] = [
       { id: 'alibaba-fc-adapter', href: '/docs/adapters/alibaba-fc' },
       { id: 'tencent-scf-adapter', href: '/docs/adapters/tencent-scf' },
       { id: 'fetch-adapter', href: '/docs/adapters/fetch' },
-      { id: 'browser-adapter', href: '/docs/adapters/browser' }
+      { id: 'edge-adapter', href: '/docs/adapters/fetch' },
+      { id: 'browser-adapter', href: '/docs/adapters/browser' },
+      { id: 'react-native-adapter', href: '/docs/adapters/mobile' }
     ]
   },
   {
     id: 'frontend',
     modules: [
       { id: 'use-react' },
-      { id: 'use-view' }
+      { id: 'use-view' },
+      { id: 'use-react-native', href: '/docs/frontend/native' }
     ]
   },
   {
@@ -71,6 +74,7 @@ export const ECOSYSTEM: EcosystemTier[] = [
       { id: 'event-bus', href: '/docs/extensions/event-bus' },
       { id: 'config-source', href: '/docs/extensions/config-source' },
       { id: 'openapi', href: '/docs/extensions/openapi' },
+      { id: 'store', href: '/docs/extensions/store' },
       { id: 'testing', href: '/docs/extensions/testing' },
       { id: 'mcp', href: '/docs/extensions/mcp-server' },
       { id: 'mcp-dev', href: '/docs/extensions/mcp' },

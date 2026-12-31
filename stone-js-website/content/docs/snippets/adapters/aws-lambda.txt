@@ -87,7 +87,7 @@ const handler = async (event) => {
 }
 
 export const App = defineStoneApp(handler, { name: 'workers' }, [awsLambdaAdapterBlueprint])
-=== c11 skip: framework: TS2353 AwsLambda({ rethrowOnError }) is rejected until #303 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AwsLambdaAdapterAdapterConfig>'), @stone-js/aws-lambda-adapter ===
+=== c11 compile ===
 import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AwsLambda } from '@stone-js/aws-lambda-adapter'
 

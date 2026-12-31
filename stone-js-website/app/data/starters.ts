@@ -84,6 +84,33 @@ export const STARTERS: StarterFact[] = [
     source: `${FRAMEWORK}/stone-js-starters/continuum-showcase`,
     author: 'Stone Foundation'
   },
+  {
+    id: 'basic-react-native-declarative',
+    official: true,
+    target: 'frontend',
+    paradigm: 'decorators',
+    command: command('basic-react-native-declarative'),
+    source: `${FRAMEWORK}/stone-js-starters/basic-react-native-declarative`,
+    author: 'Stone Foundation'
+  },
+  {
+    id: 'basic-react-native-imperative',
+    official: true,
+    target: 'frontend',
+    paradigm: 'define',
+    command: command('basic-react-native-imperative'),
+    source: `${FRAMEWORK}/stone-js-starters/basic-react-native-imperative`,
+    author: 'Stone Foundation'
+  },
+  {
+    id: 'monorepo-declarative',
+    official: true,
+    target: 'full',
+    paradigm: 'decorators',
+    command: command('monorepo-declarative'),
+    source: `${FRAMEWORK}/stone-js-starters/monorepo-declarative`,
+    author: 'Stone Foundation'
+  },
   blogStarter('realtime-chat', 'real-time-features'),
   blogStarter('multi-tenant', 'multi-tenant-subdomains'),
   blogStarter('isomorphic-validation', 'isomorphic-validation'),

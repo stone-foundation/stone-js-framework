@@ -66,6 +66,12 @@
       "text": "All three arrive as the same kind of event a browser application receives, which is why the pages, the middleware and the loaders are unchanged. What the adapter never does is decide what a resolution looks like: that is the renderer's job, and the split is the same one every Stone.js platform is built along."
     },
     {
+      "type": "callout",
+      "kind": "important",
+      "title": "One kernel for the whole run",
+      "body": "As in the browser, the application keeps one kernel, so one container and one router, from launch to exit. Two navigations that overlap share the current route: read a route parameter before the first <code>await</code> of a handler, not after."
+    },
+    {
       "type": "h2",
       "id": "deep-links",
       "text": "Deep links"
@@ -116,6 +122,12 @@
           "type": "string",
           "default": "stone://app",
           "desc": "The base a path from inside the application, such as <code>/tasks</code>, is resolved against when building the event. Set it to your own scheme so a generated link matches what the platform delivers."
+        },
+        {
+          "name": "stone.reactNative.cookie.options",
+          "type": "CookieOptions",
+          "default": "{}",
+          "desc": "The defaults of a cookie added through <code>event.cookies</code>. A native application has no <code>document.cookie</code>, so the collection belongs to that one event and nothing is written anywhere."
         }
       ]
     },

@@ -19,6 +19,10 @@
       "lang": "text"
     },
     {
+      "type": "p",
+      "text": "This is the layout of a React project, the fullest one. A service has no <code>pages/</code>, <code>assets/</code> or <code>public/</code>. <code>stone.config.mjs</code> and <code>.env</code> are optional, and not every starter writes them: the build has defaults, and only the larger starters ship a <code>.env.example</code>."
+    },
+    {
       "type": "h2",
       "id": "the-two-files-that-matter",
       "text": "The two files that matter"

@@ -23,3 +23,12 @@ export const Cache = (options: { driver?: string } = {}): ClassDecorator =>
   })
 
 // @Cache({ driver: 'redis' }) @StoneApp() class Application {}
+=== c03 compile ===
+import { getMetadata, hasMetadata } from '@stone-js/core'
+import { TaskController, FeatureOptions } from './decorators/Feature'
+
+hasMetadata(TaskController, 'feature')   // true
+
+// addMetadata keeps a list: one entry per decorator, in the order they are written.
+const features = getMetadata<typeof TaskController, FeatureOptions[]>(TaskController, 'feature', [])
+console.log(features)                    // [{ flag: 'beta-tasks' }]

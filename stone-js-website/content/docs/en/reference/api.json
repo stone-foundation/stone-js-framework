@@ -67,8 +67,172 @@
         [
           "@stone-js/env",
           "getString, getNumber, getBoolean, getArray, getObject, getJson, getEnum, getEmail, getUrl, getHost."
+        ],
+        [
+          "@stone-js/pipeline",
+          "Pipeline, defineMiddleware."
+        ],
+        [
+          "@stone-js/service-container",
+          "Container."
+        ],
+        [
+          "@stone-js/config",
+          "Config, getPath, setPath, deepMerge."
+        ],
+        [
+          "@stone-js/filesystem",
+          "File, LocalFileSystem, StorageManager, UploadedFile, basePath, buildPath."
+        ],
+        [
+          "@stone-js/http-core",
+          "IncomingHttpEvent, OutgoingHttpResponse, JsonResponse, HttpError, NotFoundError, corsBlueprint, StaticFileMiddleware."
+        ],
+        [
+          "@stone-js/browser-core",
+          "IncomingBrowserEvent, OutgoingBrowserResponse."
+        ],
+        [
+          "@stone-js/node-http-adapter",
+          "NodeHttp, nodeHttpAdapterBlueprint, NODE_HTTP_PLATFORM."
+        ],
+        [
+          "@stone-js/node-cli-adapter",
+          "NodeConsole, Command, defineCommand, CommandOutput."
+        ],
+        [
+          "@stone-js/node-ws-adapter",
+          "NodeWs, nodeWsAdapterBlueprint."
+        ],
+        [
+          "@stone-js/fetch-adapter",
+          "Fetch, fetchAdapterBlueprint."
+        ],
+        [
+          "@stone-js/edge-adapter",
+          "serveCloudflare."
+        ],
+        [
+          "@stone-js/browser-adapter",
+          "Browser, browserAdapterBlueprint."
+        ],
+        [
+          "@stone-js/aws-lambda-http-adapter",
+          "AwsLambdaHttp, awsLambdaHttpAdapterBlueprint."
+        ],
+        [
+          "@stone-js/aws-lambda-adapter",
+          "AwsLambda, awsLambdaAdapterBlueprint."
+        ],
+        [
+          "@stone-js/aws-apigw-ws-adapter",
+          "ApiGatewayWsBroadcaster, DynamoDbConnectionStore."
+        ],
+        [
+          "@stone-js/azure-functions-http-adapter",
+          "AzureFunctionsHttp, azureFunctionsHttpAdapterBlueprint."
+        ],
+        [
+          "@stone-js/azure-functions-adapter",
+          "AzureFunctions, azureFunctionsAdapterBlueprint."
+        ],
+        [
+          "@stone-js/gcp-cloud-functions-http-adapter",
+          "GcpCloudFunctionsHttp, gcpCloudFunctionsHttpAdapterBlueprint."
+        ],
+        [
+          "@stone-js/gcp-cloud-functions-adapter",
+          "GcpCloudFunctions, gcpCloudFunctionsAdapterBlueprint."
+        ],
+        [
+          "@stone-js/tencent-scf-http-adapter",
+          "TencentScfHttp, tencentScfHttpAdapterBlueprint."
+        ],
+        [
+          "@stone-js/tencent-scf-adapter",
+          "TencentScf, tencentScfAdapterBlueprint."
+        ],
+        [
+          "@stone-js/alibaba-fc-http-adapter",
+          "AlibabaFcHttp, alibabaFcHttpAdapterBlueprint."
+        ],
+        [
+          "@stone-js/alibaba-fc-adapter",
+          "AlibabaFc, alibabaFcAdapterBlueprint."
+        ],
+        [
+          "@stone-js/react-native-adapter",
+          "ReactNative, reactNativeAdapterBlueprint."
+        ],
+        [
+          "@stone-js/use-react-core",
+          "useLink, usePathname, useLocation."
+        ],
+        [
+          "@stone-js/use-react-native",
+          "Page, PageLayout, ScreenStack, NativeViewEngine."
+        ],
+        [
+          "@stone-js/use-view",
+          "defineHead, createHead, defineServerLoader, defineViewProvider."
+        ],
+        [
+          "@stone-js/cli",
+          "defineBuilderConfig, StoneCliPlugin."
+        ],
+        [
+          "@stone-js/rate-limit",
+          "Throttle, RateLimit."
+        ],
+        [
+          "@stone-js/cache",
+          "Cache, Cacheable, CacheEvict, CachePut, CacheManager."
+        ],
+        [
+          "@stone-js/queue",
+          "Queue, OnJob, defineJobHandler, QueueManager."
+        ],
+        [
+          "@stone-js/event-bus",
+          "EventBus, OnBusEvent, BusHandler, EventBusManager."
+        ],
+        [
+          "@stone-js/realtime",
+          "Realtime, RealtimeGateway, OnEvent, RealtimeManager."
+        ],
+        [
+          "@stone-js/notifications",
+          "Notifications, Notice, defineNotice, NotificationManager."
+        ],
+        [
+          "@stone-js/cloud-file",
+          "CloudFile, S3FileSystem, GcsFileSystem, AzureBlobFileSystem."
+        ],
+        [
+          "@stone-js/telemetry",
+          "Telemetry, HealthCheck, TelemetryManager."
+        ],
+        [
+          "@stone-js/i18n",
+          "I18n, t, I18nManager."
+        ],
+        [
+          "@stone-js/store",
+          "Store, defineStore, StateStore."
+        ],
+        [
+          "@stone-js/config-source",
+          "ConfigSourceManager, envSource, fileSource, httpSource, ssmSource, secretsSource."
+        ],
+        [
+          "@stone-js/mcp",
+          "Mcp, Tool."
         ]
       ]
+    },
+    {
+      "type": "p",
+      "text": "The exact list of names each package exports is checked in under <code>api/</code> in the repository, one <code>&lt;package&gt;.api.txt</code> file per package. CI fails when an export changes without that file changing with it."
     },
     {
       "type": "h2",
