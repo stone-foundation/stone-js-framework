@@ -28,6 +28,13 @@ export class AuthenticateMiddleware {
    * @returns The outgoing response.
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
+    // This is a kernel middleware, so it sees every event the application receives, and a command or
+    // a queued job has no `Authorization` header to read. It authenticates what it knows how to read
+    // and lets the rest through: refusing an event for lacking an HTTP request would break every
+    // application that mixes contexts, and a route that must be protected is protected by the
+    // route middleware, which only runs where there is a route.
+    if (typeof event.getHeader !== 'function') { return await next(event) }
+
     // `getHeader`, never `get`: the event's `get()` deliberately refuses to read headers, because it
     // also reads the query string and the body. Reading a bearer token through it did two wrong
     // things at once, so the real `Authorization` header was ignored and every request stayed
