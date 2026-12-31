@@ -96,7 +96,7 @@ export interface LocaleAwareEvent {
   getParam?: <T = string>(name: string, fallback?: T) => T | undefined
   /** HTTP header accessor. */
   getHeader?: <T = string>(name: string, fallback?: T) => T | undefined
-  /** HTTP cookie accessor. */
+  /** HTTP cookie accessor. An HTTP event answers the `Cookie` it parsed (its text is `value`); an event built by hand may answer the text. */
   getCookie?: <T = string>(name: string, fallback?: T) => T | undefined
   /** HTTP `Accept-Language` content negotiation. */
   acceptsLanguages?: (...values: string[]) => { value?: string } | string | undefined

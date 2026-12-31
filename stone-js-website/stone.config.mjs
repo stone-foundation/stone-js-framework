@@ -1,4 +1,4 @@
-import { defineConfig } from '@stone-js/cli'
+import { defineBuilderConfig } from '@stone-js/cli'
 
 /**
  * Zero-config by design.
@@ -10,4 +10,4 @@ import { defineConfig } from '@stone-js/cli'
  * sync here. Every builder option stays available under `builder.*` if you ever
  * want to pin the rendering mode or add extra static paths.
  */
-export default defineConfig({})
+export default defineBuilderConfig({})

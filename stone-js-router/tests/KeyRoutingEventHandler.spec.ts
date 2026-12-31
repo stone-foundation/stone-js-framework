@@ -1,10 +1,18 @@
+import { IncomingEvent } from '@stone-js/core'
 import { KeyRouter } from '../src/KeyRouter'
 import { KeyRoutingError } from '../src/errors/KeyRoutingError'
 import { KeyRoutingEventHandler } from '../src/KeyRoutingEventHandler'
 import { DEFAULT_KEY_SOURCE, defaultExtractor } from '../src/keyRoutingDeclarations'
 
 const blueprintWith = (config: any): any => ({ get: (key: string, d: any) => (key === 'stone.keyRouting' ? config : d) })
-const event = (metadata: any): any => ({ get: (key: string, d: any) => (key === 'metadata' ? metadata : d) })
+// The event an adapter really builds: it keeps the raw platform event as the event's metadata
+// (`.add('metadata', context.rawEvent)`), so the routing key lives at `event.metadata[source]`. These
+// tests used to hand-build an event whose `get('metadata')` answered the raw event, which no real
+// event does: `get(key)` reads a path *inside* the metadata.
+const event = (metadata: any): IncomingEvent => IncomingEvent.create({
+  metadata,
+  source: { rawEvent: metadata, rawContext: {}, platform: 'test' } as any
+})
 
 describe('defaultExtractor & constants', () => {
   it('exposes detail-type as the default key source', () => {

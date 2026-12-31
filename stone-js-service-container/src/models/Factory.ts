@@ -1,5 +1,4 @@
 import { ResolverBinding } from './ResolverBinding'
-import { ContainerError } from '../errors/ContainerError'
 import { BindingValue, IContainer } from '../declarations'
 
 /**
@@ -25,8 +24,8 @@ export class Factory<V extends BindingValue> extends ResolverBinding<V> {
   resolve (container: IContainer): V {
     try {
       return this.resolver(container)
-    } catch (error: any) {
-      throw new ContainerError(ContainerError.CANNOT_RESOLVE_TYPE, error.message)
+    } catch (error: unknown) {
+      throw this.cannotResolve(error)
     }
   }
 }

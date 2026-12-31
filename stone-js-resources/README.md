@@ -27,17 +27,32 @@ npm i @stone-js/resources
 
 ## Usage
 
+A resource is a schema: what the schema describes leaves, and nothing else does. The schema is the one your application
+already validates with (Zod here; any Standard Schema, or anything with `safeParse`, `parse` or `validate`, works).
+
 ```ts
-import { defineResource, only } from '@stone-js/resources'
+import { z } from 'zod'
+import { defineResource } from '@stone-js/resources'
 
-// Shape what your domain exposes: hide internals, support sparse fieldsets.
-export const TaskResource = defineResource((task) => ({
-  id: task.id,
-  title: task.title,
-  createdAt: task.createdAt
-}))
+// Shape what your domain exposes. A field the model gains later, a password hash or an internal flag, is not
+// described here, so it cannot leak by being forgotten.
+export const TaskResource = defineResource({
+  schema: z.object({
+    id: z.number(),
+    title: z.string(),
+    createdAt: z.string()
+  })
+})
+```
 
-// only(...) / except(...) drive sparse fieldsets from the request.
+Project a model, a collection, or a `{ data, meta }` envelope with it. A caller narrows the output to a sparse
+fieldset with `fields`:
+
+```ts
+await TaskResource.item(task)                              // { id, title, createdAt }
+await TaskResource.item(task, { fields: ['id', 'title'] }) // { id, title }
+await TaskResource.collection(tasks)
+await TaskResource.response(tasks, {}, { total: tasks.length })
 ```
 
 ## Documentation

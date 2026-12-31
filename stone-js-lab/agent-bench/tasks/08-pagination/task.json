@@ -1,0 +1,5 @@
+{
+  "title": "Pagination read from the query, with safe defaults",
+  "paradigm": "declarative",
+  "base": "stone-js-starters/standard-service-declarative"
+}

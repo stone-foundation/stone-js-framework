@@ -46,22 +46,51 @@ describe('stone.mjs (CLI entrypoint)', () => {
     expect(exitSpy).toHaveBeenCalledWith(1)
   })
 
-  it('should attach signal handlers and exit on SIGINT/SIGTERM', async () => {
-    const listeners = new Map()
-    vi.spyOn(process, 'on').mockImplementation((event, cb) => {
-      listeners.set(event, cb)
-      return process
+  describe('signals', () => {
+    const SHUTDOWN_OWNER = Symbol.for('@stone-js/cli.shutdownOwner')
+    let listeners: Map<string, Function>
+
+    const attach = async (): Promise<void> => {
+      listeners = new Map()
+      vi.spyOn(process, 'on').mockImplementation(((event: string, cb: Function) => {
+        listeners.set(event, cb)
+        return process
+      }) as any)
+
+      await import('../../bin/stone.mjs')
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
     })
 
-    await import('../../bin/stone.mjs')
+    it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('exits on %s when no command is shutting itself down', async (signal) => {
+      await attach()
+      vi.spyOn(process, 'listeners').mockReturnValue([])
 
-    expect(process.on).toHaveBeenCalledWith('SIGINT', expect.any(Function))
-    expect(process.on).toHaveBeenCalledWith('SIGTERM', expect.any(Function))
+      expect(process.on).toHaveBeenCalledWith(signal, expect.any(Function))
 
-    listeners.get('SIGINT')?.()
-    expect(exitSpy).toHaveBeenCalledWith(0)
+      listeners.get(signal)?.()
+      expect(exitSpy).toHaveBeenCalledWith(0)
+    })
 
-    listeners.get('SIGTERM')?.()
-    expect(exitSpy).toHaveBeenCalledWith(0)
+    it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('does not exit first on %s when a command owns the shutdown (it would orphan what it supervises)', async (signal) => {
+      await attach()
+      const owner = Object.assign(() => {}, { [SHUTDOWN_OWNER]: true })
+      vi.spyOn(process, 'listeners').mockReturnValue([listeners.get(signal) as any, owner])
+
+      listeners.get(signal)?.()
+
+      expect(exitSpy).not.toHaveBeenCalled()
+    })
+
+    it('exits when the owner is gone: a second signal is an impatient user', async () => {
+      await attach()
+      vi.spyOn(process, 'listeners').mockReturnValue([listeners.get('SIGINT') as any])
+
+      listeners.get('SIGINT')?.()
+
+      expect(exitSpy).toHaveBeenCalledWith(0)
+    })
   })
 })

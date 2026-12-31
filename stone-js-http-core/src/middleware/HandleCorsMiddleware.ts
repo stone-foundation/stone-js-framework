@@ -4,6 +4,30 @@ import { OutgoingHttpResponse } from '../OutgoingHttpResponse'
 import { IBlueprint, isNotEmpty, isEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /**
+ * What the policy is for every key the application does not set.
+ *
+ * The defaults live here, where the policy is read, and not in the HTTP blueprint. A default written
+ * into a blueprint is only a default for as long as nothing replaces the bucket: a policy set as one
+ * object (`blueprint.set('stone.http.cors', { ... })`, which is the form the documentation and the
+ * starters use) replaced it and took the defaults with it, and an adapter blueprint, which spreads
+ * the HTTP one, merged the same defaults again on top of whatever `@Cors` had declared below it.
+ * Read here, they apply to whatever is left out, however the policy was written.
+ *
+ * Nothing is allowed by default: with no `origin`, no `Access-Control-Allow-Origin` is sent at all
+ * (see `configureOrigin`), so an app that merely installs CORS stays same-origin.
+ */
+const CORS_DEFAULTS: HttpCorsConfig = {
+  origin: [],
+  methods: [],
+  maxAge: 86400,
+  credentials: false,
+  exposedHeaders: [],
+  allowedHeaders: [],
+  successStatus: 204,
+  preflightStop: false
+}
+
+/**
  * Kernel Middleware for adding Cross-Origin Resource Sharing (CORS) headers to HTTP responses.
  * It allows controlling how clients from different origins can access the server's resources.
  *
@@ -50,11 +74,18 @@ export class HandleCorsMiddleware {
         .configureAllowedHeaders(options, event)
 
       if (options.preflightStop === true && isNotEmpty(response)) {
+        // The handler's response is already prepared: its `Content-Type`, `ETag` and `Content-Length`
+        // describe a body this answer does not have, and the body itself would follow them onto the
+        // wire. The answer to a preflight is the status and the CORS headers, nothing else.
         response
           .addVary(this.headerVary)
           .setHeaders(this.headers)
-          .setHeader('Content-Length', '0')
+          .removeHeader(['Content-Type', 'ETag', 'Content-Length'])
+          .setContent(undefined)
           .setStatus(options.successStatus ?? 204)
+
+        // A 204 or a 304 has no `Content-Length`, as in every other response the framework prepares.
+        response.isEmpty() || response.setHeader('Content-Length', '0')
         return response
       }
     }
@@ -69,12 +100,12 @@ export class HandleCorsMiddleware {
   }
 
   /**
-   * Get the CORS options by merging the blueprint configuration with defaults.
+   * Get the CORS options: what the application configured over the defaults.
    *
    * @returns The merged CORS options.
    */
   private getOptions (): Partial<HttpCorsConfig> {
-    return { ...this.getDefaults(), ...this.blueprint.get('stone.http.cors', {}) }
+    return { ...CORS_DEFAULTS, ...this.blueprint.get<Partial<HttpCorsConfig>>('stone.http.cors', {}) }
   }
 
   /**
@@ -172,15 +203,17 @@ export class HandleCorsMiddleware {
    * @returns The middleware instance for method chaining.
    */
   private configureAllowedHeaders ({ allowedHeaders }: Partial<HttpCorsConfig>, event: IncomingHttpEvent): this {
-    if (Array.isArray(allowedHeaders) && allowedHeaders.length > 0) {
-      allowedHeaders = allowedHeaders.join(',')
-    } else {
+    // A list, or a string of comma-separated names, answers the same. Nothing configured echoes what
+    // the browser asked for, and the answer then depends on that request header.
+    let allowed = this.toList(allowedHeaders)
+
+    if (allowed === '') {
       this.addVary('Access-Control-Request-Headers')
-      allowedHeaders = event.getHeader('access-control-request-headers')
+      allowed = event.getHeader<string>('access-control-request-headers', '')
     }
 
-    if (isNotEmpty<string>(allowedHeaders) && typeof allowedHeaders === 'string') {
-      this.setHeader('Access-Control-Allow-Headers', allowedHeaders)
+    if (isNotEmpty<string>(allowed)) {
+      this.setHeader('Access-Control-Allow-Headers', allowed)
     }
 
     return this
@@ -211,13 +244,8 @@ export class HandleCorsMiddleware {
    * @returns The middleware instance for method chaining.
    */
   private configureMaxAge ({ maxAge }: Partial<HttpCorsConfig>): this {
-    const newMaxAge = String(maxAge)
-
-    if (isNotEmpty<string>(newMaxAge)) {
-      this.setHeader('Access-Control-Max-Age', newMaxAge)
-    }
-
-    return this
+    // `null` and `undefined` mean there is no max age: the header is left out, not sent as the word.
+    return maxAge === undefined || maxAge === null ? this : this.setHeader('Access-Control-Max-Age', String(maxAge))
   }
 
   /**
@@ -244,15 +272,17 @@ export class HandleCorsMiddleware {
   }
 
   /**
-   * Get the default CORS options.
+   * Turn a list option into the value of a header: a list or a string of comma-separated names, with
+   * the stray spaces and empty names removed.
    *
-   * @returns An object containing the default CORS options.
+   * @param value - The option, as the application wrote it.
+   * @returns The names joined by commas, or an empty string when there is none.
    */
-  private getDefaults (): Record<string, string | boolean> {
-    // No default origin: an unconfigured app must stay same-origin (see `configureOrigin`).
-    return {
-      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE'
-    }
+  private toList (value: string | string[] | undefined): string {
+    return (Array.isArray(value) ? value : String(value ?? '').split(','))
+      .map((name) => String(name).trim())
+      .filter((name) => name !== '')
+      .join(',')
   }
 }
 

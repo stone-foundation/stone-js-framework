@@ -441,8 +441,8 @@ export class ThrottleRouteMiddleware {
    * What this event is throttled by: the route's declaration, else the handler's, else the global rule.
    *
    * Both places are read for the same reason the contract derivation reads both: a route is the single
-   * description of itself when a router is in play, and a handler decorated with `@Throttle` is the
-   * form that needs no router at all.
+   * description of itself, and a handler decorated with `@Throttle` is the other form. This middleware is
+   * registered on the router's middleware, so both are read when the router dispatches to the handler.
    *
    * @param event - The incoming event.
    * @returns The rules to enforce, outermost first.

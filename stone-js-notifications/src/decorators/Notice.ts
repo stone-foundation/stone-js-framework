@@ -43,10 +43,10 @@ export interface NoticeOptions {
  *   notify (event, { locale }) {
  *     return {
  *       smtp: {
- *         subject: this.i18n.t('consent.subject', { lng: locale }),
- *         body: this.i18n.t('consent.body', { lng: locale, child: event.childHandle })
+ *         subject: this.i18n.t('consent.subject', { locale }),
+ *         body: this.i18n.t('consent.body', { locale, child: event.childHandle })
  *       },
- *       'in-app': { body: this.i18n.t('consent.short', { lng: locale }) }
+ *       'in-app': { body: this.i18n.t('consent.short', { locale }) }
  *     }
  *   }
  * }
