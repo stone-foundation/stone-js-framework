@@ -141,14 +141,26 @@ export const AppConfig = defineConfig((blueprint) => {
     defineStore({ name: 'tasks', state: { items: [], filter: 'all' }, perRequest: false })
   ])
 })
-=== c12 skip: fragment: a member or statement shown outside its class or file ===
-const tasks = container.make('store.tasks')
-tasks.setState({ filter: 'done' })
+=== c12 compile ===
+import type { IContainer } from '@stone-js/core'
+import type { IStore } from '@stone-js/store'
+
+interface Tasks { items: string[], filter: string }
 
 // Default: every resolution is a new store, built from the declared state.
-container.make('store.tasks') === tasks                     // false
-container.make('store.tasks').getState().filter             // 'all'
+export function defaultLifetime (container: IContainer): void {
+  const tasks = container.make<IStore<Tasks>>('store.tasks')
+  tasks.setState({ filter: 'done' })
+
+  container.make('store.tasks') === tasks                                       // false
+  container.make<IStore<Tasks>>('store.tasks').getState().filter                // 'all'
+}
 
 // With perRequest: false: the same store, for the rest of the event.
-container.make('store.tasks') === tasks                     // true
-container.make('store.tasks').getState().filter             // 'done'
+export function sharedLifetime (container: IContainer): void {
+  const tasks = container.make<IStore<Tasks>>('store.tasks')
+  tasks.setState({ filter: 'done' })
+
+  container.make('store.tasks') === tasks                                       // true
+  container.make<IStore<Tasks>>('store.tasks').getState().filter                // 'done'
+}

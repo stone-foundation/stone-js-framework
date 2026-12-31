@@ -122,6 +122,10 @@
       "lang": "js"
     },
     {
+      "type": "p",
+      "text": "The file set travels in an environment variable, <code>STONE_APP_MODULES_PATTERN</code>, which <code>stone test</code> sets to the glob the build scans. <code>createTestApp()</code> reads it when you name neither <code>modules</code>, <code>appDir</code> nor <code>pattern</code>: an option of your own always wins over the variable, and with no variable the default <code>app/**</code> applies. A suite run with a bare <code>vitest</code> therefore discovers the default folder, and can be pointed elsewhere by setting the variable yourself."
+    },
+    {
       "type": "h3",
       "id": "keeping-your-own-runner-config",
       "text": "Keeping your own runner config"

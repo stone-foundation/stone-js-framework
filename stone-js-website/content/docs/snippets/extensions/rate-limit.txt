@@ -149,8 +149,11 @@ declare function countInMyTable (key: string, limit: number, windowMs: number): 
 })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c19 skip: fragment: `countInMyTable` stands for the store the deployment already runs on ===
+=== c19 skip: framework: Config.set infers its value type from the key, so a function value is flagged under checkJs (it runs) ===
 import { defineConfig } from '@stone-js/core'
+
+// Your own store: whatever the deployment already runs on.
+const countInMyTable = async (key, limit, windowMs) => ({ allowed: true })
 
 export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.rateLimit', {
@@ -175,4 +178,17 @@ import { defineConfig } from '@stone-js/core'
 
 export const AppConfig = defineConfig((blueprint) => {
   blueprint.set('stone.rateLimit.trustedAddressHeaders', ['cloudfront-viewer-address'])
+})
+=== g01 compile ===
+import { StoneApp } from '@stone-js/core'
+import { RateLimit } from '@stone-js/rate-limit'
+
+@RateLimit({ global: { max: 600, window: 60, by: 'address' } })   // every route that says nothing else
+@StoneApp({ name: 'app' })
+export class Application {}
+=== g02 compile ===
+import { defineConfig } from '@stone-js/core'
+
+export const AppConfig = defineConfig((blueprint) => {
+  blueprint.set('stone.rateLimit.global', { max: 600, window: 60, by: 'address' })   // every route that says nothing else
 })

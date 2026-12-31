@@ -44,3 +44,25 @@ export default defineBuilderConfig({
 === c06 ===
 mkdir -p .claude/skills
 cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/
+=== m01 ===
+npx stone mcp --init --claude
+=== m02 ===
+$ npx stone mcp --init --claude
+mcp: installing for claude
+  created      .mcp.json
+  created      CLAUDE.md
+  created      .claude/skills/stone-js
+  created      .claude/skills/stone-js-adapters
+  created      .claude/skills/stone-js-routing
+mcp: 5 created
+mcp: restart your assistant session so it picks the new files up
+=== m03 ===
+npx stone check            # for a person
+npx stone check --json     # for a program: one JSON document on stdout, nothing else
+npx stone check --strict   # warnings fail the check too
+=== m04 ===
+error  STONE_CHECK_NO_ADAPTER
+  The application registers no adapter, so nothing can start it: an adapter is what turns a platform's events into Stone.js events.
+  where: stone.adapters
+  fix:   Add the adapter of the platform you run on, for example `@NodeHttp()` from `@stone-js/node-http-adapter` on the application class (or `nodeHttpAdapterBlueprint` with `define*`).
+  docs:  /docs/foundations/adapters

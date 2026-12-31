@@ -1,11 +1,11 @@
 {
   "head": {
     "title": "Security posture",
-    "description": "The defaults that make Stone.js apps hard to get wrong: stateless auth, validation at the edge, isomorphic rules, and a small trusted core."
+    "description": "What Stone.js does by default to keep an application safe, what it leaves to you, and where to change each: tokens, limits, errors, CORS, cookies, secrets and server-only code."
   },
   "eyebrow": "Frontier",
   "title": "Security posture",
-  "lead": "Security is mostly about where trust lives and how small it is. Stone.js pushes trust to the boundary and keeps the core minimal, so the safe path is also the natural one. This page collects the posture the manual already implies.",
+  "lead": "Security is mostly about where trust lives and how small it is. Stone.js pushes trust to the boundary and keeps the core minimal, so the safe path is also the natural one. This page says what the framework does by default, what it leaves to you, and where to change each. Every default stated here was observed on a running application, not read off a comment.",
   "blocks": [
     {
       "type": "h2",
@@ -23,12 +23,12 @@
         {
           "name": "Validate every input",
           "type": "validation",
-          "desc": "Put validate(...) on routes that accept input; the handler runs only on well-formed data."
+          "desc": "Declare <code>validation</code> on a route that accepts input, or put <code>validate(...)</code> in its middleware; the handler runs only on well-formed data, and a failure answers <code>422</code>."
         },
         {
           "name": "Authenticate statelessly",
           "type": "auth",
-          "desc": "Verify JWT/OAuth at the boundary; no session store to protect or leak."
+          "desc": "Verify the JWT at the boundary, with a shared secret, a public key or a JWKS address. No session store to protect or leak."
         },
         {
           "name": "Authorize isomorphically",
@@ -44,17 +44,141 @@
     },
     {
       "type": "h2",
-      "id": "secure-defaults",
-      "text": "Secure defaults"
+      "id": "what-holds-by-default",
+      "text": "What holds by default"
     },
     {
-      "type": "list",
-      "items": [
-        "<strong>Cookies</strong>: set <code>httpOnly</code>, <code>secure</code> and a strict <code>sameSite</code> on anything sensitive; better still, prefer stateless tokens.",
-        "<strong>Secrets</strong>: read from the environment through typed getters at the edge, injected inward; never hard-code them or read <code>process.env</code> in the domain.",
-        "<strong>Server-only code</strong>: keep database and secret access behind server loaders so it never ships to the browser bundle.",
-        "<strong>Response headers</strong>: add security headers (nosniff, referrer policy, CSP) as a small response middleware, once, for every route."
+      "type": "p",
+      "text": "These need no code. Each row is what a running application does when you have configured nothing about it, and the page that owns the setting."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Concern",
+        "What holds",
+        "Change it"
+      ],
+      "rows": [
+        [
+          "A token that is present",
+          "It is verified on every request, a public route included. <code>alg: none</code>, an expired token, a wrong issuer or audience and a bad signature all answer <code>401</code> with <code>Invalid or expired token.</code>. A token passed as <code>?Authorization=</code> in the query string is ignored.",
+          "<link to=\"/docs/extensions/auth\">Auth</link>"
+        ],
+        [
+          "A token and no key configured",
+          "It fails closed: the client gets <code>500 Internal Server Error</code>, never a pass. The cause is in the log.",
+          "<link to=\"/docs/extensions/auth\">Auth</link>"
+        ],
+        [
+          "No ability resolver",
+          "Nobody may do anything: with no <code>resolveAbility</code> registered, a route that asks for an ability answers <code>403</code>.",
+          "<link to=\"/docs/extensions/authorization\">Authorization</link>"
+        ],
+        [
+          "A route option whose module is off",
+          "The application refuses to start. A route that declares <code>auth</code>, <code>authz</code>, <code>validation</code>, <code>rateLimit</code> or <code>resource</code> (or carries the decorator that says the same) while the module that reads it is not enabled would otherwise run without it.",
+          "<link to=\"/docs/extensions#a-route-option-nothing-enforces\">Extensions</link>"
+        ],
+        [
+          "Request size and shape",
+          "A body over <code>100kb</code> answers <code>413</code>, more than <code>100</code> headers or <code>50</code> cookies answer <code>431</code>, before your handler runs. Uploads are off until you turn them on.",
+          "<link to=\"/docs/adapters/node-http#request-limits\">Request limits</link>"
+        ],
+        [
+          "An error you did not expect",
+          "The client gets <code>{ \"error\": \"Internal Server Error\" }</code> and nothing else: no message, no stack. The detail goes to the log.",
+          "<link to=\"/docs/essentials/errors\">Errors</link>"
+        ],
+        [
+          "A request from another origin",
+          "Nothing is allowed. No <code>Access-Control-*</code> header is sent until you install CORS, and <code>origin: '*'</code> together with <code>credentials: true</code> throws instead of sending a pair that browsers reject.",
+          "<link to=\"/docs/reference/config#cross-origin-requests-cors\">CORS</link>"
+        ],
+        [
+          "A signed cookie that was tampered with",
+          "It answers <code>400</code>. The signature is HMAC-SHA256 and is compared in constant time.",
+          "Below"
+        ],
+        [
+          "A JSONP callback",
+          "The callback name is reduced to identifier characters (<code>alert(1);foo</code> becomes <code>alert1foo</code>), the body is prefixed with <code>/**/</code> and the response carries <code>X-Content-Type-Options: nosniff</code>.",
+          "<link to=\"/docs/essentials/outgoing-response\">Outgoing response</link>"
+        ],
+        [
+          "A secret read from the environment",
+          "A typed getter throws when the variable is missing, and the error masks the value it rejected (<code>h***(20 chars)</code>).",
+          "<link to=\"/docs/essentials/environment\">Environment</link>"
+        ]
       ]
+    },
+    {
+      "type": "h2",
+      "id": "what-stays-with-you",
+      "text": "What stays with you"
+    },
+    {
+      "type": "p",
+      "text": "A default cannot decide these for your application. They are yours, and each has one place to say it."
+    },
+    {
+      "type": "h3",
+      "id": "cookies",
+      "text": "Cookies"
+    },
+    {
+      "type": "p",
+      "text": "Signing is off until you give it a secret, because a missing or short secret would sign with a key anyone can guess. Set <code>stone.http.cookie.secret</code> to a random string of at least 32 characters; a shorter one is refused rather than used. With a secret, a cookie you set is signed (its value is prefixed <code>$$s$$:</code>) and a cookie that arrives signed is verified."
+    },
+    {
+      "type": "code",
+      "snippet": "s01"
+    },
+    {
+      "type": "p",
+      "text": "Three things signing does not do. A cookie that arrives <em>without</em> the signature is read as an ordinary cookie: a client can send <code>sid=abc</code> and the handler sees <code>abc</code>, secret or not. So never take a cookie for trusted because a secret exists: keep what must not be forged in a signed token, and treat a cookie value as input unless you checked it against your own record. Signing does not hide the value, which anyone can read. And a cookie carries no attribute you did not give it: no <code>httpOnly</code>, no <code>secure</code>, no <code>sameSite</code>. Say them once for every cookie in <code>stone.http.cookie.options</code>, as <link to=\"/docs/essentials/cookies#options-for-every-cookie\">Cookies</link> shows."
+    },
+    {
+      "type": "h3",
+      "id": "response-headers",
+      "text": "Response headers"
+    },
+    {
+      "type": "p",
+      "text": "Stone.js sets no security header of its own on an ordinary response. Add them once, as a middleware on the kernel pipeline, so that every response the kernel produces carries them, an error response included:"
+    },
+    {
+      "type": "codetabs",
+      "decl": "s02",
+      "imp": "s03",
+      "file": "security-headers"
+    },
+    {
+      "type": "p",
+      "text": "A request refused before the kernel runs (a <code>413</code> for a body that is too large, a <code>431</code> for too many headers or cookies) does not go through your middleware, and so does not carry these headers. If a gateway or a CDN sits in front of the application, set them there as well."
+    },
+    {
+      "type": "h3",
+      "id": "server-only-code",
+      "text": "Server-only code"
+    },
+    {
+      "type": "p",
+      "text": "A server loader runs on the server for the first request, and <strong>also in the browser</strong> when the user navigates on the client (see <link to=\"/docs/frontend/data\">Data loading</link>). Putting a database call in a loader therefore does not keep it out of the browser bundle. What does is naming the module in <code>browser.excludedModules</code> of <code>stone.config.mjs</code>: the build then replaces what the browser would import from it with an empty object."
+    },
+    {
+      "type": "code",
+      "snippet": "s04",
+      "file": "stone.config.mjs"
+    },
+    {
+      "type": "p",
+      "text": "Your list is added to the one the CLI already carries (<code>@stone-js/http-core</code>, <code>@stone-js/filesystem</code>, <code>@stone-js/node-cli-adapter</code>, <code>@stone-js/node-http-adapter</code>, <code>@stone-js/aws-lambda-http-adapter</code>), it does not replace it. Keep secrets out of the bundle the same way: a value the browser may read goes in <code>.env.public</code>, and nothing else does (<link to=\"/docs/blueprint/build#public-variables-for-the-browser\">Public variables for the browser</link>)."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "Not set for you",
+      "body": "The <code>401</code> of the auth module carries no <code>WWW-Authenticate</code> header, and the health and version routes of <code>@stone-js/telemetry</code> are public. Both are choices to make, not defects: add the header from an error handler if your clients expect it, and put the telemetry routes behind your gateway or turn them off (<link to=\"/docs/extensions/telemetry\">Telemetry</link>)."
     },
     {
       "type": "h2",

@@ -29,14 +29,29 @@ export const taskResource = defineResource({
     // no ownerId, no internal flags: the schema is the contract, in both directions.
   })
 })
-=== c04 skip: fragment: a member or statement shown outside its class or file ===
-constructor ({ comments }) {
-  super()
-  this.comments = comments
-}
+=== c04 compile ===
+import { z } from 'zod'
+import { ApiResource, Resource } from '@stone-js/resources'
 
-async data (task: Task) {
-  return { ...task, commentCount: await this.comments.countFor(task.id) }
+interface Task { id: number, title: string }
+interface Comments { countFor: (taskId: number) => Promise<number> }
+
+@ApiResource('task')
+export class TaskResource extends Resource<Task> {
+  private readonly comments: Comments
+
+  constructor ({ comments }: { comments: Comments }) {
+    super()
+    this.comments = comments
+  }
+
+  schema () {
+    return z.object({ id: z.number(), title: z.string(), commentCount: z.number() })
+  }
+
+  async data (task: Task) {
+    return { ...task, commentCount: await this.comments.countFor(task.id) }
+  }
 }
 === c06 compile ===
 import { z } from 'zod'
@@ -58,9 +73,21 @@ class MyAccountResource extends Resource<Account, ResourceOutput, IncomingHttpEv
     return { ...account, email: context.principal?.actorId === account.id ? account.email : undefined }
   }
 }
-=== c07 skip: fragment: a member or statement shown outside its class or file ===
-fragments () {
-  return { summary: z.object({ id: z.number(), title: z.string() }) }
+=== c07 compile ===
+import { z } from 'zod'
+import { ApiResource, Resource } from '@stone-js/resources'
+
+interface Task { id: number, title: string }
+
+@ApiResource('task')
+export class TaskResource extends Resource<Task> {
+  schema () {
+    return z.object({ id: z.number(), title: z.string(), body: z.string().optional() })
+  }
+
+  fragments () {
+    return { summary: z.object({ id: z.number(), title: z.string() }) }
+  }
 }
 
 // GET /tasks?view=summary
@@ -71,14 +98,25 @@ import { StoneApp } from '@stone-js/core'
 @Resources({ params: { fragment: 'only' }, onViolation: 'throw' })
 @StoneApp({ name: 'my-app' })
 export class Application {}
-=== c09 skip: fragment: a member or statement shown outside its class or file ===
-const one = await taskResource.item(task)
-const many = await taskResource.collection(tasks)
-const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }
-=== c12 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c09 compile ===
+import type { IResource } from '@stone-js/resources'
+
+interface Task { id: number, title: string }
+
+// A resource declared with defineResource, or a class resource resolved from the container.
+export async function shapeTasks (taskResource: IResource<Task>, task: Task, tasks: Task[]) {
+  const one = await taskResource.item(task)
+  const many = await taskResource.collection(tasks)
+  const page = await taskResource.response(tasks, {}, { total: 120 })   // { data, meta }
+  return { one, many, page }
+}
+=== c12 compile ===
 import { ApiResource, Resource } from '@stone-js/resources'
 
 interface Account { id: number, name: string }
+
+// Your own loader: any asynchronous way of getting a schema.
+declare function loadSchema (name: string): Promise<any>
 
 @ApiResource('account')
 export class AccountResource extends Resource<Account> {
@@ -86,8 +124,11 @@ export class AccountResource extends Resource<Account> {
     return await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
   }
 }
-=== c13 skip: fragment: `loadSchema` stands for any asynchronous way of getting a schema ===
+=== c13 compile ===
 import { defineResource } from '@stone-js/resources'
+
+// Your own loader: any asynchronous way of getting a schema.
+const loadSchema = async (name) => ({ name })
 
 export const accountResource = defineResource({
   schema: async () => await loadSchema('account')   // shaped at run time, left out of the OpenAPI document
