@@ -14,8 +14,6 @@ async function boot (container: Container, stone: Record<string, unknown>): Prom
 }
 
 describe('a store the application builds itself', () => {
-  afterEach(() => { CacheManager.setInstance(undefined) })
-
   it('is declared with a factory next to the others, and built on first use with its config and the container', async () => {
     const mine: CacheStore = MemoryCacheStore.create({ name: 'mine' })
     const factory = vi.fn((_config: unknown, _container: unknown) => mine)

@@ -15,8 +15,6 @@ async function boot (container: Container, stone: Record<string, unknown>): Prom
 }
 
 describe('a queue connection the application builds itself', () => {
-  afterEach(() => { QueueManager.setInstance(undefined); JobRegistry.setInstance(undefined) })
-
   it('is declared with a factory next to the others, and built on first use with its config and the container', async () => {
     const mine: QueueConnection = MemoryQueue.create({ name: 'mine' })
     const factory = vi.fn((_config: unknown, _container: unknown) => mine)
