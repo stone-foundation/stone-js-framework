@@ -20,7 +20,7 @@
       "type": "callout",
       "kind": "note",
       "title": "It can sit next to @Routing()",
-      "body": "An application may declare both. The kernel then gets one handler that reads the routing key first: an event that carries a key goes to the key router, and every other event, an HTTP request for instance, goes to the path router. One service can therefore answer HTTP and a realtime gateway. With both declared, an event without a key is never refused by <code>strict</code>: it is a path request, and the path router answers it. Tree-shaking keeps the full router out of the bundle when only <code>@KeyRouting()</code> is present."
+      "body": "An application may declare both. The kernel then gets one handler that reads the routing key first: an event that carries a key goes to the key router, and every other event, an HTTP request for instance, goes to the path router. One service can therefore answer HTTP and a realtime gateway. With both declared, an event without a key is never refused by <code>strict</code>: it is a path request, and the path router answers it. Tree-shaking keeps the full router out of the bundle when only <code>@KeyRouting()</code> is present. What does not work is an HTTP adapter with <code>@KeyRouting()</code> alone: it would route keyed events and drop every HTTP request, so the application stops at start with a <code>KeyRoutingError</code> that tells you to add <code>@Routing()</code> or to remove the HTTP adapter."
     },
     {
       "type": "h2",
