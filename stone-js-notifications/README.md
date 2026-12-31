@@ -95,10 +95,10 @@ export class ConsentNeeded {
   notify (event, { locale, recipient }) {
     return {
       smtp: {
-        subject: this.i18n.t('consent.subject', { lng: locale }),
-        body: this.i18n.t('consent.body', { lng: locale, child: event.childHandle })
+        subject: this.i18n.t('consent.subject', { locale }),
+        body: this.i18n.t('consent.body', { locale, child: event.childHandle })
       },
-      'in-app': { body: this.i18n.t('consent.short', { lng: locale }) }
+      'in-app': { body: this.i18n.t('consent.short', { locale }) }
     }
   }
 
@@ -139,8 +139,14 @@ no reason to know whether that goes by mail or by text.
 ## Tell someone something
 
 ```ts
+import type { Notifier } from '@stone-js/notifications'
+
 export class GuardianshipService {
-  constructor (private readonly notifier) {}
+  private readonly notifier: Notifier
+
+  constructor ({ notifier }: { notifier: Notifier }) {
+    this.notifier = notifier
+  }
 
   async invite (guardianId: string, child: string) {
     await this.notifier.notify(guardianId, 'guardianship.consent_needed', { child })

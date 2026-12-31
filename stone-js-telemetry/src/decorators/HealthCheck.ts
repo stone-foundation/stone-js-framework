@@ -19,7 +19,8 @@ import { addBlueprint, classDecoratorLegacyWrapper, ClassType, SERVICE_KEY, setM
  * ```ts
  * @HealthCheck('database')
  * export class DatabaseCheck {
- *   constructor (private readonly db: Database) {}
+ *   private readonly db: Database
+ *   constructor ({ db }: { db: Database }) { this.db = db }
  *   async check (): Promise<boolean> { return await this.db.ping() }
  * }
  * ```

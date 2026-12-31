@@ -212,6 +212,7 @@ describe('Router', () => {
   it('should dispatch() an event and return response', async () => {
     const route = {
       bind: vi.fn(),
+      captureParams: vi.fn(),
       setDispatchers: vi.fn().mockReturnThis(),
       setResolver: vi.fn().mockReturnThis(),
       run: vi.fn().mockResolvedValue('done')
@@ -224,12 +225,14 @@ describe('Router', () => {
 
     expect(response).toBe('done')
     expect(event.setRouteResolver).toHaveBeenCalled()
+    expect(route.captureParams).toHaveBeenCalledWith(event)
     expect(route.bind).toHaveBeenCalledWith(event)
   })
 
   it('should dispatch to a named route using respondWithRouteName()', async () => {
     const route = {
       bind: vi.fn(),
+      captureParams: vi.fn(),
       setDispatchers: vi.fn().mockReturnThis(),
       setResolver: vi.fn().mockReturnThis(),
       run: vi.fn().mockResolvedValue('ok')

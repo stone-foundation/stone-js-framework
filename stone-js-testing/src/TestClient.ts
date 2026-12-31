@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers'
 import { IncomingEvent, OutgoingResponse } from '@stone-js/core'
 
 /**
@@ -79,12 +80,21 @@ export class TestClient {
   /**
    * Dispatch an event and resolve with the outgoing response.
    *
+   * Each call gives the event loop one turn before it dispatches. The dispatch is a chain of
+   * promises with no macrotask boundary, so a loop of `await send()` would otherwise never return to
+   * the event loop: a timer would not fire until the loop was over, and a test worker that cannot
+   * answer its parent's pings can be killed as unresponsive. The turn costs a few tens of microseconds.
+   *
    * @param event - The incoming event (build one with the factories).
    * @returns The outgoing response, with `json()` for reading the body as data.
    */
   async send<ResponseType extends OutgoingResponse = OutgoingResponse> (
     event: IncomingEvent
   ): Promise<TestResponse<ResponseType>> {
+    // The `setImmediate` of `node:timers`, not the global one: a suite under `vi.useFakeTimers()`
+    // has the global replaced, and a client waiting on a fake clock never resolves.
+    await new Promise<void>((resolve) => { setImmediate(resolve) })
+
     return withReaders(await this.dispatch(event) as ResponseType)
   }
 }

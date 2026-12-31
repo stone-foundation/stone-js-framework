@@ -34,6 +34,9 @@ import {
 
 const OK: RawWsResponse = { statusCode: 200 }
 
+/** The kernel a socket event is run through. */
+type EventHandler = AdapterEventHandlerType<IncomingEvent, OutgoingResponse>
+
 /**
  * AWS API Gateway WebSocket adapter for Stone.js.
  *
@@ -53,8 +56,6 @@ IncomingEventOptions,
 OutgoingResponse,
 ApiGatewayWsAdapterContext
 > {
-  private resolvedStore?: ConnectionStore
-
   /**
    * Create an ApiGatewayWsAdapter.
    *
@@ -93,29 +94,56 @@ ApiGatewayWsAdapterContext
   /**
    * Route one API Gateway WebSocket event by its lifecycle type.
    *
+   * The application is initialized first, once for this invocation, because everything the adapter does
+   * with the realtime module depends on what that initialization publishes. A Lambda container that has
+   * just started has no realtime manager until then: a connection written to the store before it was
+   * dropped without a trace, and so was every subscription, cancellation and `$disconnect` that happened
+   * to be the first event its container saw.
+   *
    * @param event - The raw event.
    * @param context - The Lambda execution context.
    * @returns The raw response (an ack for API Gateway).
+   * @throws When the application cannot initialize (no event handler, a provider that fails to register):
+   * the invocation fails, instead of acknowledging an event nothing was done with.
    */
   protected async eventListener (event: ApiGatewayWsEvent, context: LambdaContext): Promise<RawWsResponse> {
-    this.useEndpoint(event)
+    const eventHandler = await this.initialize(event)
 
     const connection: Connection = { id: event.requestContext.connectionId }
 
     switch (event.requestContext.eventType) {
       case CONNECT:
         await this.store()?.add(connection)
-        await this.dispatch(context, connection, KEY_CONNECT)
+        await this.dispatch(context, connection, KEY_CONNECT, undefined, eventHandler)
         return OK
       case DISCONNECT:
         await this.store()?.remove(connection.id)
-        await this.dispatch(context, connection, KEY_DISCONNECT)
+        await this.dispatch(context, connection, KEY_DISCONNECT, undefined, eventHandler)
         return OK
       case MESSAGE:
-        return await this.handleMessage(event, context, connection)
+        return await this.handleMessage(event, context, connection, eventHandler)
       default:
         return OK
     }
+  }
+
+  /**
+   * Initialize the application for one invocation, and point the broadcaster at its endpoint.
+   *
+   * The kernel built here is the one every event of the invocation runs through, and it is discarded with
+   * it: nothing of it is kept for the next invocation, whose own initialization publishes its own realtime
+   * manager. What outlives an invocation is what the store holds, which is the driver's. The endpoint is
+   * set on the broadcaster of the manager this initialization has just published, the one a gateway
+   * broadcasts through: set earlier, it reached the previous invocation's broadcaster, or none at all.
+   *
+   * @param event - The raw event.
+   * @returns The initialized kernel.
+   */
+  protected async initialize (event: ApiGatewayWsEvent): Promise<EventHandler> {
+    const eventHandler = this.resolveEventHandler()
+    await this.executeEventHandlerHooks('onInit', eventHandler)
+    this.useEndpoint(event)
+    return eventHandler
   }
 
   /**
@@ -124,31 +152,37 @@ ApiGatewayWsAdapterContext
    * @param event - The raw event.
    * @param context - The Lambda execution context.
    * @param connection - The connection.
+   * @param eventHandler - The kernel initialized for this invocation.
    * @returns The raw response.
    */
-  protected async handleMessage (event: ApiGatewayWsEvent, context: LambdaContext, connection: Connection): Promise<RawWsResponse> {
+  protected async handleMessage (
+    event: ApiGatewayWsEvent,
+    context: LambdaContext,
+    connection: Connection,
+    eventHandler?: EventHandler
+  ): Promise<RawWsResponse> {
     const frame = parseFrame(event.body)
 
     if (frame === undefined) {
-      await this.dispatch(context, connection, KEY_ERROR, new ApiGatewayWsAdapterError('Malformed WebSocket frame.'))
+      await this.dispatch(context, connection, KEY_ERROR, new ApiGatewayWsAdapterError('Malformed WebSocket frame.'), eventHandler)
       return { statusCode: 400 }
     }
 
     if (frame.type === 'subscribe' && typeof frame.channel === 'string') {
       await this.store()?.subscribe(connection.id, frame.channel)
-      await this.dispatch(context, connection, KEY_SUBSCRIBE, frame.channel)
+      await this.dispatch(context, connection, KEY_SUBSCRIBE, frame.channel, eventHandler)
       return OK
     }
 
     if (frame.type === 'unsubscribe' && typeof frame.channel === 'string') {
       await this.store()?.unsubscribe(connection.id, frame.channel)
-      await this.dispatch(context, connection, KEY_UNSUBSCRIBE, frame.channel)
+      await this.dispatch(context, connection, KEY_UNSUBSCRIBE, frame.channel, eventHandler)
       return OK
     }
 
-    await this.dispatch(context, connection, KEY_MESSAGE, frame)
+    await this.dispatch(context, connection, KEY_MESSAGE, frame, eventHandler)
     if (typeof frame.channel === 'string' && typeof frame.event === 'string') {
-      await this.dispatch(context, connection, eventKey(frame.channel, frame.event), frame.payload)
+      await this.dispatch(context, connection, eventKey(frame.channel, frame.event), frame.payload, eventHandler)
     }
 
     return OK
@@ -161,9 +195,17 @@ ApiGatewayWsAdapterContext
    * @param connection - The connection.
    * @param key - The routing key (a lifecycle key or `event:<channel>:<event>`).
    * @param payload - The payload carried to the handler.
+   * @param initialized - The kernel initialized for this invocation. Without one, the event is run through
+   * a kernel initialized for it alone.
    * @returns The raw response.
    */
-  protected async dispatch (context: LambdaContext, connection: Connection, key: string, payload?: unknown): Promise<RawWsResponse> {
+  protected async dispatch (
+    context: LambdaContext,
+    connection: Connection,
+    key: string,
+    payload?: unknown,
+    initialized?: EventHandler
+  ): Promise<RawWsResponse> {
     const incomingEventBuilder = AdapterEventBuilder.create<IncomingEventOptions, IncomingEvent>({
       resolver: (options) => IncomingEvent.create(options)
     })
@@ -182,11 +224,13 @@ ApiGatewayWsAdapterContext
       executionContext: context
     }
 
-    let eventHandler: AdapterEventHandlerType<IncomingEvent, OutgoingResponse> | undefined
+    let eventHandler: EventHandler | undefined = initialized
 
     try {
-      eventHandler = this.resolveEventHandler()
-      await this.executeEventHandlerHooks('onInit', eventHandler)
+      if (eventHandler === undefined) {
+        eventHandler = this.resolveEventHandler()
+        await this.executeEventHandlerHooks('onInit', eventHandler)
+      }
       return await this.sendEventThroughDestination(adapterContext, eventHandler)
     } catch (error: any) {
       const builder = await this.handleError(error, adapterContext)
@@ -196,6 +240,9 @@ ApiGatewayWsAdapterContext
 
   /**
    * Point the broadcaster at this event's management endpoint (when it supports it).
+   *
+   * It targets the realtime manager that is published when it runs, so it runs once the application has
+   * initialized.
    *
    * @param event - The raw event.
    */
@@ -210,13 +257,12 @@ ApiGatewayWsAdapterContext
   /**
    * The shared connection store the broadcaster reads, if realtime is enabled.
    *
+   * Read from the manager published by the initialization of the invocation in progress, every time it
+   * is asked: the adapter keeps no store of its own from one event to the next.
+   *
    * @returns The store, or `undefined`.
    */
   protected store (): ConnectionStore | undefined {
-    if (this.resolvedStore !== undefined) { return this.resolvedStore }
-    const manager = RealtimeManager.getInstance()
-    if (manager === undefined) { return undefined }
-    this.resolvedStore = (manager.connection() as { store?: ConnectionStore }).store
-    return this.resolvedStore
+    return (RealtimeManager.getInstance()?.connection() as { store?: ConnectionStore } | undefined)?.store
   }
 }

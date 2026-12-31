@@ -2,10 +2,11 @@ import { EnvError } from './EnvError'
 import { Options } from './declarations'
 import { email, safeParse, string, pipe, number, ip, url } from 'valibot'
 
-/**
- * Env module to manage environment variables.
- */
-let envCache: Record<string, any> = {}
+// Env module to manage environment variables.
+//
+// Nothing is kept between two reads: every read goes to the environment. A module-level cache is
+// process state, and two applications booted in one process (two test apps, a dev server that
+// reloads) would each read the environment of the first.
 
 /**
  * Get the specified env variable value.
@@ -249,19 +250,10 @@ export function getObject (key: string, options: Options | Record<string, any>):
 export function getObject (key: string, options?: Options | Record<string, any>): Record<string, any> | undefined {
   return custom(
     key,
-    (_key, value, opts) => {
+    (key, value, opts) => {
       const output = value !== undefined
         ? Object.fromEntries(
-          value.split(opts.separator ?? ',').map((v: string) => {
-            const [k, w] = v.split(':').map((w: string) => w.trim())
-            let parsedValue: string | number | boolean = w
-            const schema = pipe(number())
-            const result = safeParse(schema, Number(w))
-
-            if (w !== undefined && result.success) parsedValue = Number(w)
-            if (['true', 'false', '1', '0'].includes(w.toLowerCase())) parsedValue = ['true', '1'].includes(w.toLowerCase())
-            return [k, parsedValue]
-          })
+          value.split(opts.separator ?? ',').map((entry: string) => parsePair(key, entry))
         )
         : undefined
 
@@ -342,28 +334,30 @@ export function getEnum (key: string, enums: string[] | Options, defaultValue: s
  * @returns The value as an enum.
  */
 export function getEnum (key: string, enums: string[] | Options = [], defaultValue?: string, options?: Options): string | undefined {
-  options = options ?? {}
+  // Never mutate the caller's objects: work on a copy.
+  let resolved: Options = { ...options }
 
   if (Array.isArray(enums)) {
-    options.enums = enums
-    options.default = defaultValue
-    options.optional = defaultValue !== undefined
+    resolved = { ...resolved, enums, default: defaultValue, optional: defaultValue !== undefined }
   } else if (typeof enums === 'object') {
-    options = enums
+    resolved = { ...enums }
   }
 
-  options.enums ??= []
+  resolved.enums ??= []
 
   return custom(
     key,
     (key, value: string | undefined, opts) => {
-      if (opts.optional === false && (value === undefined || opts.enums?.includes(value) !== true)) {
+      // The enumeration holds whether or not a default is given: the default answers a variable that
+      // is not set, it never excuses a value that is set and not one of the values. (A variable that is
+      // not set and has no default never reaches here: custom() has already refused it as required.)
+      if (value !== undefined && opts.enums?.includes(value) !== true) {
         throw new EnvError(`Value for ${key} must be one of: ${String(opts.enums)}. Received: ${maskValue(value)}`)
       }
 
       return value ?? opts.default
     },
-    options
+    resolved
   )
 }
 
@@ -501,30 +495,48 @@ export function getHost (key: string, options?: Options | string): string | unde
  * @returns The validated value of the environment variable.
  */
 export function custom<T = any> (key: string, validator: (key: string, value: string | undefined, options: Options) => T, options?: Options | T): T {
-  // Cache per (key, accessor-type): the validator source is stable per accessor, so
-  // get('PORT') (string) and getNumber('PORT') (number) never share a cache entry.
-  const cacheKey = `${key} ${validator.toString()}`
-  const cachedValue = envCache[cacheKey]
-
-  if (cachedValue !== undefined) {
-    return cachedValue
-  }
+  options = normalizeOptions(options)
 
   const value = getEnv(key)
-
-  options = normalizeOptions(options)
 
   if (options.optional === false && isEmpty(value)) {
     throw new EnvError(`Value for ${key} is required.`)
   }
 
-  const validatedValue = validator(key, value, options)
+  return validator(key, value, options)
+}
 
-  if (validatedValue !== undefined) {
-    envCache[cacheKey] = validatedValue
+/**
+ * Read one `key:value` entry of an object variable.
+ *
+ * The entry is cut at its first colon only, so a value may hold colons itself (`url:https://host:8080`,
+ * `db:localhost:5432`). An empty value stays an empty string. Only `true` and `false` (any case) become
+ * booleans and any other number becomes a number, so `1` and `0` stay numbers. An entry without a colon
+ * is refused.
+ *
+ * @param key - The environment variable key, for the error message.
+ * @param entry - One entry of the variable, as split by the separator.
+ * @returns The `[key, value]` pair.
+ * @throws EnvError when the entry has no colon.
+ */
+function parsePair (key: string, entry: string): [string, string | number | boolean] {
+  const colon = entry.indexOf(':')
+
+  if (colon === -1) {
+    throw new EnvError(`Value for ${key} must be a list of key:value pairs, received entry: ${maskValue(entry.trim())}`)
   }
 
-  return validatedValue
+  const name = entry.slice(0, colon).trim()
+  const raw = entry.slice(colon + 1).trim()
+  const lowered = raw.toLowerCase()
+
+  if (raw === '') return [name, raw]
+  if (lowered === 'true') return [name, true]
+  if (lowered === 'false') return [name, false]
+
+  const parsed = Number(raw)
+
+  return [name, safeParse(pipe(number()), parsed).success ? parsed : raw]
 }
 
 /**
@@ -611,10 +623,13 @@ export function isTesting (): boolean {
 /**
  * Clear the environment variable cache.
  *
- * @returns The Env class.
+ * There is no cache any more: every read goes to the environment, so there is nothing to clear. The
+ * function stays exported so that code written for the earlier versions keeps working, and does nothing.
+ *
+ * @deprecated Reads are no longer cached. Remove the call.
  */
 export function clearCache (): void {
-  envCache = {}
+  // Nothing to clear: no value is kept between two reads.
 }
 
 /**

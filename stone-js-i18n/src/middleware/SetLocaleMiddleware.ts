@@ -16,6 +16,15 @@ interface RouterLike {
 }
 
 /**
+ * A response that can announce the request headers it depends on to caches. The HTTP response of
+ * `@stone-js/http-core` is one (`addVary` merges into any `Vary` already set); any other response is
+ * left alone, so i18n stays platform-agnostic.
+ */
+interface VaryAware {
+  addVary?: (field: string) => unknown
+}
+
+/**
  * Kernel middleware that resolves the request locale and scopes i18n to it.
  *
  * Resolution: a path-based locale via the router (a `:lang` route param) when a `param` is
@@ -28,6 +37,11 @@ interface RouterLike {
  * translates in the caller's language: an injected `{ i18n }`, the `i18next` binding, the helpers. That
  * is sound here and would not be in a framework with a long-lived container, because Stone.js builds
  * the kernel and its container per event: the instance being moved belongs to this request only.
+ *
+ * A locale that may have been negotiated from `Accept-Language` makes the response depend on that
+ * header, so an HTTP response carries `Vary: Accept-Language` (merged into any `Vary` already set):
+ * without it a shared cache (a CDN, a reverse proxy) stores the first caller's language under the URL
+ * and serves it to everyone. A locale carried by the route (`param`) does not vary with the header.
  */
 export class SetLocaleMiddleware {
   private readonly i18n: I18nManager
@@ -71,7 +85,8 @@ export class SetLocaleMiddleware {
    * @returns The outgoing response.
    */
   async handle (event: IncomingEvent, next: NextMiddleware<IncomingEvent, OutgoingResponse>): Promise<OutgoingResponse> {
-    const locale = await this.localeFromRoute(event) ??
+    const routeLocale = await this.localeFromRoute(event)
+    const locale = routeLocale ??
       resolveLocale(event as LocaleAwareEvent, this.options) ??
       this.configuredLocale
 
@@ -90,7 +105,31 @@ export class SetLocaleMiddleware {
     // Still a bound clone on the event: it needs no ambient state at all, which is what keeps a page
     // rendered off the event correct even if something later moves the instance.
     event.setMetadataValue('i18n', this.i18n.forLocale(locale))
-    return await next(event)
+
+    const response = await next(event)
+
+    if (routeLocale === undefined && this.mayNegotiateAcceptLanguage(event)) {
+      (response as VaryAware).addVary?.('Accept-Language')
+    }
+
+    return response
+  }
+
+  /**
+   * Whether the locale of this event may have been read from `Accept-Language`: the negotiation is
+   * on, there are supported locales to negotiate against, and the event can read the header.
+   *
+   * It does not matter whether the header was present or whether it won over a cookie or a query
+   * parameter: the answer could have been different for another header, and that is what a cache must
+   * be told.
+   *
+   * @param event - The incoming event.
+   * @returns True when the response depends on `Accept-Language`.
+   */
+  private mayNegotiateAcceptLanguage (event: IncomingEvent): boolean {
+    return this.options.acceptLanguage !== false &&
+      (this.options.locales?.length ?? 0) > 0 &&
+      typeof (event as LocaleAwareEvent).acceptsLanguages === 'function'
   }
 
   /**

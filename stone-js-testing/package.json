@@ -104,7 +104,8 @@
   },
   "dependencies": {
     "@stone-js/filesystem": "workspace:*",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "esbuild": "^0.25.0 || ^0.27.0 || ^0.28.0"
   },
   "peerDependenciesMeta": {
     "@stone-js/browser-core": {

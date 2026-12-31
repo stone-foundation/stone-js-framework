@@ -64,7 +64,7 @@ export const uriRegex = (options: RegexPatternOptions, flags: string = 'i'): Reg
   const counter = { value: 0 }
   const domainConstraint = getDomainConstraints(options)
   /* v8 ignore next -- `buildDomainPattern` always yields a string for a parsed domain (suffix is mandatory); the `?? ''` is a type guard. @preserve */
-  const domain = domainConstraint === undefined ? '' : (buildDomainPattern(domainConstraint, nextGroupName(domainConstraint, counter)) ?? '')
+  const domain = domainConstraint === undefined ? '' : withOptionalPort(buildDomainPattern(domainConstraint, nextGroupName(domainConstraint, counter)) ?? '')
   const strictTrailingSlash = options.path.endsWith('/') ? '/' : ''
   const trailingSlash = options.strict === true ? strictTrailingSlash : '/?'
   const path = getSegmentsConstraints(options)
@@ -119,7 +119,23 @@ export const domainRegex = (options: RegexPatternOptions, flags: string = 'i'): 
   const constraint = getDomainConstraints(options)
   /* v8 ignore next 2 -- with `options.domain` defined, `getDomainConstraints` always returns a constraint and `buildDomainPattern` always a string; both guards are unreachable in practice. @preserve */
   const pattern = constraint === undefined ? undefined : buildDomainPattern(constraint, nextGroupName(constraint, { value: 0 }))
-  return pattern !== undefined ? new RegExp(`^${pattern}$`, flags) : undefined
+  return pattern !== undefined ? new RegExp(`^${withOptionalPort(pattern)}$`, flags) : undefined
+}
+
+/**
+ * Lets a domain pattern match a host that carries a port, unless the pattern names one itself.
+ *
+ * A host is received as `acme.example.com:3000` whenever the port is not the scheme's default, which
+ * is every request a development server serves. The port is where the application listens, not
+ * which tenant or site the request is for, so `domain: '{tenant}.example.com'` must hold on every
+ * port; otherwise a host constraint matches in production and nowhere else. A pattern that spells a
+ * port out (`{tenant}.localhost:3000`) is left alone and matches that port only.
+ *
+ * @param pattern - The domain pattern, as built by `buildDomainPattern`.
+ * @returns The pattern, with an optional port when it names none.
+ */
+const withOptionalPort = (pattern: string): string => {
+  return /:\d+$/.test(pattern) ? pattern : `${pattern}(?::\\d+)?`
 }
 
 /**
@@ -144,12 +160,29 @@ const nextGroupName = (constraint: Partial<RouteSegmentConstraint> | undefined, 
  */
 export const buildDomainPattern = (constraint?: Partial<RouteSegmentConstraint>, name?: string): string | undefined => {
   if (constraint?.param === undefined) {
-    return constraint?.suffix
+    return constraint?.suffix === undefined ? undefined : literalHost(constraint.suffix)
   }
   const group = capture(stringifyRegex(constraint.rule, DOMAIN_DEFAULT_RULE), name)
   return constraint.optional === true
-    ? `${group}?${String(constraint.suffix)}`
-    : `${group}${String(constraint.suffix)}`
+    ? `${group}?${literalHost(String(constraint.suffix))}`
+    : `${group}${literalHost(String(constraint.suffix))}`
+}
+
+/**
+ * Turns the static part of a domain constraint into a regex source.
+ *
+ * A domain is a host name, not a pattern: every character is literal, so the dots of
+ * `example.com` are dots. Left as regex syntax, `.` matched any character and
+ * `admin.example.com` also matched `admin-example.com`, a host anyone can register.
+ *
+ * The port is not handled here: {@link withOptionalPort} lets a pattern hold on every port unless it
+ * names one.
+ *
+ * @param suffix - The static text that follows the (optional) parameter.
+ * @returns The regex source matching that text, character for character.
+ */
+const literalHost = (suffix: string): string => {
+  return suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**
