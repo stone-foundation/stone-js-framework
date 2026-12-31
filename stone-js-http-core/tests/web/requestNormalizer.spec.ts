@@ -1,3 +1,4 @@
+import { BodyLimitError } from '../../src/errors/BodyLimitError'
 import {
   DEFAULT_IP_HEADERS,
   headersToRecord,
@@ -148,5 +149,88 @@ describe('a Web request, normalized', () => {
     expect(normalized.rawQueryString).toBe('a=1')
     expect(normalized.rawBody).toBe('hello')
     expect(normalized.headers['content-type']).toBe('text/plain')
+  })
+})
+
+describe('the size of a Web request body', () => {
+  const post = (body: BodyInit, headers: Record<string, string> = {}): Request =>
+    new Request('https://api.test/upload', { method: 'POST', body, headers, duplex: 'half' } as RequestInit)
+
+  it('is read in full when it is within the limit', async () => {
+    expect(await readRawBody(post('hello', { 'content-type': 'text/plain' }), 5)).toBe('hello')
+    expect(await readRawBody(post(new Uint8Array([1, 2, 3]), { 'content-type': 'image/png' }), 3)).toEqual(new Uint8Array([1, 2, 3]))
+  })
+
+  it('is read in full, whatever its length, when there is no limit', async () => {
+    expect(await readRawBody(post('x'.repeat(1000), { 'content-type': 'text/plain' }))).toHaveLength(1000)
+  })
+
+  it('is refused by its content-length before a byte of it is read', async () => {
+    const request = post('hi', { 'content-length': '999' })
+    const read = vi.spyOn(request, 'arrayBuffer')
+
+    await expect(readRawBody(request, 10)).rejects.toBeInstanceOf(BodyLimitError)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('is refused as soon as the chunks read are more than the limit, and the stream is cancelled', async () => {
+    let cancelled = false
+    const stream = new ReadableStream<Uint8Array>({
+      pull (controller) { controller.enqueue(new Uint8Array(1024)) },
+      cancel () { cancelled = true }
+    })
+
+    const refusal = await readRawBody(post(stream), 3000).catch(error => error)
+
+    expect(refusal).toBeInstanceOf(BodyLimitError)
+    expect(refusal.statusCode).toBe(413)
+    expect(refusal.maximum).toBe(3000)
+    expect(cancelled).toBe(true)
+  })
+
+  it('is refused after it was read when the runtime gives no stream to count while reading', async () => {
+    const webShaped = {
+      url: 'https://api.test/',
+      method: 'POST',
+      body: 'x',
+      headers: { get: () => null, forEach: () => {} },
+      arrayBuffer: async () => new Uint8Array(20).buffer as ArrayBuffer
+    }
+
+    await expect(readRawBody(webShaped, 10)).rejects.toBeInstanceOf(BodyLimitError)
+    await expect(normalizeWebRequest(webShaped, DEFAULT_IP_HEADERS, 10)).rejects.toBeInstanceOf(BodyLimitError)
+    expect((await normalizeWebRequest(webShaped, DEFAULT_IP_HEADERS, 20)).rawBody).toHaveLength(20)
+  })
+
+  it('treats a stream that ends without a value as an empty body', async () => {
+    const empty = new ReadableStream<Uint8Array>({ start (controller) { controller.close() } })
+
+    expect(await readRawBody(post(empty), 10)).toBeUndefined()
+  })
+
+  it('counts a chunk that carries no bytes as none', async () => {
+    const reads = [{ done: false, value: undefined }, { done: false, value: new Uint8Array([104, 105]) }, { done: true }]
+    const webShaped = {
+      url: 'https://api.test/',
+      method: 'POST',
+      body: { getReader: () => ({ read: async () => reads.shift() as any, cancel: async () => {} }) },
+      headers: { get: () => null, forEach: () => {} },
+      arrayBuffer: async () => new ArrayBuffer(0)
+    }
+
+    expect(await readRawBody(webShaped, 10)).toBe('hi')
+  })
+})
+
+describe('the refusal of a body beyond the limit', () => {
+  it('is a 413 that an error handler answers as any HTTP error, with a log line naming the key to raise', () => {
+    const error = new BodyLimitError(102400)
+
+    expect(error.name).toBe('HttpError')
+    expect(error.statusCode).toBe(413)
+    expect(error.maximum).toBe(102400)
+    expect(error.notice).toContain('stone.http.body.limit')
+    expect(error.notice).toContain('100kb')
+    expect(error.notice).toContain("blueprint.set('stone.http.body.limit', '200kb')")
   })
 })

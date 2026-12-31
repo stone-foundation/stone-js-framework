@@ -329,6 +329,26 @@ function readCount (value: unknown, key: string): number {
 }
 
 /**
+ * The default `stone.http.body.limit`: the one the Node HTTP and the serverless HTTP adapters apply.
+ */
+const DEFAULT_BODY_LIMIT = '100kb'
+
+/**
+ * Resolve the largest request body an adapter accepts, from `stone.http.body`.
+ *
+ * The same key and the same default (`'100kb'`) for every HTTP adapter, so that an application is
+ * bounded the same way wherever it is deployed. A value that is not a size throws, so that a
+ * misconfiguration is never read as "no limit".
+ *
+ * @param body - The configured body options, `stone.http.body`.
+ * @returns The limit, in bytes.
+ * @throws {SetupError} When `limit` is neither a size nor a number of bytes.
+ */
+export function resolveBodyLimit (body: { limit?: unknown } = {}): number {
+  return readSize(body.limit ?? DEFAULT_BODY_LIMIT, 'stone.http.body.limit')
+}
+
+/**
  * Resolve the limits of an upload: what the application configured, in bytes and counts, and the
  * defaults for what it left out.
  *

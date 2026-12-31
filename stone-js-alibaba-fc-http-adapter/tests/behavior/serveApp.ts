@@ -1,4 +1,4 @@
-import { defineStoneApp, stoneApp, type LoggerResolver, type FunctionalEventHandler } from '@stone-js/core'
+import { defineStoneApp, stoneApp, type LoggerResolver, type FunctionalEventHandler, type StoneBlueprint } from '@stone-js/core'
 import { alibabaFcHttpAdapterBlueprint } from '../../src/options/AlibabaFcHttpAdapterBlueprint'
 
 /** What the FC response object received, which is what the client is sent. */
@@ -8,7 +8,23 @@ export interface FcAnswer {
   body: string | Buffer | undefined
 }
 
-const quietLogger: LoggerResolver = () => ({ error: () => {}, warn: () => {}, info: () => {}, debug: () => {}, trace: () => {} }) as any
+/** What a logger was told, by level, so a test can read what a refusal says. */
+export interface RecordedLogs { error: string[], warn: string[], info: string[] }
+
+/** A logger resolver that fills `logs`, one list per level. */
+const recordingLogger = (logs: RecordedLogs): LoggerResolver => () => ({
+  error: (message: string) => { logs.error.push(message) },
+  warn: (message: string) => { logs.warn.push(message) },
+  info: (message: string) => { logs.info.push(message) },
+  debug: () => {},
+  trace: () => {}
+}) as any
+
+/** What a test hands to the real kernel when it needs more than a handler. */
+export interface ServeOptions {
+  logs?: RecordedLogs
+  blueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+}
 
 /**
  * Boots an imperative application on the real Alibaba FC HTTP adapter and the real kernel, and
@@ -16,13 +32,16 @@ const quietLogger: LoggerResolver = () => ({ error: () => {}, warn: () => {}, in
  * imperative response object in, what the response object was told to send out.
  *
  * @param handler - The application's event handler.
+ * @param options - The blueprints to merge, and the logs to fill.
  * @returns A function that sends a request and answers with what the client receives.
  */
 export async function serveAlibabaApp (
-  handler: FunctionalEventHandler<any>
-): Promise<(request: { method?: string, path?: string, headers?: Record<string, string> }) => Promise<FcAnswer>> {
-  const app = defineStoneApp(handler, { name: 'alibaba-test', logger: { resolver: quietLogger } }, [alibabaFcHttpAdapterBlueprint])
-  const handle: any = await stoneApp({ modules: [app] }).run()
+  handler: FunctionalEventHandler<any>,
+  options: ServeOptions = {}
+): Promise<(request: { method?: string, path?: string, headers?: Record<string, string>, body?: Buffer }) => Promise<FcAnswer>> {
+  const logs = options.logs ?? { error: [], warn: [], info: [] }
+  const app = defineStoneApp(handler, { name: 'alibaba-test', logger: { resolver: recordingLogger(logs) } }, [alibabaFcHttpAdapterBlueprint])
+  const handle: any = await stoneApp({ modules: [app, ...(options.blueprints ?? [])] }).run()
 
   return async (request) => {
     const answer: FcAnswer = { status: 0, headers: {}, body: undefined }
