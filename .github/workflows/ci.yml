@@ -37,6 +37,11 @@ jobs:
       # cannot drift.
       - name: Security audit (every lockfile · moderate and above)
         run: pnpm run audit:ci
+      # The script that moves every external manifest to the new version at release time. It is
+      # checked on a copy of the real tree, so a manifest it forgets shows here and not on release day.
+      # The same script runs locally through `pnpm run test:scripts`, and through `pnpm run verify`.
+      - name: Release scripts
+        run: pnpm run test:scripts
       - name: Build (packages)
         run: pnpm run build:ci
       # Types are only useful if a consumer can resolve them: an extensionless relative import in a
