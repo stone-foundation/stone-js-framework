@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { createWriteStream } from 'node:fs'
+import { OutgoingHttpResponse } from '../src/OutgoingHttpResponse'
 import { NotFoundError } from '../src/errors/NotFoundError'
 import { BadRequestError } from '../src/errors/BadRequestError'
 import { InternalServerError } from '../src/errors/InternalServerError'
@@ -155,6 +156,33 @@ describe('Utility Functions', () => {
 
       await expect(() => wrapped()).rejects.toThrow('boom')
       expect(responseCallback).not.toHaveBeenCalled()
+    })
+
+    it('accepts a callback that answers with the response itself, not a promise of it', async () => {
+      const target = vi.fn(() => 'body')
+      const responseCallback = vi.fn((content: any) => OutgoingHttpResponse.create({ content, statusCode: 201 }))
+
+      const wrapped: any = decoratorResponseCallback(target as any, responseCallback)
+      const response = await wrapped()
+
+      expect(response).toBeInstanceOf(OutgoingHttpResponse)
+      expect(response.statusCode).toBe(201)
+      expect(response.content).toBe('body')
+    })
+
+    it('hands the failure of a plain callback to the caller as a rejection, as one that rejects would', async () => {
+      const target = vi.fn(() => 'body')
+      const plain = (): never => { throw new Error('cannot build') }
+      const rejecting = async (): Promise<never> => { throw new Error('cannot build') }
+
+      for (const responseCallback of [plain, rejecting]) {
+        const wrapped: any = decoratorResponseCallback(target as any, responseCallback)
+        let outcome: Promise<unknown> | undefined
+
+        // Not a throw at the call: a caller chaining `.catch` has always been the one told.
+        expect(() => { outcome = wrapped() }).not.toThrow()
+        await expect(outcome).rejects.toThrow('cannot build')
+      }
     })
   })
 

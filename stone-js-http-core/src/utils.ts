@@ -21,13 +21,6 @@ import { InternalServerError } from './errors/InternalServerError'
 import { File, UploadedFile, FilesystemError } from '@stone-js/filesystem'
 
 /**
- * Decorator response callback.
- *
- * @param target - The target function.
- * @param responseCallback - The response callback.
- * @returns The function with the response callback.
- */
-/**
  * Record, on the class, the status the decorated method answers with.
  *
  * The decorator already knows it: the author wrote `@JsonHttpResponse(201)` once. Without this the
@@ -47,9 +40,21 @@ export function declareResponseStatus (
   addMetadata(context, RESPONSE_KEY, { action: context.name, statusCode })
 }
 
+/**
+ * Decorator response callback.
+ *
+ * The callback may answer with the response itself or with a promise of it: the wrapper awaits it
+ * either way, so a callback that merely builds a response does not have to be `async`. A factory that
+ * throws is no different from one that rejects: the caller of the decorated method receives a rejected
+ * promise in both cases, because the throw happens inside the wrapper's own `async` function.
+ *
+ * @param target - The target function.
+ * @param responseCallback - Builds the response from what the target returned.
+ * @returns The function with the response callback.
+ */
 export function decoratorResponseCallback<TTarget, TFunction, UReturn extends OutgoingHttpResponse> (
   target: TTarget,
-  responseCallback: (content: any) => Promise<UReturn>
+  responseCallback: (content: any) => UReturn | Promise<UReturn>
 ): TFunction {
   return async function (this: TTarget, ...args: any[]): Promise<UReturn> {
     const content = await (target as Function).apply(this, args)

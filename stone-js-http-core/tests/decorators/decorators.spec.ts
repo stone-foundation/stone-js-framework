@@ -103,6 +103,30 @@ describe('Decorators', () => {
     })
   })
 
+  describe('a response factory that throws', () => {
+    // A header name with a space is rejected by the native Headers class while the response is
+    // built, so every decorator below fails inside its response factory, after the method ran.
+    const badHeaders = { 'bad name': 'value' }
+    const context = { name: 'save', kind: 'method', metadata: {} } as any
+
+    it.each([
+      ['FileHttpResponse', () => FileHttpResponse(200, badHeaders)(() => 'file', context, {})],
+      ['HtmlHttpResponse', () => HtmlHttpResponse(200, badHeaders)(() => '<p>hi</p>', context, {})],
+      ['HttpResponse', () => HttpResponse(200, badHeaders)(() => 'hi', context, {})],
+      ['JsonHttpResponse', () => JsonHttpResponse(200, badHeaders)(() => ({ hi: 1 }), context, {})],
+      ['JsonpHttpResponse', () => JsonpHttpResponse(200, badHeaders)(() => ({ hi: 1 }), context, {})],
+      ['NoContentHttpResponse', () => NoContentHttpResponse(badHeaders)(() => undefined, context, {})],
+      ['OkHttpResponse', () => OkHttpResponse(badHeaders)(() => 'hi', context, {})],
+      ['RedirectHttpResponse', () => RedirectHttpResponse(302, badHeaders)(() => 'https://stonejs.dev', context, {})]
+    ])('%s hands the failure to the caller as a rejected promise, not a synchronous throw', async (_name, decorate) => {
+      const method = decorate() as unknown as () => Promise<unknown>
+
+      let outcome: Promise<unknown> | undefined
+      expect(() => { outcome = method() }).not.toThrow()
+      await expect(outcome).rejects.toThrow(/invalid header name/i)
+    })
+  })
+
   describe('RedirectHttpResponse', () => {
     it('should return a RedirectResponse', async () => {
       const method = RedirectHttpResponse(301)(() => 'https://stonejs.dev', { name: 'save', kind: 'method', metadata: {} } as any, {}) as () => Promise<RedirectResponse>

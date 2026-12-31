@@ -37,7 +37,7 @@ const CORS_DEFAULTS: HttpCorsConfig = {
  */
 export class HandleCorsMiddleware {
   private readonly headers: Headers
-  private readonly headerVary: string[]
+  private readonly headerVary: string[] = []
   private readonly blueprint: IBlueprint
 
   /**
@@ -46,7 +46,6 @@ export class HandleCorsMiddleware {
    * @param blueprint - The configuration blueprint used for managing CORS settings.
    */
   constructor ({ blueprint }: { blueprint: IBlueprint }) {
-    this.headerVary = []
     this.blueprint = blueprint
     this.headers = new Headers()
   }
