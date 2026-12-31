@@ -12,12 +12,11 @@ export type CacheStoreThunk = () => CacheStore
  *
  * Application code resolves a store by name (`cacheManager.store('redis')`) and talks to it through
  * the agnostic {@link CacheStore} contract, so the concrete backend is a registration detail. A
- * `memory` store is registered by default. The manager also exposes a process-wide default instance
- * so the method decorators (`@Cacheable`, `@CacheEvict`, `@CachePut`) can reach it without wiring.
+ * `memory` store is registered by default. It is built for each event and bound in the container, as
+ * `cacheManager`: ask the container for it, the method decorators included (they ask the container
+ * that built their service).
  */
 export class CacheManager {
-  private static current?: CacheManager
-
   private defaultStore: string
   private readonly stores = new Map<string, CacheStore>()
   private readonly factories = new Map<string, CacheStoreThunk>()
@@ -37,24 +36,6 @@ export class CacheManager {
    */
   constructor (defaultStore: string = 'memory') {
     this.defaultStore = defaultStore
-  }
-
-  /**
-   * Register (or replace) the process-wide default manager used by the method decorators.
-   *
-   * @param manager - The manager instance (or `undefined` to clear).
-   */
-  static setInstance (manager?: CacheManager): void {
-    CacheManager.current = manager
-  }
-
-  /**
-   * The process-wide default manager, if the cache module has been booted.
-   *
-   * @returns The manager, or `undefined`.
-   */
-  static getInstance (): CacheManager | undefined {
-    return CacheManager.current
   }
 
   /**

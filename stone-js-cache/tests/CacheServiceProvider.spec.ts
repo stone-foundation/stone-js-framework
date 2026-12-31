@@ -17,9 +17,7 @@ const cacheFactory = (container: any): (() => unknown) =>
   container.singletonIf.mock.calls.find((c: any[]) => c[0] === 'cache')[1]
 
 describe('CacheServiceProvider', () => {
-  afterEach(() => { CacheManager.setInstance(undefined) })
-
-  it('binds the manager as `cacheManager`, the default store as `cache`, and publishes the instance', () => {
+  it('binds the manager as `cacheManager`, the default store as `cache`', () => {
     const container = makeContainer({ default: 'redis', stores: [{ name: 'redis', driver: 'redis', url: 'redis://x' }] })
 
     new CacheServiceProvider(container).register()
@@ -32,7 +30,6 @@ describe('CacheServiceProvider', () => {
     expect(manager.has('redis')).toBe(true)
     expect(manager.has('memory')).toBe(true) // always-available default
     expect(manager.store('redis').name).toBe('redis')
-    expect(CacheManager.getInstance()).toBe(manager)
   })
 
   it('is zero-config: the default memory store resolves as `cache`', () => {
@@ -55,8 +52,6 @@ describe('CacheServiceProvider', () => {
 })
 
 describe('a cached value has to outlive the event that computed it', () => {
-  afterEach(() => { CacheManager.setInstance(undefined) })
-
   it('keeps what it stored across container rebuilds, because the values belong to the store', async () => {
     // The bug this pins was total and silent: everything, the manager and the store with it, was
     // rebuilt for every event, so the memory store was empty on arrival every single time. Measured
