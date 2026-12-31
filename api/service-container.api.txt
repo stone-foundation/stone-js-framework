@@ -1,6 +1,7 @@
 [api]      class     Container
 [api]      class     ContainerError
 [api]      class     Factory
+[api]      function  containerOf
 [api]      interface IContainer
 [spi]      class     Binding
 [spi]      class     Proxiable

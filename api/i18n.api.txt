@@ -31,5 +31,4 @@
 [internal] function  normalizeTranslations
 [internal] function  parseResourcePath
 [internal] function  resolveLocale
-[internal] function  t
 [internal] type      GlobLoaders

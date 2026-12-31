@@ -24,6 +24,7 @@
 [internal] class     RedisCacheStore
 [internal] function  defaultKey
 [internal] function  hash
+[internal] function  managerOf
 [internal] function  resolveDecoratorKey
 [internal] function  singleFlight
 [internal] type      CacheStoreFactory

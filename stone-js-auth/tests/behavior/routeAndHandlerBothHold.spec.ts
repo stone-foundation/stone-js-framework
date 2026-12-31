@@ -4,7 +4,7 @@ import { httpCoreBlueprint } from '@stone-js/http-core'
 import { Protect } from '../../src/decorators/Protect'
 import { authBlueprint } from '../../src/options/AuthBlueprint'
 import { Authenticator } from '../../src/Authenticator'
-import { Controller, defineEventHandler, defineRoutes, Get, routerBlueprint } from '@stone-js/router'
+import { Controller, defineRouteHandler, defineRoutes, Get, routerBlueprint } from '@stone-js/router'
 import { defineConfig, defineStoneApp, type IBlueprint } from '@stone-js/core'
 
 const SECRET = 'a-shared-secret-long-enough-for-hs256-signing-0123456789'
@@ -37,11 +37,11 @@ class Handlers {
 
 /** The route holds a requirement (`admin`), the handler holds another (`@Protect('write')`). */
 const imperative = defineRoutes([
-  { path: '/i/write', method: 'GET', auth: 'admin', handler: defineEventHandler(Handlers, { isClass: true, action: 'write' }) },
-  { path: '/i/signed-in', method: 'GET', auth: 'admin', handler: defineEventHandler(Handlers, { isClass: true, action: 'signedIn' }) },
-  { path: '/i/both', method: 'GET', auth: 'admin', handler: defineEventHandler(Handlers, { isClass: true, action: 'writeAndAudit' }) },
-  { path: '/i/route-only', method: 'GET', auth: 'admin', handler: defineEventHandler(Handlers, { isClass: true, action: 'plain' }) },
-  { path: '/i/route-true', method: 'GET', auth: true, handler: defineEventHandler(Handlers, { isClass: true, action: 'write' }) }
+  { path: '/i/write', method: 'GET', auth: 'admin', handler: defineRouteHandler(Handlers, { isClass: true, action: 'write' }) },
+  { path: '/i/signed-in', method: 'GET', auth: 'admin', handler: defineRouteHandler(Handlers, { isClass: true, action: 'signedIn' }) },
+  { path: '/i/both', method: 'GET', auth: 'admin', handler: defineRouteHandler(Handlers, { isClass: true, action: 'writeAndAudit' }) },
+  { path: '/i/route-only', method: 'GET', auth: 'admin', handler: defineRouteHandler(Handlers, { isClass: true, action: 'plain' }) },
+  { path: '/i/route-true', method: 'GET', auth: true, handler: defineRouteHandler(Handlers, { isClass: true, action: 'write' }) }
 ])
 
 /** The same two declarations, written as decorators on a controller. */

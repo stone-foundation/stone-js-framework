@@ -36,6 +36,7 @@
 [api]      function  addBlueprint
 [api]      function  addMetadata
 [api]      function  classDecoratorLegacyWrapper
+[api]      function  containerOf
 [api]      function  defaultKernelResolver
 [api]      function  defineAdapterErrorHandler
 [api]      function  defineAdapterMiddleware

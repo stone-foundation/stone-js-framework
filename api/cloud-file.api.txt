@@ -15,6 +15,7 @@
 [internal] class     CloudFileServiceProvider
 [internal] class     GcsFileSystem
 [internal] class     S3FileSystem
+[internal] function  declaredUpload
 [internal] function  trimSlashes
 [internal] function  trimTrailingSlashes
 [internal] type      CloudFileDriverFactory
