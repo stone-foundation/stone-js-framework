@@ -303,7 +303,10 @@ export const builder: BuilderConfig = {
       '@stone-js/filesystem',
       '@stone-js/node-cli-adapter',
       '@stone-js/node-http-adapter',
-      '@stone-js/aws-lambda-http-adapter'
+      '@stone-js/aws-lambda-http-adapter',
+      // A development tool, never part of a page: its CLI plugin joins a module that imports it to every
+      // entry of a `stone dev` run, the one a browser loads included.
+      '@stone-js/mcp-dev'
     ]
   },
   watcher: {
