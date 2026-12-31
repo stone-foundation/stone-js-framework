@@ -15,7 +15,7 @@ export class AuthenticationError extends IntegrationError {
   readonly headers: Record<string, string> = { 'WWW-Authenticate': 'Bearer' }
 
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'AUTHENTICATION_FAILED', ...options })
     this.name = 'AuthenticationError'
   }
 }
@@ -32,7 +32,7 @@ export class InsufficientScopeError extends IntegrationError {
   readonly statusCode = 403
 
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'INSUFFICIENT_SCOPE', ...options })
     this.name = 'InsufficientScopeError'
   }
 }
@@ -40,9 +40,9 @@ export class InsufficientScopeError extends IntegrationError {
 /**
  * Thrown when the authenticator is misconfigured (no key/secret/JWKS).
  */
-export class AuthConfigError extends IntegrationError {
+export class AuthConfigurationError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
-    this.name = 'AuthConfigError'
+    super(message, { code: 'AUTH_CONFIGURATION_ERROR', ...options })
+    this.name = 'AuthConfigurationError'
   }
 }

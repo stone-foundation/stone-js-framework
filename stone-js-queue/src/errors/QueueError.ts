@@ -6,7 +6,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class QueueError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'QUEUE_ERROR', ...options })
     this.name = 'QueueError'
   }
 }
