@@ -71,10 +71,6 @@ export interface ChatServer {
 /**
  * Boot the real application (the real WebSocket adapter, the real kernel, the real gateway) on a
  * free port, the way `npm run dev` does, and return a way to reach it.
- *
- * Known on 0.8.20 (PR #344): the first socket a freshly started server accepts is not registered in
- * the connection store, so it would join channels and receive nothing. Every server here therefore
- * starts with a throwaway connection, kept open until `stop()`. Delete it when #344 is released.
  */
 export async function startChat (): Promise<ChatServer> {
   const server: any = await StoneFactory.create({ modules: [Application, ChatGateway] })
@@ -92,11 +88,6 @@ export async function startChat (): Promise<ChatServer> {
     clients.push(client)
     return client
   }
-
-  // The throwaway connection: the server boots the realtime module on its first event, and a socket
-  // accepted before that is never registered. Wait for the boot, then carry on.
-  await connect()
-  await vi.waitFor(() => { if (RealtimeManager.getInstance() === undefined) throw new Error('the server has not booted yet') })
 
   const stop = async (): Promise<void> => {
     server.clients.forEach((socket: WebSocket) => { socket.terminate() })
