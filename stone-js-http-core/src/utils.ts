@@ -180,8 +180,31 @@ export function isValidHostname (hostname: string): boolean {
 export function getHostname (
   ip: string,
   headers: IncomingHttpHeaders,
-  { trusted, trustedIp, untrustedIp }: { trusted: Array<string | RegExp>, trustedIp: string[], untrustedIp: string[] }
+  options: { trusted: Array<string | RegExp>, trustedIp: string[], untrustedIp: string[] }
 ): string | undefined {
+  return readHost(ip, headers, options)?.hostname
+}
+
+/**
+ * What decides which host a request is for: the hosts the application trusts, and the proxies it
+ * believes when they say which host the client asked for.
+ */
+interface HostOptions { trusted: Array<string | RegExp>, trustedIp: string[], untrustedIp: string[] }
+
+/**
+ * The host a request asked for, checked: its name, and the port the client wrote with it.
+ *
+ * @param ip - The IP address of the request.
+ * @param headers - The headers from the incoming request.
+ * @param options - Options for trusted hosts and trusted proxies.
+ * @returns The hostname and its port, or `undefined` when the request names no host at all.
+ * @throws {BadRequestError} When the host is not a host, or is not one the application trusts.
+ */
+function readHost (
+  ip: string,
+  headers: IncomingHttpHeaders,
+  { trusted, trustedIp, untrustedIp }: HostOptions
+): { hostname: string, port?: string } | undefined {
   let hostname = headers.host
 
   if (isIpTrusted(trustedIp, untrustedIp)(ip)) {
@@ -189,16 +212,19 @@ export function getHostname (
     hostname = (headers['x-forwarded-host'] as string)?.split(',').shift() ?? hostname
   }
 
-  if (hostname === undefined) return hostname
+  if (hostname === undefined) return undefined
 
   // The bracketed literal must be the whole value, with an optional port. Searched for anywhere in it,
   // `evil.com[::1]` was read as `[::1]` and what stood around the bracket was thrown away.
   hostname = hostname.trim()
-  const match = /^\[([0-9a-fA-F:]+)\](?::\d+)?$/.exec(hostname) ?? undefined
+  const match = /^\[([0-9a-fA-F:]+)\](?::(\d+))?$/.exec(hostname) ?? undefined
+  let port: string | undefined
 
   if (match !== undefined) {
     hostname = `[${match[1]}]`
+    port = match[2]
   } else {
+    port = /:(\d+)$/.exec(hostname)?.[1]
     hostname = hostname.replace(/:\d+$/, '').toLowerCase()
   }
 
@@ -214,7 +240,129 @@ export function getHostname (
     }
   }
 
-  return hostname
+  return { hostname, port }
+}
+
+/** The highest port a URL can carry. */
+const LAST_PORT = 65_535
+
+/**
+ * The URL of a request, from the host it asked for and the target of its request line.
+ *
+ * Every HTTP adapter builds it here, so that they all read the same request the same way:
+ *
+ * - **The host is the one the client's `Host` header names**, checked (`isValidHostname`,
+ *   `stone.http.hosts.trusted`), with the port the client wrote and the scheme the connection (or a
+ *   trusted proxy) says. It is never taken from the request line: `GET //evil.example/x` and
+ *   `GET http://evil.example/x` put a host there, and a URL parser reads it as the host of the
+ *   request, which went around the list of trusted hosts and the routing by sub-domain.
+ * - **The request line is a path and a query**, nothing else. A target that names another origin,
+ *   another scheme or credentials is not one: it is refused with a `400`, as an unreadable `Host` is.
+ *   An absolute form that names the host of the request is the same request as its path.
+ * - **A request with no host** is refused too, unless the platform gives a `fallbackHost`. The host
+ *   used to be the text `undefined`.
+ *
+ * @param source - What the request says about itself:
+ *   `ip`, the address of the peer that sent it, which decides whether the `X-Forwarded-*` headers are believed;
+ *   `headers`, lower-cased; `target`, the request target as the platform delivered it, path and query
+ *   (`/a?b=1`, empty is the root); `encrypted`, whether the connection is; and `fallbackHost`, the host to
+ *   use when there is no `Host` header (HTTP/1.0 does not require one), checked like a `Host` header is.
+ * @param options - The trusted hosts and trusted proxies.
+ * @returns The URL of the request.
+ * @throws {BadRequestError} `400` when the host or the request target cannot be one.
+ */
+export function resolveRequestUrl (
+  { ip, headers, target, encrypted, fallbackHost }: {
+    ip: string
+    headers: IncomingHttpHeaders
+    target?: string
+    encrypted: boolean
+    fallbackHost?: string
+  },
+  options: { trusted: Array<string | RegExp>, trustedIp: string[], untrustedIp: string[] }
+): URL {
+  const named = headers.host === undefined && fallbackHost !== undefined ? { ...headers, host: fallbackHost } : headers
+  const host = readHost(ip, named, options)
+
+  if (host === undefined) {
+    throw new BadRequestError(`SuspiciousOperation: The request names no Host with ip(${ip})`)
+  }
+
+  if (host.port !== undefined && Number(host.port) > LAST_PORT) {
+    throw new BadRequestError(`SuspiciousOperation: Invalid Host port ${host.port} with ip(${ip})`)
+  }
+
+  const protocol = getProtocol(ip, named, encrypted, options)
+  const authority = host.port === undefined ? host.hostname : `${host.hostname}:${host.port}`
+  let base: URL
+
+  try {
+    base = new URL(`${protocol}://${authority}`)
+  } catch (cause) {
+    throw new BadRequestError(`SuspiciousOperation: Invalid Host ${authority} with ip(${ip})`, { cause: cause as Error })
+  }
+
+  if (target === undefined || target === '') { return base }
+
+  const refuse = (cause?: Error): BadRequestError => new BadRequestError(
+    `SuspiciousOperation: Invalid request target ${JSON.stringify(target.slice(0, 200))} with ip(${ip}): ` +
+    'the request line is the path and the query of a request, never its host',
+    { cause }
+  )
+
+  let url: URL
+
+  try {
+    url = new URL(target, base)
+  } catch (cause) {
+    throw refuse(cause as Error)
+  }
+
+  if (url.origin !== base.origin || url.username !== '' || url.password !== '') { throw refuse() }
+
+  return url
+}
+
+/**
+ * The only methods a request is allowed to be overridden TO. Overriding to GET, HEAD or any other
+ * method is never permitted: it would let a form bypass what a safe method promises.
+ */
+const OVERRIDABLE_METHODS = new Set(['PUT', 'PATCH', 'DELETE'])
+
+/**
+ * The method a form asks for, when it may have it: the one rule of the method override, for the
+ * adapters whose events are not Node requests.
+ *
+ * An HTML form can send `GET` and `POST` only, so a `POST` may declare the method it stands for, in
+ * the `X-HTTP-Method-Override` header or in a `$method$` field of its body. Honoured without a
+ * condition, any request could turn itself into a `DELETE` and go around the checks that look at the
+ * method (CSRF above all). It is honoured only when ALL of these hold:
+ *
+ * - the application did not turn it off (`stone.http.allowMethodOverride`, `true` by default), and
+ * - the method the request was sent with is `POST`, never an upgrade of a `GET`, and
+ * - the method it asks for is `PUT`, `PATCH` or `DELETE`, in any case.
+ *
+ * The header wins over the field.
+ *
+ * @param request - What decides it:
+ *   `allowed`, the value of `stone.http.allowMethodOverride`; `method`, the method the request was sent with;
+ *   `headers`, its headers, lower-cased; and `bodyOverride`, the `$method$` of its parsed body, if it has one.
+ * @returns The method to use (upper-case), or `undefined` to keep the one the request was sent with.
+ */
+export function resolveHttpMethodOverride (
+  { allowed, method, headers, bodyOverride }: {
+    allowed: boolean
+    method: string | undefined
+    headers: Record<string, string | string[] | undefined>
+    bodyOverride?: unknown
+  }
+): string | undefined {
+  if (!allowed || String(method ?? '').toUpperCase() !== 'POST') { return undefined }
+
+  const headerOverride = headers['x-http-method-override']
+  const candidate = String((Array.isArray(headerOverride) ? headerOverride[0] : headerOverride) ?? bodyOverride ?? '').toUpperCase()
+
+  return OVERRIDABLE_METHODS.has(candidate) ? candidate : undefined
 }
 
 /** The last status a response can carry as an error: 4xx and 5xx are the only ones that mean one. */

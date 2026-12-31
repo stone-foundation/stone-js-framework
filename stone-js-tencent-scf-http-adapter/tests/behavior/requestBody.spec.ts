@@ -4,10 +4,10 @@ import { tencentScfHttpAdapterBlueprint } from '../../src/options/TencentScfHttp
 import { MetaFilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
 /** A logger that records the error messages it is given, so a test can tell that a failure was logged. */
-const recordingLogger = (errors: string[] = []): LoggerResolver => () => ({
+const recordingLogger = (errors: string[] = [], infos: string[] = []): LoggerResolver => () => ({
   error: (message: string) => { errors.push(message) },
   warn: () => {},
-  info: () => {},
+  info: (message: string) => { infos.push(message) },
   debug: () => {},
   trace: () => {}
 }) as any
@@ -33,7 +33,7 @@ const gatewayEvent = (body: string, headers: Record<string, string> = {}, isBase
  * What the client of the API gets: the real adapter, kernel and body parser, wired by the adapter's
  * own blueprint with nothing added, and one real handler that records what it was given.
  */
-async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[], parseUploads?: boolean } = {}): Promise<{ response: any, bodies: unknown[], rawBodies: unknown[] }> {
+async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[], infos?: string[], parseUploads?: boolean } = {}): Promise<{ response: any, bodies: unknown[], rawBodies: unknown[] }> {
   const bodies: unknown[] = []
   const rawBodies: unknown[] = []
 
@@ -45,7 +45,7 @@ async function call (rawEvent: Record<string, unknown>, options: { limit?: strin
 
   const app = defineStoneApp(
     async (event: any) => { bodies.push(event.body); rawBodies.push(event.metadata?.rawBody); return { received: event.body } },
-    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors) } },
+    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors, options.infos) } },
     [adapter]
   )
 
@@ -148,12 +148,15 @@ describe('a request whose JSON body cannot be parsed', () => {
     ['single quotes', "{'order':'A-1'}"]
   ])('is a bad request from the client, not a server error: %s', async (_label, body) => {
     const errors: string[] = []
+    const infos: string[] = []
 
-    const { response, bodies } = await call(gatewayEvent(body), { errors })
+    const { response, bodies } = await call(gatewayEvent(body), { errors, infos })
 
     expect(response, `the client sent an unreadable body and got ${JSON.stringify(response)}`).toMatchObject({ statusCode: 400 })
     expect(bodies, 'the handler must not run on a body it cannot read').toEqual([])
-    expect(errors).toEqual(['Failed to parse request body.'])
+    // A body the client could not write is the client's: one info line, and nothing at the error level.
+    expect(errors).toEqual([])
+    expect(infos).toEqual(['Failed to parse request body.'])
   })
 
   it('is a bad request too when the body is base64 encoded', async () => {

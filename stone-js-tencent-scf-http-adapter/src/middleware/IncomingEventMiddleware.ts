@@ -4,7 +4,7 @@ import { TENCENT_SCF_HTTP_PLATFORM } from '../constants'
 import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { getRawBody, normalizeHttpEvent, NormalizedHttpEvent } from '../event-normalizer'
 import { TencentScfHttpAdapterError } from '../errors/TencentScfHttpAdapterError'
-import { getHostname, getProtocol, isIpTrusted, CookieSameSite, CookieCollection } from '@stone-js/http-core'
+import { getProtocol, isIpTrusted, CookieSameSite, CookieCollection, resolveRequestUrl } from '@stone-js/http-core'
 import { TencentScfHttpAdapterContext, TencentScfHttpAdapterResponseBuilder } from '../declarations'
 
 /**
@@ -135,15 +135,21 @@ export class IncomingEventMiddleware {
   /**
    * Extracts and parses the URL (including the query string) from the normalized event.
    *
+   * The host is the one of the `Host` header, checked, and the path and the query of the event only
+   * give the path and the query: see `resolveRequestUrl`.
+   *
    * @param event - The normalized HTTP event.
    * @param options - Proxy options.
    * @returns The parsed URL object.
+   * @throws {BadRequestError} `400` when the host or the path is not one.
    */
   private extractUrl (event: NormalizedHttpEvent, options: HttpProxyOptions): URL {
-    const hostname = getHostname(event.sourceIp, event.headers, options)
-    const proto = getProtocol(event.sourceIp, event.headers, true, options)
-    const pathWithQuery = event.rawQueryString.length > 0 ? `${event.path}?${event.rawQueryString}` : event.path
-    return new URL(pathWithQuery, `${String(proto)}://${String(hostname)}`)
+    return resolveRequestUrl({
+      ip: event.sourceIp,
+      headers: event.headers,
+      target: event.rawQueryString.length > 0 ? `${event.path}?${event.rawQueryString}` : event.path,
+      encrypted: true
+    }, options)
   }
 
   /**

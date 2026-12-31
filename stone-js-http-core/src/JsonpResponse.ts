@@ -1,5 +1,6 @@
 import { JsonResponse } from './JsonResponse'
 import { HttpError } from './errors/HttpError'
+import { HttpJsonConfig } from './options/HttpConfig'
 
 /**
  * Class representing a JsonpResponse.
@@ -48,8 +49,10 @@ export class JsonpResponse extends JsonResponse {
       this.setContentType('application/json').setHeader('X-Content-Type-Options', 'nosniff')
     }
 
+    // With the `stone.http.json` options of the application, like a JSON response: written without them
+    // the text it carries was not escaped, and the indentation and the replacer were ignored.
     if (typeof this.content !== 'string') {
-      this.setContent(this.content)
+      this.setContent(this.content, this.blueprint?.get<Partial<HttpJsonConfig>>('stone.http.json', {}))
     }
 
     if (typeof callback === 'string' && callback.length > 0) {

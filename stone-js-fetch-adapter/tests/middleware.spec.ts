@@ -95,7 +95,7 @@ describe('SetFetchResponseResolverMiddleware', () => {
 
 describe('FetchErrorHandler', () => {
   const handler = (): FetchErrorHandler => new FetchErrorHandler({
-    blueprint: blueprintStub({ 'stone.logger.resolver': () => ({ error: vi.fn() }) })
+    blueprint: blueprintStub({ 'stone.logger.resolver': () => ({ error: vi.fn(), info: vi.fn() }) })
   } as any)
 
   it('returns a JSON error when the client accepts JSON', () => {

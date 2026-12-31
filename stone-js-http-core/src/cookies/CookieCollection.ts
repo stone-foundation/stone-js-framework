@@ -233,8 +233,27 @@ export class CookieCollection {
     return new Map(
       Object
         .entries(parse(cookie))
+        .filter(([, value]) => this.isTrusted(value))
         .map(([name, value]) => [name, this.deserializeCookieValue(name, value, this.options, this.secret)])
     )
+  }
+
+  /**
+   * Whether a cookie of the request may be read at all.
+   *
+   * With a signing secret, every cookie the server sets is signed (`Cookie.serialize`), so one that
+   * arrives unsigned was not set by the server: the client wrote it, or another site on the domain
+   * did. Read as a plain value, `sid=user-1` handed an application that trusts a signed cookie the
+   * identifier a stranger typed. Such a cookie is ignored, as if it had not been sent. A cookie whose
+   * signature does not verify is another matter, a tampered request (see `deserializeCookieValue`).
+   *
+   * Without a signing secret nothing is signed, and every cookie is a plain one.
+   *
+   * @param value - The raw value of the cookie, as it came in the header.
+   * @returns `true` unless a secret is configured and the value is not signed.
+   */
+  private isTrusted (value: unknown): boolean {
+    return !isSignableCookieSecret(this.secret) || isCookieValueSigned(value)
   }
 
   /**

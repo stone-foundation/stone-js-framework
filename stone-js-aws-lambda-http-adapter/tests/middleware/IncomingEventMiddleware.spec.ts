@@ -2,14 +2,15 @@ import proxyAddr from 'proxy-addr'
 import { NextMiddleware } from '@stone-js/core'
 import { AwsLambdaHttpAdapterError } from '../../src/errors/AwsLambdaHttpAdapterError'
 import { IncomingEventMiddleware } from '../../src/middleware/IncomingEventMiddleware'
-import { getProtocol, CookieCollection, getHostname, isIpTrusted } from '@stone-js/http-core'
+import { getProtocol, CookieCollection, isIpTrusted } from '@stone-js/http-core'
 import { AwsLambdaHttpAdapterContext, AwsLambdaHttpAdapterResponseBuilder } from '../../src/declarations'
 
 vi.mock('proxy-addr', () => ({ default: Object.assign(vi.fn(() => '1.2.3.4'), { all: vi.fn(() => ['1.2.3.4']) }) }))
 
 vi.mock('@stone-js/http-core', () => ({
   getProtocol: vi.fn(() => 'https'),
-  getHostname: vi.fn(() => 'example.com'),
+  // The real function checks the host and the path: what is read here is the URL it builds from a path.
+  resolveRequestUrl: vi.fn(({ target }: { target?: string }) => new URL(target ?? '', 'https://example.com')),
   isIpTrusted: vi.fn(() => () => true),
   CookieCollection: { create: vi.fn((v: string) => ({ raw: v })) }
 }))
@@ -35,7 +36,6 @@ describe('IncomingEventMiddleware', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(getProtocol).mockReturnValue('https')
-    vi.mocked(getHostname).mockReturnValue('example.com')
     vi.mocked(isIpTrusted).mockReturnValue(() => true)
     vi.mocked(CookieCollection.create).mockImplementation(((v: string) => ({ raw: v })) as any)
     vi.mocked(proxyAddr).mockReturnValue('1.2.3.4')

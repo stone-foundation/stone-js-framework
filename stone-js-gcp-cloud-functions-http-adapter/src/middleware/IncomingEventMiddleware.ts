@@ -1,9 +1,9 @@
 import {
   getProtocol,
   isIpTrusted,
-  getHostname,
   CookieSameSite,
-  CookieCollection
+  CookieCollection,
+  resolveRequestUrl
 } from '@stone-js/http-core'
 import proxyAddr from 'proxy-addr'
 import { TLSSocket } from 'node:tls'
@@ -167,14 +167,21 @@ export class IncomingEventMiddleware {
   /**
    * Extracts and parses the URL from the incoming message.
    *
+   * The host is the one of the `Host` header, checked, and the request line only gives the path and
+   * the query: see `resolveRequestUrl`.
+   *
    * @param message - The incoming HTTP message.
    * @param options - Proxy options.
    * @returns The parsed URL object.
+   * @throws {BadRequestError} `400` when the host or the request line is not one.
    */
   private extractUrl (message: IncomingMessage, options: HttpProxyOptions): URL {
-    const hostname = getHostname(message.socket.remoteAddress ?? '', message.headers, options)
-    const proto = getProtocol(message.socket.remoteAddress ?? '', message.headers, message.socket instanceof TLSSocket, options)
-    return new URL(message.url ?? '', `${String(proto)}://${String(hostname)}`)
+    return resolveRequestUrl({
+      ip: message.socket.remoteAddress ?? '',
+      headers: message.headers,
+      target: message.url,
+      encrypted: message.socket instanceof TLSSocket
+    }, options)
   }
 
   /**

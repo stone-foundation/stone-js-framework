@@ -7,6 +7,7 @@ import {
   unauthorizedHttpResponse,
   methodNotAllowedHttpResponse
 } from './HttpResponse'
+import statuses from 'statuses'
 import { HttpError } from './errors/HttpError'
 import { IncomingHttpEvent } from './IncomingHttpEvent'
 import { OutgoingHttpResponse } from './OutgoingHttpResponse'
@@ -62,8 +63,6 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
       return event.preferredType(types, 'html') === 'json' ? { error } : error
     }
 
-    this.logger.error(error.message, { error })
-
     const response = {
       NotFoundError: () => notFoundHttpResponse(message('Not Found')),
       ForbiddenError: () => forbiddenHttpResponse(message('Forbidden')),
@@ -73,7 +72,18 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
       HttpError: () => createHttpResponse(message(httpError.statusMessage), httpError.statusCode, httpError.headers)
     }[error.name] ?? this.fromDeclaredStatus(httpError, message)
 
-    return response()
+    const outgoing = response()
+
+    // The detail of a failure goes to the log, and what it says depends on whose fault it is: a 4xx is what
+    // the client sent (one `info` line, no stack, and not the error object, whose cause can carry the
+    // request), a 5xx is the server's (the message and the error, with its stack).
+    if ((outgoing.statusCode as number) >= 500) {
+      this.logger.error(error.message, { error })
+    } else {
+      this.logger.info(error.message)
+    }
+
+    return outgoing
   }
 
   /**
@@ -87,6 +97,11 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
    *
    * Nothing else changes: an error that declares no usable status is still an internal error, and a
    * name this handler knows is still matched first.
+   *
+   * What a 5xx tells the client is the standard text of its status, never the message of the error:
+   * that message is written for the log, and says what failed inside (`connect ECONNREFUSED
+   * db.internal:5432`). A 4xx keeps the message the error was thrown with, because the one who threw
+   * it chose to tell the client.
    *
    * @param error - The error, read for a declared status and headers.
    * @param message - How to render the body for the negotiated type.
@@ -102,10 +117,11 @@ export class HttpErrorHandler implements IErrorHandler<IncomingHttpEvent, Outgoi
       return () => serverErrorHttpResponse(message('Internal Server Error'))
     }
 
-    return () => createHttpResponse(
-      message(error.statusMessage ?? error.message),
-      statusCode,
-      error.headers ?? {}
-    )
+    // A server error says what the status says: the message stays in the log.
+    const text = statusCode >= 500
+      ? statuses.message[statusCode] ?? 'Internal Server Error'
+      : error.statusMessage ?? error.message
+
+    return () => createHttpResponse(message(text), statusCode, error.headers ?? {})
   }
 }

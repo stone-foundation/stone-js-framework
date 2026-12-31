@@ -1,9 +1,9 @@
 import {
   getProtocol,
   isIpTrusted,
-  getHostname,
   CookieSameSite,
-  CookieCollection
+  CookieCollection,
+  resolveRequestUrl
 } from '@stone-js/http-core'
 import proxyAddr from 'proxy-addr'
 import { TLSSocket } from 'node:tls'
@@ -139,14 +139,42 @@ export class IncomingEventMiddleware {
   /**
    * Extracts and parses the URL from the incoming message.
    *
+   * The host is the one of the `Host` header, checked, and the request line only gives the path and
+   * the query: see `resolveRequestUrl`.
+   *
    * @param message - The incoming HTTP message.
    * @param options - Proxy options.
    * @returns The parsed URL object.
+   * @throws {BadRequestError} `400` when the host or the request line is not one.
    */
   private extractUrl (message: IncomingMessage, options: HttpProxyOptions): URL {
-    const hostname = getHostname(message.socket.remoteAddress ?? '', message.headers, options)
-    const proto = getProtocol(message.socket.remoteAddress ?? '', message.headers, message.socket instanceof TLSSocket, options)
-    return new URL(message.url ?? '', `${String(proto)}://${String(hostname)}`)
+    return resolveRequestUrl({
+      ip: message.socket.remoteAddress ?? '',
+      headers: message.headers,
+      target: message.url,
+      encrypted: message.socket instanceof TLSSocket,
+      fallbackHost: this.listeningHost(message)
+    }, options)
+  }
+
+  /**
+   * The address the server was reached at, for an HTTP/1.0 request that names no host.
+   *
+   * HTTP/1.0 does not require a `Host` header, and a client such as a health check legitimately omits
+   * it. HTTP/1.1 does require one: Node refuses such a request itself.
+   *
+   * @param message - The incoming HTTP message.
+   * @returns The local address and port, or `undefined` for any other request or a socket with none.
+   */
+  private listeningHost (message: IncomingMessage): string | undefined {
+    const { localAddress, localPort } = message.socket
+
+    if (message.httpVersionMajor !== 1 || message.httpVersionMinor !== 0 || localAddress === undefined) { return undefined }
+
+    // A dual-stack socket reports an IPv4 peer as `::ffff:127.0.0.1`: the address is the IPv4 one.
+    const address = localAddress.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, '$1')
+
+    return `${address.includes(':') ? `[${address}]` : address}:${String(localPort)}`
   }
 
   /**

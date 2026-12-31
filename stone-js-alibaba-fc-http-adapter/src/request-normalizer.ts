@@ -1,4 +1,4 @@
-import { getHostname, isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders } from '@stone-js/http-core'
+import { isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders, resolveRequestUrl } from '@stone-js/http-core'
 import { AlibabaFcHttpRequest } from './declarations'
 
 /**
@@ -67,21 +67,28 @@ export function readRawBody (body: Buffer | undefined, contentType: string | und
  * Resolves the absolute request URL from FC's path and the `host` header.
  *
  * The host is checked before it is written into a URL, by the same rule the other HTTP adapters
- * apply: a value that is not a host (`ex ample`, `evil.com/path`, `user@evil.com`) is a client error,
- * not a part of the address. Spliced in as it came, some of them threw a `TypeError` (a 500) and the
- * others were silently rewritten into a different host.
+ * apply (`resolveRequestUrl`): a value that is not a host (`ex ample`, `evil.com/path`,
+ * `user@evil.com`) is a client error, not a part of the address. Spliced in as it came, some of them
+ * threw a `TypeError` (a 500) and the others were silently rewritten into a different host.
+ *
+ * The path of the request is only a path and a query: a path that names a host (`//evil.example/x`) or
+ * another origin is a client error too, and never replaces the host the request was sent to.
  *
  * @param request - The FC request.
  * @param headers - The normalized headers.
  * @returns The absolute URL.
- * @throws {BadRequestError} When the host is not a valid host.
+ * @throws {BadRequestError} When the host is not a valid host, or the path is not a path.
  */
 export function resolveUrl (request: AlibabaFcHttpRequest, headers: Record<string, string>): URL {
   const host = headers.host ?? headers['x-forwarded-host'] ?? 'localhost'
-  getHostname(request.clientIP ?? '', { host }, { trusted: [], trustedIp: [], untrustedIp: [] })
-  const proto = headers['x-forwarded-proto'] ?? 'https'
-  const path = request.url ?? request.path ?? '/'
-  return new URL(path, `${proto}://${host}`)
+  const proto = (headers['x-forwarded-proto'] ?? 'https').split(',')[0].trim().toLowerCase()
+
+  return resolveRequestUrl({
+    ip: request.clientIP ?? '',
+    headers: { host },
+    target: request.url ?? request.path ?? '/',
+    encrypted: proto === 'https'
+  }, { trusted: [], trustedIp: [], untrustedIp: [] })
 }
 
 /**

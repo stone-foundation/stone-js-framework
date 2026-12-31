@@ -128,8 +128,15 @@ export class BodyEventMiddleware {
           return { body: {} }
       }
     } catch (error: any) {
-      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste.
-      throw new GcpCloudFunctionsHttpAdapterError(`Failed to parse the request body: ${String(error?.message ?? error)}`, { cause: error })
+      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste. The body
+      // the parser kept on the error is not part of it: it is the client's, and an error travels to loggers.
+      if (typeof error === 'object' && error !== null) { delete error.body }
+
+      // A body that is not JSON is the client's mistake: a `400`, as it is on the other adapters. Left as it
+      // came, `JSON.parse` failed with no status at all, a `500` whose log line carried the error and its cause.
+      const failure = new GcpCloudFunctionsHttpAdapterError(`Failed to parse the request body: ${describeBodyFailure(error)}`, { cause: error })
+
+      throw error instanceof SyntaxError ? Object.assign(failure, { statusCode: 400 }) : failure
     }
   }
 
@@ -145,7 +152,8 @@ export class BodyEventMiddleware {
    */
   private parseRawBody (message: GcpHttpFunctionRequest, buffer: Buffer, limit: number, encoding: string, defaultType: string): { body: unknown, rawBody: string | Buffer } {
     if (buffer.length > limit) {
-      throw new Error(`request entity too large (limit ${limit} bytes)`)
+      // A body beyond the limit is the client's: `status` is where the body parsers write it, and where it is read.
+      throw Object.assign(new Error(`request entity too large (limit ${limit} bytes)`), { status: 413 })
     }
 
     const type = typeIs(message, ['urlencoded', 'json', 'text', 'bin']) ?? defaultType
@@ -167,6 +175,26 @@ export class BodyEventMiddleware {
         return { body: {}, rawBody: text }
     }
   }
+}
+
+/**
+ * What went wrong with a body, in words that carry none of it.
+ *
+ * A parser says more than where it stopped: V8 quotes the text around a mistake in JSON
+ * (`Unexpected token 'h', "hunter2-se"... is not valid JSON`), and `co-body` keeps the whole body on
+ * the error it throws (`error.body`). A line written to the log with either of those is a line that
+ * holds a password or a token a client sent, so the log gets the position of the mistake and nothing
+ * the client wrote. Any other failure (a body too large) says what it says.
+ *
+ * @param error - What the body parser threw.
+ * @returns The message of the failure, without any part of the body.
+ */
+function describeBodyFailure (error: any): string {
+  if (!(error instanceof SyntaxError)) { return String(error?.message ?? error) }
+
+  const position = /at position \d+(?: \(line \d+ column \d+\))?/.exec(error.message)?.[0]
+
+  return position === undefined ? 'the body is not valid JSON' : `the body is not valid JSON ${position}`
 }
 
 /**

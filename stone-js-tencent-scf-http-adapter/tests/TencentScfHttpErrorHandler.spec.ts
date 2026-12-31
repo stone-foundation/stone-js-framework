@@ -30,7 +30,8 @@ describe('TencentScfHttpErrorHandler', () => {
 
   beforeEach(() => {
     mockLogger = {
-      error: vi.fn()
+      error: vi.fn(),
+      info: vi.fn()
     } as unknown as ILogger
 
     mockBlueprint = {

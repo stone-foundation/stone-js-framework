@@ -14,7 +14,7 @@ import { MethodNotAllowedError } from '../../src/errors/MethodNotAllowedError'
  * answered `500` to a `NotFoundError`. The real handler is the reference, so the two cannot drift.
  */
 describe('the status an HTTP error carries', () => {
-  const handler = new HttpErrorHandler({ logger: { error: () => undefined } as any })
+  const handler = new HttpErrorHandler({ logger: { error: () => undefined, info: () => undefined } as any })
   const event: any = { preferredType: (_types: string[], fallback: string) => fallback }
 
   it.each([

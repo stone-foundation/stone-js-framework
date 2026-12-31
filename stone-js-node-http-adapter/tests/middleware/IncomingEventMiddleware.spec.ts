@@ -7,15 +7,15 @@ import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../../sr
 import {
   getProtocol,
   CookieCollection,
-  getHostname,
-  isIpTrusted
+  isIpTrusted,
+  resolveRequestUrl
 } from '@stone-js/http-core'
 
 vi.mock('proxy-addr')
 
 vi.mock('@stone-js/http-core', () => ({
   getProtocol: vi.fn(),
-  getHostname: vi.fn(),
+  resolveRequestUrl: vi.fn(),
   isIpTrusted: vi.fn(),
   CookieCollection: {
     create: vi.fn()
@@ -72,7 +72,7 @@ describe('IncomingEventMiddleware', () => {
   })
 
   it('should call next with the modified context', async () => {
-    vi.mocked(getHostname).mockReturnValue('localhost')
+    vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/test'))
     vi.mocked(getProtocol).mockReturnValue('http')
     vi.mocked(proxyAddr).mockReturnValue('127.0.0.1')
     vi.mocked(proxyAddr.all).mockReturnValue(['127.0.0.1'])
@@ -90,8 +90,7 @@ describe('IncomingEventMiddleware', () => {
   })
 
   it('should extract URL correctly', () => {
-    vi.mocked(getProtocol).mockImplementation((a, b, c, d) => 'http')
-    vi.mocked(getHostname).mockImplementation((a, b, c) => 'localhost')
+    vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/'))
     mockContext.rawEvent.url = undefined
     // @ts-expect-error
     mockContext.rawEvent.socket.remoteAddress = undefined
@@ -104,6 +103,27 @@ describe('IncomingEventMiddleware', () => {
 
     expect(url).toBeInstanceOf(URL)
     expect(url.toString()).toBe('http://localhost/')
+    expect(resolveRequestUrl).toHaveBeenCalledWith(
+      { ip: '', headers: mockContext.rawEvent.headers, target: undefined, encrypted: false, fallbackHost: undefined },
+      { trusted: [], trustedIp: [], untrustedIp: [] }
+    )
+  })
+
+  it.each([
+    ['1.0', '127.0.0.1', 3000, '127.0.0.1:3000'],
+    ['1.0', '::ffff:10.1.2.3', 8080, '10.1.2.3:8080'],
+    ['1.0', '::1', 3000, '[::1]:3000'],
+    ['1.0', undefined, 3000, undefined],
+    ['1.1', '127.0.0.1', 3000, undefined]
+  ])('should give the address it listens on as the host of an HTTP/%s request only when it has none to name', (version, localAddress, localPort, expected) => {
+    vi.mocked(resolveRequestUrl).mockReturnValue(new URL('http://localhost/'))
+    const [major, minor] = version.split('.').map(Number)
+    const rawEvent: any = { ...mockContext.rawEvent, httpVersionMajor: major, httpVersionMinor: minor, socket: { remoteAddress: '203.0.113.7', localAddress, localPort } }
+
+    // @ts-expect-error
+    middleware.extractUrl(rawEvent, { trusted: [], trustedIp: [], untrustedIp: [] })
+
+    expect(resolveRequestUrl).toHaveBeenLastCalledWith(expect.objectContaining({ fallbackHost: expected }), expect.anything())
   })
 
   it('should extract protocol correctly', () => {
