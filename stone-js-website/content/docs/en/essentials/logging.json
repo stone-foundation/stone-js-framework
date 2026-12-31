@@ -36,8 +36,8 @@
       "rows": [
         {
           "name": "trace",
-          "type": "lowest",
-          "desc": "Very fine-grained tracing."
+          "type": "threshold only",
+          "desc": "A level you can set, and everything passes. The logger has no <code>trace()</code> method to write at it."
         },
         {
           "name": "debug",
@@ -66,6 +66,45 @@
       "decl": "c02",
       "imp": "c04",
       "file": "app/Application.ts"
+    },
+    {
+      "type": "h3",
+      "id": "logger-options",
+      "text": "Logger options"
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "level",
+          "type": "LogLevel",
+          "desc": "The minimum level written.",
+          "default": "'error'"
+        },
+        {
+          "name": "useTimestamp",
+          "type": "boolean",
+          "desc": "Prefix each line with an ISO timestamp.",
+          "default": "false"
+        },
+        {
+          "name": "useColors",
+          "type": "boolean",
+          "desc": "Declared, but nothing reads it today.",
+          "default": "false"
+        },
+        {
+          "name": "resolver",
+          "type": "(blueprint) => ILogger",
+          "desc": "Builds the logger once, at startup. <code>defineLogger</code> sets it.",
+          "default": "defaultLoggerResolver"
+        }
+      ],
+      "nameHeader": "Option"
+    },
+    {
+      "type": "p",
+      "text": "The logger interface is <code>info</code>, <code>debug</code>, <code>warn</code> and <code>error</code>, plus an optional <code>log</code> that writes at the info level. One setting overrides the level: <code>stone.debug: true</code> writes every level, whatever <code>level</code> says. Handy while developing; keep it out of production."
     },
     {
       "type": "h2",

@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "Mark a method with <code>@Hook(name)</code>. The adapter or the kernel calls it at the matching moment, and what it receives depends on who fires it. The hooks of the adapter (<code>onStart</code>, <code>onStop</code>, <code>onBuildingIncomingEvent</code>, <code>onBuildingRawResponse</code>) receive <code>{ context, error, blueprint }</code>: there is no container yet, so read what you need from the blueprint. The hooks of the kernel, every other one, receive the container of the event."
+      "text": "Mark a method with <code>@Hook(name)</code>. The adapter or the kernel calls it at the matching moment, and what it receives depends on who fires it. The hooks of the adapter (<code>onStart</code>, <code>onStop</code>, <code>onBuildingIncomingEvent</code>, <code>onHandlingAdapterError</code>, <code>onBuildingRawResponse</code>) receive <code>{ context, error, blueprint }</code>: there is no container yet, so read what you need from the blueprint. The hooks of the kernel receive the container of the event. The blueprint hooks receive <code>{ modules, blueprint }</code>, and the ones around a pipeline step (blueprint, adapter or kernel middleware) receive that pipeline's own payload."
     },
     {
       "type": "codetabs",
@@ -33,8 +33,22 @@
     },
     {
       "type": "props",
-      "nameHeader": "Hook",
       "rows": [
+        {
+          "name": "onPreparingBlueprint",
+          "type": "once",
+          "desc": "The build pipeline is about to run. Receives { modules, blueprint }."
+        },
+        {
+          "name": "onProcessingBlueprintMiddleware / onBlueprintMiddlewareProcessed",
+          "type": "once per step",
+          "desc": "Around each build step. Receive the pipeline payload, { passable, instance, pipe, pipes }."
+        },
+        {
+          "name": "onBlueprintPrepared",
+          "type": "once",
+          "desc": "The Blueprint is built. Receives { modules, blueprint }."
+        },
         {
           "name": "onStart",
           "type": "once",
@@ -46,9 +60,29 @@
           "desc": "The container of the event is up and its providers are registered. Receives the container."
         },
         {
+          "name": "onProcessingAdapterMiddleware / onAdapterMiddlewareProcessed",
+          "type": "per event",
+          "desc": "Around each adapter middleware. Receive the pipeline payload."
+        },
+        {
+          "name": "onBuildingIncomingEvent",
+          "type": "per event",
+          "desc": "The adapter is about to build the IncomingEvent from the raw cause. Receives { context, error, blueprint }."
+        },
+        {
           "name": "onHandlingEvent",
           "type": "per event",
-          "desc": "An event is about to be handled. Receives the container."
+          "desc": "The providers are booted and the event is about to be handled. Receives the container."
+        },
+        {
+          "name": "onEvent",
+          "type": "per event",
+          "desc": "The event is bound in the container, just before the middleware runs. Receives the container."
+        },
+        {
+          "name": "onProcessingKernelMiddleware / onKernelMiddlewareProcessed",
+          "type": "per event",
+          "desc": "Around each kernel middleware. Receive the pipeline payload."
         },
         {
           "name": "onExecutingEventHandler",
@@ -61,6 +95,26 @@
           "desc": "An error handler is about to run, after a throw. Receives the container."
         },
         {
+          "name": "onPreparingResponse / onResponsePrepared",
+          "type": "per event",
+          "desc": "Around the preparation of the response. Receive the container. They fire again when a middleware hands back a response that is not prepared yet."
+        },
+        {
+          "name": "onEventHandled",
+          "type": "per event",
+          "desc": "The response is prepared. Receives the container."
+        },
+        {
+          "name": "onHandlingAdapterError",
+          "type": "per event",
+          "desc": "The adapter itself failed, with an error the kernel could not map. Receives { context, error, blueprint }."
+        },
+        {
+          "name": "onBuildingRawResponse",
+          "type": "per event",
+          "desc": "The adapter is about to build the native response. Receives { context, error, blueprint }."
+        },
+        {
           "name": "onTerminate",
           "type": "per event",
           "desc": "The response is built and the event is over. Receives the container."
@@ -70,11 +124,18 @@
           "type": "once",
           "desc": "The process is stopping. The Node HTTP adapter fires it on SIGINT and SIGTERM, before it closes the server. Receives { context, error, blueprint }."
         }
-      ]
+      ],
+      "nameHeader": "Hook"
     },
     {
       "type": "p",
-      "text": "Within one event they fire in this order: <code>onInit</code>, <code>onBuildingIncomingEvent</code>, <code>onHandlingEvent</code>, <code>onEvent</code>, <code>onExecutingEventHandler</code> (and <code>onExecutingErrorHandler</code> when it threw), <code>onPreparingResponse</code>, <code>onResponsePrepared</code>, <code>onEventHandled</code>, <code>onBuildingRawResponse</code>, <code>onTerminate</code>."
+      "text": "Within one event they fire in this order: <code>onInit</code>, <code>onBuildingIncomingEvent</code>, <code>onHandlingEvent</code>, <code>onEvent</code>, <code>onProcessingKernelMiddleware</code>, <code>onExecutingEventHandler</code> (and <code>onExecutingErrorHandler</code> when it threw), <code>onPreparingResponse</code>, <code>onResponsePrepared</code>, <code>onKernelMiddlewareProcessed</code>, <code>onEventHandled</code>, <code>onBuildingRawResponse</code>, <code>onTerminate</code>. The adapter middleware hooks fire around each adapter middleware, before <code>onBuildingIncomingEvent</code>."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "A hook class takes no constructor arguments",
+      "body": "The class that carries <code>@Hook</code> methods is built with <code>new</code> and nothing else, when its first hook fires: it cannot ask the container for services in its constructor. Take what you need from the argument the hook receives, the container for a kernel hook (<code>container.make('audit')</code>) or the blueprint for an adapter hook. The application class of the examples above works because it has no constructor."
     },
     {
       "type": "callout",
