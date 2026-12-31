@@ -219,6 +219,17 @@ describe('what the rules find when the application cannot be assembled', () => {
     expect(snapshot.failure).toEqual({ name: 'Error', message: 'plain text' })
   })
 
+  it('keeps the metadata of an error as the plain data it would be in a file: what JSON cannot hold is dropped or written as JSON writes it', async () => {
+    const error = Object.assign(new Error('boom'), {
+      metadata: { docs: '/docs/x', skipped: undefined, run: () => 1, when: new Date(0), nested: { gone: undefined, list: [1, undefined, 'a'] } }
+    })
+
+    const snapshot = await bootForCheck({ stoneApp: stoneApp as any, modules: () => { throw error } })
+
+    expect(snapshot.failure?.metadata).toEqual({ docs: '/docs/x', when: '1970-01-01T00:00:00.000Z', nested: { list: [1, null, 'a'] } })
+    expect(Object.keys(snapshot.failure?.metadata ?? {})).toEqual(['docs', 'when', 'nested'])
+  })
+
   it('does not start an adapter, however the application is declared', async () => {
     const listened: string[] = []
     const snapshot = await bootForCheck({
@@ -325,6 +336,21 @@ describe('what the rules do with the unusual', () => {
 
     expect(findings[0].code).toBe('STONE_CHECK_NO_DEFAULT_ADAPTER')
     expect(findings[0].message).toContain('(an adapter with no platform and broker)')
+  })
+
+  it.each([
+    ['a name', 'node', 'node'],
+    ['a number', 7, '7'],
+    ['a boolean', true, 'true'],
+    ['nothing', null, 'an adapter with no platform'],
+    ['an object, which has no name to give', { name: 'node' }, 'an adapter with no platform'],
+    ['a list', ['node'], 'an adapter with no platform'],
+    ['a function', () => 'node', 'an adapter with no platform'],
+    ['a symbol', Symbol('node'), 'an adapter with no platform']
+  ])('names an adapter whose platform is %s as %j', (_label, platform, named) => {
+    const findings = check(snapshotOf({ adapters: [{ platform }, { platform: 'broker' }], adapter: {} }), bare)
+
+    expect(findings[0].message).toContain(`(${named} and broker)`)
   })
 
   it('reads an adapters value that is not a list as no adapters', () => {

@@ -29,10 +29,16 @@ const adaptersOf = (snapshot: CheckSnapshot): Array<Record<string, unknown>> => 
 }
 
 /** Two or more items as one phrase: `a and b`, `a, b and c`. */
-const phrase = (items: string[]): string => `${items.slice(0, -1).join(', ')} and ${String(items[items.length - 1])}`
+const phrase = (items: string[]): string => `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`
 
 /** A list of places as one `where`, short enough to read. */
 const places = (items: string[]): string => items.length <= 3 ? items.join(', ') : `${items.slice(0, 3).join(', ')} and ${String(items.length - 3)} more`
+
+/** The platform an adapter names, or a phrase for one that names none (or names it with something that is not text). */
+const platformName = ({ platform }: Record<string, unknown>): string =>
+  typeof platform === 'object' || typeof platform === 'function' || typeof platform === 'symbol' || platform === undefined
+    ? 'an adapter with no platform'
+    : String(platform)
 
 /** What an error says about where it is and what to read, as text. */
 const hint = (failure: BootFailure, key: 'docs' | 'where', fallback: string): string => {
@@ -66,7 +72,7 @@ const noDefaultAdapter: CheckRule = (snapshot) => {
 
   if (!snapshot.complete || adapters.length < 2 || isFilled(selected?.resolver)) { return [] }
 
-  const platforms = adapters.map((adapter) => String(adapter.platform ?? 'an adapter with no platform'))
+  const platforms = adapters.map(platformName)
 
   return [{
     code: 'STONE_CHECK_NO_DEFAULT_ADAPTER',
@@ -208,13 +214,13 @@ const moduleNotActivated: CheckRule = (snapshot, project) => {
   if (!snapshot.complete || snapshot.context === undefined || project.packageJson === undefined) { return [] }
 
   const stone = stoneOf(snapshot)
-  const platforms = adaptersOf(snapshot).map((adapter) => adapter.platform)
+  const platforms = new Set(adaptersOf(snapshot).map((adapter) => adapter.platform))
 
   const dependencies = project.packageJson.dependencies
 
   return MODULE_ACTIVATIONS
     .filter((module) => module.package in dependencies)
-    .filter((module) => 'namespace' in module.leaves ? stone[module.leaves.namespace] === undefined : !platforms.includes(module.leaves.platform))
+    .filter((module) => 'namespace' in module.leaves ? stone[module.leaves.namespace] === undefined : !platforms.has(module.leaves.platform))
     .map((module): Finding => ({
       code: 'STONE_CHECK_MODULE_NOT_ACTIVATED',
       severity: 'warning',

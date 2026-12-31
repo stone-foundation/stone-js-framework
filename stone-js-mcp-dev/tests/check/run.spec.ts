@@ -104,6 +104,21 @@ describe('runCheck when the check cannot run', () => {
     expect(JSON.parse(text.output).error.message).toBe('plain text')
   })
 
+  it.each([
+    ['a number', 5],
+    ['an object', { text: 'x' }],
+    ['nothing', undefined]
+  ])('names the generic fix when the fix the error carries is %s and not text', async (_label, fix) => {
+    const { output } = await runCheck({
+      cwd: inOrder(),
+      json: true,
+      strict: false,
+      boot: async () => { throw new McpDevError('No entry.', { metadata: { fix } }) }
+    })
+
+    expect(JSON.parse(output).error.fix).toBe('Run `stone check` again, and read what it printed on stderr.')
+  })
+
   it('exits 2 when the project cannot be read', async () => {
     const { code, output } = await runCheck({ cwd: '/nowhere/at/all', json: true, strict: false, boot: async () => await boot(declarative().passing) })
 
