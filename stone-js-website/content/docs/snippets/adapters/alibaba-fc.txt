@@ -61,7 +61,7 @@ const handler = async (event) => {
 }
 
 export const App = defineStoneApp(handler, { name: 'workers' }, [alibabaFcAdapterBlueprint])
-=== c10 skip: framework: TS2353 AlibabaFc({ rethrowOnError }) is rejected until #306 types the option (Object literal may only specify known properties, and 'rethrowOnError' does not exist in type 'Partial<AlibabaFcAdapterAdapterConfig>'), @stone-js/alibaba-fc-adapter ===
+=== c10 compile ===
 import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { AlibabaFc } from '@stone-js/alibaba-fc-adapter'
 
