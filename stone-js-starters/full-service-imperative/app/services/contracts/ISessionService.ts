@@ -43,10 +43,11 @@ export interface ISessionService {
    *
    * @param user - The user to create the session for.
    * @param ip - The user's IP address.
+   * @param lifetime - How long the session lasts, in milliseconds.
    * @param userAgent - Optional user agent string.
    * @returns The created session.
    */
-  createForUser: (user: UserModel, ip: string, userAgent?: string) => Promise<Session>
+  createForUser: (user: UserModel, ip: string, lifetime: number, userAgent?: string) => Promise<Session>
 
   /**
    * Updates the last activity timestamp of a session.
@@ -70,4 +71,11 @@ export interface ISessionService {
    * @param session - The session to close.
    */
   close: (session: Session) => Promise<void>
+
+  /**
+   * Closes the other open sessions of the user of a session, and leaves that session as it is.
+   *
+   * @param session - The session to keep.
+   */
+  closeOthers: (session: Session) => Promise<void>
 }

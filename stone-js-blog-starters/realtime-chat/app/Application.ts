@@ -1,23 +1,24 @@
+import { StoneApp } from '@stone-js/core'
+import { KeyRouting } from '@stone-js/router'
+import { socketEventKey } from './compat'
 import { Realtime } from '@stone-js/realtime'
 import { NodeWs } from '@stone-js/node-ws-adapter'
-import { NodeConsole } from '@stone-js/node-cli-adapter'
-import { NodeHttp } from '@stone-js/node-http-adapter'
-import { StoneApp, LogLevel } from '@stone-js/core'
 
 /**
  * Application
  *
- * The realtime chat app entry point.
+ * The realtime chat entry point.
  *
- * @NodeWs()     runs a WebSocket server and bridges sockets to @stone-js/realtime.
- * @Realtime()   enables the broadcaster (memory driver; switch to redis to scale out).
- * @StoneApp()   enables the Stone application, it is required.
+ * @NodeWs()      runs a `ws` server on ws://localhost:8080 and turns every socket event into a kernel event.
+ * @KeyRouting()  routes those events to the gateway by key (see ./compat for why it names an extractor).
+ * @Realtime()    the broadcaster, and the connection store that knows who is subscribed to what.
+ * @StoneApp()    enables the Stone application, it is required.
  *
- * The chat logic lives in the `@RealtimeGateway` (see ./ChatGateway).
+ * The adapter is mandatory and there is only one: a gateway app is not an HTTP app, and adding
+ * `@NodeHttp` here makes the app refuse to start. The chat logic lives in ./ChatGateway.
  */
-@NodeWs({ url: 'ws://localhost:8080' })
-@NodeConsole()
-@NodeHttp({ default: true })
+@NodeWs()
+@KeyRouting({ extractor: socketEventKey })
 @Realtime({ driver: 'memory' })
-@StoneApp({ logger: { level: LogLevel.INFO } })
+@StoneApp()
 export class Application {}

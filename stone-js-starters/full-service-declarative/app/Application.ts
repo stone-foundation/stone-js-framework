@@ -15,12 +15,15 @@ import {
   LogLevel,
   IContainer,
   IBlueprint,
+  IncomingEvent,
+  OutgoingResponse,
   AdapterContext,
   BlueprintContext,
   AdapterEventBuilderType,
   AdapterHookListenerContext
 } from '@stone-js/core'
 import { getString } from '@stone-js/env'
+import { headerNames } from './helpers/headers'
 import { Routing } from '@stone-js/router'
 import { NodeConsole } from '@stone-js/node-cli-adapter'
 import { PipelineHookContext } from '@stone-js/pipeline'
@@ -286,9 +289,9 @@ export class Application {
    * @param container - The container
    */
   @Hook('onPreparingResponse')
-  onPreparingResponse ({ response }: { response: OutgoingHttpResponse }): void {
+  onPreparingResponse ({ response }: { response: OutgoingResponse }): void {
     console.log('Preparing response...')
-    console.log('Response headers', response.headers)
+    console.log('Response header names', headerNames(response))
   }
 
   /**
@@ -297,23 +300,26 @@ export class Application {
    * @param container - The container
    */
   @Hook('onResponsePrepared')
-  onResponsePrepared ({ response }: { response: OutgoingHttpResponse }): void {
+  onResponsePrepared ({ response }: { response: OutgoingResponse }): void {
     console.log('Response prepared...')
-    console.log('Response headers', response.headers)
+    console.log('Response header names', headerNames(response))
   }
 
   /**
    * Run after handling each event
    *
+   * It prints header names, never header values: `Authorization` and `Cookie` carry credentials, and a
+   * log is read by far more people than a request.
+   *
    * @param context - The pipeline context
    */
   @Hook('onEventHandled')
   onEventHandled (
-    { event, response }: { event: IncomingHttpEvent, response: OutgoingHttpResponse }
+    { event, response }: { event: IncomingEvent, response: OutgoingResponse }
   ): void {
     console.log('Event handled...')
-    console.log('Event headers', event.headers)
-    console.log('Response headers', response.headers)
+    console.log('Event header names', headerNames(event))
+    console.log('Response header names', headerNames(response))
   }
 
   /**

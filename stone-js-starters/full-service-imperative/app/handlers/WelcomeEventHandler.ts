@@ -28,7 +28,9 @@ export interface WelcomePayload {
  */
 export function factoryWelcomeEventHandler (): FunctionalEventHandler<IncomingHttpEvent> {
   return function (event: IncomingHttpEvent): WelcomePayload {
-    const name = event.get<string>('name', 'Stone')
+    // Read from the query string only, and kept short: a body or a route parameter does not name the caller.
+    const asked = event.query.get('name')?.trim().slice(0, 64) ?? ''
+    const name = asked === '' ? 'Stone' : asked
     return {
       message: `Hello ${name}! Welcome to Stone.js.`,
       framework: {

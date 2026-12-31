@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import { UserModel } from '../models/User'
 import { Session } from '../models/Session'
 import { defineStone } from '@stone-js/core'
@@ -94,6 +94,21 @@ export function factorySessionRepository ({ database }: SessionRepositoryOptions
     async update (id: number, session: Partial<Session>): Promise<Session | undefined> {
       const result = await database.update(sessions).set(session).where(eq(sessions.id, id)).returning().get()
       return result ?? undefined
+    },
+
+    /**
+     * Close the open sessions of a user, except one
+     *
+     * @param userId - The ID of the user whose sessions are closed
+     * @param keepId - The ID of the session that stays as it is
+     * @param closedAt - When the sessions are closed
+     */
+    async closeOthers (userId: number, keepId: number, closedAt: number): Promise<void> {
+      await database
+        .update(sessions)
+        .set({ closedAt })
+        .where(and(eq(sessions.userId, userId), ne(sessions.id, keepId), isNull(sessions.closedAt)))
+        .run()
     },
 
     /**
