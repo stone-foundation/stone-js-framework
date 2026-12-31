@@ -13,8 +13,8 @@ import { Channel, DeliveryOutcome, NotificationChannel, Recipient, RenderedNotif
 export class SmsChannel {
   readonly name = 'sms'
 
-  async send (message: RenderedNotification, recipient: Recipient): Promise<DeliveryOutcome> {
-    return { channel: this.name, status: 'sent', id: `${recipient.id}:${message.subject}` }
+  send (message: RenderedNotification, recipient: Recipient): Promise<DeliveryOutcome> {
+    return Promise.resolve({ channel: this.name, status: 'sent', id: `${recipient.id}:${message.subject}` })
   }
 }
 
