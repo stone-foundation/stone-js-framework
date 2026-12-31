@@ -17,6 +17,7 @@ const fnHandler = vi.fn(async () => 'done')
 const makeContainer = (config: any): any => {
   const container: any = {
     make: vi.fn((key: any) => (key === 'blueprint' ? { get: () => config } : new key())),
+    has: vi.fn(() => false),
     instanceIf: vi.fn(() => container),
     alias: vi.fn(() => container),
     singletonIf: vi.fn(() => container)
