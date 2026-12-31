@@ -194,6 +194,10 @@
           "path": "/docs/reference/config"
         },
         {
+          "title": "CLI reference",
+          "path": "/docs/reference/cli"
+        },
+        {
           "title": "Universal apps",
           "path": "/docs/frontier/universal"
         },
