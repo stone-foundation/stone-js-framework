@@ -70,8 +70,8 @@
           "<link to=\"/docs/extensions/auth\">Auth</link>"
         ],
         [
-          "An ability nobody granted",
-          "The default resolver refuses everything: with no ability resolver registered, a <code>can</code> check answers <code>403</code>.",
+          "No ability resolver",
+          "Nobody may do anything: with no <code>resolveAbility</code> registered, a route that asks for an ability answers <code>403</code>.",
           "<link to=\"/docs/extensions/authorization\">Authorization</link>"
         ],
         [
