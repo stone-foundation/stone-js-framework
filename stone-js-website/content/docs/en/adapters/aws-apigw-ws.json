@@ -105,14 +105,62 @@
     },
     {
       "type": "props",
-      "nameHeader": "key",
+      "nameHeader": "Option",
       "rows": [
         {
-          "name": "DynamoDbConnectionStore.table",
-          "type": "stone_ws_connections",
+          "name": "DynamoDbConnectionStore.create({ table })",
+          "type": "string",
+          "default": "stone_ws_connections",
           "desc": "The DynamoDB table holding connections and channel memberships."
+        },
+        {
+          "name": "DynamoDbConnectionStore.create({ region })",
+          "type": "string",
+          "default": "the SDK's",
+          "desc": "The region the DynamoDB client is built for, when you give no client of your own."
+        },
+        {
+          "name": "DynamoDbConnectionStore.create({ client })",
+          "type": "DynamoDBDocument",
+          "default": "built on first use",
+          "desc": "A document client of your own to reuse."
+        },
+        {
+          "name": "ApiGatewayWsBroadcaster.create({ store })",
+          "type": "ConnectionStore",
+          "default": "DynamoDbConnectionStore.create()",
+          "desc": "Where connections and memberships live."
+        },
+        {
+          "name": "ApiGatewayWsBroadcaster.create({ name })",
+          "type": "string",
+          "default": "apigw-ws",
+          "desc": "The name it is registered under on the realtime manager."
         }
       ]
+    },
+    {
+      "type": "h3",
+      "id": "the-table",
+      "text": "The table"
+    },
+    {
+      "type": "p",
+      "text": "Create the table yourself: the adapter never creates it. It needs a partition key <code>pk</code> and a sort key <code>sk</code>, both strings, and nothing else."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "Each connection is a <code>CONN#&lt;id&gt;</code> item holding its info, and each membership is written twice, as <code>CHAN#&lt;channel&gt;</code> to <code>CONN#&lt;id&gt;</code> and back, so that a broadcast reads one partition and a disconnect reads another. The function needs <code>dynamodb:PutItem</code>, <code>dynamodb:DeleteItem</code> and <code>dynamodb:Query</code> on the table, and <code>execute-api:ManageConnections</code> on the API."
+    },
+    {
+      "type": "p",
+      "text": "Only the connection's own <code>$disconnect</code> removes its rows. A post that gets <code>410 Gone</code> skips that connection and leaves them, and the store writes no expiry attribute: a connection whose <code>$disconnect</code> never arrived stays in the table until you remove it."
     },
     {
       "type": "callout",
