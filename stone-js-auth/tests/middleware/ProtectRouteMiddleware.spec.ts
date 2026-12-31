@@ -65,9 +65,11 @@ describe('ProtectRouteMiddleware', () => {
 describe('@Protect: the requirement is declared, not wired', () => {
   it('records what a handler method requires', () => {
     class Controller {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect()
       me (): void {}
 
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect('tasks:write')
       create (): void {}
     }
@@ -82,6 +84,7 @@ describe('@Protect: the requirement is declared, not wired', () => {
 
   it('is enforced from the handler metadata, with no route option', async () => {
     class Controller {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect('tasks:write')
       create (): void {}
     }
@@ -94,6 +97,7 @@ describe('@Protect: the requirement is declared, not wired', () => {
 
   it('is enforced with no router at all, from the application event handler', async () => {
     class Handler {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect()
       handle (): void {}
     }
@@ -105,6 +109,7 @@ describe('@Protect: the requirement is declared, not wired', () => {
 
   it('reads the single declaration of a handler with no named action', async () => {
     class Handler {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect()
       handle (): void {}
     }
@@ -116,6 +121,7 @@ describe('@Protect: the requirement is declared, not wired', () => {
 
   it('lets the route option win, since a route is the single description of itself', async () => {
     class Controller {
+      // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Protect('from:method')
       create (): void {}
     }

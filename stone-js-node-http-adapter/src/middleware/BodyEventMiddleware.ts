@@ -5,7 +5,8 @@ import bodyParser from 'co-body'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
 import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { isMultipart, getCharset } from '@stone-js/http-core'
+import { HttpError, isMultipart, getCharset } from '@stone-js/http-core'
+import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
 
@@ -54,7 +55,9 @@ export class BodyEventMiddleware {
       throw new NodeHttpAdapterError('The context is missing required components.')
     }
 
-    if (!isMultipart(context.rawEvent)) {
+    if (isMultipart(context.rawEvent)) {
+      this.assertMultipartIsParsed(context.rawEvent)
+    } else {
       const { body, rawBody } = await this.getBody(context.rawEvent)
 
       context
@@ -70,6 +73,48 @@ export class BodyEventMiddleware {
     }
 
     return await next(context)
+  }
+
+  /**
+   * Refuse a multipart request that nothing is going to parse.
+   *
+   * Multipart parsing is opt-in, through `MetaFilesEventMiddleware`: a parsed file is written to disk
+   * and stays there until the application moves or deletes it, which is a decision for the application,
+   * not a default. This middleware leaves such a request alone, since it is not the one that parses it,
+   * and when nothing else did either the handler received no body and no file, and the client was
+   * answered `200`: an upload lost without a word. It is refused with `415` instead, and the error
+   * says how to turn the parser on.
+   *
+   * A request that something upstream has already read (an Express-style parser in `serverMiddleware`)
+   * is not this case: the application handles uploads, only not here.
+   *
+   * @param message - The incoming HTTP message.
+   * @throws {HttpError} `415` when the request is multipart and no parser is going to read it.
+   */
+  private assertMultipartIsParsed (message: IncomingMessage): void {
+    if (message.readableDidRead || this.hasFilesParser()) { return }
+
+    throw Object.assign(
+      new HttpError(
+        'This server does not accept multipart/form-data: no middleware parses it, and the upload would be lost. ' +
+        'To accept uploads, add MetaFilesEventMiddleware (from @stone-js/node-http-adapter) to the adapter middleware, ' +
+        'for example @NodeHttp({ middleware: [MetaFilesEventMiddleware] }), and bound them with stone.http.files.upload.limits.',
+        415
+      ),
+      { expose: true }
+    )
+  }
+
+  /**
+   * Whether a middleware that parses multipart requests is part of the adapter's chain.
+   *
+   * @returns True when `FilesEventMiddleware`, or a class that extends it, is registered.
+   */
+  private hasFilesParser (): boolean {
+    return this
+      .blueprint
+      .get<Array<MetaMiddleware<any, any>>>('stone.adapter.middleware', [])
+      .some(({ module }) => typeof module === 'function' && (module === FilesEventMiddleware || module.prototype instanceof FilesEventMiddleware))
   }
 
   /**

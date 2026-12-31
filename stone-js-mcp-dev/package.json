@@ -26,7 +26,8 @@
   ],
   "files": [
     "/dist",
-    "/skills"
+    "/skills",
+    "/check.schema.json"
   ],
   "type": "module",
   "sideEffects": false,
@@ -39,7 +40,8 @@
     "./cli": {
       "types": "./dist/cli.d.ts",
       "default": "./dist/cli.js"
-    }
+    },
+    "./check.schema.json": "./check.schema.json"
   },
   "engines": {
     "node": ">=18.17.0"

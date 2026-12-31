@@ -15,7 +15,7 @@ function makeEvent (sources: {
     get: (key: string, fallback?: unknown) => sources.query?.[key] ?? fallback,
     getCookie: (name: string) => sources.cookies?.[name],
     acceptsLanguages: () => sources.accepts
-  }
+  } as unknown as LocaleAwareEvent
 }
 
 const locales = ['en', 'fr', 'pt-BR']
@@ -26,7 +26,7 @@ describe('resolveLocale', () => {
   })
 
   it('resolves from a route param first when configured (path-based locale)', () => {
-    const event = { ...makeEvent({ headers: { 'x-locale': 'en' } }), getParam: (name: string) => (name === 'lang' ? 'fr' : undefined) }
+    const event = { ...makeEvent({ headers: { 'x-locale': 'en' } }), getParam: (name: string) => (name === 'lang' ? 'fr' : undefined) } as unknown as LocaleAwareEvent
     expect(resolveLocale(event, { locales, param: 'lang' })).toBe('fr')
   })
 

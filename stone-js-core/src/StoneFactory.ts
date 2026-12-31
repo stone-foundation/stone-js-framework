@@ -249,14 +249,19 @@ export class StoneFactory<TEvent extends IncomingEvent, UResponse extends Outgoi
 
     if (isEmpty(resolver)) {
       throw new IntegrationError(
-        'No adapter resolver provided. Ensure that a valid adapter resolver is configured under "stone.adapter.resolver" in the blueprint configuration.'
+        'No adapter resolver provided. Ensure that a valid adapter resolver is configured under "stone.adapter.resolver" in the blueprint configuration. ' +
+        'It is missing when the application registers no adapter, or registers several and marks none of them as the default.',
+        { code: 'STONE_NO_ADAPTER_RESOLVER', metadata: { docs: '/docs/foundations/adapters', where: 'stone.adapter.resolver' } }
       )
     }
 
     const adapter = resolver(this.blueprint)
 
     if (isEmpty(adapter)) {
-      throw new IntegrationError('No adapters provided. Stone.js needs at least one adapter to run.')
+      throw new IntegrationError(
+        'No adapters provided. Stone.js needs at least one adapter to run: register the adapter of the platform the application runs on.',
+        { code: 'STONE_NO_ADAPTER', metadata: { docs: '/docs/foundations/adapters', where: 'stone.adapters' } }
+      )
     }
 
     return adapter

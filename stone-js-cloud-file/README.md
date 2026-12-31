@@ -21,7 +21,7 @@
 
 Your domain talks to the agnostic `FileSystem` contract (`get`/`put`/`delete`/`url`/`readStream`…), never to a cloud SDK. This module supplies the cloud drivers and wires them into the container, so switching or mixing backends (`local`, `s3`, …) is configuration, not code. It also adds a **signed-URL** capability so a client can upload straight to the bucket and download private objects without proxying bytes through your app.
 
-The cloud SDK is **never bundled**: it is an optional peer dependency, imported lazily on first use. Your module stays lean; you install only the SDK for the provider you actually use.
+The cloud SDK is **never bundled**: it is an optional peer dependency, imported lazily on first use. Your module stays lean; you install only the SDK for the provider you actually use. If your application already builds its own client, [hand it over](#use-a-client-you-already-built) and the driver builds none.
 
 ## Installation
 
@@ -52,18 +52,21 @@ export class Application {}
 Imperative / multi-disk via `stone.filesystem`:
 
 ```ts
-import { defineConfig } from '@stone-js/core'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { cloudFileBlueprint } from '@stone-js/cloud-file'
 
-export const AppConfig = defineConfig({
-  filesystem: {
-    default: 's3',
-    disks: [
-      { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
-      { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
-    ]
-  }
-})
+// Enable the module on the manifest, exactly where the decorator sits
+export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
+
+// Then configure it. `defineConfig` takes a function: handed a bare `{ filesystem: ... }`
+// object it silently configures nothing.
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+  default: 's3',
+  disks: [
+    { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
+    { name: 'r2', driver: 's3', bucket: 'assets', endpoint: 'https://<acct>.r2.cloudflarestorage.com' }
+  ]
+}))
 ```
 
 Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere. The container builds a class by
@@ -93,15 +96,83 @@ const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.
   expiresIn: 600
 })
 
+// the client sends the bytes with exactly the headers it was handed
+await fetch(url, { method, headers, body: file })
+
 // later, a private download URL
 const link = await fileSystem.temporaryUrl('avatars/1.png', { expiresIn: 60 })
 ```
 
 Use `supportsSignedUrls(disk)` (from `@stone-js/filesystem`) to feature-detect before calling.
 
+### What an upload URL binds
+
+A signature holds the client to a value only when the provider can sign it. What each driver signs, when `temporaryUploadUrl()` is given a `contentType` and a `contentLength`:
+
+| | Object key | Expiry | `Content-Type` | Size (`contentLength`) |
+|---|---|---|---|---|
+| `s3` (and S3-compatible) | signed | signed | **signed**: another type, or none, is refused | **signed**: a body of another length is refused |
+| `gcs` | signed | signed | **signed**: the client must send the same value | **not bound**: `contentLength` is ignored |
+| `azure` | signed (one blob, create and write only) | signed | **not bound** | **not bound**: `contentLength` is ignored |
+
+- **Send the returned `headers`, unchanged.** On S3 and GCS the `content-type` in `headers` is part of the signature, so storage refuses a request that departs from it (S3 answers `403 SignatureDoesNotMatch`). A browser `fetch` with a `File` body sets its own `Content-Type` when you give none, so always pass `headers`. When you give a `contentLength`, an S3 upload signs the `Content-Length` too, but the HTTP client sets that header from the body, so it is not in `headers`.
+- **Without a `contentType`, nothing about the type is signed.** Storage then keeps whatever the client sends.
+- **Azure binds neither with the SAS the driver makes.** The driver signs with the account key, which makes a service SAS: it names a blob, permissions and an expiry, and has no field for a request header (its `rsct` parameter only overrides the type of a *read* response, so an upload URL carries none). A client may send any `Content-Type`, or none, and any number of bytes, and Azure stores them. `contentType` is only returned in `headers` as a request to the client; `x-ms-blob-type: BlockBlob` in `headers` is what Azure requires of every upload.
+- **Whatever a provider does not bind, check afterwards, on the storage.** Never take the type or the size from the client's word:
+
+```ts
+// after the client reports the upload: ask the storage, not the client
+const { size, mimeType } = await fileSystem.stat(key)
+
+if (mimeType !== 'image/png' || size > 5_000_000) {
+  await fileSystem.delete(key) // do not keep what you refuse
+  throw new Error('The uploaded file is not acceptable.')
+}
+```
+
+A signature never looks at the bytes either: a file that says it is a PNG is still only a file that says so.
+
+The S3 and Azure rows are tested with the real drivers and SDKs against a local store that checks the signature the way the provider does (Signature Version 4 for S3, a service SAS for Azure). The Google Cloud Storage row is what its SDK signs, read from the signed URL offline. No real S3, R2, MinIO, Spaces, OSS, COS, Google Cloud Storage or Azure account was reached, and S3-compatible stores are assumed to verify signed headers as S3 does.
+
 ## S3-compatible stores
 
 Point the S3 driver at any S3-compatible endpoint: Cloudflare R2, MinIO (`forcePathStyle: true`), DigitalOcean Spaces, Alibaba OSS, Tencent COS. Set `endpoint` (and `forcePathStyle` where required); everything else is identical.
+
+## Use a client you already built
+
+By default a driver imports its SDK on first use and builds its own client from the disk's options. An application that already has a client (built once at start, shared with the rest of the code, tuned with its own retries or tracing, or in a FaaS runtime where the SDK is already loaded) hands it over as `client`:
+
+```ts
+import { S3Client } from '@aws-sdk/client-s3'
+import { defineConfig, defineStoneApp } from '@stone-js/core'
+import { cloudFileBlueprint } from '@stone-js/cloud-file'
+
+// 'WHEN_REQUIRED' keeps signed upload URLs free of a checksum that S3 would refuse (see below)
+const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN_REQUIRED' })
+
+export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
+
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+  default: 's3',
+  disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
+}))
+```
+
+The decorator takes it the same way: `@CloudFile({ driver: 's3', bucket: 'uploads', client: s3 })`.
+
+| Driver | `client` is | Without `client` |
+|---|---|---|
+| `s3` | an `S3Client` from `@aws-sdk/client-s3` | built from `region`, `endpoint`, `forcePathStyle`, `credentials` |
+| `gcs` | a `Storage` from `@google-cloud/storage` | built from `projectId`, `keyFilename`, `credentials` |
+| `azure` | a `BlobServiceClient` from `@azure/storage-blob` | built from `connectionString`, or `accountName` + `accountKey` |
+
+**A client you supply is left entirely alone.** The driver never reconfigures it and never closes it: whoever opened it closes it. The options that only existed to build a client (`credentials`, `connectionString`...) are not used. Without a `client`, nothing changes.
+
+What a client does and does not spare you:
+
+- **GCS**: the driver never imports `@google-cloud/storage`.
+- **S3**: the driver still loads `@aws-sdk/client-s3` for the command classes a client is sent, which costs nothing where your application has loaded it to build the client. Signed URLs take their region and credentials from your client, and their checksum behavior too. From `@aws-sdk/client-s3` 3.729, a client left at the SDK default signs an upload URL that carries the CRC32 of an empty body, and S3 refuses any real upload made to it. If you call `temporaryUploadUrl()`, build your client with `requestChecksumCalculation: 'WHEN_REQUIRED'`, as above. The client the driver builds itself already does.
+- **Azure**: reading and writing never import `@azure/storage-blob`. Signed URLs still need `accountName` and `accountKey` on the disk, since the SDK does not hand a client's key back.
 
 ## Documentation
 

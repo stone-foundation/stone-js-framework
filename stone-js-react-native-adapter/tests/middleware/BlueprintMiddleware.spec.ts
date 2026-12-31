@@ -22,14 +22,14 @@ describe('SetNativeNavigationMiddleware', () => {
 
     await run(SetNativeNavigationMiddleware, blueprint)
 
-    const source = blueprint.get<NavigationSource>('stone.reactNative.navigationSource')
+    const source = blueprint.get<NavigationSource>('stone.reactNative.navigationSource')!
     expect(source).toBeInstanceOf(NavigationSource)
 
     // The router's navigator pushes into the very source the adapter listens to, and `replace` rides
     // along in the metadata.
     const received: Array<{ url: string, metadata: unknown }> = []
     source.subscribe((intent) => { received.push({ url: intent.url, metadata: intent.metadata }) })
-    blueprint.get<(context: any) => void>('stone.router.navigator')({ path: '/profile', replace: true, options: { name: 'profile' } })
+    blueprint.get<(context: any) => void>('stone.router.navigator')!({ path: '/profile', replace: true, options: { name: 'profile' } })
 
     expect(received).toEqual([{ url: '/profile', metadata: { name: 'profile', replace: true } }])
     expect(source.resolveUrl('/profile').href).toBe('myapp://home/profile')
@@ -65,7 +65,7 @@ describe('SetNativeResponseResolverMiddleware', () => {
 
     await run(SetNativeResponseResolverMiddleware, blueprint)
 
-    const resolver = blueprint.get<(options: unknown) => OutgoingBrowserResponse>('stone.kernel.responseResolver')
+    const resolver = blueprint.get<(options: unknown) => OutgoingBrowserResponse>('stone.kernel.responseResolver')!
     const response = resolver({ statusCode: 200, content: 'home' })
     expect(response).toBeInstanceOf(OutgoingBrowserResponse)
     expect(response.content).toBe('home')

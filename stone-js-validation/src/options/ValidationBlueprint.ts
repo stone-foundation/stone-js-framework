@@ -1,6 +1,7 @@
 import { ValidationOptions } from '../declarations'
 import { AppConfig, StoneBlueprint } from '@stone-js/core'
 import { ValidationServiceProvider } from '../ValidationServiceProvider'
+import { refuseUnregisteredSchemas } from '../hooks/refuseUnregisteredSchemas'
 import { MetaValidateRouteMiddleware } from '../middleware/ValidateRouteMiddleware'
 
 /**
@@ -35,13 +36,22 @@ export interface ValidationBlueprint extends StoneBlueprint {
 export const validationBlueprint: ValidationBlueprint = {
   stone: {
     validation: {},
+    // Once, when the application starts: whether a route's rule set is registered is known from the
+    // blueprint, and would otherwise be a 500 for the first caller of that route.
+    lifecycleHooks: {
+      onStart: [refuseUnregisteredSchemas]
+    },
     providers: [
       ValidationServiceProvider
     ],
     router: {
       middleware: [
         MetaValidateRouteMiddleware
-      ]
+      ],
+      // Enabling the module is what makes `validation` (and `@Validate`) a check that runs: without
+      // this claim the router refuses to start an application whose route declares it, instead of
+      // serving the route with an input nobody checked.
+      enforcedOptions: ['validation']
     }
   }
 }

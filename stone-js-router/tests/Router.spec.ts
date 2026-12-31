@@ -127,7 +127,7 @@ describe('Router', () => {
   })
 
   it('should call match() directly and apply definition with handler', () => {
-    router.match('/match', vi.fn(), [GET])
+    router.match('/match', vi.fn() as any, [GET])
     expect(routeCollection.add).toHaveBeenCalled()
   })
 

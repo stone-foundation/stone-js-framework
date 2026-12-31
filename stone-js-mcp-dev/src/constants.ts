@@ -15,7 +15,8 @@ export const DEFAULT_MCP_SERVER_VERSION: string = '0.0.0'
  */
 export const DEFAULT_MCP_INSTRUCTIONS: string = [
   'This MCP server exposes the Stone.js framework knowledge to help you build on it.',
-  'Use the `stone_*` tools to look up concepts, modules, best-practices, gaps and documentation',
-  'links before writing Stone.js code, so your answers match the framework\'s actual conventions.',
+  'Call `stone_best_practices` before you write Stone.js code: it lists the mistakes models make with',
+  'Stone.js, each as never X, always Y. Use the other `stone_*` tools to look up concepts, modules,',
+  'best-practices, gaps and documentation links, so your answers match the framework\'s actual conventions.',
   'Any additional tools are provided by the developer for this project.'
 ].join(' ')

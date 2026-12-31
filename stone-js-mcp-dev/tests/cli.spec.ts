@@ -1,3 +1,4 @@
+import { CheckCommand, checkCommandOptions } from '../src/commands/CheckCommand'
 import { DEV_COMMANDS, GENERATED_MODULE, generatedModule, mcpDevCliPlugin, SetMcpCommandsMiddleware } from '../src/cli'
 
 const makeContext = (command: string): any => ({
@@ -85,6 +86,16 @@ describe('the command the plugin contributes', () => {
 
     expect(added[0][0]).toBe('stone.adapter.commands')
     expect(added[0][1][0]).toEqual(expect.objectContaining({ isClass: true }))
+  })
+
+  it('registers `stone check` beside it, as a class the console can resolve', async () => {
+    const added: any[] = []
+    const blueprint: any = { get: () => 'node_console', add: (key: string, value: unknown[]) => { added.push([key, value]) } }
+
+    await SetMcpCommandsMiddleware({ blueprint } as any, async () => blueprint)
+
+    expect(added[0][1].map((command: any) => command.options.name)).toEqual(['mcp', 'check'])
+    expect(added[0][1][1]).toEqual({ options: checkCommandOptions, isClass: true, module: CheckCommand })
   })
 
   it('registers nothing on any other platform', async () => {

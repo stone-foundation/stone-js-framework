@@ -10,29 +10,40 @@ vi.mock('cross-spawn', () => ({ default: (...args: any[]) => spawnMock(...args) 
  */
 class FakeChild extends EventEmitter {
   exitCode: number | null = null
+  signalCode: string | null = null
   killed = false
   kill = vi.fn((_signal?: string) => { this.killed = true; return true })
 
-  simulateExit (code: number | null = 0): void {
+  simulateExit (code: number | null = 0, signal: string | null = null): void {
     this.exitCode = code
-    this.emit('exit', code)
+    this.signalCode = signal
+    this.emit('exit', code, signal)
   }
 }
 
 describe('ProcessManager', () => {
   let ProcessManager: any
-  // The handlers are recorded and never installed: a real one would outlive its test, and the
+  // Signal handlers are real: the shutdown module installs them, so none may outlive its test. The
+  // `exit` handler is recorded and never installed (a real one would outlive its test), and the
   // supervisor is exercised with real signals in stoneDevShutdown.spec.ts.
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
+  let before: Record<string, Function[]>
   let onceSpy: any
 
   beforeEach(async () => {
     vi.clearAllMocks()
+    // A fresh `shutdown` module too: which command owns the stop is module state.
+    vi.resetModules()
+    before = Object.fromEntries(signals.map((signal) => [signal, process.listeners(signal)]))
     onceSpy = vi.spyOn(process, 'once').mockImplementation((() => process) as any)
     ProcessManager = (await import('../../src/server/ProcessManager')).ProcessManager
   })
 
   afterEach(() => {
     onceSpy.mockRestore()
+    signals.forEach((signal) => {
+      process.listeners(signal).filter((listener) => !before[signal].includes(listener)).forEach((listener) => process.off(signal, listener as () => void))
+    })
   })
 
   it('starts a child with the given command and args', () => {
@@ -55,7 +66,19 @@ describe('ProcessManager', () => {
     pm.start()
     child.simulateExit(3)
 
-    expect(onExit).toHaveBeenCalledWith(3)
+    expect(onExit).toHaveBeenCalledWith(3, null)
+  })
+
+  it('tells onExit which signal ended the child, since a signal leaves no exit code', () => {
+    const child = new FakeChild()
+    spawnMock.mockReturnValue(child)
+    const onExit = vi.fn()
+
+    const pm = ProcessManager.create({ command: 'node', args: [], onExit })
+    pm.start()
+    child.simulateExit(null, 'SIGKILL')
+
+    expect(onExit).toHaveBeenCalledWith(null, 'SIGKILL')
   })
 
   it('restart waits for the old child to exit before spawning a new one', async () => {
@@ -166,23 +189,46 @@ describe('ProcessManager', () => {
     expect(pm.running).toBe(false)
   })
 
-  it('tears down the child on SIGINT', async () => {
+  it('runs the child in the directory it is given', () => {
+    spawnMock.mockReturnValue(new FakeChild())
+
+    ProcessManager.create({ command: 'node', args: ['server.mjs'], cwd: '/some/project' }).start()
+
+    expect(spawnMock).toHaveBeenCalledWith('node', ['server.mjs'], { stdio: 'inherit', cwd: '/some/project' })
+  })
+
+  it.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)('stops the child on %s, and leaves only once it is gone, with 0', async (signal) => {
+    // It owns the stop of the process: the entry point's handler would end the process at once and
+    // leave the child running, which is the orphan this prevents.
     const child = new FakeChild()
     spawnMock.mockReturnValue(child)
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((): never => undefined as never)
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
 
-    const pm = ProcessManager.create({ command: 'node', args: [] })
-    pm.start()
+    ProcessManager.create({ command: 'node', args: [] }).start()
+    process.emit(signal)
 
-    const sigint = onceSpy.mock.calls.find(([sig]: [string]) => sig === 'SIGINT')?.[1] as (() => void) | undefined
-    expect(sigint).toBeTypeOf('function')
-    sigint?.()
+    expect(child.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(exitSpy).not.toHaveBeenCalled()
+
     child.simulateExit(0)
 
-    expect(child.kill).toHaveBeenCalled()
-    // The handler exits asynchronously (`stop().finally(() => process.exit(0))`); wait for it
-    // while the spy is still active, otherwise the real process.exit fires after the test.
     await vi.waitFor(() => { expect(exitSpy).toHaveBeenCalledWith(0) })
+    exitSpy.mockRestore()
+  })
+
+  it('does not report the child exit as a crash while it is being stopped', async () => {
+    const child = new FakeChild()
+    spawnMock.mockReturnValue(child)
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never))
+    const onExit = vi.fn()
+
+    ProcessManager.create({ command: 'node', args: [], onExit }).start()
+    process.emit('SIGTERM')
+    child.simulateExit(0)
+
+    await vi.waitFor(() => { expect(exitSpy).toHaveBeenCalledWith(0) })
+    // `onExit` mirrors a child that ended on its own, and would have ended the CLI with the child's code.
+    expect(onExit).not.toHaveBeenCalled()
     exitSpy.mockRestore()
   })
 
@@ -190,34 +236,6 @@ describe('ProcessManager', () => {
     const handlersOf = (spy: any, name: string): Function[] => {
       return spy.mock.calls.filter(([event]: [string]) => event === name).map(([, handler]: [string, Function]) => handler)
     }
-
-    it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('stops the child on %s, and leaves once it is gone', async (signal) => {
-      const child = new FakeChild()
-      spawnMock.mockReturnValue(child)
-      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((): never => undefined as never)
-
-      ProcessManager.create({ command: 'node', args: [] }).start()
-      handlersOf(onceSpy, signal)[0]()
-
-      expect(child.kill).toHaveBeenCalledWith('SIGTERM')
-      // The parent leaves once the child is gone, not before.
-      expect(exitSpy).not.toHaveBeenCalled()
-      child.simulateExit(0)
-      await vi.waitFor(() => { expect(exitSpy).toHaveBeenCalledWith(0) })
-
-      exitSpy.mockRestore()
-    })
-
-    it('marks its handler as the owner of the shutdown, which tells the entry point not to exit first', () => {
-      spawnMock.mockReturnValue(new FakeChild())
-
-      ProcessManager.create({ command: 'node', args: [] }).start()
-
-      const owner = Symbol.for('@stone-js/cli.shutdownOwner')
-      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-        expect((handlersOf(onceSpy, signal)[0] as any)[owner]).toBe(true)
-      }
-    })
 
     it('kills a child that is still running when the process leaves for any other reason', () => {
       const running = new FakeChild()
@@ -234,6 +252,25 @@ describe('ProcessManager', () => {
 
       // Only what is still running, and only what a manager started.
       expect(finished.kill).not.toHaveBeenCalled()
+      expect(running.kill).toHaveBeenCalledWith('SIGKILL')
+    })
+
+    it('never raises on the way out, and a child that cannot be killed does not spare the others', () => {
+      // An `exit` handler that throws turns the way the process was leaving into an uncaught exception.
+      const unkillable = new FakeChild()
+      unkillable.kill = vi.fn(() => { throw new TypeError('child.kill is not a function') })
+      const running = new FakeChild()
+      spawnMock.mockReturnValueOnce(unkillable).mockReturnValueOnce(running)
+
+      const first = ProcessManager.create({ command: 'node', args: [] })
+      first.start()
+      const second = ProcessManager.create({ command: 'node', args: [] })
+      second.start()
+
+      const [leaveFirst, leaveSecond] = handlersOf(onceSpy, 'exit').slice(-2)
+
+      expect(() => { leaveFirst(); leaveSecond() }).not.toThrow()
+      expect(unkillable.kill).toHaveBeenCalledWith('SIGKILL')
       expect(running.kill).toHaveBeenCalledWith('SIGKILL')
     })
 

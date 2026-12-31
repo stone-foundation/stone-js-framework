@@ -1,4 +1,4 @@
-import { isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders } from '@stone-js/http-core'
+import { getHostname, isTextualContentType, NormalizedWebRequest, resolveIp as resolveIpFromHeaders } from '@stone-js/http-core'
 import { AlibabaFcHttpRequest } from './declarations'
 
 /**
@@ -66,12 +66,19 @@ export function readRawBody (body: Buffer | undefined, contentType: string | und
 /**
  * Resolves the absolute request URL from FC's path and the `host` header.
  *
+ * The host is checked before it is written into a URL, by the same rule the other HTTP adapters
+ * apply: a value that is not a host (`ex ample`, `evil.com/path`, `user@evil.com`) is a client error,
+ * not a part of the address. Spliced in as it came, some of them threw a `TypeError` (a 500) and the
+ * others were silently rewritten into a different host.
+ *
  * @param request - The FC request.
  * @param headers - The normalized headers.
  * @returns The absolute URL.
+ * @throws {BadRequestError} When the host is not a valid host.
  */
 export function resolveUrl (request: AlibabaFcHttpRequest, headers: Record<string, string>): URL {
   const host = headers.host ?? headers['x-forwarded-host'] ?? 'localhost'
+  getHostname(request.clientIP ?? '', { host }, { trusted: [], trustedIp: [], untrustedIp: [] })
   const proto = headers['x-forwarded-proto'] ?? 'https'
   const path = request.url ?? request.path ?? '/'
   return new URL(path, `${proto}://${host}`)

@@ -55,10 +55,7 @@ export class KeyRoutingEventHandler implements IEventHandler<IncomingEvent> {
   async handle (event: IncomingEvent): Promise<unknown> {
     const { key, payload } = this.extractor(event)
 
-    if (key === undefined) {
-      if (this.strict) { throw new KeyRoutingError('No routing key found on the incoming event.') }
-      return undefined
-    }
+    if (key === undefined) { return await this.handleUnkeyed(event) }
 
     const handler = this.router.tryResolve(key)
     if (handler === undefined) {
@@ -67,5 +64,20 @@ export class KeyRoutingEventHandler implements IEventHandler<IncomingEvent> {
     }
 
     return handler(payload, event)
+  }
+
+  /**
+   * What an event that carries no routing key becomes.
+   *
+   * Alone, the light router has nothing to send it to: it throws when `strict`, and does nothing
+   * otherwise. {@link CompositeRoutingEventHandler} overrides this to send it to the path router.
+   *
+   * @param _event - The incoming event, which carries no routing key.
+   * @returns The outcome of routing it, `undefined` when it is ignored.
+   * @throws {KeyRoutingError} When `strict`.
+   */
+  protected async handleUnkeyed (_event: IncomingEvent): Promise<unknown> {
+    if (this.strict) { throw new KeyRoutingError('No routing key found on the incoming event.') }
+    return undefined
   }
 }

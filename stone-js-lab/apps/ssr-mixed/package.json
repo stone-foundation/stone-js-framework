@@ -1,0 +1,39 @@
+{
+  "name": "@stone-js/lab-ssr-mixed",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Lab app: React server-side rendering AND a controller in one application. Pages and routes, one server, one build.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "stone dev",
+    "build": "stone build",
+    "preview": "stone preview dist/server.mjs",
+    "test": "stone test",
+    "test:cvg": "stone test --coverage"
+  },
+  "dependencies": {
+    "@stone-js/browser-adapter": "workspace:*",
+    "@stone-js/core": "workspace:*",
+    "@stone-js/node-cli-adapter": "workspace:*",
+    "@stone-js/node-http-adapter": "workspace:*",
+    "@stone-js/router": "workspace:*",
+    "@stone-js/use-react": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-decorators": "^7.29.17",
+    "@babel/preset-env": "^7.29.20",
+    "@babel/preset-typescript": "^7.29.17",
+    "@stone-js/cli": "workspace:*",
+    "@stone-js/http-core": "workspace:*",
+    "@stone-js/testing": "workspace:*",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "vitest": "^4.1.12"
+  }
+}

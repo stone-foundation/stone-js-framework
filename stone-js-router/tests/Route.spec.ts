@@ -30,7 +30,7 @@ vi.mock('../src/matchers', () => ({
 const createRouteOptions = (overrides: Partial<RouteOptions> = {}): RouteOptions => ({
   path: '/test',
   method: 'GET',
-  handler: vi.fn(),
+  handler: vi.fn() as any,
   customOptions: 'test',
   protocolPolicy: 'force-http',
   excludeMiddleware: ['middleware1', 'middleware2'],
@@ -372,7 +372,7 @@ describe('bind()', () => {
       static resolveRouteBinding = vi.fn().mockResolvedValue('bound-user')
     }
 
-    routeOptions.bindings = { user: User, name: vi.fn() }
+    routeOptions.bindings = { user: User, name: vi.fn() as any }
 
     // @ts-expect-error - Testing private property
     route.uriConstraints = [
@@ -391,7 +391,7 @@ describe('bind()', () => {
     expect(route.params.profile).toBe(34)
     expect(route.params.user).toBe('bound-user')
     expect(User.resolveRouteBinding).toHaveBeenCalledWith('id', '42', undefined)
-    expect(routeOptions.bindings.name).toHaveBeenCalledWith('profile', undefined, undefined)
+    expect(routeOptions.bindings!.name).toHaveBeenCalledWith('profile', undefined, undefined)
   })
 
   it('should use string alias@method to resolve value via resolver', async () => {
@@ -502,7 +502,7 @@ describe('run() dispatching', () => {
   })
 
   it('should throw if dispatcher not found for handler type', async () => {
-    routeOptions.handler = vi.fn()
+    routeOptions.handler = vi.fn() as any
 
     await expect(route.run({} as any)).rejects.toThrow(RouterError)
   })
@@ -526,7 +526,7 @@ describe('toJSON() and toString()', () => {
   it('should return complete route summary as JSON', async () => {
     routeOptions.name = 'getUser'
     routeOptions.domain = 'example.com'
-    routeOptions.handler = vi.fn()
+    routeOptions.handler = vi.fn() as any
 
     class Dispatcher {
       dispatch = vi.fn()

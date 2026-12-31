@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "stone check --json",
+  "description": "The one JSON document `stone check --json` prints on stdout. Version 1: a field is only ever added, and `schemaVersion` changes when one is removed or changes meaning.",
+  "type": "object",
+  "required": ["schemaVersion", "ran", "ok", "strict", "summary", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "description": "The version of this document's shape.",
+      "const": 1
+    },
+    "ran": {
+      "description": "False when the check could not run (exit code 2): `error` says why and `findings` is empty.",
+      "type": "boolean"
+    },
+    "ok": {
+      "description": "True when the check ran and found no error, and no warning under `strict` (exit code 0).",
+      "type": "boolean"
+    },
+    "strict": {
+      "description": "Whether warnings count as errors (`--strict`).",
+      "type": "boolean"
+    },
+    "summary": {
+      "description": "How many findings there are of each severity.",
+      "type": "object",
+      "required": ["errors", "warnings", "infos"],
+      "additionalProperties": false,
+      "properties": {
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "infos": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "app": {
+      "description": "The application that was checked, when its configuration could be read.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "platform": { "type": "string" },
+        "env": { "type": "string" }
+      }
+    },
+    "partial": {
+      "description": "True when the application could not be assembled, so the rules that need the whole blueprint were skipped. The error that stopped it is among the findings.",
+      "const": true
+    },
+    "findings": {
+      "description": "Everything found, errors first, then warnings, then infos.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "error": {
+      "description": "Why the check could not run. Present exactly when `ran` is false.",
+      "type": "object",
+      "required": ["code", "message", "fix"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "const": "STONE_CHECK_COULD_NOT_RUN" },
+        "message": { "type": "string", "minLength": 1 },
+        "fix": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ran": { "const": false } }, "required": ["ran"] },
+      "then": { "required": ["error"], "properties": { "ok": { "const": false } } }
+    }
+  ],
+  "$defs": {
+    "finding": {
+      "description": "One thing the check found.",
+      "type": "object",
+      "required": ["code", "severity", "message", "fix", "docs", "where"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "A stable identifier. It never changes meaning, so a tool may match on it.",
+          "type": "string",
+          "pattern": "^STONE_CHECK_[A-Z][A-Z0-9_]*$"
+        },
+        "severity": {
+          "description": "Only `error` fails the check, and `warning` too under `--strict`.",
+          "enum": ["error", "warning", "info"]
+        },
+        "message": {
+          "description": "What is wrong, in one or two sentences.",
+          "type": "string",
+          "minLength": 1
+        },
+        "fix": {
+          "description": "What to do about it: one sentence naming the exact thing to add or change.",
+          "type": "string",
+          "minLength": 1
+        },
+        "docs": {
+          "description": "The documentation page that explains it, as a path on the documentation site.",
+          "type": "string",
+          "pattern": "^/docs/"
+        },
+        "where": {
+          "description": "Where it is: a dotted blueprint key, a file, a package or a route.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

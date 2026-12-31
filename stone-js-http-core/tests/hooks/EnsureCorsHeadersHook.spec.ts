@@ -1,3 +1,4 @@
+import { HttpMethods } from '../../src/declarations'
 import { IncomingHttpEvent } from '../../src/IncomingHttpEvent'
 import { OutgoingHttpResponse } from '../../src/OutgoingHttpResponse'
 import { EnsureCorsHeadersHook } from '../../src/hooks/EnsureCorsHeadersHook'
@@ -129,7 +130,7 @@ describe('EnsureCorsHeadersHook', () => {
     const real = OutgoingHttpResponse.create({ statusCode: 201, content: { id: 7 } })
     context.outgoingResponse = real
     context.incomingEvent = IncomingHttpEvent.create({
-      source: {} as any, ip: '127.0.0.1', headers: {}, url: new URL('http://localhost/tasks'), method: 'POST'
+      source: {} as any, ip: '127.0.0.1', headers: {}, url: new URL('http://localhost/tasks'), method: HttpMethods.POST
     })
 
     await EnsureCorsHeadersHook({ context, blueprint })

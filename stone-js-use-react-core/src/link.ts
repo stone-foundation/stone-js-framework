@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { IContainer, ILogger } from '@stone-js/core'
 import { GenerateOptions } from '@stone-js/router'
-import { useContainer, useEvent, useRoute, useRouter } from './hooks'
+import { useContainer, useLocation, useRouter } from './hooks'
 
 /**
  * Where a link points.
@@ -59,8 +59,7 @@ export interface Link {
  */
 export function useLink (target: LinkTarget): Link {
   const router = useRouter()
-  const route = useRoute()
-  const event = useEvent()
+  const { route, pathname } = useLocation()
   const container = useContainer()
   const { name, params, query, hash, protocol, withDomain, href } = target
 
@@ -88,7 +87,7 @@ export function useLink (target: LinkTarget): Link {
 
   return {
     href: generated,
-    isCurrent: isCurrent(target, generated, route, event),
+    isCurrent: isCurrent(target, generated, route, pathname),
     navigate: (replace?: boolean) => {
       // `replace` is forwarded only when it was given: calling `navigate(path, undefined)` and
       // `navigate(path)` mean the same thing to the router, and the second is what the caller said.
@@ -102,34 +101,63 @@ export function useLink (target: LinkTarget): Link {
 /**
  * Whether a link points at what is currently displayed.
  *
- * A named link is compared **by name**, then by the parameters it named: the route is what a link
- * points at, and comparing a generated path against the current route's pattern is what made this
- * wrong before, since `/notes/1` never equals `/notes/:id`. A link naming no parameter is current
- * for every value of them, which is what a navigation highlight wants from `notes.show`.
+ * A named link is compared **by name**: the route is what a link points at, and comparing a generated
+ * path against the current route's pattern is what made this wrong before, since `/notes/1` never
+ * equals `/notes/:id`. A link naming no parameter is current for every value of them, which is what a
+ * navigation highlight wants from `notes.show`.
+ *
+ * A named link that names parameters is current when it points at the path displayed, so `/notes/2`
+ * is not `/notes/1` and a query or a fragment on the link changes nothing. The path is compared, and
+ * not the parameters the route holds: they are bound after the router announces a navigation, and the
+ * route is one object for every navigation that lands on it, so what it holds can belong to the
+ * navigation before.
  *
  * A raw address is compared against the current path, because there is nothing else to compare.
  *
  * @param target - Where the link points.
  * @param generated - The resolved address.
  * @param route - The current route.
- * @param event - The current event.
+ * @param pathname - The current path.
  * @returns True when the link is the current one.
  */
 function isCurrent (
   target: LinkTarget,
   generated: string,
-  route: { getOption: <T>(key: any) => T | undefined, params: Record<string, unknown> } | undefined,
-  event: { pathname?: string } | undefined
+  route: { getOption: <T>(key: any) => T | undefined } | undefined,
+  pathname: string | undefined
 ): boolean {
   if (target.name === undefined) {
-    return generated === event?.pathname
+    return generated === pathname
   }
 
   if (route?.getOption<string>('name') !== target.name) { return false }
 
-  return Object.entries(target.params ?? {}).every(
-    ([key, value]) => String(route?.params?.[key]) === String(value)
-  )
+  const names = Object.keys(target.params ?? {})
+
+  return names.length === 0 || pathOf(generated) === pathname
+}
+
+/**
+ * The path of an address: without its domain, its query and its fragment.
+ *
+ * Plain string work and not `new URL(...).pathname`: a React Native runtime has a `URL` whose `pathname`
+ * is not implemented, and a link is shared with it.
+ *
+ * @param address - A generated address, relative or absolute.
+ * @returns The path.
+ */
+function pathOf (address: string): string {
+  let path = address
+  const scheme = path.indexOf('://')
+
+  if (scheme !== -1) {
+    const slash = path.indexOf('/', scheme + 3)
+    path = slash === -1 ? '/' : path.slice(slash)
+  }
+
+  const end = path.search(/[?#]/)
+
+  return end === -1 ? path : path.slice(0, end)
 }
 
 /**

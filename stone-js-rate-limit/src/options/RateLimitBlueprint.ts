@@ -31,7 +31,11 @@ export const rateLimitBlueprint: RateLimitBlueprint = {
       middleware: [
         MetaThrottleRouteMiddleware
       ],
-      composableProps: ['rateLimit']
+      composableProps: ['rateLimit'],
+      // Enabling the module is what makes `rateLimit` (and `@Throttle`) a budget that holds: without
+      // this claim the router refuses to start an application whose route declares one, instead of
+      // serving the route unthrottled.
+      enforcedOptions: ['rateLimit']
     }
   }
 }
