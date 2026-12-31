@@ -142,7 +142,7 @@
         {
           "name": "s3",
           "type": "S3Client",
-          "desc": "From <code>@aws-sdk/client-s3</code>. Without a client: built from <code>region</code>, <code>endpoint</code>, <code>forcePathStyle</code> and <code>credentials</code>."
+          "desc": "From <code>@aws-sdk/client-s3</code>. Without a client: built from <code>region</code>, <code>endpoint</code>, <code>forcePathStyle</code> and <code>credentials</code>. With one, <code>credentials</code> is not used, and <code>region</code>, <code>endpoint</code> and <code>forcePathStyle</code> still shape the public URL that <code>url()</code> returns."
         },
         {
           "name": "gcs",

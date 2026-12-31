@@ -114,3 +114,24 @@ export const AppConfig = defineConfig((blueprint) => {
     { path: '/legacy', method: 'GET', openapi: { summary: 'Legacy', responses: { 200: { description: 'ok' } } } }
   ])
 })
+=== o01 ===
+stone openapi                       # print it
+stone openapi export -o api.json    # write it, to commit or to feed a type generator
+=== o02 skip: needs .stone/plugins/openapi-types.ts, the file the plugin writes at build time ===
+import type { paths } from '../.stone/plugins/openapi-types'
+
+// What GET /tasks answers, as the contract describes it
+type Task = paths['/tasks']['get']['responses'][200]['content']['application/json'][number]
+
+export async function listTasks (): Promise<Task[]> {
+  const response = await fetch('/tasks')
+  return await response.json() as Task[]
+}
+=== o03 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+import { openapiCliPlugin } from '@stone-js/openapi/cli'
+
+// The contract of a service you call, read when the build runs
+export default defineBuilderConfig({
+  plugins: [openapiCliPlugin({ source: 'https://partner.example.com/openapi.json' })]
+})
