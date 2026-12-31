@@ -131,7 +131,8 @@ describe('a decorator that arrives in the legacy form', () => {
     try { (classDecoratorLegacyWrapper(noop) as any)(class {}) } catch (thrown) { error = thrown }
 
     expect(error).toBeInstanceOf(SetupError)
-    expect(error.message).toContain('Run the suite with `stone test`')
+    // What to do about it, in the words of the hint (`LEGACY_DECORATOR_HINT`): the plugin that fixes the runner.
+    expect(error.message).toContain('decoratorsPlugin()')
     expect(error.message).toContain('https://stonejs.dev/docs/start/troubleshooting')
   })
 })
