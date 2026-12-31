@@ -96,6 +96,21 @@
       "description": "A React app that exercises the head, Open Graph and structured-data APIs.",
       "about": "A small test bed for the frontend features of the 1.0 line: the fluent head API (createHead), title templates, Open Graph with structured images, the Twitter card, JSON-LD, canonical and robots, and a head driven by the data a page loads (a blog post page). The logo is imported through the @img alias. It is a way to see those APIs work, not a tour of every runtime."
     },
+    "basic-react-native-declarative": {
+      "title": "Basic · React Native · declarative",
+      "description": "A minimal native mobile app with React Native and Expo, decorator API.",
+      "about": "The welcome screen the web starters show, on a phone. It is the same domain: a screen is a page with handle, head and render, and only render knows it is native. Run it with the Expo dev server, in a simulator or, if you opt in, in a browser tab, and bundle it for production with npm run export."
+    },
+    "basic-react-native-imperative": {
+      "title": "Basic · React Native · imperative",
+      "description": "A minimal native mobile app with React Native and Expo, define* API.",
+      "about": "The same native welcome screen as the declarative starter, written with the define* helpers instead of decorators. Same domain, same router, same pages; only how they are declared differs."
+    },
+    "monorepo-declarative": {
+      "title": "Monorepo · one domain, two applications",
+      "description": "A shared domain package consumed by a web application and a React Native one.",
+      "about": "A pnpm workspace with one domain package and two applications that depend on it, a browser app and a React Native app. Two decorators differ between them, the adapter and the renderer. Everything else is the same file, and the behaviour is tested in the domain package without booting anything."
+    },
     "realtime-chat": {
       "title": "Realtime chat",
       "description": "A chat room over WebSockets: channels, presence and broadcast, tested with real sockets.",
