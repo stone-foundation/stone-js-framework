@@ -43,7 +43,7 @@ When a Stone.js package re-exports the names of a dependency (`@stone-js/authz` 
 
 ## How semver applies
 
-**Until the freeze.** The 0.8 line is a public beta. Every release is a patch release, and each one may fix behavior. A changeset that declares anything but `patch` is refused by CI unless its pull request carries the `release: intentional bump` label, because one non-patch changeset anywhere in the group would move every package at once.
+**Before 0.9.0.** Every release was a patch release, and each one could fix behavior. On a 0.x line CI refuses a changeset that declares anything but `patch` ([`pr-checks.yml`](./.github/workflows/pr-checks.yml)), because one non-patch changeset anywhere in the group would move every package at once.
 
 **0.9.0 is cut by hand, once.** The packages of the `fixed` group in [`.changeset/config.json`](./.changeset/config.json) are released together under one number, so a break in one package versions all of them. The version of the freeze release is therefore a decision and not the arithmetic of a changeset: a `major` changeset in that group would put every package at 1.0.0. The breaking changes that are going to happen are all made before it, and are listed in [`MIGRATION-0.9.md`](./MIGRATION-0.9.md).
 

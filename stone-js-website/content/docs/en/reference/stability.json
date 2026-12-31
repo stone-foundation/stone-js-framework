@@ -76,7 +76,7 @@
     {
       "type": "list",
       "items": [
-        "<strong>Until the freeze</strong>, every release is a patch release and may fix behavior. The 0.8 line is a public beta.",
+        "<strong>Before 0.9.0</strong>, every release was a patch release and could fix behavior, and the API could still change.",
         "<strong>0.9.0 is cut by hand, once.</strong> All packages are released together under one number, so a break in one versions all of them. The freeze release is a decision, not the arithmetic of a changeset, and every break that is going to happen is made before it and listed in the migration guide.",
         "<strong>From 0.9.0 to 1.0</strong>, the surface stops moving. Only bug fixes, corrections that make behavior match the documentation or the types, and the removal of things already marked <code>@deprecated</code> are allowed.",
         "<strong>From 1.0</strong>, Semantic Versioning applies to every api name and to everything listed above."
