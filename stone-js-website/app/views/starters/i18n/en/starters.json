@@ -57,28 +57,28 @@
   "matrix": {
     "title": "{{tier}} {{kind}} · {{paradigm}}",
     "description": "Stone.js {{tier}} starter for {{what}}, {{paradigm}} paradigm.",
-    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} Build once and deploy the same domain to Node, serverless, the edge or the browser.",
+    "about": "The {{tier}} {{kind}} starter ({{paradigm}} API): {{summary}} It runs on Node as scaffolded; add an adapter to run the same domain somewhere else.",
     "tier": {
       "basic": {
         "name": "basic",
         "label": "Basic",
-        "summary": "the minimal skeleton: routing over HTTP, wired and ready to run, nothing to remove."
+        "summary": "the minimal skeleton: one application with a single handler or page, ready to run, nothing to remove."
       },
       "standard": {
         "name": "standard",
         "label": "Standard",
-        "summary": "a real starting point: routing, middleware and config in the idiomatic layout."
+        "summary": "a real starting point: routing, services and the start and stop hooks, in the idiomatic layout."
       },
       "full": {
         "name": "full",
         "label": "Full",
-        "summary": "the fullest scaffold: adds the filesystem, environment config and a CLI console alongside the HTTP server, with the testing setup in place."
+        "summary": "the fullest scaffold: routing with the filesystem and environment config, and an app folder organised in layers."
       }
     },
     "kind": {
       "react": {
         "label": "React",
-        "what": "a React app (SSR/SSG)"
+        "what": "a React app"
       },
       "service": {
         "label": "Service",
@@ -98,18 +98,18 @@
     },
     "basic-react-native-declarative": {
       "title": "Basic · React Native · declarative",
-      "description": "A minimal native mobile app with React Native and Expo, decorator API.",
-      "about": "The welcome screen the web starters show, on a phone. It is the same domain: a screen is a page with handle, head and render, and only render knows it is native. Run it with the Expo dev server, in a simulator or, if you opt in, in a browser tab, and bundle it for production with npm run export."
+      "description": "A minimal React Native app with Expo, decorator API.",
+      "about": "The welcome screen of the web starters, on a phone. app/HomeScreen.tsx is a page with handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device. Same mark, same palette, same words, because it is the same domain."
     },
     "basic-react-native-imperative": {
       "title": "Basic · React Native · imperative",
-      "description": "A minimal native mobile app with React Native and Expo, define* API.",
-      "about": "The same native welcome screen as the declarative starter, written with the define* helpers instead of decorators. Same domain, same router, same pages; only how they are declared differs."
+      "description": "A minimal React Native app with Expo, imperative API.",
+      "about": "The same welcome screen as the decorator starter, declared with the define* helpers. A page is still handle, head and render, and only render knows it is native. npm start opens the Expo dev server, npm run export bundles each platform for production, and npm test runs the screen under Node, with no device."
     },
     "monorepo-declarative": {
       "title": "Monorepo · one domain, two applications",
       "description": "A shared domain package consumed by a web application and a React Native one.",
-      "about": "A pnpm workspace with one domain package and two applications that depend on it, a browser app and a React Native app. Two decorators differ between them, the adapter and the renderer. Everything else is the same file, and the behaviour is tested in the domain package without booting anything."
+      "about": "A pnpm workspace: packages/domain holds the entities and the behaviour and imports nothing about a platform, apps/web runs it in the browser with @Browser() and @UseReact(), apps/mobile runs it on a phone with @ReactNative() and @UseReactNative(). Two decorators differ between the applications, everything else is the same file. The domain is tested alone in milliseconds, the web app through the real kernel, the mobile app by sending a deep link under Node."
     },
     "realtime-chat": {
       "title": "Realtime chat",

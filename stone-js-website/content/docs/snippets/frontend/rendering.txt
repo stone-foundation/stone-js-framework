@@ -40,3 +40,12 @@ export default defineBuilderConfig({
     routes: ['/blog/hello-world']
   }
 })
+=== c05 compile ===
+import { defineBuilderConfig } from '@stone-js/cli'
+
+export default defineBuilderConfig({
+  browser: {
+    // Added to the defaults: this module never reaches the client bundle.
+    excludedModules: ['@acme/server-only']
+  }
+})

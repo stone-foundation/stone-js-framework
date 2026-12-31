@@ -66,3 +66,31 @@ it('renders the link of a task', () => {
 
   expect(html).toBe('<a href="/tasks/42" class="selected" aria-current="page">Write docs</a>')
 })
+=== c06 skip: needs @testing-library/react and @stone-js/testing, which are the test project's dependencies and not part of this check; the same listing was run against the built packages ===
+import { screen } from '@testing-library/react'
+import { StoneLink, useData, useService } from '@stone-js/use-react'
+import { renderPage } from '@stone-js/use-react/testing'
+
+const Note = () => {
+  const note = useData<{ title: string }>()
+  const clock = useService<{ today: () => string }>('clock')
+
+  return (
+    <article>
+      <h1>{note?.title}</h1>
+      <time>{clock.today()}</time>
+      <StoneLink name='notes.index'>All notes</StoneLink>
+    </article>
+  )
+}
+
+it('shows the note, and links back to the list', async () => {
+  await renderPage(<Note />, {
+    url: '/notes/1',
+    data: { title: 'Hello' },
+    bindings: { clock: { today: () => '2026-12-22' } }
+  })
+
+  expect(screen.getByRole('heading').textContent).toBe('Hello')
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/notes')
+})

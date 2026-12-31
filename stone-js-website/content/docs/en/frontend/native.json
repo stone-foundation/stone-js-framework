@@ -25,7 +25,28 @@
     },
     {
       "type": "p",
-      "text": "On a phone there are no meta tags, so <code>head</code> means something slightly different and nothing more: the title is what a navigator shows in its header."
+      "text": "On a phone there are no meta tags, so <code>head</code> means something slightly different and nothing more: the title is what a navigator shows in its header, and <code>useHead</code> sets the current screen's title. The application itself is declared with <code>@UseReactNative()</code> or <code>defineStoneReactNativeApp</code>, as the <link to=\"/docs/adapters/mobile\">React Native adapter</link> page shows."
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "What is shared with the web, and what is not",
+      "body": "<strong>Shared:</strong> the domain and its services, routes (names, parameters, middleware), a page's <code>handle</code>, the page, layout, error page and view provider contracts, the hooks of <code>use-react-core</code> including <code>useLink</code>, and the title of the head. <strong>Not shared:</strong> components, since a <code>View</code> is not a <code>div</code>; <code>StoneLink</code> and <code>StoneOutlet</code>, which are web elements; stylesheets, scroll restoration and view transitions; SSR and SSG; and the rest of the head (metas, links, JSON-LD), which has no document to land in. What you write once is the logic, not the screens."
+    },
+    {
+      "type": "h2",
+      "id": "starting-a-project",
+      "text": "Starting a project"
+    },
+    {
+      "type": "p",
+      "text": "Three starters scaffold a phone app: <code>basic-react-native-declarative</code> and <code>basic-react-native-imperative</code>, one Expo app per paradigm, and <code>monorepo-declarative</code>, one domain package behind a web application and a React Native one. Each ships tests that run under Node, with no device and no simulator."
+    },
+    {
+      "type": "code",
+      "snippet": "c14",
+      "file": "terminal",
+      "lang": "bash"
     },
     {
       "type": "h2",
@@ -122,7 +143,7 @@
     },
     {
       "type": "p",
-      "text": "Navigation goes through the router, so the route is matched, its loader runs and its middleware runs, exactly as they would for a deep link. A screen never renders another screen itself."
+      "text": "Navigation goes through the router, so the route is matched, its loader runs and its middleware runs, exactly as they would for a deep link. A screen never renders another screen itself. <code>useNavigate()</code> returns the function to call, inside a component."
     },
     {
       "type": "code",
@@ -132,7 +153,7 @@
     },
     {
       "type": "p",
-      "text": "<code>useGoBack()</code> returns <code>{ goBack, canGoBack }</code>. Wire <code>goBack</code> to your header button and to Android's hardware button, and let the platform leave the application when <code>canGoBack</code> is false. The stack never pops its last screen: an application always displays something, and a back gesture on the first screen is the platform's business."
+      "text": "<code>useGoBack()</code> returns <code>{ goBack, canGoBack }</code>. <code>goBack()</code> pops the top screen and answers <code>true</code>, or answers <code>false</code> and does nothing when there is only one. Wire it to your header button and to Android's hardware button, and let the platform leave the application when <code>canGoBack</code> is false. The stack never pops its last screen: an application always displays something, and a back gesture on the first screen is the platform's business."
     },
     {
       "type": "h2",
@@ -145,7 +166,7 @@
     },
     {
       "type": "p",
-      "text": "So the question is answered before any bundler runs. <code>withStone</code> wraps a Metro configuration, collects everything under <code>app/</code> and writes <code>.stone/modules.ts</code>: real static imports, which is what Metro needs to see, extensionless so per-platform files such as <code>HomePage.ios.tsx</code> still win as they would for hand-written code, and sorted so the file is byte-identical between two runs on the same tree."
+      "text": "So the question is answered before any bundler runs. <code>withStone</code> wraps a Metro configuration, collects everything under <code>app/</code> (<code>.ts</code>, <code>.tsx</code>, <code>.js</code>, <code>.jsx</code> and <code>.mjs</code> files, leaving out declaration files and <code>.spec</code> or <code>.test</code> files) and writes <code>.stone/modules.ts</code>: real static imports, which is what Metro needs to see, extensionless so Metro applies its own resolution to each one, and sorted so the file is byte-identical between two runs on the same tree. A run that finds nothing new does not touch the file, so Metro is not asked to rebuild for nothing. Every file is imported under its own name, a platform suffix included: <code>Home.tsx</code> and <code>Home.ios.tsx</code> give one import of <code>Home</code> and one of <code>Home.ios</code>."
     },
     {
       "type": "code",
@@ -173,6 +194,25 @@
       "snippet": "c09",
       "file": "package.json",
       "lang": "json"
+    },
+    {
+      "type": "h2",
+      "id": "the-commands",
+      "text": "The commands"
+    },
+    {
+      "type": "p",
+      "text": "Installing the renderer registers a <code>native</code> build target in the CLI. A project is recognised as native when it has Expo's manifest (<code>app.json</code>, or an <code>app.config</code> file), and that wins over the React target, since a native app also has views under <code>app/</code>. The commands are a thin front for Expo: they collect your modules into <code>.stone/modules.ts</code>, then run Expo in the foreground with its own output."
+    },
+    {
+      "type": "code",
+      "snippet": "c12",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>stone dev</code> runs <code>expo start</code>. <code>stone build</code> runs <code>expo export</code>: it produces the JavaScript bundle Metro builds, for the platforms asked for with <code>--platform</code> (<code>--help</code> does not list that flag, the command passes it on to Expo). An installable application is <code>expo run:ios</code>, <code>expo run:android</code> or an EAS build, which need a native toolchain and are not wrapped."
     },
     {
       "type": "h2",
@@ -209,7 +249,17 @@
     },
     {
       "type": "p",
-      "text": "A deep link is a URL with your own scheme, and the factory keeps schemes rather than resolving them away, so the route a phone reaches is the route a test reaches. For the native question, what lands on the stack and in what order, supply your own screen stack and navigation source and assert against them: both are configuration, not internals."
+      "text": "A deep link is a URL with your own scheme, and the factory keeps schemes rather than resolving them away, so the route a phone reaches is the route a test reaches. Under Node there is no React Native, and a screen imports its primitives at module scope, so the specifier has to resolve somewhere: alias <code>react-native</code> to a small stub of inert identifiers in your Vitest configuration. A resolved screen is an element that was built, not mounted, so the stub is enough. What a <code>View</code> looks like is React Native's business, and the way to see it is a device or <code>expo start --web</code>."
+    },
+    {
+      "type": "code",
+      "snippet": "c13",
+      "file": "vitest.config.ts",
+      "lang": "ts"
+    },
+    {
+      "type": "p",
+      "text": "For the native question, what lands on the stack and in what order, supply your own screen stack and navigation source and assert against them: both are configuration, not internals."
     },
     {
       "type": "h2",

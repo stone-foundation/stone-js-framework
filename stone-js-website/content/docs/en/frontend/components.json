@@ -5,7 +5,7 @@
   },
   "eyebrow": "Frontend",
   "title": "Components & links",
-  "lead": "Below pages and layouts, you write ordinary React components. The framework adds a few primitives for links and outlets, and a set of hooks so a component can reach the router, the container, config and the current data without prop drilling.",
+  "lead": "Below pages and layouts, you write ordinary React components. The framework adds two primitives, a link and an outlet, and a set of hooks so a component can reach the router, the container, config and the current data without prop drilling.",
   "blocks": [
     {
       "type": "h2",
@@ -19,17 +19,12 @@
         {
           "name": "<StoneLink name={} params={} />",
           "type": "link",
-          "desc": "Client-side navigation in SPA/SSR, addressed by route name, a normal link where that is right."
+          "desc": "An anchor addressed by route name. Navigates inside the app, marks itself when it points at the current page, and is a normal link everywhere else."
         },
         {
           "name": "<StoneOutlet>",
           "type": "outlet",
           "desc": "Where a layout renders its page."
-        },
-        {
-          "name": "<StonePage />",
-          "type": "page mount",
-          "desc": "Mounts a resolved page (advanced; used internally and for custom shells)."
         }
       ]
     },
@@ -48,6 +43,71 @@
       "snippet": "c02",
       "file": "more of the same component",
       "lang": "tsx"
+    },
+    {
+      "type": "props",
+      "nameHeader": "StoneLink prop",
+      "rows": [
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "The route to point at. Route names come from the page: <code>@Page('/tasks/:id', { name: 'tasks.show' })</code> or <code>definePage(handler, { path, name })</code>."
+        },
+        {
+          "name": "params, query, hash",
+          "type": "object, object, string",
+          "desc": "Fill the route's parameters, the query string and the fragment. They are what <code>router.generate()</code> takes."
+        },
+        {
+          "name": "protocol, withDomain",
+          "type": "string, boolean",
+          "desc": "Produce an absolute address, for a link that leaves the current host."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "desc": "A raw address, for what no route describes. Alone, it is a plain anchor: the browser loads the page, the router does not handle the click."
+        },
+        {
+          "name": "to",
+          "type": "string | object",
+          "desc": "The older way: a path, or the options of <code>router.navigate()</code>. It still navigates inside the app. Prefer <code>name</code>."
+        },
+        {
+          "name": "external",
+          "type": "boolean",
+          "desc": "Opens in a new tab with <code>rel=\"noopener noreferrer\"</code>, and the router never handles the click."
+        },
+        {
+          "name": "noRel",
+          "type": "boolean",
+          "desc": "Drops the <code>rel</code> attribute."
+        },
+        {
+          "name": "selectedClass",
+          "type": "string",
+          "desc": "The class added while the link is current. Default <code>selected</code>."
+        },
+        {
+          "name": "ariaCurrentValue",
+          "type": "string",
+          "desc": "The <code>aria-current</code> value while current. Default <code>page</code>."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Any other anchor attribute (<code>className</code>, <code>target</code>, <code>onClick</code>) goes through to the <code>&lt;a&gt;</code>. The router handles a click only when the link has a <code>name</code> or a <code>to</code>, is not external, and the click is a plain left click: a modified click, a <code>target</code> other than <code>_self</code> or a click your <code>onClick</code> already handled is left to the browser, so opening in a new tab keeps working."
+    },
+    {
+      "type": "p",
+      "text": "A link is <em>current</em> when it points at what is displayed. A link given only a <code>name</code> is current on that route, whatever its parameters, which is what a menu highlight wants. A link that also gives <code>params</code> is current only on that exact path; its query string and fragment change nothing."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A name that cannot be resolved",
+      "body": "A name nobody declared, or a route whose required parameter is missing, renders <code>href=\"#\"</code> and logs a warning that says <em>no route is named</em>, instead of failing the page. The warning ends with the router's own reason in parentheses, which is what tells a missing parameter from a missing route."
     },
     {
       "type": "callout",
@@ -81,13 +141,54 @@
       "lang": "tsx"
     },
     {
+      "type": "h3",
+      "id": "testing-a-view-with-renderpage",
+      "text": "Testing a view without booting a page by hand"
+    },
+    {
+      "type": "p",
+      "text": "<code>renderPage</code> from <code>@stone-js/use-react/testing</code> boots your application in memory, dispatches a URL through it, then mounts a component under the context a page gets: the real container, the real router, the real event, and the view providers the app registered. <code>useRoute()</code>, <code>useService()</code>, <code>useData()</code> and <code>&lt;StoneLink&gt;</code> behave as in production. It returns what Testing Library's <code>render</code> returns, so you query the result with Testing Library."
+    },
+    {
+      "type": "code",
+      "snippet": "c06",
+      "file": "tests/Note.spec.tsx",
+      "lang": "tsx"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Option",
+      "rows": [
+        {
+          "name": "url",
+          "type": "string",
+          "desc": "Where the app is. The router matches it. Default <code>/</code>."
+        },
+        {
+          "name": "data",
+          "type": "unknown",
+          "desc": "What <code>useData()</code> returns: the data the route's loader would have produced."
+        },
+        {
+          "name": "bindings",
+          "type": "object",
+          "desc": "Services to substitute in the container, by alias."
+        },
+        {
+          "name": "modules, appDir, pattern, envFile, blueprint",
+          "type": "as createTestApp",
+          "desc": "Which application to boot, and what to force in its blueprint."
+        }
+      ]
+    },
+    {
       "type": "h2",
       "id": "hooks",
       "text": "Hooks"
     },
     {
       "type": "p",
-      "text": "Hooks are how a component reaches the application. They work the same on the server render and in the browser."
+      "text": "Hooks are how a component reaches the application. They read the same context on the server render and in the browser; one exception is called out below."
     },
     {
       "type": "props",
@@ -100,8 +201,23 @@
         },
         {
           "name": "useRoute()",
-          "type": "() => Route",
-          "desc": "The active route: name, params, path."
+          "type": "() => Route | undefined",
+          "desc": "The active route, or <code>undefined</code>: <code>route.params</code>, <code>route.path</code>, <code>route.getOption('name')</code>. It follows every client-side navigation."
+        },
+        {
+          "name": "usePathname()",
+          "type": "() => string | undefined",
+          "desc": "The path the app is on, such as <code>/tasks/2</code> where the route says <code>/tasks/:id</code>. It updates on every navigation."
+        },
+        {
+          "name": "useLocation()",
+          "type": "() => { route, pathname }",
+          "desc": "Both of the above in one subscription."
+        },
+        {
+          "name": "useLink(target)",
+          "type": "(target) => { href, isCurrent, navigate }",
+          "desc": "What <code>StoneLink</code> is made of: the address of a named route, whether it is the current page, and <code>navigate(replace?)</code> through the router. It renders nothing, so it also serves a component that is not an anchor."
         },
         {
           "name": "useRouter()",
@@ -110,13 +226,13 @@
         },
         {
           "name": "useHead(head)",
-          "type": "(head) => void",
-          "desc": "Set document head from within a component."
+          "type": "(head: HeadContext) => void",
+          "desc": "Apply a head from a component. Client only: the effect never runs during SSR or SSG, so a head that must be in the HTML comes from the page's <code>head()</code>."
         },
         {
           "name": "useConfig()",
           "type": "() => Config",
-          "desc": "The read-only Blueprint config."
+          "desc": "The Blueprint configuration, read by key."
         },
         {
           "name": "useService(alias)",
@@ -131,7 +247,7 @@
         {
           "name": "useEventEmitter()",
           "type": "() => Emitter",
-          "desc": "Emit and listen to domain events."
+          "desc": "The incoming event the page was first rendered for. Inside a layout it does not follow client-side navigation: use <code>usePathname()</code> or <code>useRoute()</code> there."
         },
         {
           "name": "useEvent()",
@@ -146,12 +262,12 @@
         {
           "name": "useBlueprint()",
           "type": "() => Blueprint",
-          "desc": "The frozen manifest, for advanced introspection."
+          "desc": "The Blueprint, for introspection."
         },
         {
           "name": "useRuntime()",
           "type": "() => Runtime",
-          "desc": "The React runtime (SSR/CSR state)."
+          "desc": "The React runtime: snapshots, head application, error rendering."
         },
         {
           "name": "useStone()",
@@ -179,7 +295,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Prefer StoneLink for internal links",
-      "body": "Use <code>StoneLink</code> for in-app navigation so it stays client-side where possible and falls back correctly elsewhere. Reserve plain <code>&lt;a&gt;</code> for external links."
+      "body": "Use <code>StoneLink</code> with a <code>name</code> for in-app navigation: it stays client-side and renders a real address, so it also works with JavaScript off. Reserve a plain <code>&lt;a&gt;</code>, or <code>external</code>, for addresses outside the app."
     },
     {
       "type": "seealso",

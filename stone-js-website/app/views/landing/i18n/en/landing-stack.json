@@ -25,7 +25,7 @@
     },
     "api": {
       "tag": "api",
-      "note": "The module is on once, with @Validation() on your Application. The error knows no HTTP: an error handler gives it a 422."
+      "note": "The module is on once, with @Validation() on your Application. A failed check throws a ValidationError that carries 422 and knows no HTTP: an HTTP app answers it as it is."
     },
     "web": {
       "tag": "web",

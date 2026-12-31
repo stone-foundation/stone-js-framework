@@ -1,11 +1,11 @@
 {
   "head": {
     "title": "Rendering: CSR, SSR, SSG",
-    "description": "Three ways to resolve the same pages: in the browser, on the server per request, or pre-rendered at build. You choose in config; pages do not change."
+    "description": "Three ways to resolve the same pages: in the browser, on the server per request, or pre-rendered at build. The CLI infers which one, or you pin it; pages do not change."
   },
   "eyebrow": "Frontend",
   "title": "Rendering: CSR, SSR, SSG",
-  "lead": "CSR, SSR and SSG are not three ways to write your app. They are three ways to <em>resolve</em> the same pages. You pick one in configuration (and, for SSR, by which adapters you stack); the pages you wrote stay identical.",
+  "lead": "CSR, SSR and SSG are not three ways to write your app. They are three ways to <em>resolve</em> the same pages. The CLI infers which one from the adapters your app imports, or you pin it in configuration; the pages you wrote stay identical.",
   "blocks": [
     {
       "type": "h2",
@@ -25,19 +25,23 @@
         {
           "name": "csr",
           "type": "client",
-          "desc": "A pure SPA, rendered in the browser. Ship the Browser adapter."
+          "desc": "A pure SPA, rendered in the browser. The app imports the Browser adapter and no other adapter. The build writes <code>dist/index.html</code> and <code>dist/assets/</code>, nothing else."
         },
         {
           "name": "ssr",
           "type": "server + client",
-          "desc": "Rendered per request on a server/edge adapter, then hydrated in the browser."
+          "desc": "Rendered per request by an HTTP adapter, then hydrated in the browser. The app imports the Browser adapter next to a server adapter. The build writes <code>dist/server.mjs</code> and the client files it serves, in the same <code>dist/</code>."
         },
         {
           "name": "ssg",
           "type": "build + client",
-          "desc": "Pre-rendered to static HTML at build (list the routes), then hydrated on load."
+          "desc": "SSR run once, at build: the built server is started, every route is fetched, and each answer is written to <code>dist/&lt;route&gt;/index.html</code>. Never inferred: pin it, or pass <code>--ssg</code>."
         }
       ]
+    },
+    {
+      "type": "p",
+      "text": "The CLI reads your app's own files. The Browser adapter alone means CSR. The Browser adapter next to any other <code>-adapter</code> module means SSR. SSG is a deliberate choice, so it is never inferred. To override the inference, set <code>rendering</code> in <code>stone.config.mjs</code>, or pass <code>--rendering csr|ssr|ssg</code> (<code>-r</code>) or <code>--ssg</code> to <code>stone build</code>."
     },
     {
       "type": "h2",
@@ -61,7 +65,11 @@
     },
     {
       "type": "p",
-      "text": "You do not list your routes. Static generation pre-renders the pages your app already declares: the same scanned definitions that drive routing become the pre-render set. Everything hydrates on load, so the page is interactive after the first paint."
+      "text": "You do not list your routes. Static generation pre-renders the pages your app already declares: the same scanned definitions that drive routing become the pre-render set, and only their <code>GET</code> routes count. A route with a wildcard is skipped without a message. Everything hydrates on load, so the page is interactive after the first paint."
+    },
+    {
+      "type": "p",
+      "text": "SSG needs an HTTP server adapter, such as <code>@stone-js/node-http-adapter</code>, in the app: the build starts the built <code>dist/server.mjs</code>, reads the address it announces, and fetches each route from it. If no route is known, only <code>/</code> is rendered."
     },
     {
       "type": "p",
@@ -81,18 +89,24 @@
     },
     {
       "type": "callout",
+      "kind": "important",
+      "title": "Discovery needs lazy pages",
+      "body": "The scanned definitions are collected by the lazy pages step, which is on by default (<code>stone.builder.lazy</code>, or <code>--lazy</code>). With lazy pages off, nothing is discovered: only <code>/</code> and what you list in <code>ssg.routes</code> are rendered."
+    },
+    {
+      "type": "callout",
       "kind": "note",
       "title": "A page that cannot render fails the build",
       "body": "Pre-rendering is your own render, executed at build time over HTTP, so a page that throws answers with an error body. That body is never written: the build stops, names each page it could not render and what it answered, and writes nothing at all. A partial output that looks complete is the same failure in a quieter form, and an error page shipped as content is one nobody finds until a visitor does."
     },
     {
       "type": "h2",
-      "id": "sor-server-only-zero-client-js",
-      "text": "SOR: server-only, zero client JS"
+      "id": "sor-server-only",
+      "text": "SOR: server-only"
     },
     {
       "type": "p",
-      "text": "There is a fourth option the superposition model gives you almost for free. Render on a server or edge adapter but <em>do not</em> stack the Browser adapter: the server produces the HTML and there is nothing to hydrate, so no client bundle ships at all. This is <strong>Server-Only Rendering</strong> (SOR), the zero-JavaScript mode for content that does not need interactivity, a marketing page, a document, an email view."
+      "text": "There is a fourth option the superposition model gives you. Render on a server adapter but <em>do not</em> stack the Browser adapter: the server produces the HTML, and nothing in the browser starts the app, so there is nothing to hydrate. This is <strong>Server-Only Rendering</strong> (SOR), for content that does not need interactivity: a marketing page, a document, an email view."
     },
     {
       "type": "props",
@@ -106,7 +120,7 @@
         {
           "name": "SOR (server-only)",
           "type": "server, no Browser",
-          "desc": "Server render, no client bundle, no hydration: zero JS."
+          "desc": "Server render, no hydration. Pin <code>rendering: 'ssr'</code>."
         }
       ]
     },
@@ -114,16 +128,44 @@
       "type": "callout",
       "kind": "note",
       "title": "Interactivity is opt-in",
-      "body": "Because hydration comes from the Browser adapter, leaving it out is the toggle between a fully interactive page and a static, zero-JS one, per app, without changing a page. Note that client-only affordances (a button that navigates via the router) do nothing in SOR, by definition there is no JavaScript to run them."
+      "body": "Because hydration comes from the Browser adapter, leaving it out is the toggle between an interactive page and a static one, without changing a page. Client-only affordances (a button that navigates through the router) do nothing in SOR. Two limits today: the CLI only infers a strategy from an app that imports the Browser adapter, so a server-only app must pin <code>rendering: 'ssr'</code> or the build stops with <em>Invalid build type</em>; and the build still writes the client bundle and the document still links it, so the page is not yet free of JavaScript."
     },
     {
       "type": "h2",
-      "id": "streaming-ssr",
-      "text": "Streaming SSR"
+      "id": "server-render",
+      "text": "How a server render is written"
     },
     {
       "type": "p",
-      "text": "For large pages, the server can stream HTML as it renders instead of buffering the whole document, so the browser starts painting sooner. Streaming is a render option on the server adapter; the pages you wrote do not change."
+      "text": "The server renders each page to a string before it answers, so the browser receives the whole document at once. The view engine also exposes <code>renderToStream</code> for code of your own that wants a stream, but the request path does not call it: there is no streaming option on the server adapter."
+    },
+    {
+      "type": "h2",
+      "id": "the-browser-bundle",
+      "text": "The browser bundle"
+    },
+    {
+      "type": "p",
+      "text": "On CSR, SSR and SSG the same source is built twice: once for the server, once for the browser. The browser bundle is your app with every server-only module taken out. Two mechanisms do it, and both run without configuration."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Browser builds of the packages.</strong> A package that holds Node-only code ships a second entry under the <code>browser</code> export condition, with the same exports and the same types but inert: a decorator that does nothing, a blueprint with no adapter. <code>@stone-js/node-http-adapter</code>, <code>@stone-js/node-cli-adapter</code>, <code>@stone-js/aws-lambda-http-adapter</code> and <code>@stone-js/use-react</code> work this way. The client build resolves with that condition, so <code>@NodeHttp()</code> on your <code>Application</code> class is still valid source and compiles to nothing in the browser.",
+        "<strong>Excluded modules.</strong> The client build also removes, from your own source files, every import of a module listed in <code>stone.builder.browser.excludedModules</code>. The default list is <code>@stone-js/http-core</code>, <code>@stone-js/filesystem</code>, <code>@stone-js/node-cli-adapter</code>, <code>@stone-js/node-http-adapter</code> and <code>@stone-js/aws-lambda-http-adapter</code>. What you list is added to it. Named, default, namespace, side-effect and dynamic imports are removed, a re-export of a removed module becomes an empty stub, and an <code>import type</code> is left alone because the types are erased anyway. The file is read as code, not as text: a string, a comment or JSX text that mentions the module is not touched, and a file that cannot be parsed is left as it is, with a warning."
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "stone.config.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The server bundle keeps everything",
+      "body": "Only the client build removes anything. The server build bundles its dependencies into <code>dist/server.mjs</code> and targets Node. Server-only code therefore belongs behind an adapter, a service or a loader that runs on the server, or in a module you list as excluded; a module imported by a page and not excluded is part of the client bundle."
     },
     {
       "type": "h2",
@@ -132,7 +174,7 @@
     },
     {
       "type": "p",
-      "text": "On SSR and SSG, the server render serialises the page's data into the HTML as a snapshot; the browser hydrates from it instead of re-fetching, so the first interaction is instant and the loader does not run twice. This is automatic; you write pages, not hydration code."
+      "text": "On SSR and SSG, the server render serialises the page's data into the HTML as a snapshot; the browser hydrates from it, so the loader does not run a second time on that first load. This is automatic; you write pages, not hydration code. A loader runs again on the client for every later navigation."
     },
     {
       "type": "callout",
@@ -146,6 +188,14 @@
         {
           "title": "Data fetching",
           "path": "/docs/frontend/data"
+        },
+        {
+          "title": "Configuration reference",
+          "path": "/docs/reference/config"
+        },
+        {
+          "title": "CLI reference",
+          "path": "/docs/reference/cli"
         },
         {
           "title": "Universal apps",

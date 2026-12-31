@@ -10,9 +10,9 @@ export const ECOSYSTEM: EcosystemTier[] = [
   {
     id: 'primitives',
     modules: [
-      { id: 'pipeline' },
-      { id: 'service-container' },
-      { id: 'config' }
+      { id: 'pipeline', href: '/docs/primitives/pipeline' },
+      { id: 'service-container', href: '/docs/primitives/service-container' },
+      { id: 'config', href: '/docs/primitives/config' }
     ]
   },
   {
@@ -26,8 +26,8 @@ export const ECOSYSTEM: EcosystemTier[] = [
     modules: [
       { id: 'http-core' },
       { id: 'router', href: '/docs/routing' },
-      { id: 'env' },
-      { id: 'filesystem' },
+      { id: 'env', href: '/docs/essentials/environment' },
+      { id: 'filesystem', href: '/docs/essentials/filesystem' },
       { id: 'browser-core' }
     ]
   },
@@ -38,11 +38,16 @@ export const ECOSYSTEM: EcosystemTier[] = [
       { id: 'node-cli-adapter', href: '/docs/adapters/node-cli' },
       { id: 'node-ws-adapter', href: '/docs/adapters/node-ws' },
       { id: 'aws-lambda-adapter', href: '/docs/adapters/aws-lambda' },
+      { id: 'aws-lambda-http-adapter', href: '/docs/adapters/aws-lambda' },
       { id: 'aws-apigw-ws-adapter', href: '/docs/adapters/aws-apigw-ws' },
       { id: 'gcp-cloud-functions-adapter', href: '/docs/adapters/gcp-cloud-functions' },
+      { id: 'gcp-cloud-functions-http-adapter', href: '/docs/adapters/gcp-cloud-functions' },
       { id: 'azure-functions-adapter', href: '/docs/adapters/azure-functions' },
+      { id: 'azure-functions-http-adapter', href: '/docs/adapters/azure-functions' },
       { id: 'alibaba-fc-adapter', href: '/docs/adapters/alibaba-fc' },
+      { id: 'alibaba-fc-http-adapter', href: '/docs/adapters/alibaba-fc' },
       { id: 'tencent-scf-adapter', href: '/docs/adapters/tencent-scf' },
+      { id: 'tencent-scf-http-adapter', href: '/docs/adapters/tencent-scf' },
       { id: 'fetch-adapter', href: '/docs/adapters/fetch' },
       { id: 'edge-adapter', href: '/docs/adapters/fetch' },
       { id: 'browser-adapter', href: '/docs/adapters/browser' },
@@ -52,9 +57,10 @@ export const ECOSYSTEM: EcosystemTier[] = [
   {
     id: 'frontend',
     modules: [
-      { id: 'use-react' },
-      { id: 'use-view' },
-      { id: 'use-react-native', href: '/docs/frontend/native' }
+      { id: 'use-react', href: '/docs/frontend' },
+      { id: 'use-react-core', href: '/docs/frontend/components' },
+      { id: 'use-react-native', href: '/docs/frontend/native' },
+      { id: 'use-view', href: '/docs/frontend/use-view' }
     ]
   },
   {
@@ -84,9 +90,10 @@ export const ECOSYSTEM: EcosystemTier[] = [
   {
     id: 'tooling',
     modules: [
-      { id: 'cli' },
-      { id: 'create' },
-      { id: 'starters', href: '/starters' }
+      { id: 'cli', href: '/docs/reference/cli' },
+      { id: 'create', href: '/docs/start/install' },
+      { id: 'starters', href: '/starters' },
+      { id: 'blog-starters', href: '/blog' }
     ]
   }
 ]
