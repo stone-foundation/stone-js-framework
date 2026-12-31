@@ -61,7 +61,7 @@ export const rawTiming = defineAdapterMiddleware((context, next) => next(context
 import { z } from 'zod'
 import { requireAuth } from '@stone-js/auth'
 import { validate } from '@stone-js/validation'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 export const NewTask = z.object({ title: z.string().min(1) })
 
@@ -75,12 +75,12 @@ export const routes = defineRoutes([{
   children: [
     { path: '/', method: 'POST',
       middleware: [validate({ body: NewTask })],                // one route, in addition
-      handler: defineEventHandler(TaskController, { isClass: true, action: 'create' }) }
+      handler: defineRouteHandler(TaskController, { isClass: true, action: 'create' }) }
   ]
 }])
 === c08 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
 import { requireAuth } from '@stone-js/auth'
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 const signedIn = requireAuth()   // keep the instance: a route names what it drops by reference
 
@@ -93,10 +93,10 @@ export const routes = defineRoutes([{
   path: '/tasks',
   middleware: [signedIn],
   children: [
-    { path: '/', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) },
+    { path: '/', method: 'GET', handler: defineRouteHandler(TaskController, { isClass: true, action: 'list' }) },
     // A public endpoint inside an otherwise-guarded group.
     { path: '/public', method: 'GET', excludeMiddleware: [signedIn],
-      handler: defineEventHandler(TaskController, { isClass: true, action: 'publicList' }) }
+      handler: defineRouteHandler(TaskController, { isClass: true, action: 'publicList' }) }
   ]
 }])
 === c09 compile ===

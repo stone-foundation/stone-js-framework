@@ -32,7 +32,7 @@ export class NotesController {
   create (event: IncomingHttpEvent) { return { created: event.getBody() } }
 }
 === c05 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 class NotesController {
   create (event) { return { created: event.getBody() } }
@@ -40,7 +40,7 @@ class NotesController {
 
 export const routes = defineRoutes([
   { path: '/notes', method: 'POST', mcp: 'create-note',
-    handler: defineEventHandler(NotesController, { isClass: true, action: 'create' }) }
+    handler: defineRouteHandler(NotesController, { isClass: true, action: 'create' }) }
 ])
 === c06 compile ===
 import { IncomingHttpEvent } from '@stone-js/http-core'
@@ -85,7 +85,7 @@ export const AppConfig = defineConfig((blueprint) => {
   })
 })
 === c10 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 class NotesController {
   create (event) { return { created: event.getBody() } }
@@ -98,10 +98,10 @@ export const routes = defineRoutes([
       description: 'Create a note for the signed-in user.',
       annotations: { destructiveHint: false }
     },
-    handler: defineEventHandler(NotesController, { isClass: true, action: 'create' }) }
+    handler: defineRouteHandler(NotesController, { isClass: true, action: 'create' }) }
 ])
 === c11 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 class NotesController {
   create (event) { return { created: event.getBody() } }
@@ -111,7 +111,7 @@ class NotesController {
 export const routes = defineRoutes([
   { path: '/notes', method: 'POST',
     mcp: { name: 'create-note', description: 'Create a note for the signed-in user.' },
-    handler: defineEventHandler(NotesController, { isClass: true, action: 'create' }) }
+    handler: defineRouteHandler(NotesController, { isClass: true, action: 'create' }) }
 ])
 === c12 ===
 create-note, no token           ->  isError: "Authentication required."

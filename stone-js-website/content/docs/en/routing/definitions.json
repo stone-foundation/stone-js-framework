@@ -139,7 +139,7 @@
         {
           "name": "handler",
           "type": "MetaEventHandler",
-          "desc": "The handler of a definition object (imperative form): defineEventHandler(module, options). A pair has no handler option, its first element is the module."
+          "desc": "The handler of a definition object (imperative form): defineRouteHandler(module, options). A pair has no handler option, its first element is the module."
         },
         {
           "name": "redirect",
@@ -209,7 +209,7 @@
     },
     {
       "type": "p",
-      "text": "Declaratively, a route is a method under a verb decorator, so the handler is a class. Imperatively, a handler can be a class, a factory or a plain function, and each entry of <code>defineRoutes</code> comes in one of two shapes. A <strong>pair</strong>, <code>[module, options]</code>, is the short one: its first element is the handler module itself, and the options are the route definition plus the kind of the module. A <strong>definition object</strong> carries a <code>handler</code>, which is <code>defineEventHandler(module, options)</code>, as in the imperative tab of the first listing. It is the shape a <link to=\"/docs/routing/groups\">group</link> needs, because its children are definitions too, and the one to use for a class, since the types of <code>defineRoutes</code> accept a class only there."
+      "text": "Declaratively, a route is a method under a verb decorator, so the handler is a class. Imperatively, a handler can be a class, a factory or a plain function, and each entry of <code>defineRoutes</code> comes in one of two shapes. A <strong>pair</strong>, <code>[module, options]</code>, is the short one: its first element is the handler module itself, and the options are the route definition plus the kind of the module. A <strong>definition object</strong> carries a <code>handler</code>, which is <code>defineRouteHandler(module, options)</code>, as in the imperative tab of the first listing. It is the shape a <link to=\"/docs/routing/groups\">group</link> needs, because its children are definitions too, and the one to use for a class, since the types of <code>defineRoutes</code> accept a class only there."
     },
     {
       "type": "codetabs",
@@ -234,7 +234,7 @@
         {
           "name": "class",
           "type": "new (container) => object",
-          "desc": "Built by the container, so its constructor receives it. Needs isClass: true, and action names the method to call ('handle' when omitted). As a definition object: { path: '/tasks', method: 'GET', handler: defineEventHandler(TaskController, { isClass: true, action: 'list' }) }."
+          "desc": "Built by the container, so its constructor receives it. Needs isClass: true, and action names the method to call ('handle' when omitted). As a definition object: { path: '/tasks', method: 'GET', handler: defineRouteHandler(TaskController, { isClass: true, action: 'list' }) }."
         }
       ]
     },
@@ -242,7 +242,7 @@
       "type": "callout",
       "kind": "important",
       "title": "The kind of the module is never inferred",
-      "body": "<code>defineRoutes</code> does not look at what the module is, and nothing fails at boot when the flag is missing. A class without <code>isClass: true</code> answers <code>500</code> at the first request. A factory without <code>isFactory: true</code> is called as if it were the handler, and answers an empty <code>200</code>. The result of <code>defineEventHandler</code> is not a module: as the first element of a pair it answers <code>500</code> as well, it belongs in the <code>handler</code> of a definition object. Pick the form that fits; the route table is identical."
+      "body": "<code>defineRoutes</code> does not look at what the module is, and nothing fails at boot when the flag is missing. A class without <code>isClass: true</code> answers <code>500</code> at the first request. A factory without <code>isFactory: true</code> is called as if it were the handler, and answers an empty <code>200</code>. The result of <code>defineRouteHandler</code> is not a module: as the first element of a pair it answers <code>500</code> as well, it belongs in the <code>handler</code> of a definition object. Pick the form that fits; the route table is identical."
     },
     {
       "type": "seealso",

@@ -116,7 +116,7 @@
     },
     {
       "type": "p",
-      "text": "<code>authorize(action, subject, field?)</code> guards a route and throws an <code>AuthorizationError</code> (403) when the ability says no. For checks inside a handler, inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code> and an <code>authorize</code> that throws the same error. <code>AuthorizationError</code> is exported by <code>@stone-js/authz</code>; it is neither the <code>ForbiddenError</code> that package re-exports from CASL nor the one of <code>@stone-js/http-core</code>."
+      "text": "<code>authorize(action, subject, field?)</code> guards a route and throws an <code>AuthorizationError</code> (403) when the ability says no. For checks inside a handler, inject the <code>Authorizer</code>: it exposes <code>can</code>/<code>cannot</code> and an <code>authorize</code> that throws the same error. <code>AuthorizationError</code> is exported by <code>@stone-js/authz</code>; it is neither the <code>AbilityForbiddenError</code> that package re-exports from CASL (<code>ForbiddenError.from(ability).throwUnlessCan(...)</code> in CASL's own words) nor the <code>ForbiddenError</code> of <code>@stone-js/http-core</code>. The HTTP error handlers answer all three with <strong>403</strong>."
     },
     {
       "type": "codetabs",

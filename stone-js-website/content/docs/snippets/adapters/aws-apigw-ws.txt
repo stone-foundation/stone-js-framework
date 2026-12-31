@@ -4,31 +4,31 @@ npm i @aws-sdk/client-apigatewaymanagementapi @aws-sdk/client-dynamodb @aws-sdk/
 === c02 compile ===
 import { StoneApp } from '@stone-js/core'
 import { Realtime } from '@stone-js/realtime'
-import { ApiGatewayWs } from '@stone-js/aws-apigw-ws-adapter'
+import { AwsApiGatewayWs } from '@stone-js/aws-apigw-ws-adapter'
 
-@ApiGatewayWs()
+@AwsApiGatewayWs()
 @Realtime({ driver: 'memory' })   // bootstraps the RealtimeManager
 @StoneApp({ name: 'chat' })
 export class Application {}
 === c03 compile ===
 import { defineStoneApp } from '@stone-js/core'
 import { realtimeBlueprint } from '@stone-js/realtime'
-import { apiGatewayWsAdapterBlueprint } from '@stone-js/aws-apigw-ws-adapter'
+import { awsApiGatewayWsAdapterBlueprint } from '@stone-js/aws-apigw-ws-adapter'
 
 export const App = defineStoneApp(
   { name: 'chat' },
-  [apiGatewayWsAdapterBlueprint, realtimeBlueprint]
+  [awsApiGatewayWsAdapterBlueprint, realtimeBlueprint]
 )
 === c04 compile ===
 import { Provider } from '@stone-js/core'
 import { RealtimeManager } from '@stone-js/realtime'
-import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
+import { AwsApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
 
 @Provider()
-export class ApiGatewayWsRealtimeProvider {
+export class AwsApiGatewayWsRealtimeProvider {
   register () {
     RealtimeManager.getInstance()
-      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+      ?.register('apigw-ws', AwsApiGatewayWsBroadcaster.create({
         store: DynamoDbConnectionStore.create({ table: 'ws_connections' })
       }))
       .setDefaultConnection('apigw-ws')
@@ -55,34 +55,34 @@ export class Chat {
 === c08 compile ===
 import { defineServiceProvider } from '@stone-js/core'
 import { RealtimeManager } from '@stone-js/realtime'
-import { ApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
+import { AwsApiGatewayWsBroadcaster, DynamoDbConnectionStore } from '@stone-js/aws-apigw-ws-adapter'
 
-class ApiGatewayWsRealtimeProvider {
+class AwsApiGatewayWsRealtimeProvider {
   register () {
     RealtimeManager.getInstance()
-      ?.register('apigw-ws', ApiGatewayWsBroadcaster.create({
+      ?.register('apigw-ws', AwsApiGatewayWsBroadcaster.create({
         store: DynamoDbConnectionStore.create({ table: 'ws_connections' })
       }))
       .setDefaultConnection('apigw-ws')
   }
 }
 
-export const apiGatewayWsRealtimeProvider = defineServiceProvider(ApiGatewayWsRealtimeProvider, { isClass: true })
+export const awsApiGatewayWsRealtimeProvider = defineServiceProvider(AwsApiGatewayWsRealtimeProvider, { isClass: true })
 === c09 compile ===
 import { stoneApp } from '@stone-js/core'
 import { Application } from './app/Application'
 import { Chat } from './app/Chat'
-import { ApiGatewayWsRealtimeProvider } from './app/ApiGatewayWsRealtimeProvider'
+import { AwsApiGatewayWsRealtimeProvider } from './app/AwsApiGatewayWsRealtimeProvider'
 
-export const handler = await stoneApp({ modules: [Application, Chat, ApiGatewayWsRealtimeProvider] }).run()
+export const handler = await stoneApp({ modules: [Application, Chat, AwsApiGatewayWsRealtimeProvider] }).run()
 === c10 compile ===
 import { stoneApp } from '@stone-js/core'
 import { App } from './app/Application'
 import { keyRoutingBlueprint, ChatService, ChatRoutes } from './app/Chat'
-import { apiGatewayWsRealtimeProvider } from './app/ApiGatewayWsRealtimeProvider'
+import { awsApiGatewayWsRealtimeProvider } from './app/AwsApiGatewayWsRealtimeProvider'
 
 export const handler = await stoneApp({
-  modules: [App, keyRoutingBlueprint, ChatService, ChatRoutes, apiGatewayWsRealtimeProvider]
+  modules: [App, keyRoutingBlueprint, ChatService, ChatRoutes, awsApiGatewayWsRealtimeProvider]
 }).run()
 === c11 compile ===
 import { defineConfig, defineService } from '@stone-js/core'

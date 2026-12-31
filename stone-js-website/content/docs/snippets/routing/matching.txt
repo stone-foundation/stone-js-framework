@@ -46,7 +46,7 @@ export const routes = defineRoutes([
   [showBySlug, { path: '/tasks/:slug', method: 'GET', rules: { slug: /[a-z-]+/ } }]   // /tasks/ship-the-docs
 ])
 === c05 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 class TenantController {
   constructor ({ tenants }) { this.tenants = tenants }
@@ -62,7 +62,7 @@ export const routes = defineRoutes([{
   path: '/',
   domain: '{tenant}.example.com',
   children: [
-    { path: '/dashboard', method: 'GET', handler: defineEventHandler(TenantController, { isClass: true, action: 'dashboard' }) }
+    { path: '/dashboard', method: 'GET', handler: defineRouteHandler(TenantController, { isClass: true, action: 'dashboard' }) }
   ]
 }])
 === c06 compile ===

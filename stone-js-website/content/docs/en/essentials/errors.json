@@ -130,11 +130,121 @@
     },
     {
       "type": "p",
-      "text": "The router raises two errors of its own, each with the status it stands for: <code>RouteNotFoundError</code> (<strong>404</strong>) when no route matches, and <code>MethodNotAllowedError</code> (<strong>405</strong>) when the path exists under another method. Register an <code>@ErrorHandler</code> for either name to answer differently; on a React context, an error page registered for the name does the same (see <link to=\"/docs/frontend/error-pages\">Error pages</link>)."
+      "text": "The router raises two errors of its own, each with the status it stands for: <code>RouteNotFoundError</code> (<strong>404</strong>) when no route matches, and <code>RouteMethodNotAllowedError</code> (<strong>405</strong>) when the path exists under another method. The second is named for the router so it never shares an identifier with the <code>MethodNotAllowedError</code> of <code>@stone-js/http-core</code>, but its <code>name</code> is <code>MethodNotAllowedError</code>: that is the name a handler registers for, and the one the status table above answers to. Register an <code>@ErrorHandler</code> for either name to answer differently; on a React context, an error page registered for the name does the same (see <link to=\"/docs/frontend/error-pages\">Error pages</link>)."
     },
     {
       "type": "p",
       "text": "Your own errors can carry one too: any error with a numeric <code>statusCode</code> from 400 to 599 answers with it (<code>class TaskNotFound extends RuntimeError { statusCode = 404 }</code>). The errors of the core, <code>RuntimeError</code>, <code>IntegrationError</code>, <code>SetupError</code> and <code>InitializationError</code>, carry a <code>code</code>, a <code>cause</code> and some <code>metadata</code> but no status, so one thrown as it is answers <strong>500</strong>. The core knows nothing of HTTP: the mapping from error to status belongs to the HTTP layer."
+    },
+    {
+      "type": "h3",
+      "id": "error-codes",
+      "text": "Codes of the module errors"
+    },
+    {
+      "type": "p",
+      "text": "Every error a Stone.js module raises carries a stable <code>code</code> next to its <code>name</code>, so a script or a log query can tell one failure from another without parsing a message. The code is a string and part of the contract: it does not change when the message is reworded. All of them extend <code>IntegrationError</code> (itself a <code>RuntimeError</code>), so <code>error.code</code>, <code>error.cause</code> and <code>error.metadata</code> read the same everywhere."
+    },
+    {
+      "type": "props",
+      "nameHeader": "Error",
+      "rows": [
+        {
+          "name": "AuthenticationError",
+          "type": "AUTHENTICATION_FAILED",
+          "desc": "@stone-js/auth: no valid credentials."
+        },
+        {
+          "name": "InsufficientScopeError",
+          "type": "INSUFFICIENT_SCOPE",
+          "desc": "@stone-js/auth: the credentials are valid but lack a scope."
+        },
+        {
+          "name": "AuthConfigurationError",
+          "type": "AUTH_CONFIGURATION_ERROR",
+          "desc": "@stone-js/auth: the module is set up wrongly."
+        },
+        {
+          "name": "AuthorizationError",
+          "type": "AUTHORIZATION_DENIED",
+          "desc": "@stone-js/authz: the principal may not do that."
+        },
+        {
+          "name": "ValidationError",
+          "type": "VALIDATION_FAILED",
+          "desc": "@stone-js/validation: the input does not match its schema."
+        },
+        {
+          "name": "ResourceContractError",
+          "type": "RESOURCE_CONTRACT_VIOLATION",
+          "desc": "@stone-js/resources: a resource does not follow its contract."
+        },
+        {
+          "name": "CacheError",
+          "type": "CACHE_ERROR",
+          "desc": "@stone-js/cache: a cache store failed."
+        },
+        {
+          "name": "QueueError",
+          "type": "QUEUE_ERROR",
+          "desc": "@stone-js/queue: a queue driver failed."
+        },
+        {
+          "name": "RealtimeError",
+          "type": "REALTIME_ERROR",
+          "desc": "@stone-js/realtime: a realtime connection or broadcast failed."
+        },
+        {
+          "name": "EventBusError",
+          "type": "EVENT_BUS_ERROR",
+          "desc": "@stone-js/event-bus: a bus connection failed."
+        },
+        {
+          "name": "I18nError",
+          "type": "I18N_ERROR",
+          "desc": "@stone-js/i18n: a translation could not be loaded or resolved."
+        },
+        {
+          "name": "CloudFileError",
+          "type": "CLOUD_FILE_ERROR",
+          "desc": "@stone-js/cloud-file: a storage driver failed."
+        },
+        {
+          "name": "ConfigSourceError",
+          "type": "CONFIG_SOURCE_ERROR",
+          "desc": "@stone-js/config-source: a configuration source failed."
+        },
+        {
+          "name": "RateLimitError",
+          "type": "RATE_LIMIT_EXCEEDED",
+          "desc": "@stone-js/rate-limit: the limit was reached."
+        },
+        {
+          "name": "RateLimitConfigurationError",
+          "type": "RATE_LIMIT_CONFIGURATION_ERROR",
+          "desc": "@stone-js/rate-limit: the module is set up wrongly."
+        },
+        {
+          "name": "TelemetryError",
+          "type": "TELEMETRY_ERROR",
+          "desc": "@stone-js/telemetry: an exporter failed."
+        },
+        {
+          "name": "McpError",
+          "type": "MCP_PROTOCOL_ERROR",
+          "desc": "@stone-js/mcp: a protocol-level failure."
+        },
+        {
+          "name": "McpConfigurationError",
+          "type": "MCP_CONFIGURATION_ERROR",
+          "desc": "@stone-js/mcp: the module is set up wrongly."
+        },
+        {
+          "name": "NotificationConfigurationError",
+          "type": "NOTIFICATION_CONFIGURATION_ERROR",
+          "desc": "@stone-js/notifications: the module is set up wrongly."
+        }
+      ]
     },
     {
       "type": "callout",

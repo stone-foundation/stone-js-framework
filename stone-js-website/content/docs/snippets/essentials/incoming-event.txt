@@ -73,7 +73,7 @@ export const App = defineStoneApp({ name: 'tasks' }, [routerBlueprint, nodeHttpA
 // Parse multipart bodies. One export per module, next to the manifest.
 export const parseUploads = defineAdapterMiddleware(FilesEventMiddleware, { isClass: true, platform: NODE_HTTP_PLATFORM })
 === c07 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // The same Uploads, as a plain class: `action` names the method to call.
 class Uploads {
@@ -86,5 +86,5 @@ class Uploads {
 
 export const routes = defineRoutes([
   { path: '/uploads/import', method: 'POST',
-    handler: defineEventHandler(Uploads, { isClass: true, action: 'import' }) }
+    handler: defineRouteHandler(Uploads, { isClass: true, action: 'import' }) }
 ])
