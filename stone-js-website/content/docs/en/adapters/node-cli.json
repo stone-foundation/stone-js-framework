@@ -73,6 +73,18 @@
           "name": "desc",
           "type": "string",
           "desc": "Shown in help output, next to the command. The key is <code>desc</code>, not <code>description</code>: a <code>description</code> is ignored."
+        },
+        {
+          "name": "options",
+          "type": "object",
+          "default": "None",
+          "desc": "The flags of the command, as a yargs options object: <code>{ 'dry-run': { type: 'boolean', desc: 'Count, do not delete.' }, limit: { type: 'number', default: 100 } }</code>. Read them with <code>event.get('dry-run')</code>. A flag you do not declare is still read, only with no declared type or default."
+        },
+        {
+          "name": "reservesStdout",
+          "type": "boolean",
+          "default": "false",
+          "desc": "Marks a command whose standard output belongs to a protocol, so the banner of the <code>stone</code> CLI is left out. It is read from the commands registered in the CLI itself, plugin commands such as <code>stone mcp</code>. A command of your application still prints the banner."
         }
       ]
     },
