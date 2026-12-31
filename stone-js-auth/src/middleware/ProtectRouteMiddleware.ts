@@ -51,7 +51,10 @@ export class ProtectRouteMiddleware {
         throw new AuthenticationError('Authentication required.')
       }
 
-      const scopes = required === true ? [] : [required].flat()
+      // A route inside a group holds the group's requirement and its own (the router composes them
+      // into a list), and `true` in that list only says "signed in", which the claims above settled.
+      // Left in, it would be asked for as a scope. A scope named twice is asked for once.
+      const scopes = [...new Set([required].flat().filter((scope) => scope !== true))]
       const granted = normalizeScopes(claims.scope)
       const missing = scopes.filter((scope) => !granted.includes(scope))
 

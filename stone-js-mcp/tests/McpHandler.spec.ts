@@ -1,5 +1,5 @@
 import { McpHandler } from '../src/McpHandler'
-import { HttpMethods, IncomingHttpEvent } from '@stone-js/http-core'
+import { ForbiddenError, HttpMethods, IncomingHttpEvent } from '@stone-js/http-core'
 import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '../src/constants'
 
 /** A route, as the router hands one out. */
@@ -292,7 +292,7 @@ describe('calling a tool', () => {
     // end the exchange over something recoverable, and a refused authorization is exactly that.
     const { handler } = handlerFor(
       [route({ path: '/notes', method: 'POST', name: 'notes.create', mcp: { name: 'create-note', description: 'Create.' } })],
-      async () => { throw new Error('This action is not allowed.') }
+      async () => { throw new ForbiddenError('This action is not allowed.') }
     )
 
     const result = await answer(handler, {

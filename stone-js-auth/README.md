@@ -75,6 +75,33 @@ export class TaskController {
 // configured from a @Configuration: blueprint.set('stone.auth.secret', getString('JWT_SECRET'))
 ```
 
+### A group holds for every route inside it
+
+`auth` on a group applies to each of its routes, and a route can only add to it. The scopes the route
+names are required **on top of** the group's, and `auth: true` on a route inside a group that
+requires `admin` still requires `admin`:
+
+```ts
+defineRoutes([
+  {
+    path: '/admin',
+    auth: 'admin',                                   // every route below needs the `admin` scope
+    children: [
+      { path: '/users', method: 'GET', handler, auth: true },       // signed in AND admin
+      { path: '/reports', method: 'GET', handler, auth: 'reports' } // admin AND reports
+    ]
+  }
+])
+```
+
+The same holds for a controller: `@Controller('/admin', { auth: 'admin' })` and `@Get('/users', { auth: true })`.
+
+An anonymous caller is answered `401` with a `WWW-Authenticate: Bearer` header, the scheme this module
+reads credentials with; a caller who is signed in but lacks a scope is answered `403`.
+
+An event that is not an HTTP request (a command, a queued job) carries no `Authorization` header, so it
+is not authenticated and goes through: this module protects what it can read.
+
 ### Mapping the token to your own user
 
 The verified claims describe the token, not your application's principal. `resolveUser` turns one

@@ -6,7 +6,7 @@ import { McpHandler } from '../src/McpHandler'
 import { Tool } from '../src/decorators/Tool'
 import { TOOL_KEY } from '../src/decorators/constants'
 import { getMetadata } from '@stone-js/core'
-import { HttpMethods, IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
+import { ForbiddenError, HttpMethods, IncomingHttpEvent, jsonHttpResponse } from '@stone-js/http-core'
 
 /** The real router, holding real routes, dispatching through the real middleware chain. */
 const realRouter = async (definitions: any[], middleware: any[] = []): Promise<any> => {
@@ -106,7 +106,7 @@ describe('a tool call goes through the chain that protects the route', () => {
       name: 'notes.create',
       mcp: { name: 'create-note', description: 'Create a note.' },
       middleware: [{
-        module: async () => { throw new Error('You may not create notes here.') },
+        module: async () => { throw new ForbiddenError('You may not create notes here.') },
         priority: 1
       }],
       handler: () => jsonHttpResponse({ id: 1 }, 201)

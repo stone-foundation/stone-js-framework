@@ -245,7 +245,8 @@ function isErrorStatus (value: unknown): value is number {
  * 1. `error.statusCode`
  * 2. `error.cause.statusCode`
  * 3. `error.cause.status`
- * 4. the fallback, `500` unless the caller says otherwise.
+ * 4. the status of the error's `name`, for the classes the default error handler answers by name
+ * 5. the fallback, `500` unless the caller says otherwise.
  *
  * Only an error status is believed (see `isErrorStatus`): a place that claims anything else is
  * skipped and the next one is read, so a stray `200` never turns a failure into a success.
@@ -255,11 +256,28 @@ function isErrorStatus (value: unknown): value is number {
  * @returns The status to answer with.
  */
 export function errorStatusCode (error: unknown, fallback: number = HTTP_INTERNAL_SERVER_ERROR): number {
-  const failure = error as { statusCode?: unknown, cause?: { statusCode?: unknown, status?: unknown } } | null | undefined
+  const failure = error as { name?: unknown, statusCode?: unknown, cause?: { statusCode?: unknown, status?: unknown } } | null | undefined
   const claims = [failure?.statusCode, failure?.cause?.statusCode, failure?.cause?.status]
 
-  return claims.find(isErrorStatus) ?? fallback
+  return claims.find(isErrorStatus) ?? STATUS_BY_NAME[String(failure?.name)] ?? fallback
 }
+
+/**
+ * The status of the errors the default HTTP error handler answers by name, for the ones that
+ * declare none.
+ *
+ * That handler tells `NotFoundError`, `ForbiddenError`, `BadRequestError`, `UnauthorizedError` and
+ * `MethodNotAllowedError` apart by `name`, so a class of another library that goes by one of them
+ * (the `ForbiddenError` of CASL, which `@stone-js/authz` re-exports) is answered with its status
+ * there. An adapter that reads the status off the error got `500` for the same error.
+ */
+const STATUS_BY_NAME: Record<string, number | undefined> = Object.assign(Object.create(null), {
+  BadRequestError: 400,
+  UnauthorizedError: 401,
+  ForbiddenError: 403,
+  NotFoundError: 404,
+  MethodNotAllowedError: 405
+})
 
 /**
  * The units a size can be written in, and what each one is worth in bytes.

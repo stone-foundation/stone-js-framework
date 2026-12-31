@@ -83,7 +83,16 @@ Everything under `stone.openapi` is optional:
 | `routes` | `[]` | Routes to describe |
 | `document` | none | A pre-built document, when your app assembles its own |
 | `servers` | the origin that answered | Server URLs to advertise |
-| `swaggerUi` | `{}` | Explorer rendering options |
+| `swaggerUi` | `{}` | Explorer rendering options: `title`, `version`, `specUrl` |
+
+**The explorer loads one exact release of `swagger-ui-dist` from unpkg, with its integrity digest**
+(`integrity` and `crossorigin` on the script and the stylesheet), so the browser refuses a file that is not
+that release. A `swaggerUi.version` of your own is loaded without a digest, since a digest belongs to one
+release's files.
+
+**The document and the explorer are served to anyone who can reach the application**, and they describe every
+route of the API. The document is rebuilt from the routing table on each request, and nothing is kept between
+two of them.
 
 **The advertised server URL is the origin that answered**, port included, not a value frozen at build
 time: the same artefact runs behind a local port, a load balancer and an API Gateway stage, and a

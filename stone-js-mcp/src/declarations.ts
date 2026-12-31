@@ -134,6 +134,26 @@ export interface McpConfig {
    */
   requireDescription?: boolean
   /**
+   * How many messages one request may carry as a batch. Defaults to `100`.
+   *
+   * A batch runs every message it holds, so the size of a request decides how much work an anonymous
+   * caller can ask for in one go. A larger batch is refused with `413`, before any tool runs. `0`
+   * refuses batches altogether (the protocol revision that removed them never sends one), and
+   * `Infinity` lifts the limit for an endpoint that is guarded in front.
+   */
+  maxBatch?: number
+  /**
+   * The origins a browser page may call the endpoint from, as the `Origin` header writes them
+   * (`'https://app.example'`). Defaults to none.
+   *
+   * A request that carries an `Origin` header which is not listed is refused with `403`, because
+   * what sends one is a browser, and a page on another site must not be able to make a visitor's
+   * browser call this endpoint (the protocol asks every HTTP server to check it). A client that sends
+   * no `Origin`, which is every agent and SDK, is not affected. Pass `'*'` to accept any origin, for
+   * an endpoint whose callers authenticate by a bearer the page cannot reach.
+   */
+  allowedOrigins?: string | string[]
+  /**
    * Anything else to put on the endpoint's route definition: `auth`, `authz`, `rateLimit`,
    * `middleware`, a different `name`.
    *

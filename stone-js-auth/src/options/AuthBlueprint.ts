@@ -47,6 +47,11 @@ export const authBlueprint: AuthBlueprint = {
       middleware: [
         MetaProtectRouteMiddleware
       ],
+      // A requirement is a gate, and a gate on a group must hold for every route inside it on top of
+      // the route's own: a route that says `auth: true` cannot turn the group's `admin` into "any
+      // signed-in caller", and the scopes a route names are added to the group's. Declaring the key
+      // composable is how the router learns that without ever naming this module.
+      composableProps: ['auth'],
       // Enabling the module is what makes `auth` (and `@Protect`) a requirement that holds. The router
       // names the option in `stone.router.guardedOptions` and refuses to start an application whose
       // route declares it while nothing claims it here, so a declared requirement is never ignored.

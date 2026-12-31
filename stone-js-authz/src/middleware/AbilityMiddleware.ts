@@ -24,6 +24,11 @@ export class AbilityMiddleware {
    * @returns The outgoing response.
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
+    // A kernel middleware sees every event the application receives, and a command or a queued job
+    // carries no principal to read. It builds an ability for what it knows how to read and lets the
+    // rest through: the rules of a route are enforced by the route middleware, where there is a route.
+    if (typeof event.getUser !== 'function') { return await next(event) }
+
     event.setMetadataValue('ability', this.authorizer.abilityFor(event.getUser()))
     return await next(event)
   }
