@@ -1,51 +1,51 @@
-class     CommandInput
-class     CommandOutput
-class     CommandRouterEventHandler
-class     CommandServiceProvider
-class     IncomingEventMiddleware
-class     NodeCliAdapter
-class     NodeCliAdapterError
-class     NodeCliErrorHandler
-class     RawResponseMiddleware
-class     RawResponseWrapper
-const     Command
-const     COMMAND_KEY
-const     COMMAND_NOT_FOUND_CODE
-const     EXIT_COMMAND_NOT_FOUND
-const     EXIT_FAILURE
-const     EXIT_SUCCESS
-const     metaAdapterBlueprintMiddleware
-const     MetaCommandRouterEventHandler
-const     MetaIncomingEventMiddleware
-const     MetaRawResponseMiddleware
-const     NODE_CONSOLE_PLATFORM
-const     nodeCliAdapterResolver
-const     NodeConsole
-const     nodeConsoleAdapterBlueprint
-const     SetConsoleCommandMiddleware
-const     SetNodeCliResponseResolverMiddleware
-const     STONE_BRAND_COLOR
-function  defineCommand
-function  SetConsoleRouterEventHandlerMiddleware
-interface CommandInputOptions
-interface CommandOptions
-interface CommandOutputOptions
-interface CommandRouterEventHandlerOptions
-interface CommandServiceProviderOptions
-interface ICommandHandler
-interface MetaCommandHandler
-interface NodeCliAdapterContext
-interface NodeCliErrorHandlerOptions
-interface NodeCliEvent
-interface NodeConsoleAdapterAdapterConfig
-interface NodeConsoleAdapterBlueprint
-interface NodeConsoleAdapterConfig
-interface NodeConsoleOptions
-type      CommandBuilder
-type      CommandHandlerClass
-type      CommandHandlerType
-type      FactoryCommandHandler
-type      FunctionalCommandHandler
-type      NodeCliAdapterResponseBuilder
-type      NodeCliExecutionContext
-type      RawResponse
+[api]      class     CommandOutput
+[api]      class     NodeCliAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     Command
+[api]      const     NODE_CONSOLE_PLATFORM
+[api]      const     NodeConsole
+[api]      const     nodeConsoleAdapterBlueprint
+[api]      function  defineCommand
+[api]      interface CommandInputOptions
+[api]      interface CommandOptions
+[api]      interface CommandOutputOptions
+[api]      interface CommandRouterEventHandlerOptions
+[api]      interface CommandServiceProviderOptions
+[api]      interface ICommandHandler
+[api]      interface NodeCliErrorHandlerOptions
+[api]      interface NodeConsoleAdapterAdapterConfig
+[api]      interface NodeConsoleAdapterBlueprint
+[api]      interface NodeConsoleAdapterConfig
+[api]      interface NodeConsoleOptions
+[api]      type      CommandBuilder
+[api]      type      FactoryCommandHandler
+[api]      type      FunctionalCommandHandler
+[spi]      class     CommandInput
+[spi]      interface MetaCommandHandler
+[spi]      type      CommandHandlerClass
+[spi]      type      CommandHandlerType
+[spi]      type      RawResponse
+[internal] class     CommandRouterEventHandler
+[internal] class     CommandServiceProvider
+[internal] class     IncomingEventMiddleware
+[internal] class     NodeCliAdapter
+[internal] class     NodeCliErrorHandler
+[internal] class     RawResponseMiddleware
+[internal] const     COMMAND_KEY
+[internal] const     COMMAND_NOT_FOUND_CODE
+[internal] const     EXIT_COMMAND_NOT_FOUND
+[internal] const     EXIT_FAILURE
+[internal] const     EXIT_SUCCESS
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaCommandRouterEventHandler
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaRawResponseMiddleware
+[internal] const     nodeCliAdapterResolver
+[internal] const     SetConsoleCommandMiddleware
+[internal] const     SetNodeCliResponseResolverMiddleware
+[internal] const     STONE_BRAND_COLOR
+[internal] function  SetConsoleRouterEventHandlerMiddleware
+[internal] interface NodeCliAdapterContext
+[internal] interface NodeCliEvent
+[internal] type      NodeCliAdapterResponseBuilder
+[internal] type      NodeCliExecutionContext

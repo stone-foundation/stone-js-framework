@@ -1,164 +1,163 @@
-class     AppBuilder
-class     BuildCommand
-class     CacheCommand
-class     CancellationError
-class     CliError
-class     ConsoleErrorHandler
-class     CustomCommand
-class     ExportCommand
-class     InitCommand
-class     ListCommand
-class     PreviewCommand
-class     ProcessManager
-class     Questionnaire
-class     ServeCommand
-class     ServerBuilder
-class     StoneReporter
-class     TestCommand
-class     TypingsCommand
-const     APP_MODULES_PATTERN_ENV
-const     BLUEPRINT_MARKER
-const     buildCommandOptions
-const     BuildDevServerAppMiddleware
-const     builder
-const     BuildServerAppMiddleware
-const     BuildTerminatingMiddleware
-const     BundleServerAppMiddleware
-const     cacheCommandOptions
-const     checkAppLevelDecoratorsInTsx
-const     CLI_PLUGIN_CONTRACT
-const     CloneStarterMiddleware
-const     CONCAT_MARKER
-const     ConfigureTestingMiddleware
-const     ConsoleDevMiddleware
-const     consoleIndexFile
-const     ConvertToVanillaMiddleware
-const     createApp
-const     CreateAppMiddleware
-const     createAppRollupConfig
-const     customCommandOptions
-const     declaresAppLevelDecorator
-const     DEFAULT_STARTER_LINK
-const     defaultBuilderDefinitions
-const     defineBuilderConfig
-const     dotenv
-const     exportCommandOptions
-const     FinalizeMiddleware
-const     GenerateConsoleFileMiddleware
-const     GENERATED_CONFIG
-const     GenerateDevServerFileMiddleware
-const     GenerateServerFileMiddleware
-const     getBuilderDefinitions
-const     getRollupConfig
-const     getStoneBuilderConfig
-const     initCommandOptions
-const     InstallDependenciesMiddleware
-const     isCSR
-const     isDeclarative
-const     isLazyViews
-const     isReactApp
-const     isSSG
-const     isSSR
-const     isTypescriptApp
-const     listCommandOptions
-const     LoadDotenvVariablesMiddleware
-const     LoadStoneConfigMiddleware
-const     LoadStonePluginsMiddleware
-const     metaCLIBlueprintMiddleware
-const     previewCommandOptions
-const     resolveBuilder
-const     resolveBuilderDefinition
-const     rollupBuildConfig
-const     rollupBundleConfig
-const     runBuilderStep
-const     RunStonePluginsBundleMiddleware
-const     RunStonePluginsPrepareMiddleware
-const     serveCommandOptions
-const     serverBuilderDefinition
-const     ServerBuildMiddleware
-const     ServerDevMiddleware
-const     serverIndexFile
-const     SetCliCommandsMiddleware
-const     STONE_EMBER
-const     STONE_LOGO
-const     STONE_MARK
-const     STONE_SCOPE
-const     stoneCliBlueprint
-const     stripNonDeclarations
-const     testCommandOptions
-const     typingsCommandOptions
-function  applyPluginInjections
-function  autodetectStarters
-function  cliVersion
-function  collectStarters
-function  collectStonePlugins
-function  collectTsFiles
-function  createPluginContributions
-function  createStonePluginContext
-function  deriveVanilla
-function  dirPath
-function  discoverFirstPartyPlugins
-function  EnsureStoneProjectHook
-function  fetchStarter
-function  findClassDecoratorNames
-function  formatElapsed
-function  formatStarterList
-function  generatePublicEnvironmentsFile
-function  getAvailableStarters
-function  getCache
-function  getDefaultPublicEnvOptions
-function  getEnvVariables
-function  getFileHash
-function  inferRenderingStrategy
-function  injectPluginBlueprints
-function  injectPluginModules
-function  isStoneCliPlugin
-function  isUnresolvableOptionalPeer
-function  listenForShutdown
-function  maskNonCode
-function  materializeStarter
-function  multiEntry
-function  onwarnSkipVendorCycles
-function  ownShutdown
-function  parseSource
-function  parseStarterLink
-function  PrintBannerHook
-function  readSourceDeclarations
-function  readStarterEntries
-function  removeModuleImports
-function  renderSummary
-function  resolveFirstPartyPlugin
-function  resolveStarterLinks
-function  setCache
-function  setupProcessSignalHandlers
-function  shouldBuild
-function  stoneBanner
-function  stopChild
-function  toVanillaSource
-interface AppBuilderOptions
-interface AssetsConfig
-interface BuilderConfig
-interface ConsoleContext
-interface CreateAppConfig
-interface DotenvConfig
-interface DotenvFiles
-interface DotenvOptions
-interface InputConfig
-interface LoadedStonePlugin
-interface MaskedSource
-interface PackageJson
-interface PluginContributions
-interface ProcessManagerOptions
-interface ResolvedStarter
-interface RollupConfig
-interface SourceDeclarations
-interface StarterEntry
-interface StarterFetchContext
-interface StoneBuilder
-interface StoneBuilderDefinition
-interface StoneCliAppConfig
-interface StoneCliBlueprint
-interface StoneCliPlugin
-interface StonePluginContext
-interface TestConfig
-type      StonePluginBlueprintMiddleware
+[api]      class     CancellationError
+[api]      class     CliError
+[api]      const     builder
+[api]      const     declaresAppLevelDecorator
+[api]      const     defineBuilderConfig
+[api]      const     stoneCliBlueprint
+[api]      function  generatePublicEnvironmentsFile
+[api]      function  maskNonCode
+[api]      function  removeModuleImports
+[api]      interface AppBuilderOptions
+[api]      interface AssetsConfig
+[api]      interface BuilderConfig
+[api]      interface CreateAppConfig
+[api]      interface DotenvConfig
+[api]      interface DotenvOptions
+[api]      interface InputConfig
+[api]      interface ProcessManagerOptions
+[api]      interface RollupConfig
+[api]      interface StoneBuilderDefinition
+[api]      interface StoneCliAppConfig
+[api]      interface StoneCliBlueprint
+[api]      interface StoneCliPlugin
+[api]      interface TestConfig
+[spi]      class     StoneReporter
+[spi]      const     checkAppLevelDecoratorsInTsx
+[spi]      const     getStoneBuilderConfig
+[spi]      const     isCSR
+[spi]      const     isDeclarative
+[spi]      const     isLazyViews
+[spi]      const     isSSG
+[spi]      const     isSSR
+[spi]      const     isTypescriptApp
+[spi]      const     RunStonePluginsBundleMiddleware
+[spi]      const     RunStonePluginsPrepareMiddleware
+[spi]      function  applyPluginInjections
+[spi]      function  onwarnSkipVendorCycles
+[spi]      function  setCache
+[spi]      interface ConsoleContext
+[spi]      interface DotenvFiles
+[spi]      interface MaskedSource
+[spi]      interface PackageJson
+[spi]      interface StoneBuilder
+[spi]      interface StonePluginContext
+[spi]      type      StonePluginBlueprintMiddleware
+[internal] class     AppBuilder
+[internal] class     BuildCommand
+[internal] class     CacheCommand
+[internal] class     ConsoleErrorHandler
+[internal] class     CustomCommand
+[internal] class     ExportCommand
+[internal] class     InitCommand
+[internal] class     ListCommand
+[internal] class     PreviewCommand
+[internal] class     ProcessManager
+[internal] class     Questionnaire
+[internal] class     ServeCommand
+[internal] class     ServerBuilder
+[internal] class     TestCommand
+[internal] class     TypingsCommand
+[internal] const     APP_MODULES_PATTERN_ENV
+[internal] const     BLUEPRINT_MARKER
+[internal] const     buildCommandOptions
+[internal] const     BuildDevServerAppMiddleware
+[internal] const     BuildServerAppMiddleware
+[internal] const     BuildTerminatingMiddleware
+[internal] const     BundleServerAppMiddleware
+[internal] const     cacheCommandOptions
+[internal] const     CLI_PLUGIN_CONTRACT
+[internal] const     CloneStarterMiddleware
+[internal] const     CONCAT_MARKER
+[internal] const     ConfigureTestingMiddleware
+[internal] const     ConsoleDevMiddleware
+[internal] const     consoleIndexFile
+[internal] const     ConvertToVanillaMiddleware
+[internal] const     createApp
+[internal] const     CreateAppMiddleware
+[internal] const     createAppRollupConfig
+[internal] const     customCommandOptions
+[internal] const     DEFAULT_STARTER_LINK
+[internal] const     defaultBuilderDefinitions
+[internal] const     dotenv
+[internal] const     exportCommandOptions
+[internal] const     FinalizeMiddleware
+[internal] const     GenerateConsoleFileMiddleware
+[internal] const     GENERATED_CONFIG
+[internal] const     GenerateDevServerFileMiddleware
+[internal] const     GenerateServerFileMiddleware
+[internal] const     getBuilderDefinitions
+[internal] const     getRollupConfig
+[internal] const     initCommandOptions
+[internal] const     InstallDependenciesMiddleware
+[internal] const     isReactApp
+[internal] const     listCommandOptions
+[internal] const     LoadDotenvVariablesMiddleware
+[internal] const     LoadStoneConfigMiddleware
+[internal] const     LoadStonePluginsMiddleware
+[internal] const     metaCLIBlueprintMiddleware
+[internal] const     previewCommandOptions
+[internal] const     resolveBuilder
+[internal] const     resolveBuilderDefinition
+[internal] const     rollupBuildConfig
+[internal] const     rollupBundleConfig
+[internal] const     runBuilderStep
+[internal] const     serveCommandOptions
+[internal] const     serverBuilderDefinition
+[internal] const     ServerBuildMiddleware
+[internal] const     ServerDevMiddleware
+[internal] const     serverIndexFile
+[internal] const     SetCliCommandsMiddleware
+[internal] const     STONE_EMBER
+[internal] const     STONE_LOGO
+[internal] const     STONE_MARK
+[internal] const     STONE_SCOPE
+[internal] const     stripNonDeclarations
+[internal] const     testCommandOptions
+[internal] const     typingsCommandOptions
+[internal] function  autodetectStarters
+[internal] function  cliVersion
+[internal] function  collectStarters
+[internal] function  collectStonePlugins
+[internal] function  collectTsFiles
+[internal] function  createPluginContributions
+[internal] function  createStonePluginContext
+[internal] function  deriveVanilla
+[internal] function  dirPath
+[internal] function  discoverFirstPartyPlugins
+[internal] function  EnsureStoneProjectHook
+[internal] function  fetchStarter
+[internal] function  findClassDecoratorNames
+[internal] function  formatElapsed
+[internal] function  formatStarterList
+[internal] function  getAvailableStarters
+[internal] function  getCache
+[internal] function  getDefaultPublicEnvOptions
+[internal] function  getEnvVariables
+[internal] function  inferRenderingStrategy
+[internal] function  injectPluginBlueprints
+[internal] function  injectPluginModules
+[internal] function  isStoneCliPlugin
+[internal] function  isUnresolvableOptionalPeer
+[internal] function  listenForShutdown
+[internal] function  materializeStarter
+[internal] function  multiEntry
+[internal] function  ownShutdown
+[internal] function  parseSource
+[internal] function  parseStarterLink
+[internal] function  PrintBannerHook
+[internal] function  readSourceDeclarations
+[internal] function  readStarterEntries
+[internal] function  renderSummary
+[internal] function  resolveFirstPartyPlugin
+[internal] function  resolveStarterLinks
+[internal] function  setupProcessSignalHandlers
+[internal] function  shouldBuild
+[internal] function  stoneBanner
+[internal] function  stopChild
+[internal] function  toVanillaSource
+[internal] interface LoadedStonePlugin
+[internal] interface PluginContributions
+[internal] interface ResolvedStarter
+[internal] interface SourceDeclarations
+[internal] interface StarterEntry
+[internal] interface StarterFetchContext

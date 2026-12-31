@@ -1,39 +1,39 @@
-class     AwsLambdaHttpAdapter
-class     AwsLambdaHttpAdapterError
-class     AwsLambdaHttpErrorHandler
-class     BodyEventMiddleware
-class     FilesEventMiddleware
-class     IncomingEventMiddleware
-class     RawHttpResponseWrapper
-class     ServerResponseMiddleware
-const     AWS_LAMBDA_HTTP_PLATFORM
-const     AwsLambdaHttp
-const     awsLambdaHttpAdapterBlueprint
-const     awsLambdaHttpAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaBodyEventMiddleware
-const     MetaFilesEventMiddleware
-const     MetaIncomingEventMiddleware
-const     MetaServerResponseMiddleware
-const     SetAwsLambdaHttpResponseResolverMiddleware
-function  buildRawQueryString
-function  collectCookies
-function  detectEventVersion
-function  getRawBody
-function  normalizeHeaders
-function  normalizeHttpEvent
-function  resolveSourceIp
-interface AwsLambdaHttpAdapterAdapterConfig
-interface AwsLambdaHttpAdapterBlueprint
-interface AwsLambdaHttpAdapterConfig
-interface AwsLambdaHttpAdapterContext
-interface AwsLambdaHttpErrorHandlerOptions
-interface AwsLambdaHttpEvent
-interface AwsLambdaHttpOptions
-interface NormalizedHttpEvent
-interface RawHttpResponseOptions
-type      AwsHttpEventVersion
-type      AwsLambdaContext
-type      AwsLambdaEventHandlerFunction
-type      AwsLambdaHttpAdapterResponseBuilder
-type      RawHttpResponse
+[api]      class     AwsLambdaHttpAdapterError
+[api]      class     BodyEventMiddleware
+[api]      class     FilesEventMiddleware
+[api]      class     ServerResponseMiddleware
+[api]      const     AWS_LAMBDA_HTTP_PLATFORM
+[api]      const     AwsLambdaHttp
+[api]      const     awsLambdaHttpAdapterBlueprint
+[api]      const     MetaBodyEventMiddleware
+[api]      const     MetaFilesEventMiddleware
+[api]      interface AwsLambdaHttpAdapterAdapterConfig
+[api]      interface AwsLambdaHttpAdapterBlueprint
+[api]      interface AwsLambdaHttpAdapterConfig
+[api]      interface AwsLambdaHttpAdapterContext
+[api]      interface AwsLambdaHttpErrorHandlerOptions
+[api]      interface AwsLambdaHttpEvent
+[api]      interface AwsLambdaHttpOptions
+[api]      interface RawHttpResponseOptions
+[spi]      class     RawHttpResponseWrapper
+[spi]      type      AwsLambdaContext
+[spi]      type      AwsLambdaHttpAdapterResponseBuilder
+[spi]      type      RawHttpResponse
+[internal] class     AwsLambdaHttpAdapter
+[internal] class     AwsLambdaHttpErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     awsLambdaHttpAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     MetaServerResponseMiddleware
+[internal] const     SetAwsLambdaHttpResponseResolverMiddleware
+[internal] function  buildRawQueryString
+[internal] function  collectCookies
+[internal] function  detectEventVersion
+[internal] function  getRawBody
+[internal] function  normalizeHeaders
+[internal] function  normalizeHttpEvent
+[internal] function  resolveSourceIp
+[internal] interface NormalizedHttpEvent
+[internal] type      AwsHttpEventVersion
+[internal] type      AwsLambdaEventHandlerFunction

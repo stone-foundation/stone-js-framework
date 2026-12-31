@@ -1,26 +1,26 @@
-class     File
-class     FilesystemError
-class     LocalFileSystem
-class     StorageManager
-class     UploadedFile
-const     DEFAULT_APP_MODULES_PATTERN
-function  appModuleFiles
-function  appPath
-function  basePath
-function  buildPath
-function  dirPath
-function  distPath
-function  getFileHash
-function  importModule
-function  nodeModulesPath
-function  supportsSignedUrls
-function  tmpPath
-interface FileSystem
-interface FileSystemOptions
-interface SignedUpload
-interface SignedUrlCapable
-interface StorageStat
-interface TemporaryUploadUrlOptions
-interface TemporaryUrlOptions
-type      FileSystemFactory
-type      StatTimeMs
+[api]      class     File
+[api]      class     FilesystemError
+[api]      class     LocalFileSystem
+[api]      class     StorageManager
+[api]      class     UploadedFile
+[api]      function  appPath
+[api]      function  basePath
+[api]      function  buildPath
+[api]      function  distPath
+[api]      function  getFileHash
+[api]      function  importModule
+[api]      function  supportsSignedUrls
+[api]      function  tmpPath
+[api]      interface FileSystem
+[api]      interface FileSystemOptions
+[api]      interface SignedUpload
+[api]      interface SignedUrlCapable
+[api]      interface TemporaryUploadUrlOptions
+[api]      interface TemporaryUrlOptions
+[spi]      const     DEFAULT_APP_MODULES_PATTERN
+[spi]      function  appModuleFiles
+[spi]      function  nodeModulesPath
+[spi]      interface StorageStat
+[spi]      type      FileSystemFactory
+[spi]      type      StatTimeMs
+[internal] function  dirPath

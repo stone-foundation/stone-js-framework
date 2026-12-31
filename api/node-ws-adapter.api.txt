@@ -1,28 +1,28 @@
-class     IncomingEventMiddleware
-class     NodeWsAdapter
-class     NodeWsAdapterError
-class     NodeWsErrorHandler
-class     RawResponseWrapper
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     NODE_WS_PLATFORM
-const     NodeWs
-const     nodeWsAdapterBlueprint
-const     nodeWsAdapterResolver
-const     SetNodeWsResponseResolverMiddleware
-function  parseFrame
-function  resolveWebSocketServer
-interface NodeWsAdapterAdapterConfig
-interface NodeWsAdapterBlueprint
-interface NodeWsAdapterConfig
-interface NodeWsAdapterContext
-interface NodeWsErrorHandlerOptions
-interface NodeWsExecutionContext
-interface NodeWsOptions
-interface WsFrame
-interface WsServer
-interface WsSocket
-type      NodeWsAdapterResponseBuilder
-type      RawWsEvent
-type      RawWsResponse
-type      WsServerFactory
+[api]      class     NodeWsAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     NODE_WS_PLATFORM
+[api]      const     NodeWs
+[api]      const     nodeWsAdapterBlueprint
+[api]      interface NodeWsAdapterAdapterConfig
+[api]      interface NodeWsAdapterBlueprint
+[api]      interface NodeWsAdapterConfig
+[api]      interface NodeWsErrorHandlerOptions
+[api]      interface NodeWsOptions
+[spi]      interface NodeWsExecutionContext
+[spi]      interface WsServer
+[spi]      interface WsSocket
+[spi]      type      RawWsEvent
+[spi]      type      RawWsResponse
+[internal] class     IncomingEventMiddleware
+[internal] class     NodeWsAdapter
+[internal] class     NodeWsErrorHandler
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     nodeWsAdapterResolver
+[internal] const     SetNodeWsResponseResolverMiddleware
+[internal] function  parseFrame
+[internal] function  resolveWebSocketServer
+[internal] interface NodeWsAdapterContext
+[internal] interface WsFrame
+[internal] type      NodeWsAdapterResponseBuilder
+[internal] type      WsServerFactory

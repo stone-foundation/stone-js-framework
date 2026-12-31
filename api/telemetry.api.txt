@@ -1,39 +1,39 @@
-class     ConsoleTelemetryExporter
-class     HealthHandler
-class     TelemetryError
-class     TelemetryManager
-class     TelemetryMiddleware
-class     TelemetryServiceProvider
-class     VersionHandler
-const     DEFAULT_HEALTH_PATH
-const     DEFAULT_HEALTH_TIMEOUT
-const     DEFAULT_VERSION_PATH
-const     HEALTH_OK
-const     HEALTH_UNAVAILABLE
-const     HealthCheck
-const     MetaTelemetryRoutesMiddleware
-const     SERVER_ERROR_STATUS
-const     Telemetry
-const     telemetryBlueprint
-const     TelemetryRoutesMiddleware
-const     UNDECLARED_RELEASE
-function  runHealthChecks
-interface HealthCheckResult
-interface HealthOptions
-interface HealthReport
-interface IHealthCheck
-interface ITelemetry
-interface MetaHealthCheck
-interface TelemetryAppConfig
-interface TelemetryBlueprint
-interface TelemetryConfig
-interface TelemetryDecoratorOptions
-interface TelemetryExporter
-interface TelemetryOptions
-interface TelemetryRecord
-interface TelemetrySpan
-interface VersionOptions
-interface VersionReport
-type      FunctionalHealthCheck
-type      TelemetryKind
-type      TelemetryStatus
+[api]      class     HealthHandler
+[api]      class     TelemetryError
+[api]      const     HealthCheck
+[api]      const     Telemetry
+[api]      const     telemetryBlueprint
+[api]      interface HealthCheckResult
+[api]      interface HealthOptions
+[api]      interface ITelemetry
+[api]      interface TelemetryAppConfig
+[api]      interface TelemetryBlueprint
+[api]      interface TelemetryConfig
+[api]      interface TelemetryDecoratorOptions
+[api]      interface TelemetryExporter
+[api]      interface TelemetryOptions
+[api]      interface TelemetryRecord
+[api]      interface VersionOptions
+[spi]      interface HealthReport
+[spi]      interface MetaHealthCheck
+[spi]      interface TelemetrySpan
+[spi]      type      TelemetryKind
+[spi]      type      TelemetryStatus
+[internal] class     ConsoleTelemetryExporter
+[internal] class     TelemetryManager
+[internal] class     TelemetryMiddleware
+[internal] class     TelemetryServiceProvider
+[internal] class     VersionHandler
+[internal] const     DEFAULT_HEALTH_PATH
+[internal] const     DEFAULT_HEALTH_TIMEOUT
+[internal] const     DEFAULT_VERSION_PATH
+[internal] const     HEALTH_OK
+[internal] const     HEALTH_UNAVAILABLE
+[internal] const     MetaTelemetryRoutesMiddleware
+[internal] const     SERVER_ERROR_STATUS
+[internal] const     TelemetryRoutesMiddleware
+[internal] const     UNDECLARED_RELEASE
+[internal] function  runHealthChecks
+[internal] interface IHealthCheck
+[internal] interface VersionReport
+[internal] type      FunctionalHealthCheck

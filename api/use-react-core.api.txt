@@ -1,155 +1,155 @@
-class     HeadManager
-class     UseReactError
-class     UseReactEventHandler
-class     UseReactKernelErrorHandler
-const     AdapterErrorPage
-const     buildAdapterErrorComponent
-const     buildAppComponent
-const     buildLayoutComponent
-const     buildPageComponent
-const     ErrorPage
-const     Hook
-const     isClient
-const     isServer
-const     mergeHead
-const     Page
-const     PageLayout
-const     PageStatus
-const     REACT_ADAPTER_ERROR_PAGE_KEY
-const     REACT_ERROR_PAGE_KEY
-const     REACT_PAGE_KEY
-const     REACT_PAGE_LAYOUT_KEY
-const     REACT_VIEW_PROVIDER_KEY
-const     resolveComponent
-const     resolveLayoutHead
-const     resolveLazyComponent
-const     SetReactKernelErrorPageMiddleware
-const     SetReactPageLayoutMiddleware
-const     SetReactRouteDefinitionsMiddleware
-const     SetReactViewProvidersMiddleware
-const     STONE_HEAD_ATTR
-const     STONE_PAGE_EVENT_OUTLET
-const     STONE_REACT_APP_KEY
-const     STONE_SNAPSHOT
-const     StoneClient
-const     StoneContext
-const     StonePage
-const     StoneServer
-const     ViewProvider
-function  applyElementAttributes
-function  applyFallbackErrorContent
-function  applyHeadToDocument
-function  applyHeadToHtml
-function  applyJsonLd
-function  applyLink
-function  applyMeta
-function  applyScript
-function  applyStyle
-function  composeProviders
-function  createHead
-function  createServerLoaderContext
-function  defineAdapterErrorPage
-function  defineErrorPage
-function  defineHead
-function  definePage
-function  definePageLayout
-function  defineServerLoader
-function  defineViewProvider
-function  executeHandler
-function  executeHooks
-function  getResponseSnapshot
-function  isServerLoader
-function  isSSR
-function  isViewProvider
-function  prepareErrorPageParts
-function  preparePageParts
-function  runServerLoader
-function  SetUseReactEventHandlerMiddleware
-function  useBlueprint
-function  useConfig
-function  useContainer
-function  useData
-function  useEvent
-function  useEventEmitter
-function  useLink
-function  useLocation
-function  usePathname
-function  useRawEvent
-function  useRoute
-function  useRouter
-function  useService
-function  useStone
-interface AdapterErrorPageOptions
-interface AdapterErrorPageRenderContext
-interface AdapterPageLayoutRenderContext
-interface BrowserResponseContent
-interface CurrentLocation
-interface ErrorPageHeadContext
-interface ErrorPageOptions
-interface ErrorPageRenderContext
-interface IAdapterErrorPage
-interface IErrorPage
-interface IPage
-interface IPageLayout
-interface Link
-interface LinkTarget
-interface LoadOutcome
-interface MetaAdapterErrorPage
-interface MetaErrorPage
-interface MetaPage
-interface MetaPageLayout
-interface MetaViewProvider
-interface OpenGraphOptions
-interface PageHeadContext
-interface PageLayoutOptions
-interface PageLayoutRenderContext
-interface PageOptions
-interface PageRenderContext
-interface PreparedPage
-interface PrerenderContract
-interface PrerenderResult
-interface PrerenderTarget
-interface ReactOutgoingResponseOptions
-interface ResponseSnapshotType
-interface RobotsOptions
-interface ServerLoaderContext
-interface ServerLoaderDescriptor
-interface ServerLoaderOptions
-interface StoneContextType
-interface StreamRenderOptions
-interface TwitterOptions
-interface UseReactAppConfig
-interface UseReactBlueprint
-interface UseReactConfig
-interface UseReactHookListenerContext
-interface UseReactHookType
-interface ViewProviderOptions
-type      AdapterErrorPageClass
-type      AdapterErrorPageType
-type      ErrorPageClass
-type      ErrorPageType
-type      FactoryAdapterErrorPage
-type      FactoryErrorPage
-type      FactoryPage
-type      FactoryPageLayout
-type      HeadContext
-type      HeadersType
-type      HookName
-type      IRoute
-type      IRouter
-type      ISnapshot
-type      LoadStatus
-type      PageClass
-type      PageLayoutClass
-type      PageLayoutType
-type      PageType
-type      ReactIncomingEvent
-type      ReactIncomingEventOptions
-type      ReactLifecycleHookType
-type      ReactOutgoingResponse
-type      ReactRedirectResponseOptions
-type      ReactResponseOptions
-type      ServerLoaderPolicy
-type      UseReactErrorResponseType
-type      UseReactHookListener
-type      UseReactHookName
+[api]      class     HeadManager
+[api]      class     UseReactError
+[api]      const     AdapterErrorPage
+[api]      const     ErrorPage
+[api]      const     Hook
+[api]      const     isClient
+[api]      const     isServer
+[api]      const     Page
+[api]      const     PageLayout
+[api]      const     PageStatus
+[api]      const     StoneClient
+[api]      const     StoneContext
+[api]      const     StoneServer
+[api]      const     ViewProvider
+[api]      function  applyElementAttributes
+[api]      function  applyHeadToDocument
+[api]      function  applyHeadToHtml
+[api]      function  composeProviders
+[api]      function  createHead
+[api]      function  createServerLoaderContext
+[api]      function  defineAdapterErrorPage
+[api]      function  defineErrorPage
+[api]      function  defineHead
+[api]      function  definePage
+[api]      function  definePageLayout
+[api]      function  defineServerLoader
+[api]      function  defineViewProvider
+[api]      function  executeHooks
+[api]      function  isViewProvider
+[api]      function  runServerLoader
+[api]      function  useBlueprint
+[api]      function  useConfig
+[api]      function  useContainer
+[api]      function  useData
+[api]      function  useEvent
+[api]      function  useLink
+[api]      function  useLocation
+[api]      function  usePathname
+[api]      function  useRoute
+[api]      function  useRouter
+[api]      function  useService
+[api]      function  useStone
+[api]      interface AdapterErrorPageOptions
+[api]      interface ErrorPageOptions
+[api]      interface ErrorPageRenderContext
+[api]      interface IErrorPage
+[api]      interface IPage
+[api]      interface IPageLayout
+[api]      interface Link
+[api]      interface OpenGraphOptions
+[api]      interface PageHeadContext
+[api]      interface PageLayoutOptions
+[api]      interface PageLayoutRenderContext
+[api]      interface PageOptions
+[api]      interface PageRenderContext
+[api]      interface PrerenderContract
+[api]      interface PrerenderResult
+[api]      interface PrerenderTarget
+[api]      interface ReactOutgoingResponseOptions
+[api]      interface RobotsOptions
+[api]      interface ServerLoaderContext
+[api]      interface ServerLoaderOptions
+[api]      interface StoneContextType
+[api]      interface StreamRenderOptions
+[api]      interface TwitterOptions
+[api]      interface UseReactAppConfig
+[api]      interface UseReactBlueprint
+[api]      interface UseReactConfig
+[api]      interface UseReactHookListenerContext
+[api]      interface ViewProviderOptions
+[api]      type      HeadContext
+[api]      type      IRouter
+[api]      type      ISnapshot
+[api]      type      ReactIncomingEvent
+[api]      type      ReactIncomingEventOptions
+[api]      type      ReactLifecycleHookType
+[api]      type      ReactOutgoingResponse
+[api]      type      ReactRedirectResponseOptions
+[api]      type      ReactResponseOptions
+[spi]      const     buildAdapterErrorComponent
+[spi]      const     buildAppComponent
+[spi]      const     REACT_ADAPTER_ERROR_PAGE_KEY
+[spi]      const     REACT_ERROR_PAGE_KEY
+[spi]      const     REACT_PAGE_KEY
+[spi]      const     REACT_PAGE_LAYOUT_KEY
+[spi]      const     resolveComponent
+[spi]      const     SetReactKernelErrorPageMiddleware
+[spi]      const     SetReactPageLayoutMiddleware
+[spi]      const     SetReactRouteDefinitionsMiddleware
+[spi]      const     SetReactViewProvidersMiddleware
+[spi]      const     STONE_PAGE_EVENT_OUTLET
+[spi]      const     STONE_REACT_APP_KEY
+[spi]      const     STONE_SNAPSHOT
+[spi]      function  applyFallbackErrorContent
+[spi]      function  getResponseSnapshot
+[spi]      function  isSSR
+[spi]      function  prepareErrorPageParts
+[spi]      function  preparePageParts
+[spi]      function  SetUseReactEventHandlerMiddleware
+[spi]      interface AdapterErrorPageRenderContext
+[spi]      interface BrowserResponseContent
+[spi]      interface CurrentLocation
+[spi]      interface ErrorPageHeadContext
+[spi]      interface IAdapterErrorPage
+[spi]      interface LinkTarget
+[spi]      interface LoadOutcome
+[spi]      interface MetaAdapterErrorPage
+[spi]      interface MetaErrorPage
+[spi]      interface MetaPage
+[spi]      interface MetaPageLayout
+[spi]      interface MetaViewProvider
+[spi]      interface PreparedPage
+[spi]      interface ResponseSnapshotType
+[spi]      interface ServerLoaderDescriptor
+[spi]      interface UseReactHookType
+[spi]      type      AdapterErrorPageClass
+[spi]      type      AdapterErrorPageType
+[spi]      type      ErrorPageClass
+[spi]      type      ErrorPageType
+[spi]      type      FactoryAdapterErrorPage
+[spi]      type      FactoryErrorPage
+[spi]      type      FactoryPage
+[spi]      type      FactoryPageLayout
+[spi]      type      HeadersType
+[spi]      type      HookName
+[spi]      type      IRoute
+[spi]      type      LoadStatus
+[spi]      type      PageClass
+[spi]      type      PageLayoutClass
+[spi]      type      PageLayoutType
+[spi]      type      PageType
+[spi]      type      ServerLoaderPolicy
+[spi]      type      UseReactHookListener
+[spi]      type      UseReactHookName
+[internal] class     UseReactEventHandler
+[internal] class     UseReactKernelErrorHandler
+[internal] const     buildLayoutComponent
+[internal] const     buildPageComponent
+[internal] const     mergeHead
+[internal] const     REACT_VIEW_PROVIDER_KEY
+[internal] const     resolveLayoutHead
+[internal] const     resolveLazyComponent
+[internal] const     STONE_HEAD_ATTR
+[internal] const     StonePage
+[internal] function  applyJsonLd
+[internal] function  applyLink
+[internal] function  applyMeta
+[internal] function  applyScript
+[internal] function  applyStyle
+[internal] function  executeHandler
+[internal] function  isServerLoader
+[internal] function  useEventEmitter
+[internal] function  useRawEvent
+[internal] interface AdapterPageLayoutRenderContext
+[internal] type      UseReactErrorResponseType

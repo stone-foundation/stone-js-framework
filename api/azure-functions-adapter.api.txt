@@ -1,22 +1,22 @@
-class     AzureFunctionsAdapter
-class     AzureFunctionsAdapterError
-class     AzureFunctionsErrorHandler
-class     IncomingEventMiddleware
-class     RawResponseWrapper
-const     AZURE_FUNCTIONS_PLATFORM
-const     AzureFunctions
-const     azureFunctionsAdapterBlueprint
-const     azureFunctionsAdapterResolver
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     SetAzureFunctionsResponseResolverMiddleware
-interface AzureFunctionsAdapterAdapterConfig
-interface AzureFunctionsAdapterBlueprint
-interface AzureFunctionsAdapterContext
-interface AzureFunctionsErrorHandlerOptions
-interface AzureFunctionsOptions
-type      AzureFunctionsAdapterResponseBuilder
-type      AzureFunctionsContext
-type      AzureFunctionsEvent
-type      AzureFunctionsEventHandlerFunction
-type      RawResponse
+[api]      class     AzureFunctionsAdapterError
+[api]      class     RawResponseWrapper
+[api]      const     AZURE_FUNCTIONS_PLATFORM
+[api]      const     AzureFunctions
+[api]      const     azureFunctionsAdapterBlueprint
+[api]      interface AzureFunctionsAdapterAdapterConfig
+[api]      interface AzureFunctionsAdapterBlueprint
+[api]      interface AzureFunctionsErrorHandlerOptions
+[api]      interface AzureFunctionsOptions
+[spi]      type      AzureFunctionsContext
+[spi]      type      AzureFunctionsEvent
+[spi]      type      RawResponse
+[internal] class     AzureFunctionsAdapter
+[internal] class     AzureFunctionsErrorHandler
+[internal] class     IncomingEventMiddleware
+[internal] const     azureFunctionsAdapterResolver
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     SetAzureFunctionsResponseResolverMiddleware
+[internal] interface AzureFunctionsAdapterContext
+[internal] type      AzureFunctionsAdapterResponseBuilder
+[internal] type      AzureFunctionsEventHandlerFunction

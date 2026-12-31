@@ -1,34 +1,34 @@
-class     IncomingEventMiddleware
-class     NavigationSource
-class     RawResponseWrapper
-class     ReactNativeAdapter
-class     ReactNativeAdapterError
-class     ReactNativeErrorHandler
-const     DEFAULT_BASE_URL
-const     defaultLinkingResolver
-const     makeNativeNavigator
-const     metaAdapterBlueprintMiddleware
-const     MetaIncomingEventMiddleware
-const     REACT_NATIVE_PLATFORM
-const     ReactNative
-const     reactNativeAdapterBlueprint
-const     reactNativeAdapterResolver
-const     SetNativeNavigationMiddleware
-const     SetNativeResponseResolverMiddleware
-interface LinkingLike
-interface NavigationIntent
-interface NavigationSourceOptions
-interface RawReactNativeResponseOptions
-interface ReactNativeAdapterAdapterConfig
-interface ReactNativeAdapterBlueprint
-interface ReactNativeAdapterConfig
-interface ReactNativeErrorHandlerOptions
-interface ReactNativeOptions
-interface RouterNavigationContext
-type      LinkingResolver
-type      NavigationListener
-type      NavigationOrigin
-type      ReactNativeAdapterContext
-type      ReactNativeAdapterResponseBuilder
-type      ReactNativeContext
-type      ReactNativeResponse
+[api]      class     NavigationSource
+[api]      class     RawResponseWrapper
+[api]      class     ReactNativeAdapterError
+[api]      const     REACT_NATIVE_PLATFORM
+[api]      const     ReactNative
+[api]      const     reactNativeAdapterBlueprint
+[api]      interface NavigationSourceOptions
+[api]      interface RawReactNativeResponseOptions
+[api]      interface ReactNativeAdapterAdapterConfig
+[api]      interface ReactNativeAdapterBlueprint
+[api]      interface ReactNativeAdapterConfig
+[api]      interface ReactNativeErrorHandlerOptions
+[api]      interface ReactNativeOptions
+[spi]      interface LinkingLike
+[spi]      interface NavigationIntent
+[spi]      type      LinkingResolver
+[spi]      type      NavigationListener
+[spi]      type      NavigationOrigin
+[spi]      type      ReactNativeAdapterContext
+[spi]      type      ReactNativeAdapterResponseBuilder
+[spi]      type      ReactNativeContext
+[spi]      type      ReactNativeResponse
+[internal] class     IncomingEventMiddleware
+[internal] class     ReactNativeAdapter
+[internal] class     ReactNativeErrorHandler
+[internal] const     DEFAULT_BASE_URL
+[internal] const     defaultLinkingResolver
+[internal] const     makeNativeNavigator
+[internal] const     metaAdapterBlueprintMiddleware
+[internal] const     MetaIncomingEventMiddleware
+[internal] const     reactNativeAdapterResolver
+[internal] const     SetNativeNavigationMiddleware
+[internal] const     SetNativeResponseResolverMiddleware
+[internal] interface RouterNavigationContext

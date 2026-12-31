@@ -1,43 +1,43 @@
-class     Ability
-class     AbilityBuilder
-class     AbilityMiddleware
-class     AuthorizationError
-class     Authorizer
-class     AuthzServiceProvider
-class     CanRouteMiddleware
-class     ForbiddenError
-class     PureAbility
-const     Authz
-const     authzBlueprint
-const     Can
-const     CAN_KEY
-const     MetaAbilityMiddleware
-const     MetaCanRouteMiddleware
-const     Policy
-const     POLICY_KEY
-function  authorize
-function  createAliasResolver
-function  createMongoAbility
-function  defineAbility
-function  definePolicy
-function  isPolicy
-function  isPolicyClass
-function  subject
-interface AuthzAppConfig
-interface AuthzBlueprint
-interface AuthzConfig
-interface AuthzDecoratorOptions
-interface AuthzOptions
-interface CanMetadata
-interface CanRule
-interface IAuthorizer
-interface IPolicy
-interface MongoAbility
-type      AbilityResolver
-type      Action
-type      AppAbility
-type      CanInput
-type      MongoQuery
-type      PolicyClass
-type      RawRuleOf
-type      Subject
+[api]      class     AuthorizationError
+[api]      class     Authorizer
+[api]      class     ForbiddenError
+[api]      const     Authz
+[api]      const     authzBlueprint
+[api]      const     Can
+[api]      const     Policy
+[api]      function  authorize
+[api]      function  defineAbility
+[api]      function  definePolicy
+[api]      interface AuthzAppConfig
+[api]      interface AuthzBlueprint
+[api]      interface AuthzConfig
+[api]      interface AuthzDecoratorOptions
+[api]      interface AuthzOptions
+[api]      interface IAuthorizer
+[api]      interface IPolicy
+[api]      interface MongoAbility
+[api]      type      AbilityResolver
+[api]      type      AppAbility
+[api]      type      Subject
+[spi]      class     PureAbility
+[spi]      interface CanRule
+[spi]      type      Action
+[spi]      type      CanInput
+[spi]      type      MongoQuery
+[internal] class     Ability
+[internal] class     AbilityBuilder
+[internal] class     AbilityMiddleware
+[internal] class     AuthzServiceProvider
+[internal] class     CanRouteMiddleware
+[internal] const     CAN_KEY
+[internal] const     MetaAbilityMiddleware
+[internal] const     MetaCanRouteMiddleware
+[internal] const     POLICY_KEY
+[internal] function  createAliasResolver
+[internal] function  createMongoAbility
+[internal] function  isPolicy
+[internal] function  isPolicyClass
+[internal] function  subject
+[internal] interface CanMetadata
+[internal] type      PolicyClass
+[internal] type      RawRuleOf

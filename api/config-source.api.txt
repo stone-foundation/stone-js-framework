@@ -1,29 +1,28 @@
-class     ConfigSourceError
-class     ConfigSourceManager
-class     EnvConfigSource
-class     FileConfigSource
-class     HttpConfigSource
-class     SecretsConfigSource
-class     SsmConfigSource
-const     envSource
-const     fileSource
-const     httpSource
-const     secretsSource
-const     ssmSource
-function  formatOf
-function  kmsDecryptor
-function  loadConfigSources
-function  parseConfig
-function  resolveModuleDefault
-function  setPath
-function  transformLeaves
-interface ConfigSource
-interface ConfigSourceManagerOptions
-interface EnvSourceOptions
-interface FileSourceOptions
-interface HttpSourceOptions
-interface KmsDecryptorOptions
-interface SecretsSourceOptions
-interface SsmSourceOptions
-type      ConfigFileFormat
-type      ConfigTransform
+[api]      class     ConfigSourceError
+[api]      class     ConfigSourceManager
+[api]      const     envSource
+[api]      const     fileSource
+[api]      const     httpSource
+[api]      const     secretsSource
+[api]      const     ssmSource
+[api]      function  kmsDecryptor
+[api]      function  loadConfigSources
+[api]      function  setPath
+[api]      interface ConfigSourceManagerOptions
+[api]      interface EnvSourceOptions
+[api]      interface FileSourceOptions
+[api]      interface HttpSourceOptions
+[api]      interface KmsDecryptorOptions
+[api]      interface SecretsSourceOptions
+[api]      interface SsmSourceOptions
+[spi]      class     EnvConfigSource
+[spi]      class     FileConfigSource
+[spi]      class     HttpConfigSource
+[spi]      class     SecretsConfigSource
+[spi]      class     SsmConfigSource
+[spi]      interface ConfigSource
+[spi]      type      ConfigFileFormat
+[spi]      type      ConfigTransform
+[internal] function  formatOf
+[internal] function  parseConfig
+[internal] function  transformLeaves
