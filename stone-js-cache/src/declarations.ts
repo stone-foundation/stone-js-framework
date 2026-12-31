@@ -99,7 +99,7 @@ export type CacheKeyOption = string | ((...args: any[]) => string)
 
 /** Options for the `@Cacheable` method decorator. */
 export interface CacheableOptions {
-  /** The cache key (defaults to `Class.method:<hash(args)>`). */
+  /** The cache key (defaults to `Class.method:<fingerprint(args)>`). */
   key?: CacheKeyOption
   /** Time to live, in seconds. */
   ttl?: number
@@ -111,7 +111,7 @@ export interface CacheableOptions {
 
 /** Options for the `@CacheEvict` method decorator. */
 export interface CacheEvictOptions {
-  /** The key to delete (defaults to `Class.method:<hash(args)>`). Ignored when `tags`/`all` are set. */
+  /** The key to delete (defaults to `Class.method:<fingerprint(args)>`). Ignored when `tags`/`all` are set. */
   key?: CacheKeyOption
   /** Invalidate these tags instead of a single key. */
   tags?: string[]
@@ -123,7 +123,7 @@ export interface CacheEvictOptions {
 
 /** Options for the `@CachePut` method decorator. */
 export interface CachePutOptions {
-  /** The key to write (defaults to `Class.method:<hash(args)>`). */
+  /** The key to write (defaults to `Class.method:<fingerprint(args)>`). */
   key?: CacheKeyOption
   /** Time to live, in seconds. */
   ttl?: number
