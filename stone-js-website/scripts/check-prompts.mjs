@@ -75,7 +75,7 @@ const commands = new Map()
 for (const dir of packages.values()) {
   for (const file of walk(path.join(REPO, dir.dir, 'src')).filter((f) => f.endsWith('.ts'))) {
     const text = fs.readFileSync(file, 'utf8')
-    for (const m of text.matchAll(/:\s*CommandOptions\s*=\s*\{\s*name:\s*'([\w-]+)'(?:,\s*alias:\s*'([\w-]+)')?/g)) {
+    for (const m of text.matchAll(/:\s*\w*CommandOptions\s*=\s*\{\s*name:\s*'([\w-]+)'(?:,\s*alias:\s*'([\w-]+)')?/g)) {
       const flags = new Set(['help', 'version'])
       for (const o of text.matchAll(/\.option\(\s*'([\w-]+)'\s*,\s*\{([^}]*)\}/g)) {
         flags.add(o[1])

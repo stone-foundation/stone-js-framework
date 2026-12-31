@@ -114,6 +114,8 @@ export const AppConfig = defineConfig({
 | `middleware[]`       | `AdapterMixedPipeType[]`                  | Middleware for request/response within the Stone.js lifecycle   |
 | `errorHandlers`      | `Record<string, MetaAdapterErrorHandler>` | Fine-grained adapter-level error handling                       |
 
+`default: true` chooses the adapter everywhere, including in a runtime where another adapter would have marked itself the default: an explicit default is not weighed against the environment, and when two adapters end up marked, the first in the list wins. To run different adapters in different environments, put the default in the configuration of each environment instead of on the adapter's decorator.
+
 ## Where the server listens
 
 The server listens on the address you declare, exactly as you wrote it:

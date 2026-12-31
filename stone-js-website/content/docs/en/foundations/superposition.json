@@ -146,6 +146,10 @@
       "text": "When no rule keeps an adapter, the app fails at startup with an <code>IntegrationError</code>: <code>STONE_NO_ADAPTER_RESOLVER</code> when several adapters are registered and none is marked, <code>STONE_NO_ADAPTER</code> when there is none at all. A command run through the CLI (<code>stone &lt;command&gt;</code>) names the <code>node_console</code> platform in its own entry, which is how the same manifest answers a command without serving HTTP."
     },
     {
+      "type": "p",
+      "text": "<code>default: true</code> chooses the adapter everywhere, including in a runtime where another adapter would have marked itself the default: an explicit default is not weighed against the environment, and when two adapters end up marked, the first in the list wins. To run different adapters in different environments, put the default in the configuration of each environment instead of on the adapter's decorator. With several adapters registered, set the log level to <code>info</code> and the start writes one line that names the adapter it kept and the rule that kept it."
+    },
+    {
       "type": "h2",
       "id": "why-decoherence-lives-at-the-edge",
       "text": "Why decoherence lives at the edge"
