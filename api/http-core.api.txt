@@ -155,7 +155,9 @@ function  limitRefusalNotice
 function  normalizeWebRequest
 function  readRawBody
 function  refusalNotice
+function  resolveHttpMethodOverride
 function  resolveIp
+function  resolveRequestUrl
 function  resolveUploadLimits
 function  streamFile
 interface BinaryFileResponseOptions
