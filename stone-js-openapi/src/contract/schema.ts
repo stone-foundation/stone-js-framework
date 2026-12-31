@@ -133,19 +133,41 @@ function defined (record: Record<string, unknown>): Partial<Facts> {
 }
 
 /**
+ * The types a schema writes under `type`, which is one name or a list of them.
+ *
+ * @param keywords - The schema's keywords.
+ * @returns The names written, or nothing when `type` is absent or neither of those.
+ */
+function writtenTypes (keywords: JsonObject): string[] | undefined {
+  if (Array.isArray(keywords.type)) {
+    return keywords.type.filter((type): type is string => typeof type === 'string')
+  }
+  return typeof keywords.type === 'string' ? [keywords.type] : undefined
+}
+
+/**
  * The set of types a schema accepts, with `nullable` folded in.
  *
  * @param keywords - The schema's keywords.
  * @returns The sorted types, or nothing when the schema does not say.
  */
 function typesOf (keywords: JsonObject): string[] | undefined {
-  const declared = Array.isArray(keywords.type)
-    ? keywords.type.filter((type): type is string => typeof type === 'string')
-    : typeof keywords.type === 'string' ? [keywords.type] : undefined
+  const declared = writtenTypes(keywords)
 
   if (declared === undefined) { return undefined }
 
   return [...new Set(keywords.nullable === true ? [...declared, 'null'] : declared)].sort(byCodePoint)
+}
+
+/**
+ * The values a schema lists, with `const` read as a one-value `enum`.
+ *
+ * @param keywords - The schema's keywords.
+ * @returns The values as written, or nothing when the schema lists none.
+ */
+function writtenValues (keywords: JsonObject): unknown[] | undefined {
+  if (Array.isArray(keywords.enum)) { return keywords.enum as unknown[] }
+  return Object.hasOwn(keywords, 'const') ? [keywords.const] : undefined
 }
 
 /**
@@ -155,9 +177,7 @@ function typesOf (keywords: JsonObject): string[] | undefined {
  * @returns The values, or nothing when the schema does not restrict them.
  */
 function valuesOf (keywords: JsonObject): unknown[] | undefined {
-  const listed = Array.isArray(keywords.enum)
-    ? keywords.enum as unknown[]
-    : Object.hasOwn(keywords, 'const') ? [keywords.const] : undefined
+  const listed = writtenValues(keywords)
 
   if (listed === undefined) { return undefined }
 
@@ -185,10 +205,13 @@ function boundOf (keywords: JsonObject, inclusive: string, exclusive: string, di
   if (closed !== undefined) { candidates.push({ value: closed, exclusive: keywords[exclusive] === true }) }
   if (open !== undefined) { candidates.push({ value: open, exclusive: true }) }
 
-  return candidates.sort((left, right) => {
+  // The candidates are a list of this call's own, so they are ordered where they are.
+  candidates.sort((left, right) => {
     const difference = direction * (right.value - left.value)
     return difference !== 0 ? difference : Number(right.exclusive) - Number(left.exclusive)
-  })[0]
+  })
+
+  return candidates[0]
 }
 
 /**
@@ -273,6 +296,36 @@ function withNull (shape: Shape): Shape {
 }
 
 /**
+ * Copy entries into a map, unless a key is already there with another value.
+ *
+ * @param into - The map being built.
+ * @param entries - What to add.
+ * @returns False at the first key that both hold with different values, true when all were added.
+ */
+function addAgreeing (into: Map<string, unknown>, entries: Iterable<readonly [string, unknown]>): boolean {
+  for (const [key, value] of entries) {
+    if (into.has(key) && stable(into.get(key)) !== stable(value)) { return false }
+    into.set(key, value)
+  }
+  return true
+}
+
+/**
+ * Copy entries into a map, unless a key is already there, whatever its value.
+ *
+ * @param into - The map being built.
+ * @param entries - What to add.
+ * @returns False at the first key that both hold, true when all were added.
+ */
+function addDisjoint (into: Map<string, unknown>, entries: Iterable<readonly [string, unknown]>): boolean {
+  for (const [key, value] of entries) {
+    if (into.has(key)) { return false }
+    into.set(key, value)
+  }
+  return true
+}
+
+/**
  * Combine the shapes of an `allOf`, when combining them cannot change what is accepted.
  *
  * Only the plain case: at most one shape says anything, or the shapes say different things about
@@ -287,30 +340,26 @@ function mergeShapes (shapes: readonly Shape[]): Shape | undefined {
   if (contributing.length <= 1) { return contributing[0] ?? NOTHING }
   if (contributing.some((shape) => shape.additional.mode !== 'open')) { return undefined }
 
-  const facts: Record<string, unknown> = {}
+  const facts = new Map<string, unknown>()
   const properties = new Map<string, unknown>()
   const required = new Set<string>()
   const names = new Set<string>()
   const undecided = new Map<string, unknown>()
 
   for (const shape of contributing) {
-    for (const [key, value] of Object.entries(shape.facts)) {
-      if (Object.hasOwn(facts, key) && stable(facts[key]) !== stable(value)) { return undefined }
-      facts[key] = value
-    }
-    for (const [name, child] of shape.properties) {
-      if (properties.has(name)) { return undefined }
-      properties.set(name, child)
-    }
-    for (const [keyword, value] of shape.undecided) {
-      if (undecided.has(keyword) && stable(undecided.get(keyword)) !== stable(value)) { return undefined }
-      undecided.set(keyword, value)
-    }
+    // A fact or an undecided keyword stated twice may agree. A property stated twice never does,
+    // because the two schemas under it would have to be merged too.
+    const agree = addAgreeing(facts, Object.entries(shape.facts)) &&
+      addDisjoint(properties, shape.properties) &&
+      addAgreeing(undecided, shape.undecided)
+
+    if (!agree) { return undefined }
+
     shape.required.forEach((name) => required.add(name))
     shape.names.forEach((name) => names.add(name))
   }
 
-  return { facts: facts as Partial<Facts>, names, required, properties, additional: NOTHING.additional, undecided }
+  return { facts: Object.fromEntries(facts) as Partial<Facts>, names, required, properties, additional: NOTHING.additional, undecided }
 }
 
 /**
@@ -385,6 +434,19 @@ function simplify (side: Side, keywords: JsonObject, own: Shape): { shape: Shape
 }
 
 /**
+ * A schema as an object, whichever way it was written.
+ *
+ * OpenAPI 3.1 allows a schema to be a boolean: `true` accepts anything, `false` accepts nothing.
+ *
+ * @param input - The schema, as written.
+ * @returns The schema, with a boolean written out as the object it stands for.
+ */
+function writtenSchema (input: unknown): unknown {
+  if (input === true) { return {} }
+  return input === false ? { not: {} } : input
+}
+
+/**
  * Read a schema: follow its references, fold the dialect differences, and reduce it to a shape.
  *
  * @param side - The document the schema belongs to.
@@ -393,8 +455,7 @@ function simplify (side: Side, keywords: JsonObject, own: Shape): { shape: Shape
  * @returns The schema read, or the reference that could not be followed.
  */
 export function readSchema (side: Side, input: unknown, flatten: boolean = true): Read | Problem {
-  // OpenAPI 3.1 allows a schema to be a boolean.
-  const written: unknown = input === true ? {} : input === false ? { not: {} } : input
+  const written = writtenSchema(input)
   const resolved = deref(side.doc, written)
 
   if ('problem' in resolved) { return resolved }
@@ -574,6 +635,188 @@ export function compareSchemas (
 }
 
 /**
+ * The two sides of a question, in the order it is asked.
+ *
+ * @param contract - What the contract has.
+ * @param derived - What the derived document has.
+ * @param direction - Which side must fit inside the other.
+ * @returns What must fit, then what it must fit in.
+ */
+function orient<T> (contract: T, derived: T, direction: Direction): [T, T] {
+  return direction === 'request' ? [contract, derived] : [derived, contract]
+}
+
+/**
+ * Record that a keyword the engine decides says something the other side cannot keep.
+ *
+ * @param context - The comparison in progress.
+ * @param pointer - Where the schema is, inside the operation.
+ * @param keyword - The keyword that differs.
+ * @param expected - What the contract says.
+ * @param observed - What the derived document says.
+ */
+function reportMismatch (context: Context, pointer: string, keyword: DecidedKeyword, expected: unknown, observed: unknown): void {
+  report(context, 'mismatch', `schema.${keyword}.mismatch`, `${pointer}/${keyword}`, expected, observed)
+}
+
+/**
+ * The text two undecided keywords are compared by: their canonical value, or nothing when absent.
+ *
+ * @param side - The document the keyword belongs to.
+ * @param keyword - The keyword.
+ * @param value - What it says, if it is there.
+ * @returns The text, empty for a keyword that is not there.
+ */
+function canonicalText (side: Side, keyword: string, value: unknown): string {
+  return value === undefined ? '' : stable(canonicalKeyword(side, keyword, value, []))
+}
+
+/**
+ * Compare the keywords this engine does not decide: they are only ever equal or `unverified`.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param pointer - Where the schema is, inside the operation.
+ * @returns True when a composite differs. What is visible next to it is then only a part of the
+ *   schema, which the caller must not judge.
+ */
+function compareUndecided (context: Context, c: Shape, d: Shape, pointer: string): boolean {
+  let hidden = false
+
+  for (const keyword of [...new Set([...c.undecided.keys(), ...d.undecided.keys()])].sort(byCodePoint)) {
+    const expected = c.undecided.get(keyword)
+    const observed = d.undecided.get(keyword)
+
+    if (canonicalText(context.contract, keyword, expected) !== canonicalText(context.derived, keyword, observed)) {
+      report(context, 'unverified', 'schema.keyword.unverified', `${pointer}/${escapeToken(keyword)}`, expected, observed)
+      hidden = hidden || COMPOSITES.has(keyword)
+    }
+  }
+
+  return hidden
+}
+
+/**
+ * Compare the types two schemas state.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param direction - Which side must fit inside the other.
+ * @param pointer - Where the schema is, inside the operation.
+ * @param wire - Whether the value travels as text.
+ * @returns False when what depends on the types must not be compared: they do not fit, or they are
+ *   text parameters typed differently, which are judged by their type alone.
+ */
+function compareTypes (context: Context, c: Shape, d: Shape, direction: Direction, pointer: string, wire: boolean): boolean {
+  const contractTypes = c.facts.types
+  const derivedTypes = d.facts.types
+
+  // Neither says: nothing to compare.
+  if (contractTypes === undefined && derivedTypes === undefined) { return true }
+
+  if (contractTypes === undefined || derivedTypes === undefined) {
+    report(context, 'unverified', 'schema.type.unverified', `${pointer}/type`, contractTypes, derivedTypes)
+    return true
+  }
+
+  const [innerTypes, outerTypes] = orient(contractTypes, derivedTypes, direction)
+
+  if (!typesFit(innerTypes, outerTypes, wire)) {
+    report(context, 'mismatch', 'schema.type.mismatch', `${pointer}/type`, contractTypes, derivedTypes)
+    return false
+  }
+
+  // A text parameter typed differently on each side is judged by its type alone.
+  return !wire || stable(contractTypes) === stable(derivedTypes)
+}
+
+/**
+ * Compare the values a schema allows: its `enum`, and its `format`.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param direction - Which side must fit inside the other.
+ * @param pointer - Where the schema is, inside the operation.
+ */
+function compareValues (context: Context, c: Shape, d: Shape, direction: Direction, pointer: string): void {
+  const [inner, outer] = orient(c, d, direction)
+
+  const allowed = outer.facts.values
+  if (allowed !== undefined) {
+    const permitted = new Set(allowed.map((value) => stable(value)))
+    if (inner.facts.values?.every((value) => permitted.has(stable(value))) !== true) {
+      reportMismatch(context, pointer, 'enum', c.facts.values, d.facts.values)
+    }
+  }
+
+  const format = outer.facts.format
+  if (format !== undefined && !NUMERIC_HINTS.has(format) && inner.facts.format !== format) {
+    reportMismatch(context, pointer, 'format', c.facts.format, d.facts.format)
+  }
+}
+
+/**
+ * Compare the limits a schema sets: the range of a number, and the sizes of a string or a list.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param direction - Which side must fit inside the other.
+ * @param pointer - Where the schema is, inside the operation.
+ */
+function compareLimits (context: Context, c: Shape, d: Shape, direction: Direction, pointer: string): void {
+  const [inner, outer] = orient(c, d, direction)
+
+  const lower = outer.facts.lower
+  if (lower !== undefined && (inner.facts.lower === undefined || isLooser(inner.facts.lower, lower, 1))) {
+    reportMismatch(context, pointer, 'minimum', c.facts.lower, d.facts.lower)
+  }
+
+  const upper = outer.facts.upper
+  if (upper !== undefined && (inner.facts.upper === undefined || isLooser(inner.facts.upper, upper, -1))) {
+    reportMismatch(context, pointer, 'maximum', c.facts.upper, d.facts.upper)
+  }
+
+  for (const [keyword, bound] of COUNTS) {
+    const limit = outer.facts[keyword]
+    const given = inner.facts[keyword]
+
+    if (limit !== undefined && (given === undefined || bound * (given - limit) < 0)) {
+      reportMismatch(context, pointer, keyword, c.facts[keyword], d.facts[keyword])
+    }
+  }
+}
+
+/**
+ * Compare what two object schemas say about the keys they do not name.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param direction - Which side must fit inside the other.
+ * @param pointer - Where the schema is, inside the operation.
+ * @param depth - How deep the comparison already is.
+ */
+function compareAdditional (context: Context, c: Shape, d: Shape, direction: Direction, pointer: string, depth: number): void {
+  const [inner, outer] = orient(c.additional, d.additional, direction)
+
+  // An outer object that allows anything, or an inner one that allows nothing more, has nothing to check.
+  if (outer.mode === 'open' || inner.mode === 'closed') { return }
+
+  if (inner.mode === 'open') {
+    // The engine cannot tell a closed object from one that strips what it does not know.
+    report(context, 'unverified', 'schema.additionalProperties.unverified', `${pointer}/additionalProperties`, c.additional.raw, d.additional.raw)
+  } else if (outer.mode === 'closed') {
+    reportMismatch(context, pointer, 'additionalProperties', c.additional.raw, d.additional.raw)
+  } else {
+    compareSchemas(context, c.additional.raw, d.additional.raw, direction, `${pointer}/additionalProperties`, false, depth + 1)
+  }
+}
+
+/**
  * Compare two schemas once they are read.
  *
  * @param context - The comparison in progress.
@@ -595,7 +838,6 @@ function compareShapes (
 ): void {
   const c = contract.shape
   const d = derived.shape
-  const [inner, outer] = direction === 'request' ? [c, d] : [d, c]
 
   if (isEmpty(c) && isEmpty(d)) { return }
   if (isEmpty(c) || isEmpty(d)) {
@@ -603,97 +845,68 @@ function compareShapes (
     return
   }
 
-  let hidden = false
-
-  for (const keyword of [...new Set([...c.undecided.keys(), ...d.undecided.keys()])].sort(byCodePoint)) {
-    const expected = c.undecided.get(keyword)
-    const observed = d.undecided.get(keyword)
-    const canonical = (side: Side, value: unknown): string => {
-      return value === undefined ? '' : stable(canonicalKeyword(side, keyword, value, []))
-    }
-
-    if (canonical(context.contract, expected) !== canonical(context.derived, observed)) {
-      report(context, 'unverified', 'schema.keyword.unverified', `${pointer}/${escapeToken(keyword)}`, expected, observed)
-      hidden = hidden || COMPOSITES.has(keyword)
-    }
-  }
-
   // A composite that differs can carry properties, types and bounds of its own. What is visible next
   // to it is then only a part of the schema, and judging a part would report differences that are not.
-  if (hidden) { return }
+  if (compareUndecided(context, c, d, pointer)) { return }
+  if (!compareTypes(context, c, d, direction, pointer, wire)) { return }
 
-  const contractTypes = c.facts.types
-  const derivedTypes = d.facts.types
-
-  if (contractTypes === undefined && derivedTypes === undefined) {
-    // neither says: nothing to compare
-  } else if (contractTypes === undefined || derivedTypes === undefined) {
-    report(context, 'unverified', 'schema.type.unverified', `${pointer}/type`, contractTypes, derivedTypes)
-  } else {
-    const [innerTypes, outerTypes] = direction === 'request' ? [contractTypes, derivedTypes] : [derivedTypes, contractTypes]
-
-    if (!typesFit(innerTypes, outerTypes, wire)) {
-      report(context, 'mismatch', 'schema.type.mismatch', `${pointer}/type`, contractTypes, derivedTypes)
-      return
-    }
-    // A text parameter typed differently on each side is judged by its type alone.
-    if (wire && stable(contractTypes) !== stable(derivedTypes)) { return }
-  }
-
-  const mismatch = (keyword: DecidedKeyword, expected: unknown, observed: unknown): void => {
-    report(context, 'mismatch', `schema.${keyword}.mismatch`, `${pointer}/${keyword}`, expected, observed)
-  }
-
-  const allowed = outer.facts.values
-  if (allowed !== undefined) {
-    const permitted = new Set(allowed.map((value) => stable(value)))
-    if (inner.facts.values === undefined || !inner.facts.values.every((value) => permitted.has(stable(value)))) {
-      mismatch('enum', c.facts.values, d.facts.values)
-    }
-  }
-
-  const format = outer.facts.format
-  if (format !== undefined && !NUMERIC_HINTS.has(format) && inner.facts.format !== format) {
-    mismatch('format', c.facts.format, d.facts.format)
-  }
-
-  const lower = outer.facts.lower
-  if (lower !== undefined && (inner.facts.lower === undefined || isLooser(inner.facts.lower, lower, 1))) {
-    mismatch('minimum', c.facts.lower, d.facts.lower)
-  }
-
-  const upper = outer.facts.upper
-  if (upper !== undefined && (inner.facts.upper === undefined || isLooser(inner.facts.upper, upper, -1))) {
-    mismatch('maximum', c.facts.upper, d.facts.upper)
-  }
-
-  for (const [keyword, bound] of COUNTS) {
-    const limit = outer.facts[keyword]
-    const given = inner.facts[keyword]
-
-    if (limit !== undefined && (given === undefined || bound * (given - limit) < 0)) {
-      mismatch(keyword, c.facts[keyword], d.facts[keyword])
-    }
-  }
-
+  compareValues(context, c, d, direction, pointer)
+  compareLimits(context, c, d, direction, pointer)
   compareProperties(context, contract, derived, direction, pointer, depth)
-
-  const additionalInner = inner.additional
-  const additionalOuter = outer.additional
-
-  if (additionalOuter.mode !== 'open' && additionalInner.mode !== 'closed') {
-    if (additionalInner.mode === 'open') {
-      // The engine cannot tell a closed object from one that strips what it does not know.
-      report(context, 'unverified', 'schema.additionalProperties.unverified', `${pointer}/additionalProperties`, c.additional.raw, d.additional.raw)
-    } else if (additionalOuter.mode === 'closed') {
-      mismatch('additionalProperties', c.additional.raw, d.additional.raw)
-    } else {
-      compareSchemas(context, c.additional.raw, d.additional.raw, direction, `${pointer}/additionalProperties`, false, depth + 1)
-    }
-  }
+  compareAdditional(context, c, d, direction, pointer, depth)
 
   if (c.facts.items !== undefined || d.facts.items !== undefined) {
     compareSchemas(context, c.facts.items ?? {}, d.facts.items ?? {}, direction, `${pointer}/items`, false, depth + 1)
+  }
+}
+
+/**
+ * Report a property that only the derived schema names.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param direction - Which side must fit inside the other.
+ * @param at - Where the property is.
+ * @param observed - What the derived schema says about it.
+ */
+function reportUnnamedProperty (context: Context, c: Shape, direction: Direction, at: string, observed: unknown): void {
+  // A contract that closes its object forbids the property outright; an open one merely does not know it.
+  if (direction === 'response' && c.additional.mode === 'closed') {
+    report(context, 'mismatch', 'schema.property.forbidden', at, undefined, observed ?? {})
+  } else {
+    report(context, 'extra', 'schema.property.extra', at, undefined, observed ?? {})
+  }
+}
+
+/**
+ * Compare a property that both schemas name: its own schema, and whether it is required.
+ *
+ * @param context - The comparison in progress.
+ * @param c - The contract's shape.
+ * @param d - The derived shape.
+ * @param direction - Which side must fit inside the other.
+ * @param pointer - Where the object schema is, inside the operation.
+ * @param name - The name of the property.
+ * @param depth - How deep the comparison already is.
+ */
+function compareNamedProperty (
+  context: Context,
+  c: Shape,
+  d: Shape,
+  direction: Direction,
+  pointer: string,
+  name: string,
+  depth: number
+): void {
+  const [inner, outer] = orient(c, d, direction)
+  const expected = c.properties.get(name)
+  const observed = d.properties.get(name)
+
+  if (expected !== undefined && observed !== undefined) {
+    compareSchemas(context, expected, observed, direction, `${pointer}/properties/${escapeToken(name)}`, false, depth + 1)
+  }
+  if (outer.required.has(name) && !inner.required.has(name)) {
+    report(context, 'mismatch', 'schema.required.mismatch', `${pointer}/required/${escapeToken(name)}`, c.required.has(name), d.required.has(name))
   }
 }
 
@@ -717,26 +930,16 @@ function compareProperties (
 ): void {
   const c = contract.shape
   const d = derived.shape
-  const [inner, outer] = direction === 'request' ? [c, d] : [d, c]
 
   for (const name of [...new Set([...c.names, ...d.names])].sort(byCodePoint)) {
     const at = `${pointer}/properties/${escapeToken(name)}`
-    const expected = c.properties.get(name)
-    const observed = d.properties.get(name)
 
     if (c.names.has(name) && !d.names.has(name)) {
-      report(context, 'missing', 'schema.property.missing', at, expected ?? {})
+      report(context, 'missing', 'schema.property.missing', at, c.properties.get(name) ?? {})
     } else if (!c.names.has(name)) {
-      // A contract that closes its object forbids the property outright; an open one merely does not know it.
-      const forbidden = direction === 'response' && c.additional.mode === 'closed'
-      report(context, forbidden ? 'mismatch' : 'extra', forbidden ? 'schema.property.forbidden' : 'schema.property.extra', at, undefined, observed ?? {})
+      reportUnnamedProperty(context, c, direction, at, d.properties.get(name))
     } else {
-      if (expected !== undefined && observed !== undefined) {
-        compareSchemas(context, expected, observed, direction, at, false, depth + 1)
-      }
-      if (outer.required.has(name) && !inner.required.has(name)) {
-        report(context, 'mismatch', 'schema.required.mismatch', `${pointer}/required/${escapeToken(name)}`, c.required.has(name), d.required.has(name))
-      }
+      compareNamedProperty(context, c, d, direction, pointer, name, depth)
     }
   }
 }
