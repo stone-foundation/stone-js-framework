@@ -137,13 +137,6 @@ export interface RealtimeConfig {
    */
   clientUrl?: string
   /**
-   * The same endpoint as `clientUrl`, under the name it had before: a client URL, not a Redis URL.
-   * `clientUrl` wins when both are set.
-   *
-   * @deprecated Use `clientUrl`, which says which URL it is.
-   */
-  url?: string
-  /**
    * Whether the isomorphic client reconnects when it loses its connection, and how: see
    * {@link RealtimeClientOptions.reconnect}. On by default; `false` turns it off.
    */

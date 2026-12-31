@@ -44,7 +44,7 @@ import { Realtime } from '@stone-js/realtime'
 export class Application {}
 ```
 
-`@Realtime` takes the settings of one connection. Two of its options are not about the connection: `clientUrl` is the WebSocket endpoint the isomorphic client connects to (see [On the frontend](#on-the-frontend)), and its older name `url` still works but is deprecated. Neither is the address of Redis: that is `options` or `client` here, or `url` on a connection of `stone.realtime.connections` below.
+`@Realtime` takes the settings of one connection. One of its options is not about the connection: `clientUrl` is the WebSocket endpoint the isomorphic client connects to (see [On the frontend](#on-the-frontend)). It is not the address of Redis: that is `url`, `options` or `client`, here as in every other module.
 
 `@Realtime()` with no argument enables the module with its defaults, an in-memory connection, exactly as registering `realtimeBlueprint` does; the `driver` is only needed to choose another one.
 

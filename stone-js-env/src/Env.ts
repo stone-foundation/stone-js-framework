@@ -621,18 +621,6 @@ export function isTesting (): boolean {
 }
 
 /**
- * Clear the environment variable cache.
- *
- * There is no cache any more: every read goes to the environment, so there is nothing to clear. The
- * function stays exported so that code written for the earlier versions keeps working, and does nothing.
- *
- * @deprecated Reads are no longer cached. Remove the call.
- */
-export function clearCache (): void {
-  // Nothing to clear: no value is kept between two reads.
-}
-
-/**
  * Determine if the current environment is a browser.
  *
  * @returns True if in a browser environment, otherwise false.

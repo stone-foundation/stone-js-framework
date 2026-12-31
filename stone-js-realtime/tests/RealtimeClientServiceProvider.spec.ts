@@ -13,8 +13,8 @@ const makeContainer = (config: any): any => {
 }
 
 describe('RealtimeClientServiceProvider', () => {
-  it('binds a RealtimeClient as `realtime` from stone.realtime.url', () => {
-    const container = makeContainer({ url: 'wss://x' })
+  it('binds a RealtimeClient as `realtime` from stone.realtime.clientUrl', () => {
+    const container = makeContainer({ clientUrl: 'wss://x' })
     new RealtimeClientServiceProvider(container).register()
 
     expect(container.instanceIf).toHaveBeenCalledWith(RealtimeClient, expect.any(RealtimeClient))

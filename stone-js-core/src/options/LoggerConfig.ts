@@ -29,16 +29,6 @@ export interface LoggerConfig {
   level?: LogLevel | `${LogLevel}`
 
   /**
-   * Whether to enable color output in the logs.
-   *
-   * Useful for improving log readability, especially in terminal environments
-   * or when using third-party loggers such as Pino.
-   *
-   * @default `false`
-   */
-  useColors?: boolean
-
-  /**
    * Defines whether to include a timestamp in log messages.
    *
    * Adding timestamps helps in tracking when each log event occurred.
@@ -65,14 +55,12 @@ export interface LoggerConfig {
  * It includes the following default settings:
  *
  * - **Log Level**: `'error'` — Only logs error messages.
- * - **Color Output**: Disabled — Logs are displayed without color formatting.
  * - **Timestamp**: Disabled — Timestamps are not included in log messages.
  * - **Resolver**: `defaultLoggerResolver` — Uses the default logger resolver function.
  *
  * This default configuration can be overridden by providing a custom `LoggerConfig` object.
  */
 export const logger: LoggerConfig = {
-  useColors: false,
   useTimestamp: false,
   level: LogLevel.ERROR,
   resolver: defaultLoggerResolver

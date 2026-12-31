@@ -51,21 +51,6 @@ export interface AppConfig<U extends IncomingEvent = IncomingEvent, V extends Ou
   debug: boolean
 
   /**
-   * The default timezone for the application.
-   */
-  timezone: string
-
-  /**
-   * The default locale for the application.
-   */
-  locale: string
-
-  /**
-   * The fallback locale used when a translation for the default locale is unavailable.
-   */
-  fallback_locale: string
-
-  /**
    * A secret key used for encryption purposes throughout the application.
    * This key should be kept secure.
    */
@@ -193,15 +178,6 @@ export const stoneBlueprint: StoneBlueprint = {
     // Whether your application is in debug mode.
     // Useful for showing detailed error messages with stack traces.
     debug: false,
-
-    // The default timezone for your application.
-    timezone: 'UTC',
-
-    // The default locale for your application.
-    locale: 'en',
-
-    // The fallback locale for your application.
-    fallback_locale: 'en',
 
     // Blueprint builder namespace.
     blueprint,

@@ -7,8 +7,6 @@
  * @property optional - Whether the environment variable is optional.
  * @property default - The default value if the environment variable is not set.
  * @property separator - The separator for parsing array or object values (default is ',').
- * @property tld - Whether a top-level domain is required for URLs or emails.
- * @property protocol - Whether a protocol is required for URLs.
  */
 export interface Options {
   type?: 'number' | 'boolean' | 'array' | 'object' | 'json' | 'enum' | 'email' | 'host' | 'url' | 'string'
@@ -17,6 +15,4 @@ export interface Options {
   optional?: boolean
   default?: any
   separator?: string
-  tld?: boolean
-  protocol?: boolean
 }

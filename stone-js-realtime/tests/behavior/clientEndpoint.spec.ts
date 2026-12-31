@@ -9,8 +9,9 @@ import { RealtimeClientServiceProvider } from '../../src/RealtimeClientServicePr
 import { RealtimeError } from '../../src/errors/RealtimeError'
 
 /**
- * Which URL is which. `@Realtime` takes the endpoint of the CLIENT (`clientUrl`, and `url` under its
- * older name), keeps it out of the connection's own options, and the client provider connects to it.
+ * Which URL is which. `@Realtime` takes the endpoint of the CLIENT (`clientUrl`), keeps it out of
+ * the connection's own options, and the client provider connects to it. `url` is the address of the
+ * backend of a connection, here as in every other module.
  * Followed from the decorator to a socket on a real `ws` server.
  */
 describe('the endpoint the realtime client connects to', () => {
@@ -64,32 +65,23 @@ describe('the endpoint the realtime client connects to', () => {
     expect(connections).toHaveLength(1)
   })
 
-  it('is still read from `url`, the name it had, as a client endpoint and never as the Redis server', async () => {
-    const { url, connections } = await listen()
-
-    @Realtime({ driver: 'redis', url })
+  it('keeps `url` for the backend of a connection, as in every other module, and never as a client endpoint', () => {
+    @Realtime({ driver: 'redis', url: 'redis://redis.internal:6380' })
     @StoneApp({ name: 'chat' })
     class Application {}
 
     const blueprint = getBlueprint(Application) as { stone: { realtime: Record<string, any> } }
-    expect(blueprint.stone.realtime.connections[0]).not.toHaveProperty('url')
-
-    await clientOf(Application).connect()
-    expect(connections).toHaveLength(1)
+    expect(blueprint.stone.realtime.connections).toEqual([{ name: 'redis', driver: 'redis', url: 'redis://redis.internal:6380' }])
+    expect(blueprint.stone.realtime).not.toHaveProperty('url')
+    expect(() => clientOf(Application)).toThrow('`stone.realtime.clientUrl`')
   })
 
-  it('prefers `clientUrl` when both are given', async () => {
-    const wanted = await listen()
-    const ignored = await listen()
+  it('no longer reads `stone.realtime.url` as the endpoint, and says it was renamed', () => {
+    const blueprint = Config.create({ stone: { realtime: { url: 'wss://old.example.com/ws' } } }) as unknown as IBlueprint
+    const container = { make: () => blueprint, instanceIf: () => container, alias: () => container, singletonIf: () => container } as unknown as IContainer
 
-    @Realtime({ driver: 'memory', url: ignored.url, clientUrl: wanted.url })
-    @StoneApp({ name: 'chat' })
-    class Application {}
-
-    await clientOf(Application).connect()
-
-    expect(wanted.connections).toHaveLength(1)
-    expect(ignored.connections).toHaveLength(0)
+    expect(() => new RealtimeClientServiceProvider(container).register()).toThrow(RealtimeError)
+    expect(() => new RealtimeClientServiceProvider(container).register()).toThrow('was renamed `stone.realtime.clientUrl`')
   })
 
   it('is required by the client: without either, it says which setting is missing', () => {
