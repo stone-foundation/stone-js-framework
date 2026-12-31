@@ -20,7 +20,7 @@
     },
     {
       "type": "p",
-      "text": "Add the React view engine and a browser adapter to the manifest. Everything in this section assumes these are in place; where you render (CSR, SSR, SSG) is a separate choice covered on the rendering page."
+      "text": "<code>@stone-js/use-react</code> needs the core, the router and the browser adapter next to it, and <code>@stone-js/http-core</code> too, which a browser build removes again. A package manager that installs peer dependencies (npm 7 and later, pnpm) brings them; with one that does not, add them yourself. The <code>stone</code> command comes from <code>@stone-js/cli</code>, a dev dependency. Then add the React view engine and a browser adapter to the manifest. Everything in this section assumes these are in place; where you render (CSR, SSR, SSG) is a separate choice covered on the rendering page."
     },
     {
       "type": "codetabs",
@@ -68,7 +68,7 @@
     },
     {
       "type": "p",
-      "text": "The directory names are yours to choose: the build finds views by what they declare, anywhere under <code>app/</code>. What matters is the extension: lazy views split <code>.tsx</code> files into chunks, so the application declaration has to sit in a file that is not one. When it does not, the build stops or the application fails to start, depending on how it was declared (<a href=\"https://github.com/stone-foundation/stone-js-framework/issues/125\">#125</a>). The routing section has <link to=\"/docs/routing#growing-a-single-file-app\">the details and what you see</link>, and <link to=\"/docs/reference/config\">the configuration reference</link> shows how to bound where views are searched."
+      "text": "The directory names are yours to choose. The build treats every <code>.tsx</code> or <code>.jsx</code> file under <code>app/</code> as a candidate view and reads what it declares (<code>stone.builder.input.views</code> sets that glob). What matters is the extension: lazy views, which are on by default, split those files into chunks, so the application declaration has to sit in a file that is not one. When it does not, the build stops or the application fails to start, depending on how it was declared (<a href=\"https://github.com/stone-foundation/stone-js-framework/issues/125\">#125</a>). The <code>basic-react-*</code> starters keep everything in one <code>.tsx</code> file and pin <code>lazy: false</code> for that reason. The routing section has <link to=\"/docs/routing#growing-a-single-file-app\">the details and what you see</link>, and <link to=\"/docs/reference/config\">the configuration reference</link> shows how to bound where views are searched."
     },
     {
       "type": "h2",

@@ -14,7 +14,7 @@
     },
     {
       "type": "p",
-      "text": "The main stylesheet is auto-linked into the document, so a single import point styles the whole app. Its path is a config key; the default is <code>/assets/css/index.css</code>."
+      "text": "The main stylesheet is linked into the document for you, so a single import point styles the whole app. Its path is a config key; the default is <code>/assets/css/index.css</code>, relative to the project root. The file is optional: when it does not exist, no stylesheet link is written."
     },
     {
       "type": "code",
@@ -29,13 +29,54 @@
     },
     {
       "type": "p",
-      "text": "Import images and other assets in components through stable aliases instead of brittle relative paths. Each alias maps to a subfolder of the assets directory, resolved for both the client and the SSR build."
+      "text": "Import images and other assets in components through stable aliases instead of brittle relative paths. Each alias maps to a subfolder of the assets directory (<code>assets/</code> by default), and it is resolved for the dev server, the client build and the SSR build alike. The import gives you the URL of the hashed file."
     },
     {
       "type": "code",
       "snippet": "c02",
       "file": "app/pages/Logo.tsx",
       "lang": "tsx"
+    },
+    {
+      "type": "props",
+      "nameHeader": "Alias",
+      "rows": [
+        {
+          "name": "@assets",
+          "type": "assets/",
+          "desc": "The assets directory itself."
+        },
+        {
+          "name": "@img",
+          "type": "assets/images/",
+          "desc": "Images."
+        },
+        {
+          "name": "@css",
+          "type": "assets/css/",
+          "desc": "Stylesheets."
+        },
+        {
+          "name": "@fonts",
+          "type": "assets/fonts/",
+          "desc": "Fonts."
+        },
+        {
+          "name": "@styles",
+          "type": "assets/styles/",
+          "desc": "Styles."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Your own aliases are added to these, and <code>assets.dir</code> moves the directory. A <code>resolve.alias</code> you set in the Vite configuration wins over all of them."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "stone.config.mjs",
+      "lang": "js"
     },
     {
       "type": "h2",

@@ -39,9 +39,47 @@
     {
       "type": "list",
       "items": [
-        "<strong>use-view</strong>: the <code>HeadContext</code>, view providers, the render / prerender / server-loader contracts, the SSG target.",
-        "<strong>use-react</strong>: <code>@Page</code>, <code>@PageLayout</code>, <code>@ErrorPage</code>, <code>StoneLink</code>/<code>StoneOutlet</code>, the hooks, React rendering and hydration."
+        "<strong>use-view</strong>: types and pure functions, with no React and no DOM in them. Everything below.",
+        "<strong>use-react-core</strong>: what React shares between the web and native: <code>@Page</code>, <code>@PageLayout</code>, <code>@ErrorPage</code>, <code>@ViewProvider</code>, the hooks, <code>useLink</code>, the page pipeline.",
+        "<strong>use-react</strong>: the web: <code>StoneLink</code>, <code>StoneOutlet</code>, rendering and hydration, scroll restoration, view transitions, the CLI plugin, <code>renderPage</code> for tests. It re-exports use-react-core, so your imports stay <code>@stone-js/use-react</code>."
       ]
+    },
+    {
+      "type": "table",
+      "head": [
+        "Area",
+        "Exports of @stone-js/use-view"
+      ],
+      "rows": [
+        [
+          "Head",
+          "<code>HeadContext</code> and its descriptors, <code>createHead</code>, <code>defineHead</code>, <code>HeadManager</code>, <code>serializeHead</code>, <code>applyHeadToHtml</code>, <code>applyHeadToDocument</code>. See <link to=\"/docs/frontend/head\">Head &amp; metadata</link>."
+        ],
+        [
+          "Snapshots",
+          "<code>serializeSnapshot</code>, <code>renderSnapshotScript</code>, <code>parseSnapshot</code>: the state of a server render, written as JSON that cannot close its own <code>&lt;script&gt;</code> tag, and read back."
+        ],
+        [
+          "Server loaders",
+          "<code>defineServerLoader</code>, <code>runServerLoader</code>, <code>createServerLoaderContext</code> and their policies. See <link to=\"/docs/frontend/data\">Data fetching</link>."
+        ],
+        [
+          "View providers",
+          "<code>defineViewProvider</code>, <code>composeProviders</code>, <code>isViewProvider</code>. See <link to=\"/docs/frontend/layouts\">Layouts</link>."
+        ],
+        [
+          "Contracts",
+          "<code>ViewEngine</code> (<code>createElement</code>, <code>renderToString</code>, an optional <code>renderToStream</code>, <code>mount</code>, <code>hydrate</code>), <code>IView</code>, <code>ViewRenderContext</code>, <code>RenderingMode</code> (<code>'csr' | 'ssr' | 'ssg'</code>), <code>MetaView</code>, <code>Laziable</code>."
+        ],
+        [
+          "Static generation",
+          "<code>PrerenderContract</code>, <code>PrerenderTarget</code> and <code>PrerenderResult</code>: the shape of a route to pre-render and of what comes back. The CLI's SSG step writes the result to <code>dist/&lt;route&gt;/index.html</code>."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "These are contracts. <code>use-view</code> does not render anything by itself: it is the vocabulary an engine implements and a renderer calls. In the React engine, a server render calls <code>renderToString</code>; the optional <code>renderToStream</code> exists on the engine and the request path does not use it."
     },
     {
       "type": "h2",
