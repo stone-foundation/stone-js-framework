@@ -132,6 +132,42 @@
       "lang": "bash"
     },
     {
+      "type": "h2",
+      "id": "what-the-adapter-reads",
+      "text": "What the adapter reads"
+    },
+    {
+      "type": "p",
+      "text": "The adapter reads the whole request body once, in memory, and exposes the untouched text on <code>event.metadata.rawBody</code> (a <code>Uint8Array</code> for a binary body). It parses two kinds of body into <code>event.body</code>:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "The request",
+        "<code>event.getBody()</code> in your handler"
+      ],
+      "rows": [
+        [
+          "<code>application/json</code> or <code>+json</code>",
+          "the object or array as it is, or <code>{ value }</code> when the JSON is a scalar: a number, a string, a boolean or <code>null</code>"
+        ],
+        [
+          "<code>application/x-www-form-urlencoded</code>",
+          "a plain object of string fields"
+        ],
+        [
+          "any other type, text or binary",
+          "<code>{}</code>: the payload is on <code>event.metadata.rawBody</code>"
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "No size limit, no body error, and a client address you have to trust",
+      "body": "The adapter reads only <code>stone.http.cookie.options</code> and <code>stone.http.cookie.secret</code> from the <code>stone.http.*</code> keys: <code>stone.http.body.limit</code>, <code>stone.http.proxies</code> and <code>stone.http.hosts.trusted</code> have no effect here. A body of any size is read, a JSON body that does not parse reaches your handler as <code>{}</code> with the text on <code>rawBody</code> (no <code>400</code>), and the platform is the one that bounds the size of a request. <code>event.ip</code> is the first address of the first of these headers that is present: <code>cf-connecting-ip</code>, <code>x-real-ip</code>, <code>x-forwarded-for</code>. The adapter does not check that the platform wrote it, so use it for rate limiting only on a platform that overwrites those headers."
+    },
+    {
       "type": "callout",
       "kind": "future",
       "title": "The payoff of deferred collapse",
