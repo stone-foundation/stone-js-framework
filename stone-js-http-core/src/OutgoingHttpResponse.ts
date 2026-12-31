@@ -289,7 +289,8 @@ export class OutgoingHttpResponse extends OutgoingResponse implements IOutgoingH
    *
    * @param name - The name of the cookie.
    * @param value - The value of the cookie.
-   * @param options - Optional settings for the cookie.
+   * @param options - Optional settings for the cookie. They win over the application-wide defaults
+   * of `stone.http.cookie.options`, which only fill in what is not given here.
    * @returns The current instance of OutgoingHttpResponse for chaining.
    */
   setCookie (name: string, value: unknown, options: CookieOptions = {}): this {

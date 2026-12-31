@@ -80,12 +80,19 @@ export abstract class Adapter<
   protected readonly resolvedErrorHandlers: Record<string, IAdapterErrorHandler<RawEventType, RawResponseType, ExecutionContextType>>
 
   /**
+   * The events whose end has been announced to the event handler (`onTerminate`).
+   * Keyed by an object that belongs to the event, so an entry lives and dies with its event.
+   */
+  private readonly terminatedEvents: WeakSet<object>
+
+  /**
    * Create an Adapter.
    *
    * @param blueprint - The blueprint to create the adapter.
    */
   protected constructor (protected readonly blueprint: IBlueprint) {
     this.resolvedErrorHandlers = {}
+    this.terminatedEvents = new WeakSet()
     this.hooks = blueprint.get('stone.lifecycleHooks', {})
     this.middleware = blueprint.get('stone.adapter.middleware', [])
   }
@@ -194,15 +201,35 @@ export abstract class Adapter<
     context: AdapterContextType,
     eventHandler?: AdapterEventHandlerType<IncomingEventType, OutgoingResponseType>
   ): Promise<RawResponseType> {
-    await this.executeHooks('onBuildingRawResponse', context)
+    try {
+      await this.executeHooks('onBuildingRawResponse', context)
+      return await context.rawResponseBuilder.build().respond()
+    } finally {
+      // The event is over whether or not its response could be built: whatever opened it on
+      // `onHandlingEvent` (a counter, a progress bar) must hear that it closed.
+      await this.terminateEvent(context, eventHandler)
+    }
+  }
 
-    const response = await context.rawResponseBuilder.build().respond()
+  /**
+   * Announce the end of the event to its handler (`onTerminate`), once per event.
+   *
+   * An adapter that answers a failed response by building another one with the same handler
+   * (the FaaS adapters do) reaches this a second time for the same event: the handler is told once.
+   *
+   * @param context - The event context.
+   * @param eventHandler - The event handler to be run.
+   */
+  private async terminateEvent (
+    context: AdapterContextType,
+    eventHandler?: AdapterEventHandlerType<IncomingEventType, OutgoingResponseType>
+  ): Promise<void> {
+    const event: object = context.incomingEventBuilder ?? context
 
-    if (isNotEmpty<AdapterEventHandlerType<IncomingEventType, OutgoingResponseType>>(eventHandler)) {
+    if (isNotEmpty<AdapterEventHandlerType<IncomingEventType, OutgoingResponseType>>(eventHandler) && !this.terminatedEvents.has(event)) {
+      this.terminatedEvents.add(event)
       await this.executeEventHandlerHooks('onTerminate', eventHandler)
     }
-
-    return response
   }
 
   /**

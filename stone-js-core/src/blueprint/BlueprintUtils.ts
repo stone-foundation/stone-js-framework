@@ -33,7 +33,7 @@ import { isFunctionModule, isNotEmpty, isObjectLikeModule, mergeBlueprints } fro
 export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
   module: FunctionalEventHandler<U>,
   options?: Partial<AppConfig<U>> & { isClass?: undefined, isFactory?: undefined },
-  blueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+  blueprints?: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>
 ): StoneBlueprint<U>
 
 /**
@@ -47,7 +47,7 @@ export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
 export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
   module: FactoryEventHandler<U>,
   options: Partial<AppConfig<U>> & { isFactory: true, isClass?: undefined },
-  blueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+  blueprints?: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>
 ): StoneBlueprint<U>
 
 /**
@@ -61,7 +61,7 @@ export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
 export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
   module: EventHandlerClass<U>,
   options: Partial<AppConfig<U>> & { isClass: true, isFactory?: undefined },
-  blueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+  blueprints?: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>
 ): StoneBlueprint<U>
 
 /**
@@ -73,7 +73,7 @@ export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
  */
 export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
   options?: Partial<AppConfig<U>>,
-  blueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+  blueprints?: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>
 ): StoneBlueprint<U>
 
 /**
@@ -88,11 +88,11 @@ export function defineStoneApp<U extends IncomingEvent = IncomingEvent> (
   moduleOrOptions: EventHandlerType<U> | Partial<AppConfig<U>> = {},
   optionsOrBlueprints?:
   | (Partial<AppConfig<U>> & { isFactory?: boolean, isClass?: boolean })
-  | Array<StoneBlueprint<any, any> & Record<string, any>>,
-  maybeBlueprints?: Array<StoneBlueprint<any, any> & Record<string, any>>
+  | Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>,
+  maybeBlueprints?: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>>
 ): StoneBlueprint<U> {
   let module: EventHandlerType<U> | undefined
-  let blueprints: Array<StoneBlueprint<any, any> & Record<string, any>> = []
+  let blueprints: Array<Partial<StoneBlueprint<any, any>> & Record<string, any>> = []
   let options: Partial<AppConfig<U>> & { isFactory?: boolean, isClass?: boolean } = {}
 
   // Pattern: defineStoneApp(handler, options?, blueprints?)

@@ -62,6 +62,8 @@ response.setStatus(204)
 response.setHeader('Content-Type', 'application/json')
 ```
 
+`queryString` is optional. When it is not given, `event.query` is read from the query of the `url` (`https://example.com/api/resource?param1=value1` gives `param1`), because the URL is the request. When it is given, even empty, it wins: an adapter passes the query as the platform delivered it.
+
 ## Learn More
 
 This package is part of the Stone.js ecosystem, a modern JavaScript framework built around the Continuum Architecture.

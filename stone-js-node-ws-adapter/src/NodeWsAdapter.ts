@@ -86,10 +86,14 @@ NodeWsAdapterContext
   /**
    * Start the WebSocket server and wire connection handling.
    *
+   * The application is initialized before the server accepts anyone, so the very first socket finds the
+   * realtime connection store waiting for it.
+   *
    * @returns The running server.
    */
   public async run<ExecutionResultType = WsServer>(): Promise<ExecutionResultType> {
     await this.onStart()
+    await this.boot()
 
     const server = await this.createServer()
     this.server = server
@@ -135,6 +139,24 @@ NodeWsAdapterContext
       throw new NodeWsAdapterError('This `NodeWsAdapter` must be used only in a Node.js context.')
     }
     await this.executeHooks('onStart')
+  }
+
+  /**
+   * Initialize the application once, before the first socket is accepted.
+   *
+   * A socket registers itself in the realtime connection store the moment it connects, and that store
+   * comes from the kernel's service providers, which only run when the kernel initializes. Left to the
+   * first event, that was the first socket's own connect: the socket arrived before there was a store
+   * to add it to, was never recorded, and so was never a member of a channel nor reached by a broadcast,
+   * while every socket after it was. Initializing here, once, puts the store there before anyone can
+   * connect. The kernel built for this is discarded like any other: nothing of it is kept between
+   * events, what survives is the store, which is the driver's.
+   *
+   * @throws {IntegrationError} When the event handler cannot be resolved, or a provider cannot register
+   * (an unknown realtime driver, say): the server does not start, instead of failing on its first socket.
+   */
+  protected async boot (): Promise<void> {
+    await this.executeEventHandlerHooks('onInit', this.resolveEventHandler())
   }
 
   /**

@@ -57,12 +57,46 @@ export async function discoverAppModules (options: DiscoverModulesOptions = {}):
   const modules: unknown[] = []
 
   for (const file of files) {
-    // A file URL, not a path: on Windows an absolute path is not a valid import specifier.
-    const imported = await import(pathToFileURL(file).href) as Record<string, unknown>
+    const imported = await importAppFile(file)
     modules.push(...Object.values(imported).filter((module) => module !== undefined))
   }
 
   return modules
+}
+
+/**
+ * Import one application file, and say which one when Node cannot read it.
+ *
+ * Under a test runner the import goes through the runner's transform, which is what lets an
+ * application written in TypeScript, JSX or decorators be loaded. When this package is installed in
+ * `node_modules` the runner leaves it as an external dependency, so its `import()` is Node's own, and
+ * Node's answer to a file it cannot parse is a bare `SyntaxError: Invalid or unexpected token`: no
+ * file, no stack, no hint. A project meets it on its first test and has nothing to search for.
+ *
+ * Only a `SyntaxError` is wrapped. Any other failure is the application's own (a module that throws
+ * while it loads, a missing dependency) and reaches the caller as it is.
+ *
+ * @param file - The absolute path of the file to import.
+ * @returns What the file exports.
+ */
+async function importAppFile (file: string): Promise<Record<string, unknown>> {
+  try {
+    // A file URL, not a path: on Windows an absolute path is not a valid import specifier.
+    return await import(pathToFileURL(file).href) as Record<string, unknown>
+  } catch (error) {
+    // By name, not `instanceof`: a runner that loads modules in another realm has its own `SyntaxError`.
+    if ((error as Error | undefined)?.name !== 'SyntaxError') { throw error }
+
+    throw new Error(
+      `Could not load the application file ${file}: ${(error as Error).message}.\n\n` +
+      'This is what Node reports for a file it cannot read as it is (TypeScript, JSX, decorators). ' +
+      'It happens when @stone-js/testing is loaded as an external dependency: the test runner then ' +
+      'never transforms the application files it imports. Add the package to the runner\'s inline ' +
+      'list: `test.server.deps.inline: [\'@stone-js/testing\']` in the Vitest config (`stone test` ' +
+      'does it for you). The original error is attached as the `cause` of this one.',
+      { cause: error }
+    )
+  }
 }
 
 /** The default pattern, re-exported so a caller can narrow it rather than restate it. */

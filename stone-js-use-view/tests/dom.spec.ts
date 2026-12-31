@@ -216,5 +216,210 @@ describe('dom head application', () => {
       const result = applyHeadToHtml({ title: 'Price $5 & up' }, html)
       expect(result).toContain('<title>Price $5 &amp; up</title>')
     })
+
+    describe('merging <html> / <body> attributes with the template', () => {
+      const withHtml = (open: string, bodyOpen = '<body>'): string =>
+        `<!doctype html>${open}<head><!--app-head--></head>${bodyOpen}</body></html>`
+
+      /** The attribute names found on the first opening tag of the given element. */
+      const attributeNames = (html: string, tag: string): string[] => {
+        const open = new RegExp(`<${tag}(\\s[^>]*)?>`, 'i').exec(html)?.[0] ?? ''
+        return [...open.matchAll(/\s([\w:-]+)(?==|\s|>|\/)/g)].map(m => m[1])
+      }
+
+      it('replaces an attribute the template already carries instead of repeating it', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html lang="en">'))
+        expect(result).toContain('<html lang="fr">')
+        expect(result).not.toContain('lang="en"')
+        expect(attributeNames(result, 'html')).toEqual(['lang'])
+      })
+
+      it('never emits the same attribute twice, whatever the head names', () => {
+        const result = applyHeadToHtml(
+          { htmlAttributes: { lang: 'fr', dir: 'rtl' }, bodyAttributes: { id: 'page', 'data-x': '1' } },
+          withHtml('<html lang="en" dir="ltr" data-keep="yes">', '<body id="old" data-y="2">')
+        )
+        expect(result).toContain('<html lang="fr" dir="rtl" data-keep="yes">')
+        expect(result).toContain('<body id="page" data-y="2" data-x="1">')
+        for (const tag of ['html', 'body']) {
+          const names = attributeNames(result, tag)
+          expect(new Set(names).size).toBe(names.length)
+        }
+      })
+
+      it('matches attribute names case-insensitively and keeps the head spelling', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html LANG="en" Data-A="1">'))
+        expect(result).toContain('<html lang="fr" Data-A="1">')
+      })
+
+      it('keeps attributes only the template has and adds attributes only the head has', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { dir: 'rtl' } }, withHtml('<html lang="en" prefix="og: https://ogp.me/ns#">'))
+        expect(result).toContain('<html lang="en" prefix="og: https://ogp.me/ns#" dir="rtl">')
+      })
+
+      it.each([
+        ['double quotes', '<html lang="en" data-a="1">', '<html lang="fr" data-a="1">'],
+        ['single quotes', "<html lang='en' data-a='1'>", '<html lang="fr" data-a=\'1\'>'],
+        ['no quotes', '<html lang=en data-a=1>', '<html lang="fr" data-a=1>'],
+        ['spaces around the equals sign', '<html lang = "en" data-a = "1">', '<html lang="fr" data-a = "1">'],
+        ['a valueless attribute', '<html lang data-a>', '<html lang="fr" data-a>'],
+        ['line breaks between attributes', '<html\n  lang="en"\n  data-a="1"\n>', '<html\n  lang="fr"\n  data-a="1"\n>']
+      ])('replaces the template value with %s', (_label, open, expected) => {
+        expect(applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml(open))).toContain(expected)
+      })
+
+      it('does not stop at a > inside a quoted template value', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html data-a="x>y" lang="en">'))
+        expect(result).toContain('<html data-a="x>y" lang="fr">')
+      })
+
+      it('does not mistake an attribute value for an attribute name', () => {
+        const result = applyHeadToHtml({ bodyAttributes: { id: 'page' } }, withHtml('<html>', '<body data-x="id=old" title=\'id="z"\'>'))
+        expect(result).toContain('<body data-x="id=old" title=\'id="z"\' id="page">')
+      })
+
+      it('replaces the first of several duplicate template attributes and drops the others', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html lang="en" data-a="1" lang="de">'))
+        expect(result).toContain('<html lang="fr" data-a="1">')
+      })
+
+      it('escapes the head value written over a template value', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { title: 'a "b" <c> & d' } }, withHtml('<html title="x">'))
+        expect(result).toContain('<html title="a &quot;b&quot; &lt;c&gt; &amp; d">')
+      })
+
+      it('drops an attribute name that is not safe to write, as before', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { 'on click="x"': 'y', lang: 'fr' } }, withHtml('<html lang="en">'))
+        expect(result).toContain('<html lang="fr" onclickx="y">')
+        expect(result).not.toContain('"x"')
+      })
+
+      it('writes nothing when no attribute name of the head is safe to write', () => {
+        const open = '<html lang="en">'
+        const result = applyHeadToHtml({ htmlAttributes: { '"<>"': 'x', '': 'y' }, bodyAttributes: {} }, withHtml(open))
+        expect(result).toContain(open)
+        expect(result).not.toContain('="x"')
+        expect(result).not.toContain('="y"')
+      })
+
+      it('renders a non-string head value exactly as serializeAttributes does, a missing one not at all', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { 'data-a': false as any, 'data-b': undefined as any, 'data-c': 3 as any } }, withHtml('<html data-a="1">'))
+        expect(result).toContain('<html data-a="false" data-c="3">')
+      })
+
+      it('merges two spellings of class in one head map, in the order the map lists them', () => {
+        const result = applyHeadToHtml({ bodyAttributes: { CLASS: 'x y', class: 'y z' } }, withHtml('<html>', '<body class="a">'))
+        expect(result).toContain('<body class="a x y z">')
+      })
+
+      it('merges class tokens: template first, then head, without repeating one', () => {
+        const result = applyHeadToHtml(
+          { bodyAttributes: { class: 'dark  b\tc a' } },
+          withHtml('<html>', '<body class="a b" id="app">')
+        )
+        expect(result).toContain('<body class="a b dark c" id="app">')
+      })
+
+      it('merges a class into a template class written with single quotes, no quotes or no value', () => {
+        const head = { bodyAttributes: { class: 'x' } }
+        expect(applyHeadToHtml(head, withHtml('<html>', "<body class='a'>"))).toContain('<body class="a x">')
+        expect(applyHeadToHtml(head, withHtml('<html>', '<body class=a>'))).toContain('<body class="a x">')
+        expect(applyHeadToHtml(head, withHtml('<html>', '<body class>'))).toContain('<body class="x">')
+        expect(applyHeadToHtml(head, withHtml('<html>', '<body class="">'))).toContain('<body class="x">')
+      })
+
+      it('keeps a double quote of a single-quoted template class from breaking out of the attribute', () => {
+        const result = applyHeadToHtml({ bodyAttributes: { class: 'x' } }, withHtml('<html>', `<body class='a"b'>`))
+        expect(result).toContain('<body class="a&quot;b x">')
+      })
+
+      it('escapes head class tokens', () => {
+        const result = applyHeadToHtml({ bodyAttributes: { class: 'a"b <c>' } }, withHtml('<html>', '<body class="z">'))
+        expect(result).toContain('<body class="z a&quot;b &lt;c&gt;">')
+      })
+
+      it('leaves a template class untouched when the head adds no new token', () => {
+        const open = "<body class='a  b' id=x>"
+        expect(applyHeadToHtml({ bodyAttributes: { class: 'b a' } }, withHtml('<html>', open))).toContain(open)
+        expect(applyHeadToHtml({ bodyAttributes: { class: '' } }, withHtml('<html>', open))).toContain(open)
+      })
+
+      it('matches the CLASS attribute name case-insensitively', () => {
+        const result = applyHeadToHtml({ bodyAttributes: { class: 'x' } }, withHtml('<html>', '<body CLASS="a">'))
+        expect(result).toContain('<body CLASS="a x">')
+      })
+
+      it('appends exactly as before when no attribute clashes', () => {
+        const html = '<!doctype html><html data-a="1" ><head><!--app-head--></head><body id=\'b\' ></body></html>'
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr', dir: 'ltr' }, bodyAttributes: { class: 'x' } }, html)
+        expect(result).toContain('<html data-a="1"  lang="fr" dir="ltr">')
+        expect(result).toContain('<body id=\'b\'  class="x">')
+      })
+
+      it('keeps tag-like text of other elements out of the way', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html-ish></html-ish><html lang="en">'))
+        expect(result).toContain('<html-ish></html-ish><html lang="fr">')
+      })
+
+      it('does not read <html> / <body> text injected by the head as the document tags', () => {
+        const head = {
+          scripts: [{ content: "document.write('<html lang=\"x\"><body class=\"z\">')" }],
+          htmlAttributes: { lang: 'fr' },
+          bodyAttributes: { class: 'dark' }
+        }
+        const result = applyHeadToHtml(head, withHtml('<html lang="en">', '<body class="a">'))
+        expect(result).toContain("document.write('<html lang=\"x\"><body class=\"z\">')")
+        expect(result).toContain('<html lang="fr">')
+        expect(result).toContain('<body class="a dark">')
+      })
+
+      it('does nothing when the template has no such element', () => {
+        const html = '<div><!--app-head--></div>'
+        expect(applyHeadToHtml({ htmlAttributes: { lang: 'fr' }, bodyAttributes: { class: 'x' } }, html)).not.toMatch(/lang|class/)
+      })
+
+      it('leaves the document alone when the opening tag never closes', () => {
+        const html = '<html lang="en><head><!--app-head--></head><body></body></html>'
+        expect(applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, html)).not.toContain('fr')
+      })
+
+      it('handles an opening tag cut off at the end of the document', () => {
+        expect(applyHeadToHtml({ htmlAttributes: { lang: 'fr' }, title: 't' }, '<!--app-head--><html lang')).toContain('<html lang')
+        expect(applyHeadToHtml({ htmlAttributes: { lang: 'fr' }, title: 't' }, '<!--app-head--><html lang=')).toContain('<html lang=')
+      })
+
+      it('reads an attribute whose name starts with an equals sign as one attribute', () => {
+        const result = applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, withHtml('<html =x="1" lang="en">'))
+        expect(result).toContain('<html =x="1" lang="fr">')
+      })
+
+      it('merges a template that is large and adversarial in linear time', () => {
+        const attrs = (n: number): string => Array.from({ length: n }, (_v, i) => ` data-${i}="${i}"`).join('')
+        const hostile = [
+          `<html ${'" \''.repeat(50_000)}`, // a hundred thousand quote-led attribute names
+          `<html lang="${'x'.repeat(200_000)}`, // a quote that never closes
+          '<html a="'.repeat(30_000), // many tag starts, each with a quote
+          `<html ${'lang="en" '.repeat(20_000)}`, // one name repeated twenty thousand times
+          `<html${' '.repeat(200_000)}lang="en"`, // endless whitespace
+          `<html lang=${'='.repeat(200_000)}`, // endless equals signs
+          `<html${'/'.repeat(200_000)}`, // endless slashes
+          `<html${attrs(20_000)} lang="en"` // very many attributes (the tag never closes)
+        ]
+        const tail = '><head><!--app-head--></head><body></body></html>'
+        const started = performance.now()
+
+        for (const open of hostile) {
+          applyHeadToHtml({ htmlAttributes: { lang: 'fr' }, bodyAttributes: { class: 'x' } }, open + tail)
+          applyHeadToHtml({ htmlAttributes: { lang: 'fr' } }, open) // the tag never closes at all
+        }
+        const many = applyHeadToHtml(
+          { htmlAttributes: Object.fromEntries(Array.from({ length: 20_000 }, (_v, i) => [`data-${i}`, 'new'])) },
+          `<html${attrs(20_000)}${tail}`
+        )
+
+        expect(many).toContain('<html data-0="new" data-1="new"')
+        expect(performance.now() - started).toBeLessThan(3000)
+      })
+    })
   })
 })

@@ -229,19 +229,24 @@ export function getBlueprint<TClass extends ClassType, UReturn = StoneBlueprint>
  * What to do about a decorator that arrived in the legacy form.
  *
  * The cause is always the same and is worth stating once: a transformer emitting LEGACY decorators.
- * `experimentalDecorators: true` makes esbuild, and therefore Vite and Vitest, emit that form, while
- * Babel's `plugin-proposal-decorators` with `version: '2023-11'` emits the one Stone.js runs on.
+ * `experimentalDecorators: true` makes esbuild, which Vite 6 and 7 use, emit that form, while Babel's
+ * `plugin-proposal-decorators` with `version: '2023-11'` emits the one Stone.js runs on. Vite 8 hands
+ * TypeScript to Oxc instead: it ignores the esbuild option and has no 2023-11 transform, so setting
+ * that option does nothing there.
  *
- * The message names both ways out, because a developer meeting this is usually running a test runner
- * directly and has no reason to know that `stone test` already solves it.
+ * The message gives the way out that works on every version first, and says where `stone test` stands:
+ * it adds that way out for you, and it is also the command that fails when `@stone-js/testing` is not
+ * installed, so it cannot be the first thing the message suggests.
  */
 const LEGACY_DECORATOR_HINT =
   'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer ' +
-  'emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite ' +
-  'and Vitest) emit the legacy form. Run the suite with `stone test`, which sets the right ' +
-  'semantics for you, or set them in your own runner config: esbuild.tsconfigRaw.compilerOptions ' +
-  'with `experimentalDecorators: false` and `useDefineForClassFields: true`. ' +
-  'See https://stonejs.dev/docs/start/troubleshooting'
+  'emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (Vite 6 ' +
+  'and 7) emit the legacy form, and Vite 8 transpiles with Oxc, which ignores the esbuild option ' +
+  'and cannot emit 2023-11. In a Vitest config, add `decoratorsPlugin()` from ' +
+  '`@stone-js/testing/vitest` to `plugins`: it works on every Vite version, and `stone test` adds ' +
+  'it for you once `@stone-js/testing` is installed. On Vite 6 or 7 you can set ' +
+  'esbuild.tsconfigRaw.compilerOptions instead, with `experimentalDecorators: false` and ' +
+  '`useDefineForClassFields: true`. See https://stonejs.dev/docs/start/troubleshooting'
 
 /**
  * Wraps a class decorator to ensure compatibility with both legacy and 2023-11 proposal contexts.
@@ -298,8 +303,7 @@ export function methodDecoratorLegacyWrapper<T extends Function = Function> (
         return decorator(target as T, potentialContext as ClassMethodDecoratorContext) as TypedPropertyDescriptor<TFunction>
       } else {
         throw new SetupError(
-          'This decorator can only be applied to class methods. ' +
-          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting'
+          'This decorator can only be applied to class methods. ' + LEGACY_DECORATOR_HINT
         )
       }
     } else {
@@ -331,8 +335,7 @@ export function propertyDecoratorLegacyWrapper (
         return decorator(undefined, potentialContext as ClassFieldDecoratorContext)
       } else {
         throw new SetupError(
-          'This decorator can only be applied to class fields. ' +
-          'Stone.js decorators require the TC39 2023-11 proposal, and the usual cause is a transformer emitting LEGACY decorators: the `experimentalDecorators` compiler flag makes esbuild (so Vite and Vitest) emit the legacy form, while Babel plugin-proposal-decorators with `version: 2023-11` emits the right one. Every transformer in the project must emit 2023-11. See https://stonejs.dev/docs/start/troubleshooting'
+          'This decorator can only be applied to class fields. ' + LEGACY_DECORATOR_HINT
         )
       }
     } else {
