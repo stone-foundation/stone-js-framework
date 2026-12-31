@@ -476,59 +476,52 @@ describe('removeImportsVitePlugin, the dynamic import of a removed module', () =
     return { code, errors: syntaxErrors(code, id) }
   }
 
-  it('replaces the call and the .then(...) that follows it, whatever the callback holds', () => {
-    const { code, errors } = body('  await import(\'to-remove\').then(m => m.go())\n  return 1')
+  // Every case: the call is replaced, and what is left still parses.
+  it.each([
+    [
+      'replaces the call and the .then(...) that follows it, whatever the callback holds',
+      '  await import(\'to-remove\').then(m => m.go())\n  return 1',
+      'export async function f () {\n  await {}\n  return 1\n}\n'
+    ],
+    [
+      'replaces a whole chain of .then, .catch and .finally',
+      '  const p = import(\'to-remove\').then(a).catch(b => log(b)).finally(() => done())\n  return p',
+      'export async function f () {\n  const p = {}\n  return p\n}\n'
+    ],
+    [
+      'does not stop at a parenthesis that belongs to the callback',
+      '  await import(\'to-remove\').then(m => run(m.go(1), (2 + 3)), (e) => handle(e(0)))\n  return 1',
+      'export async function f () {\n  await {}\n  return 1\n}\n'
+    ],
+    [
+      'replaces an import() that is awaited, assigned or returned with nothing chained to it',
+      '  const m = await import(\'to-remove\')\n  const p = import("to-remove")\n  return [m, p, import(`to-remove`)]',
+      'export async function f () {\n  const m = await {}\n  const p = {}\n  return [m, p, {}]\n}\n'
+    ],
+    [
+      'reads through optional chaining, parentheses and property access',
+      '  const a = import(\'to-remove\')?.then(x)\n  const b = (import(\'to-remove\')).then(x)\n  const c = (await import(\'to-remove\')).default\n  const d = import(\'to-remove\').then(x)!.y.z\n  return [a, b, c, d]',
+      'export async function f () {\n  const a = {}\n  const b = {}\n  const c = (await {}).default\n  const d = {}\n  return [a, b, c, d]\n}\n'
+    ],
+    [
+      'keeps an arrow function that returns it a function that returns a value',
+      '  const load = () => import(\'to-remove\')\n  const run = () => import(\'to-remove\').then(a) || 1\n  return [load, run]',
+      'export async function f () {\n  const load = () => ({})\n  const run = () => ({}) || 1\n  return [load, run]\n}\n'
+    ],
+    [
+      'keeps a statement that starts with it a statement, whatever follows it on the line',
+      '  import(\'to-remove\').then(a)\n  import(\'to-remove\').then(b) || fallback()\n  import(\'to-remove\') ?? other\n  return 1',
+      'export async function f () {\n  {}\n  0, {} || fallback()\n  0, {} ?? other\n  return 1\n}\n'
+    ],
+    [
+      'replaces an import() written inside the callback of another one once, whole',
+      '  await import(\'to-remove\').then(() => import(\'to-remove\').then(b))\n  return 1',
+      'export async function f () {\n  await {}\n  return 1\n}\n'
+    ]
+  ])('%s', (_title, input, expected) => {
+    const { code, errors } = body(input)
 
-    expect(code).toBe('export async function f () {\n  await {}\n  return 1\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces a whole chain of .then, .catch and .finally', () => {
-    const { code, errors } = body('  const p = import(\'to-remove\').then(a).catch(b => log(b)).finally(() => done())\n  return p')
-
-    expect(code).toBe('export async function f () {\n  const p = {}\n  return p\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('does not stop at a parenthesis that belongs to the callback', () => {
-    const { code, errors } = body('  await import(\'to-remove\').then(m => run(m.go(1), (2 + 3)), (e) => handle(e(0)))\n  return 1')
-
-    expect(code).toBe('export async function f () {\n  await {}\n  return 1\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces an import() that is awaited, assigned or returned with nothing chained to it', () => {
-    const { code, errors } = body('  const m = await import(\'to-remove\')\n  const p = import("to-remove")\n  return [m, p, import(`to-remove`)]')
-
-    expect(code).toBe('export async function f () {\n  const m = await {}\n  const p = {}\n  return [m, p, {}]\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('reads through optional chaining, parentheses and property access', () => {
-    const { code, errors } = body('  const a = import(\'to-remove\')?.then(x)\n  const b = (import(\'to-remove\')).then(x)\n  const c = (await import(\'to-remove\')).default\n  const d = import(\'to-remove\').then(x)!.y.z\n  return [a, b, c, d]')
-
-    expect(code).toBe('export async function f () {\n  const a = {}\n  const b = {}\n  const c = (await {}).default\n  const d = {}\n  return [a, b, c, d]\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('keeps an arrow function that returns it a function that returns a value', () => {
-    const { code, errors } = body('  const load = () => import(\'to-remove\')\n  const run = () => import(\'to-remove\').then(a) || 1\n  return [load, run]')
-
-    expect(code).toBe('export async function f () {\n  const load = () => ({})\n  const run = () => ({}) || 1\n  return [load, run]\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('keeps a statement that starts with it a statement, whatever follows it on the line', () => {
-    const { code, errors } = body('  import(\'to-remove\').then(a)\n  import(\'to-remove\').then(b) || fallback()\n  import(\'to-remove\') ?? other\n  return 1')
-
-    expect(code).toBe('export async function f () {\n  {}\n  0, {} || fallback()\n  0, {} ?? other\n  return 1\n}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces an import() written inside the callback of another one once, whole', () => {
-    const { code, errors } = body('  await import(\'to-remove\').then(() => import(\'to-remove\').then(b))\n  return 1')
-
-    expect(code).toBe('export async function f () {\n  await {}\n  return 1\n}\n')
+    expect(code).toBe(expected)
     expect(errors).toEqual([])
   })
 
@@ -619,24 +612,37 @@ describe('removeImportsVitePlugin, a removed name used as a type', () => {
     expect(errors).toEqual([])
   })
 
-  it('replaces a qualified type and a type query on a namespace import', () => {
-    const { code, errors } = types('import * as NS from \'to-remove\'\nexport let a: NS.Type<string>, b: NS.Deep.Type, c: typeof NS.value, d: ReturnType<typeof NS.make>\n')
+  // Every case: the type position is rewritten as the expected code, which still parses.
+  it.each([
+    [
+      'replaces a qualified type and a type query on a namespace import',
+      'import * as NS from \'to-remove\'\nexport let a: NS.Type<string>, b: NS.Deep.Type, c: typeof NS.value, d: ReturnType<typeof NS.make>\n',
+      '\nexport let a: {}, b: {}, c: {}, d: ReturnType<{}>\n'
+    ],
+    [
+      'leaves a name that a type parameter or a local type shadows',
+      'import { Next } from \'to-remove\'\nexport function h<Next> (x: Next): Next { return x }\nexport class C<Next> { m (x: Next): Next { return x } }\nexport type T = <Next>(x: Next) => Next\nexport let z: Next\n',
+      '\nexport function h<Next> (x: Next): Next { return x }\nexport class C<Next> { m (x: Next): Next { return x } }\nexport type T = <Next>(x: Next) => Next\nexport let z: {}\n'
+    ],
+    [
+      'keeps a plain import of a name that is only used as a type harmless',
+      'import { Next } from \'to-remove\'\nexport const n = (x: Next) => x\n',
+      '\nexport const n = (x: {}) => x\n'
+    ],
+    [
+      'drops a removed name from the extends clause of an interface',
+      'import { Contract } from \'to-remove\'\nexport interface I extends Contract<A>, Keep {}\nexport interface J extends Contract {}\nexport interface K extends Keep<Contract> {}\n',
+      '\nexport interface I extends Keep {}\nexport interface J {}\nexport interface K extends Keep<{}> {}\n'
+    ],
+    [
+      'replaces the base class of a class as it always did, type arguments or not',
+      'import { Base } from \'to-remove\'\nexport class A extends Base {}\nexport class B extends Base<string> {}\n',
+      '\nexport class A extends {} {}\nexport class B extends {} {}\n'
+    ]
+  ])('%s', (_title, input, expected) => {
+    const { code, errors } = types(input)
 
-    expect(code).toBe('\nexport let a: {}, b: {}, c: {}, d: ReturnType<{}>\n')
-    expect(errors).toEqual([])
-  })
-
-  it('leaves a name that a type parameter or a local type shadows', () => {
-    const { code, errors } = types('import { Next } from \'to-remove\'\nexport function h<Next> (x: Next): Next { return x }\nexport class C<Next> { m (x: Next): Next { return x } }\nexport type T = <Next>(x: Next) => Next\nexport let z: Next\n')
-
-    expect(code).toBe('\nexport function h<Next> (x: Next): Next { return x }\nexport class C<Next> { m (x: Next): Next { return x } }\nexport type T = <Next>(x: Next) => Next\nexport let z: {}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('keeps a plain import of a name that is only used as a type harmless', () => {
-    const { code, errors } = types('import { Next } from \'to-remove\'\nexport const n = (x: Next) => x\n')
-
-    expect(code).toBe('\nexport const n = (x: {}) => x\n')
+    expect(code).toBe(expected)
     expect(errors).toEqual([])
   })
 
@@ -663,19 +669,6 @@ describe('removeImportsVitePlugin, a removed name used as a type', () => {
     expect(errors).toEqual([])
   })
 
-  it('drops a removed name from the extends clause of an interface', () => {
-    const { code, errors } = types('import { Contract } from \'to-remove\'\nexport interface I extends Contract<A>, Keep {}\nexport interface J extends Contract {}\nexport interface K extends Keep<Contract> {}\n')
-
-    expect(code).toBe('\nexport interface I extends Keep {}\nexport interface J {}\nexport interface K extends Keep<{}> {}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces the base class of a class as it always did, type arguments or not', () => {
-    const { code, errors } = types('import { Base } from \'to-remove\'\nexport class A extends Base {}\nexport class B extends Base<string> {}\n')
-
-    expect(code).toBe('\nexport class A extends {} {}\nexport class B extends {} {}\n')
-    expect(errors).toEqual([])
-  })
 })
 
 describe('removeImportsVitePlugin, a removed call at the start of a statement', () => {
@@ -685,24 +678,32 @@ describe('removeImportsVitePlugin, a removed call at the start of a statement', 
     return { code, errors: syntaxErrors(code, id) }
   }
 
-  it('replaces the whole chain that hangs on it, line breaks included', () => {
-    const { code, errors } = statements('import { Http } from \'to-remove\'\nimport proc from \'to-remove\'\nHttp\n  .get(\'/a\')\n  .then(done)\n  .catch(fail)\nproc\n  .on(\'exit\', done)\n  .on(\'SIGINT\', done)\nnew Http().run(1)\nexport const x = 1\n')
+  // Every case: the statement is rewritten as the expected code, which still parses.
+  it.each([
+    [
+      'replaces the whole chain that hangs on it, line breaks included',
+      'import { Http } from \'to-remove\'\nimport proc from \'to-remove\'\nHttp\n  .get(\'/a\')\n  .then(done)\n  .catch(fail)\nproc\n  .on(\'exit\', done)\n  .on(\'SIGINT\', done)\nnew Http().run(1)\nexport const x = 1\n',
+      '\n\n{}\n{}\n{}\nexport const x = 1\n'
+    ],
+    [
+      'keeps a statement that goes on after the chain a statement, and a block does not swallow it',
+      'import { Http } from \'to-remove\'\nconst a = 1\nHttp.get(\'/a\').then(done) || fallback()\nHttp.get(\'/b\') ?? other()\nexport { a }\n',
+      '\nconst a = 1\n0, {} || fallback()\n0, {} ?? other()\nexport { a }\n'
+    ],
+    [
+      'does not join a statement to the line before it',
+      'import { Http } from \'to-remove\'\nconst a = fn()\nHttp.get(\'/a\') || fallback()\nconst b = a\n',
+      '\nconst a = fn()\n0, {} || fallback()\nconst b = a\n'
+    ],
+    [
+      'replaces the body of an arrow function whole when a chain hangs on it, and keeps it a value when more follows',
+      'import { Http } from \'to-remove\'\nexport const f = () => Http.get(\'/a\').data\nexport const g = () => Http.get(\'/a\') || 1\nexport const h = async () => Http.get(\'/a\')\nexport const i = () => Http.get(\'/a\').then(x).catch(y)\n',
+      '\nexport const f = () => {}\nexport const g = () => ({}) || 1\nexport const h = async () => {}\nexport const i = () => {}\n'
+    ]
+  ])('%s', (_title, input, expected) => {
+    const { code, errors } = statements(input)
 
-    expect(code).toBe('\n\n{}\n{}\n{}\nexport const x = 1\n')
-    expect(errors).toEqual([])
-  })
-
-  it('keeps a statement that goes on after the chain a statement, and a block does not swallow it', () => {
-    const { code, errors } = statements('import { Http } from \'to-remove\'\nconst a = 1\nHttp.get(\'/a\').then(done) || fallback()\nHttp.get(\'/b\') ?? other()\nexport { a }\n')
-
-    expect(code).toBe('\nconst a = 1\n0, {} || fallback()\n0, {} ?? other()\nexport { a }\n')
-    expect(errors).toEqual([])
-  })
-
-  it('does not join a statement to the line before it', () => {
-    const { code, errors } = statements('import { Http } from \'to-remove\'\nconst a = fn()\nHttp.get(\'/a\') || fallback()\nconst b = a\n')
-
-    expect(code).toBe('\nconst a = fn()\n0, {} || fallback()\nconst b = a\n')
+    expect(code).toBe(expected)
     expect(errors).toEqual([])
   })
 
@@ -712,12 +713,6 @@ describe('removeImportsVitePlugin, a removed call at the start of a statement', 
     expect(code).toBe('\nexport const a = {}.then(cb)\nexport const b = [{}.data]\n')
   })
 
-  it('replaces the body of an arrow function whole when a chain hangs on it, and keeps it a value when more follows', () => {
-    const { code, errors } = statements('import { Http } from \'to-remove\'\nexport const f = () => Http.get(\'/a\').data\nexport const g = () => Http.get(\'/a\') || 1\nexport const h = async () => Http.get(\'/a\')\nexport const i = () => Http.get(\'/a\').then(x).catch(y)\n')
-
-    expect(code).toBe('\nexport const f = () => {}\nexport const g = () => ({}) || 1\nexport const h = async () => {}\nexport const i = () => {}\n')
-    expect(errors).toEqual([])
-  })
 })
 
 describe('removeImportsVitePlugin, a name that is not a reference to the import', () => {
@@ -746,24 +741,32 @@ describe('removeImportsVitePlugin, a name that is not a reference to the import'
     expect(errors).toEqual([])
   })
 
-  it('does not rewrite the key of a destructuring pattern, and reads its default value', () => {
-    const { code, errors } = nodePath('const { join: renamed = join(\'d\'), other } = source\nexport { renamed, other }\n')
+  // Every case: what reads the import is rewritten, what only has its name is not, and the result parses.
+  it.each([
+    [
+      'does not rewrite the key of a destructuring pattern, and reads its default value',
+      'const { join: renamed = join(\'d\'), other } = source\nexport { renamed, other }\n',
+      '\nconst { join: renamed = {}, other } = source\nexport { renamed, other }\n'
+    ],
+    [
+      'reads a shorthand property as a reference to the import',
+      'export const o = { join, other: 1 }\n',
+      '\nexport const o = { join: {}, other: 1 }\n'
+    ],
+    [
+      'reads an element access and a computed key as references',
+      'export const o = { [join.name]: 1, [join(\'k\')]: 2 }\nexport const v = table[join]\n',
+      '\nexport const o = { [{}]: 1, [{}]: 2 }\nexport const v = table[{}]\n'
+    ],
+    [
+      'still rewrites a decorator, an extends clause and a template that read the import',
+      'export const t = `${join(\'a\')} join`\nexport const u = join.sep\nexport default join\n',
+      '\nexport const t = `${{}} join`\nexport const u = {}\nexport default {}\n'
+    ]
+  ])('%s', (_title, input, expected) => {
+    const { code, errors } = nodePath(input)
 
-    expect(code).toBe('\nconst { join: renamed = {}, other } = source\nexport { renamed, other }\n')
-    expect(errors).toEqual([])
-  })
-
-  it('reads a shorthand property as a reference to the import', () => {
-    const { code, errors } = nodePath('export const o = { join, other: 1 }\n')
-
-    expect(code).toBe('\nexport const o = { join: {}, other: 1 }\n')
-    expect(errors).toEqual([])
-  })
-
-  it('reads an element access and a computed key as references', () => {
-    const { code, errors } = nodePath('export const o = { [join.name]: 1, [join(\'k\')]: 2 }\nexport const v = table[join]\n')
-
-    expect(code).toBe('\nexport const o = { [{}]: 1, [{}]: 2 }\nexport const v = table[{}]\n')
+    expect(code).toBe(expected)
     expect(errors).toEqual([])
   })
 
@@ -806,12 +809,6 @@ describe('removeImportsVitePlugin, a name that is not a reference to the import'
     expect(errors).toEqual([])
   })
 
-  it('still rewrites a decorator, an extends clause and a template that read the import', () => {
-    const { code, errors } = nodePath('export const t = `${join(\'a\')} join`\nexport const u = join.sep\nexport default join\n')
-
-    expect(code).toBe('\nexport const t = `${{}} join`\nexport const u = {}\nexport default {}\n')
-    expect(errors).toEqual([])
-  })
 })
 
 describe('removeImportsVitePlugin, exports of a removed module', () => {
@@ -821,31 +818,32 @@ describe('removeImportsVitePlugin, exports of a removed module', () => {
     return { code, errors: syntaxErrors(code, id) }
   }
 
-  it('replaces a re-export by what it exported, and drops export * from it', () => {
-    const { code, errors } = exports('export { Http, Router as R } from \'to-remove\'\nexport { keep } from \'keep\'\nexport * from \'to-remove\'\nexport * as ns from \'to-remove\'\nexport { default } from \'to-remove\'\nexport { default as D, a as b } from \'to-remove\';\n')
+  // Every case: the export is rewritten as the expected code, which still parses.
+  it.each([
+    [
+      'replaces a re-export by what it exported, and drops export * from it',
+      'export { Http, Router as R } from \'to-remove\'\nexport { keep } from \'keep\'\nexport * from \'to-remove\'\nexport * as ns from \'to-remove\'\nexport { default } from \'to-remove\'\nexport { default as D, a as b } from \'to-remove\';\n',
+      'export const Http = {}, R = {}\nexport { keep } from \'keep\'\n\nexport const ns = {}\nexport default {}\nexport const D = {}, b = {}\n'
+    ],
+    [
+      'leaves the type-only re-exports alone and drops the ones that carry no value',
+      'export type { T } from \'to-remove\'\nexport { type U } from \'to-remove\'\nexport type * from \'to-remove\'\nexport const x = 1\n',
+      'export type { T } from \'to-remove\'\n\nexport type * from \'to-remove\'\nexport const x = 1\n'
+    ],
+    [
+      'replaces the export of a name that a removed import brought in',
+      'import { Http, Plain } from \'to-remove\'\nimport { Keep } from \'keep\'\nconst local = 1\nexport { Http, Plain as P, local, Keep }\nexport { Http as default }\n',
+      '\nimport { Keep } from \'keep\'\nconst local = 1\nexport { local, Keep }; export const Http = {}, P = {}\nexport default {}\n'
+    ],
+    [
+      'replaces the export of a removed import when it is the only one, with or without a semicolon',
+      'import { X, Y } from \'to-remove\'\nexport { X };\nexport { Y }\n',
+      '\nexport const X = {}\nexport const Y = {}\n'
+    ]
+  ])('%s', (_title, input, expected) => {
+    const { code, errors } = exports(input)
 
-    expect(code).toBe('export const Http = {}, R = {}\nexport { keep } from \'keep\'\n\nexport const ns = {}\nexport default {}\nexport const D = {}, b = {}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('leaves the type-only re-exports alone and drops the ones that carry no value', () => {
-    const { code, errors } = exports('export type { T } from \'to-remove\'\nexport { type U } from \'to-remove\'\nexport type * from \'to-remove\'\nexport const x = 1\n')
-
-    expect(code).toBe('export type { T } from \'to-remove\'\n\nexport type * from \'to-remove\'\nexport const x = 1\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces the export of a name that a removed import brought in', () => {
-    const { code, errors } = exports('import { Http, Plain } from \'to-remove\'\nimport { Keep } from \'keep\'\nconst local = 1\nexport { Http, Plain as P, local, Keep }\nexport { Http as default }\n')
-
-    expect(code).toBe('\nimport { Keep } from \'keep\'\nconst local = 1\nexport { local, Keep }; export const Http = {}, P = {}\nexport default {}\n')
-    expect(errors).toEqual([])
-  })
-
-  it('replaces the export of a removed import when it is the only one, with or without a semicolon', () => {
-    const { code, errors } = exports('import { X, Y } from \'to-remove\'\nexport { X };\nexport { Y }\n')
-
-    expect(code).toBe('\nexport const X = {}\nexport const Y = {}\n')
+    expect(code).toBe(expected)
     expect(errors).toEqual([])
   })
 
