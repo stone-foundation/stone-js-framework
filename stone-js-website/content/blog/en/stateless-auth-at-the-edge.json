@@ -103,7 +103,7 @@
     },
     {
       "type": "p",
-      "text": "The same requirement can be declared on the route instead of wired as middleware: <code>@Get('/', { auth: true })</code> or <code>@Post('/', { auth: 'tasks:write' })</code>. It behaves the same, and because it is data on the route rather than a function in a list, <link to=\"/docs/extensions/openapi\">OpenAPI</link> can publish the endpoint as protected. One difference to know: the option is read by a middleware that <code>@Auth()</code> registers, so in an app that does not enable it the option is silently ignored and the route answers everyone. <code>requireAuth()</code> and <code>requireScopes()</code> fail closed there, with a <code>401</code>. The starter uses the option on <code>GET /me</code>, which answers the verified principal:"
+      "text": "The same requirement can be declared on the route instead of wired as middleware: <code>@Get('/', { auth: true })</code> or <code>@Post('/', { auth: 'tasks:write' })</code>. It behaves the same, and because it is data on the route rather than a function in a list, <link to=\"/docs/extensions/openapi\">OpenAPI</link> can publish the endpoint as protected. One difference to know: the option is read by a middleware that <code>@Auth()</code> registers, so an application that declares it without enabling the module refuses to start: a <code>SetupError</code> names the route and says to enable <code>@Auth()</code>. <code>requireAuth()</code> and <code>requireScopes()</code> do not depend on that check, and fail closed with a <code>401</code>. The starter uses the option on <code>GET /me</code>, which answers the verified principal:"
     },
     {
       "type": "code",
@@ -120,7 +120,7 @@
     },
     {
       "type": "p",
-      "text": "The claims describe the token, not your user. To map one to the other, give <code>resolveUser</code> a function. It may be async, it runs on every request that carries a valid token, and what it returns is what <code>getUser()</code> answers, so from then on read it as your own type: <code>event.getUser&lt;User&gt;()</code>. If it returns nothing the call is still authenticated, so throw an <code>AuthenticationError</code> to reject an unknown account with a <code>401</code>."
+      "text": "The claims describe the token, not your user. To map one to the other, give <code>resolveUser</code> a function. It may be async, it runs on every request that carries a valid token, and it receives the event as a second argument (<code>resolveUser(claims, event)</code>), the one your handler receives later, for what depends on the request, such as a header or an address. What it returns is what <code>getUser()</code> answers, so from then on read it as your own type: <code>event.getUser&lt;User&gt;()</code>. If it returns nothing the call is still authenticated, so throw an <code>AuthenticationError</code> to reject an unknown account with a <code>401</code>."
     },
     {
       "type": "code",
@@ -188,7 +188,7 @@
     },
     {
       "type": "p",
-      "text": "A route becomes an agent tool when it says so, and it keeps its <code>auth</code>: an anonymous or under-scoped agent gets a tool error it can read, not a crash."
+      "text": "A route becomes an agent tool when it says so, and it keeps its <code>auth</code>: an anonymous or under-scoped agent gets a tool error it can read, not a crash. <code>tools/list</code> goes further: it shows a caller only the tools its credentials reach, so an anonymous agent does not see the <code>auth</code> tools at all."
     },
     {
       "type": "code",
