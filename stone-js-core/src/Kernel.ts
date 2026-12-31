@@ -61,6 +61,20 @@ export interface KernelOptions {
 }
 
 /**
+ * What one event has been through already, kept for that event only.
+ *
+ * An event reaches the end of the pipeline having been answered once at the handler, so the kernel
+ * must know which responses it already resolved and which errors it already gave to the error
+ * handlers: it announces each of them once.
+ */
+interface EventScope {
+  /** The errors already routed to the error handlers during this event (anything can be thrown). */
+  routedErrors: Set<unknown>
+  /** The responses the platform's resolver already produced during this event. */
+  resolvedResponses: WeakSet<object>
+}
+
+/**
  * Class representing a Kernel.
  *
  * The Kernel class is responsible for managing the main lifecycle of the application, including middleware
@@ -74,8 +88,8 @@ export class Kernel<
   OutgoingResponseType extends OutgoingResponse
 > implements ILifecycleAdapterEventHandler<IncomingEventType, OutgoingResponseType> {
   private readonly container: Container
-  private readonly blueprint: IBlueprint
   private readonly eventEmitter: EventEmitter
+  private readonly processBlueprint: IBlueprint
   private readonly providers: Set<IServiceProvider>
   private readonly registeredProviders: Set<IServiceProvider>
   private readonly bootedProviders: Map<IServiceProvider, Promise<void>>
@@ -83,6 +97,7 @@ export class Kernel<
   private readonly middleware: Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
   private readonly resolvedErrorHandlers: Record<string, IErrorHandler<IncomingEventType, OutgoingResponseType>>
 
+  private blueprint: IBlueprint
   private resolvedEventHandler?: IEventHandler<IncomingEventType, OutgoingResponseType>
 
   /**
@@ -108,6 +123,7 @@ export class Kernel<
 
     this.providers = new Set()
     this.blueprint = blueprint
+    this.processBlueprint = blueprint
     this.container = container
     this.resolvedErrorHandlers = {}
     this.eventEmitter = eventEmitter
@@ -124,6 +140,7 @@ export class Kernel<
    * Note: Execution order is important here, never change it.
    */
   public async onInit (): Promise<void> {
+    this.isolateLiveConfigurations()
     this.registerBaseBindings()
 
     await this.runLiveConfigurations()
@@ -181,17 +198,19 @@ export class Kernel<
 
     await this.executeHooks('onEvent')
 
+    const scope: EventScope = { routedErrors: new Set(), resolvedResponses: new WeakSet() }
+
     try {
       const response = await Pipeline
         .create(this.makePipelineOptions())
         .send(event)
         .through(...this.middleware)
-        .then(async (ev) => await this.handleEvent(ev))
+        .then(async (ev) => await this.handleEvent(ev, scope))
       // We also need to prepare the response here
       // because the middleware might return a non-prepared response instance.
-      return await this.prepareResponse(event, response)
+      return await this.prepareResponse(event, response, scope)
     } catch (error: any) {
-      return await this.handleError(error, event)
+      return await this.handleError(error, event, scope)
     }
   }
 
@@ -199,36 +218,45 @@ export class Kernel<
    * Handle the event.
    *
    * @param event - The incoming event.
+   * @param scope - What this event has been through already.
    * @returns The outgoing response.
    */
-  private async handleEvent (event: IncomingEventType): Promise<OutgoingResponseType> {
+  private async handleEvent (event: IncomingEventType, scope: EventScope): Promise<OutgoingResponseType> {
     await this.executeHooks('onExecutingEventHandler')
 
     try {
       const response = await this.resolveEventHandler().handle(event)
       // We need to prepare the response here
       // because the response middleware might need a prepared response.
-      return await this.prepareResponse(event, response)
+      return await this.prepareResponse(event, response, scope)
     } catch (error: any) {
-      return await this.handleError(error, event)
+      return await this.handleError(error, event, scope)
     }
   }
 
   /**
    * Handle error.
    *
+   * An error is given to the error handlers once. It is caught where it was thrown, and again where
+   * the pipeline catches what the first catch could not answer (no handler for it, or a handler that
+   * threw it back): the second time it is not announced again, it goes on to the adapter as it is.
+   *
    * @param error - The error to handle.
    * @param event - The incoming event.
+   * @param scope - What this event has been through already.
    * @returns The outgoing response.
    */
-  private async handleError (error: Error, event: IncomingEventType): Promise<OutgoingResponseType> {
+  private async handleError (error: Error, event: IncomingEventType, scope: EventScope): Promise<OutgoingResponseType> {
+    if (scope.routedErrors.has(error)) { throw error }
+    scope.routedErrors.add(error)
+
     this.container.instance('error', error)
 
     await this.executeHooks('onExecutingErrorHandler')
 
     const response = await this.resolveErrorHandler(error).handle(error, event)
 
-    return await this.prepareResponse(event, response)
+    return await this.prepareResponse(event, response, scope)
   }
 
   /**
@@ -236,10 +264,11 @@ export class Kernel<
    *
    * @param event - The Kernel event.
    * @param response - The response to prepare.
+   * @param scope - What this event has been through already.
    * @returns The prepared response.
    */
-  private async prepareResponse (event: IncomingEventType, response: unknown): Promise<OutgoingResponseType> {
-    const validatedResponse = await this.validateAndResolveResponse(response)
+  private async prepareResponse (event: IncomingEventType, response: unknown, scope: EventScope): Promise<OutgoingResponseType> {
+    const validatedResponse = await this.validateAndResolveResponse(response, scope)
 
     if (validatedResponse.isPrepared) { return validatedResponse }
 
@@ -252,6 +281,7 @@ export class Kernel<
     await this.executeHooks('onResponsePrepared')
 
     this.container.instance('response', preparedResponse)
+    scope.resolvedResponses.add(preparedResponse)
 
     return preparedResponse
   }
@@ -465,11 +495,25 @@ export class Kernel<
    * Validate and resolve the response.
    *
    * @param returnedValue - The returned value that might be a response.
+   * @param scope - What this event has been through already.
    * @returns The validated and resolved response.
    * @throws InitializationError if the response is invalid or undefined.
    */
-  private async validateAndResolveResponse (returnedValue: unknown): Promise<OutgoingResponseType> {
-    const responseResolver = this.blueprint.get<ResponseResolver<OutgoingResponseType>>('stone.kernel.responseResolver')
+  private async validateAndResolveResponse (
+    returnedValue: unknown,
+    scope: EventScope = { routedErrors: new Set(), resolvedResponses: new WeakSet() }
+  ): Promise<OutgoingResponseType> {
+    const resolver = this.blueprint.get<ResponseResolver<OutgoingResponseType>>('stone.kernel.responseResolver')
+    // What the resolver answers is what the platform wants: it is remembered, so the end of the
+    // pipeline does not translate it a second time (the default resolver answers with the base
+    // response, which would otherwise be taken for one a module built and translated again).
+    const responseResolver = isEmpty(resolver)
+      ? resolver
+      : async (options: ResponseResolverOptions): Promise<OutgoingResponseType> => {
+        const resolved = await resolver(options)
+        scope.resolvedResponses.add(resolved)
+        return resolved
+      }
 
     // Important: Never change this type guard
     // It is used to check if the response is null or undefined
@@ -488,10 +532,12 @@ export class Kernel<
       // The kernel stays platform-agnostic: it wraps a bare value as `content` and lets the
       // platform's responseResolver assign the default status (HTTP defaults to 200, a CLI
       // adapter to its own exit code). No HTTP semantics are baked into the core here.
+      // A status code of `0` is a status code (the console platform answers with an exit code, and a
+      // success exits with 0): only the absence of one, or a value that is not one, makes it content.
       const options = (
-        isEmpty(valueOptions?.statusCode)
-          ? { content: returnedValue }
-          : returnedValue
+        valueOptions?.statusCode === 0 || isNotEmpty(valueOptions?.statusCode)
+          ? returnedValue
+          : { content: returnedValue }
       ) as ResponseResolverOptions
       return await responseResolver(options)
     }
@@ -501,7 +547,7 @@ export class Kernel<
     // to an adapter fails where it writes, with an error about a chunk that names nothing. Its options
     // go through the platform's resolver instead, which is the same translation a bare value gets.
     // A platform subclass is already what the adapter wants and passes through untouched.
-    if (returnedValue.constructor === OutgoingResponse && !isEmpty(responseResolver)) {
+    if (returnedValue.constructor === OutgoingResponse && !scope.resolvedResponses.has(returnedValue) && !isEmpty(responseResolver)) {
       const options: ResponseResolverOptions = {
         content: returnedValue.content,
         statusCode: returnedValue.statusCode,
@@ -514,8 +560,28 @@ export class Kernel<
   }
 
   /**
+   * Give the event its own Blueprint when the application declares live configurations.
+   *
+   * A live configuration runs for each event and writes what it needs for that event. The Blueprint
+   * of the process is shared by every event, so writing on it would carry a key set while answering
+   * one event over to the next, and append to a list once more for each event for as long as the
+   * process lives. The live configurations work on a copy instead: the container binds that copy,
+   * so every provider and handler of the event reads it, and the Blueprint of the process stays as it
+   * was built. Without a live configuration there is nothing to isolate and nothing is copied.
+   *
+   * @private
+   */
+  private isolateLiveConfigurations (): void {
+    const liveConfigurations = this.processBlueprint.get<MixedConfiguration[]>('stone.liveConfigurations', [])
+
+    this.blueprint = liveConfigurations.length > 0
+      ? Config.create(this.processBlueprint.all() as Record<PropertyKey, unknown>)
+      : this.processBlueprint
+  }
+
+  /**
    * Run live configurations.
-   * Live configurations are loaded at each request.
+   * Live configurations are loaded at each request, on the Blueprint of that request.
    */
   private async runLiveConfigurations (): Promise<void> {
     const liveConfigurations = this.blueprint.get<MixedConfiguration[]>('stone.liveConfigurations', [])

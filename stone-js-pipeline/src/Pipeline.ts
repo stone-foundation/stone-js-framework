@@ -131,9 +131,8 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    *
    * Applies the default priority only when a pipe does not specify one (an explicit
    * `priority: undefined` no longer silently overrides the default), dedupes by module
-   * (last occurrence wins — override semantics), then orders by priority. Order semantics
-   * are preserved from prior versions: higher priority runs first, and for equal priorities
-   * the last-registered pipe runs first.
+   * (last occurrence wins — override semantics), then orders by priority: the lower number
+   * runs first, and pipes with the same priority run in the order they were registered.
    *
    * @returns The sorted meta pipes.
    */

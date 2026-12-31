@@ -15,6 +15,7 @@ import {
 } from '../declarations'
 import { isEmpty, isNotEmpty } from '../utils'
 import { NextPipe } from '@stone-js/pipeline'
+import { SetupError } from '../errors/SetupError'
 import { StoneBlueprint } from '../options/StoneBlueprint'
 
 /**
@@ -89,6 +90,16 @@ export function defineAdapterErrorHandler<
   module: AdapterErrorHandlerType<RawEventType, RawResponseType, ExecutionContextType>,
   options: AdapterErrorHandlerOptions & { isFactory?: boolean, isClass?: boolean }
 ): Partial<StoneBlueprint> {
+  const names = [options?.error].flat()
+
+  // Refused where it is defined, on any platform: a handler that names no error stands for none.
+  if (names.length === 0 || names.some((name) => typeof name !== 'string' || name.length === 0)) {
+    throw new SetupError(
+      'defineAdapterErrorHandler() names no error to handle. ' +
+      "Say which one: { error: 'MyError' }, a list of names, or 'default' for the handler of every other error."
+    )
+  }
+
   const AdapterErrorHandlerMiddleware = async (
     context: BlueprintContext<IBlueprint, ClassType>,
     next: NextPipe<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
@@ -96,7 +107,7 @@ export function defineAdapterErrorHandler<
     const blueprint = await next(context)
 
     if (isMatchedAdapter(blueprint, options.platform, options.adapterAlias)) {
-      for (const error of new Array(options.error).flat()) {
+      for (const error of names) {
         blueprint.set(`stone.adapter.errorHandlers.${error}`, {
           ...options,
           error,

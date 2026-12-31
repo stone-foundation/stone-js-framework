@@ -29,7 +29,10 @@ export interface FileSystem {
   /** Write `content` to `path`, creating parent directories/prefixes as needed (overwrites). */
   put: (path: string, content: Buffer | string) => Promise<void>
 
-  /** Delete `path`. Resolves to whether something was actually deleted. */
+  /**
+   * Delete `path`. Resolves to whether something was actually deleted.
+   * Rejects a path that is the root of the disk itself (`.`, `''`, `./`): the root is the disk, not a file on it.
+   */
   delete: (path: string) => Promise<boolean>
 
   /** Copy `source` to `destination` within the disk. */

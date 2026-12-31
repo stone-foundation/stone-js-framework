@@ -118,8 +118,8 @@ Finally, create an instance of the `Container` class and use it to manage these 
 ```typescript
 import { Container } from '@stone-js/service-container';
 
-// Create a container instance
-const container = new Container();
+// Create a container instance (the constructor is protected: use `create()`)
+const container = Container.create();
 
 // Auto-register components
 container
@@ -190,15 +190,17 @@ The `autoBinding` method in the service container simplifies the process of bind
 
 #### Implicit Auto Binding
 
-Implicit auto binding allows you to automatically register and bind a class to the container using the class's own name. This approach simplifies dependency management by using the class name as the key for resolution.
+Implicit auto binding allows you to automatically register and bind a class to the container with the class itself as the key. This approach simplifies dependency management: nothing else has to be named.
 
 ```typescript
-// Auto binding Logger
+// Auto binding Logger: the class is the key
 container.autoBinding(Logger);
 
-// Resolve Logger (it will be registered implicitly if not found)
-const logger = container.make('Logger'); // Prefer to use a string key for clarity.
+// Resolve Logger by its class
+const logger = container.make(Logger);
 ```
+
+The key is the class, not the string `'Logger'` (a class name does not survive minification). To resolve it by a name, give it an alias: `container.alias(Logger, 'logger')`, then `container.make('logger')`.
 
 #### Explicit Auto Binding
 
@@ -272,12 +274,14 @@ const logger = loggerFactory();
 This method checks if the dependency is already bound in the container. If it is, the dependency is resolved. If not, the method binds the dependency and then resolves it. This ensures that dependencies are always available when needed, without redundant bindings.
 
 ```typescript
-// Assuming Logger is a class that we want to ensure is bound and resolved
-container.resolve('Logger', true);
+// Logger is a class that we want to ensure is bound (as a singleton) and resolved
+const logger = container.resolve(Logger, true);
 
-// Resolve the logger instance
-const logger = container.make('Logger');
+// It is bound now: the same instance every time
+container.make(Logger) === logger; // true
 ```
+
+The second argument says how to bind it when it is not bound yet (`true`: a singleton, `false`: a new instance each time). A value that is already bound is resolved as it is.
 
 ### Using Aliases
 
@@ -285,12 +289,16 @@ Aliases allow you to reference bindings by alternative names.
 
 #### Setting Aliases
 
-To set an alias for a binding:
+To set an alias for a binding (the binding must exist):
 
 ```typescript
+container.autoBinding(Logger);
+
 // Set an alias for Logger
 container.alias(Logger, ['logger', 'logging', 'log']);
 ```
+
+An alias is another name for a binding, it never replaces one. Setting the same alias for the same binding again is harmless; an alias that is already the name of another binding, or the alias of another key, throws a `ContainerError`.
 
 #### Retrieving Aliases
 

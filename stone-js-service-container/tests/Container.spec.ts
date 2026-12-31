@@ -210,13 +210,14 @@ describe('Container', () => {
     /* eslint-disable-next-line @typescript-eslint/no-extraneous-class */
     class TestService {}
     container.autoBinding('arrow', () => 'Jane')
-    container.autoBinding('name', 'Jonh', false, 'testAlias')
+    container.autoBinding('name', 'Jonh', false, 'nameAlias')
     container.autoBinding('testService', TestService, false, 'testAlias')
 
     const instance = container.make('testService')
     expect(instance).toBeInstanceOf(TestService)
     expect(container.make('arrow')).toBe('Jane')
     expect(container.make('name')).toBe('Jonh')
+    expect(container.make('nameAlias')).toBe('Jonh')
     expect(container.isAlias('testAlias')).toBe(true)
     expect(container.make('testAlias')).toEqual(instance)
   })

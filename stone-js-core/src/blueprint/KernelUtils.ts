@@ -40,6 +40,7 @@ import {
 } from '../declarations'
 import { Event } from '../events/Event'
 import { isClassConstructor } from '../utils'
+import { SetupError } from '../errors/SetupError'
 import { IncomingEvent } from '../events/IncomingEvent'
 import { StoneBlueprint } from '../options/StoneBlueprint'
 import { OutgoingResponse } from '../events/OutgoingResponse'
@@ -94,8 +95,19 @@ export function defineErrorHandler<U extends IncomingEvent = IncomingEvent, V = 
   module: ErrorHandlerType<U, V>,
   options: ErrorHandlerOptions & { isFactory?: boolean, isClass?: boolean }
 ): Partial<StoneBlueprint<U>> {
+  const names = [options?.error].flat()
+
+  // A handler that names no error stands for none: it would be registered under the key `undefined`
+  // and the errors it was written for would go to the default handler. Refuse it where it is defined.
+  if (names.length === 0 || names.some((name) => typeof name !== 'string' || name.length === 0)) {
+    throw new SetupError(
+      'defineErrorHandler() names no error to handle. ' +
+      "Say which one: { error: 'MyError' }, a list of names, or 'default' for the handler of every other error."
+    )
+  }
+
   const errorHandlers = Object.fromEntries(
-    [options.error].flat().map((errorName) => [
+    names.map((errorName) => [
       errorName,
       {
         module,
