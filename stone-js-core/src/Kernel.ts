@@ -488,10 +488,12 @@ export class Kernel<
       // The kernel stays platform-agnostic: it wraps a bare value as `content` and lets the
       // platform's responseResolver assign the default status (HTTP defaults to 200, a CLI
       // adapter to its own exit code). No HTTP semantics are baked into the core here.
+      // A status code of `0` is a status code (the console platform answers with an exit code, and a
+      // success exits with 0): only the absence of one, or a value that is not one, makes it content.
       const options = (
-        isEmpty(valueOptions?.statusCode)
-          ? { content: returnedValue }
-          : returnedValue
+        valueOptions?.statusCode === 0 || isNotEmpty(valueOptions?.statusCode)
+          ? returnedValue
+          : { content: returnedValue }
       ) as ResponseResolverOptions
       return await responseResolver(options)
     }
