@@ -128,6 +128,25 @@ const endOfLine = (source: string, from: number): number => {
 }
 
 /**
+ * The end of the comment that opens at a position, if one does.
+ *
+ * @param source - The file's text.
+ * @param index - Where to look.
+ * @returns The index just after the comment: the end of the line for a line comment, the closing
+ * delimiter for a block comment, or the end of the text for a block that is never closed. Undefined
+ * when no comment opens at the position.
+ */
+const commentEndAt = (source: string, index: number): number | undefined => {
+  if (source[index] !== '/') return undefined
+  if (source[index + 1] === '/') return endOfLine(source, index)
+  if (source[index + 1] !== '*') return undefined
+
+  const close = source.indexOf('*/', index + 2)
+
+  return close === -1 ? source.length : close + 2
+}
+
+/**
  * Finds the comments in the parts of a file that are not already known to be something else.
  *
  * Once strings, templates, regular expressions and JSX text are set aside, a `//` or a `/*` that is
@@ -150,17 +169,12 @@ const findComments = (source: string, skipped: Array<[number, number]>): Array<[
 
     if (skip < skipped.length && skipped[skip][0] <= index) {
       index = skipped[skip][1]
-    } else if (source[index] === '/' && source[index + 1] === '/') {
-      const end = endOfLine(source, index)
-      comments.push([index, end])
-      index = end
-    } else if (source[index] === '/' && source[index + 1] === '*') {
-      const close = source.indexOf('*/', index + 2)
-      const end = close === -1 ? source.length : close + 2
-      comments.push([index, end])
-      index = end
     } else {
-      index++
+      const end = commentEndAt(source, index)
+
+      if (end !== undefined) comments.push([index, end])
+
+      index = end ?? index + 1
     }
   }
 

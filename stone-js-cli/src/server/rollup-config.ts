@@ -168,9 +168,11 @@ function lazyPackagesFirst (): Plugin {
 
       if (bundled.length === 0) { return null }
 
+      const imports = bundled.map((name) => `import ${JSON.stringify(name)};`).join('\n')
+
       // Appended, not prepended: an import declaration is hoisted wherever it sits, and every
       // line and column of the module keeps its position.
-      return { code: `${code}\n${bundled.map((name) => `import ${JSON.stringify(name)};`).join('\n')}\n`, map: null }
+      return { code: `${code}\n${imports}\n`, map: null }
     }
   }
 }
