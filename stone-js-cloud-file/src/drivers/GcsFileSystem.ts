@@ -258,6 +258,12 @@ export class GcsFileSystem implements FileSystem, SignedUrlCapable {
    */
   private key (path: string): string {
     const clean = String(path).replace(/^\/+/, '')
+    // The store never resolves a key, so `..` would be kept as written, and whatever reads the key
+    // after the store (a CDN, a proxy, a listing) may resolve it and leave the root. A disk's root is
+    // a confinement (see the `FileSystem` contract), so a `..` segment is refused, as is a NUL byte.
+    if (clean.includes('\0') || clean.split('/').includes('..')) {
+      throw new CloudFileError(`Path ${JSON.stringify(path)} is not allowed: it leaves the storage root, or holds a NUL byte.`)
+    }
     return this.prefix.length > 0 ? `${this.prefix}/${clean}` : clean
   }
 

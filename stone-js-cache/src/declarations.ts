@@ -74,7 +74,11 @@ export interface StoreConfig {
   name: string
   /** Which driver backs this store. */
   driver: CacheDriver
-  /** A key prefix/namespace applied to every key in this store. */
+  /**
+   * A key prefix/namespace applied to every key in this store. The Redis driver joins it to the key
+   * with `:` and defaults to `cache` (an empty prefix counts as none), so `clear()` removes the
+   * keys the store wrote and never the rest of a shared database.
+   */
   prefix?: string
   /** Default TTL (seconds) applied when a write specifies none. */
   ttl?: number
@@ -99,7 +103,7 @@ export type CacheKeyOption = string | ((...args: any[]) => string)
 
 /** Options for the `@Cacheable` method decorator. */
 export interface CacheableOptions {
-  /** The cache key (defaults to `Class.method:<hash(args)>`). */
+  /** The cache key (defaults to `Class.method:<fingerprint(args)>`). */
   key?: CacheKeyOption
   /** Time to live, in seconds. */
   ttl?: number
@@ -111,7 +115,7 @@ export interface CacheableOptions {
 
 /** Options for the `@CacheEvict` method decorator. */
 export interface CacheEvictOptions {
-  /** The key to delete (defaults to `Class.method:<hash(args)>`). Ignored when `tags`/`all` are set. */
+  /** The key to delete (defaults to `Class.method:<fingerprint(args)>`). Ignored when `tags`/`all` are set. */
   key?: CacheKeyOption
   /** Invalidate these tags instead of a single key. */
   tags?: string[]
@@ -123,7 +127,7 @@ export interface CacheEvictOptions {
 
 /** Options for the `@CachePut` method decorator. */
 export interface CachePutOptions {
-  /** The key to write (defaults to `Class.method:<hash(args)>`). */
+  /** The key to write (defaults to `Class.method:<fingerprint(args)>`). */
   key?: CacheKeyOption
   /** Time to live, in seconds. */
   ttl?: number

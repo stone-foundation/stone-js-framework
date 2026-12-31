@@ -49,6 +49,8 @@ import { CloudFile } from '@stone-js/cloud-file'
 export class Application {}
 ```
 
+`@CloudFile()` with no argument enables the module with its default, the `local` disk, exactly as registering `cloudFileBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-disk via `stone.filesystem`:
 
 ```ts
@@ -86,6 +88,8 @@ export class UploadService {
   async save (path: string, bytes: string | Buffer) { await this.fileSystem.put(path, bytes) }
 }
 ```
+
+A disk's `root` makes it a confined view of the bucket: `{ name: 'acme', driver: 's3', bucket: 'shared', root: 'tenants/acme' }` reads and writes only under `tenants/acme/`, so one bucket can serve several tenants. A path that would leave the root, one with a `..` segment (`../other/secret.txt`) or a NUL byte, is refused with a `CloudFileError` before the store is asked for anything, so a path taken from a request cannot reach another tenant's objects.
 
 ## Signed URLs (direct-to-cloud upload)
 

@@ -41,6 +41,8 @@ import { Queue } from '@stone-js/queue'
 export class Application {}
 ```
 
+`@Queue()` with no argument enables the module with its defaults, an in-memory connection, exactly as registering `queueBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-connection via `stone.queue`:
 
 ```ts
@@ -127,6 +129,8 @@ export class Consumer {
 ```
 
 The worker reserves each job, runs its handler, and acknowledges it; on failure it retries with linear backoff up to `maxAttempts`, then dead-letters.
+
+When the store itself fails (a Redis that restarts, a dropped connection) the worker does not stop: it logs the error, waits (the `sleep` interval, doubling for every failure in a row, at most 30 seconds) and asks again. Only `worker.stop()` ends `run()`, and it cuts a wait short.
 
 ## Drivers
 

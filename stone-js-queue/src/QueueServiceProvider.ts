@@ -6,7 +6,7 @@ import { RedisQueue } from './drivers/RedisQueue'
 import { QueueError } from './errors/QueueError'
 import { ON_JOB_KEY } from './decorators/OnJob'
 import { collectKeyHandlers } from '@stone-js/router'
-import { ClassType, IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
+import { ClassType, IBlueprint, IContainer, ILogger, IServiceProvider, Promiseable } from '@stone-js/core'
 import { QueueConfig, ConnectionConfig, JobHandlerMeta, JobHandlerType, QueueConnectionFactory } from './declarations'
 
 /**
@@ -58,8 +58,13 @@ export class QueueServiceProvider implements IServiceProvider {
       .instanceIf(JobRegistry, registry)
       .alias(JobRegistry, ['jobRegistry'])
       .singletonIf('queue', () => manager.connection())
-      .singletonIf(Worker, () => Worker.create(manager, registry))
+      .singletonIf(Worker, () => Worker.create(manager, registry, this.logger()))
       .alias(Worker, ['worker'])
+  }
+
+  /** The logger, when one is bound. */
+  private logger (): ILogger | undefined {
+    return this.container.has('logger') ? this.container.make<ILogger>('logger') : undefined
   }
 
   /**

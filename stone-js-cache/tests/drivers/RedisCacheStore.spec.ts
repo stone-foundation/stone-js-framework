@@ -67,8 +67,9 @@ describe('RedisCacheStore', () => {
     expect(h.client.set).toHaveBeenCalledWith('app:k', '{"a":1}', 'EX', 60)
     expect(h.client.sadd).toHaveBeenCalledWith('app:tag:t', 'app:k')
 
+    // No prefix configured: the module's own, never bare keys that clear() could not tell from a neighbour's.
     await store().set('k', 1)
-    expect(h.client.set).toHaveBeenLastCalledWith('k', '1')
+    expect(h.client.set).toHaveBeenLastCalledWith('cache:k', '1')
   })
 
   it('has / delete map to exists / del', async () => {
@@ -94,18 +95,18 @@ describe('RedisCacheStore', () => {
     h.client.get.mockResolvedValue('"v"')
     h.client.del.mockResolvedValue(1)
     expect(await store().pull('k')).toBe('v')
-    expect(h.client.del).toHaveBeenCalledWith('k')
+    expect(h.client.del).toHaveBeenCalledWith('cache:k')
   })
 
   it('add uses NX and reports success, wiring tags only on success', async () => {
     h.client.set.mockResolvedValueOnce('OK')
     expect(await store().add('k', 1, { ttl: 30, tags: ['t'] })).toBe(true)
-    expect(h.client.set).toHaveBeenCalledWith('k', '1', 'EX', 30, 'NX')
+    expect(h.client.set).toHaveBeenCalledWith('cache:k', '1', 'EX', 30, 'NX')
     expect(h.client.sadd).toHaveBeenCalled()
 
     h.client.set.mockResolvedValueOnce('OK')
     expect(await store().add('k', 1)).toBe(true) // success, no tags → tag loop skipped
-    expect(h.client.set).toHaveBeenLastCalledWith('k', '1', 'NX')
+    expect(h.client.set).toHaveBeenLastCalledWith('cache:k', '1', 'NX')
 
     h.client.set.mockResolvedValueOnce(null)
     expect(await store().add('k', 1)).toBe(false)

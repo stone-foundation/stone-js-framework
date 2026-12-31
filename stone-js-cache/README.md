@@ -41,6 +41,8 @@ import { Cache } from '@stone-js/cache'
 export class Application {}
 ```
 
+`@Cache()` with no argument enables the module with its defaults, an in-memory store, exactly as registering `cacheBlueprint` does; the `driver` is only needed to choose another one.
+
 Imperative / multi-store via `stone.cache`:
 
 ```ts
@@ -82,6 +84,16 @@ export class ReportService {
 ```
 
 `get` · `set(key, value, { ttl, tags })` · `has` · `delete` · `clear` · `pull` · `add` · `increment`/`decrement` · `remember(key, factory, { ttl, tags })` · `invalidateTags([...])`.
+
+## Keys, and the Redis prefix
+
+The Redis store writes every key under a prefix, `cache` unless you set `prefix` (`cache:<key>`, and an empty
+`prefix` counts as none). `clear()` and `@CacheEvict({ all: true })` remove that prefix and nothing else, so a
+Redis shared with sessions, a queue or another application keeps its own keys. Give each application its own
+`prefix`.
+
+The default key of a decorated method is `Class.method:<fingerprint>`, where the fingerprint is the first 128 bits of
+the SHA-256 of the arguments (32 hex characters). Two different calls never share a key. Pass `key` to choose your own.
 
 ## Decorators
 

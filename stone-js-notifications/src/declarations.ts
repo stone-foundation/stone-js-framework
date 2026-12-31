@@ -261,9 +261,15 @@ export interface NoticeDeclaration {
 
 /** What one call to the notifier reports back. */
 export interface NotificationReceipt {
-  /** True when delivery was handed to a queue rather than performed here. */
+  /**
+   * True when at least one delivery was handed to a queue rather than performed here. It is never
+   * true when nothing is in the queue: a queue that refused the work, or no recipient to tell.
+   */
   queued: boolean
-  /** What each channel answered, empty when the work was queued. */
+  /**
+   * What each channel answered when the delivery was performed here, and, when it was queued, the
+   * failed outcomes of the deliveries the queue did not take. Empty when everything was queued.
+   */
   deliveries: DeliveryOutcome[]
   /** True when this occurrence had already been sent, and was dropped rather than sent again. */
   duplicate?: boolean
@@ -361,6 +367,9 @@ export interface NotificationsConfig {
   dispatch?: 'queue' | 'inline'
   /** The queue to dispatch on. Defaults to the application's default queue. */
   queue?: string
-  /** How many times a queued delivery is retried. Defaults to what the queue does. */
+  /**
+   * How many times in all a queued delivery is tried before it is given up on (the queue's
+   * `maxAttempts`). Defaults to what the queue does.
+   */
   attempts?: number
 }

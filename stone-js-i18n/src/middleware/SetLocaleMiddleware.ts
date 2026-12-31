@@ -1,7 +1,7 @@
 import { I18nManager } from '../I18nManager'
 import { negotiate, resolveLocale } from '../resolveLocale'
 import { I18nOptions, Locale, LocaleAwareEvent, LocaleResolutionOptions } from '../declarations'
-import { IBlueprint, IContainer, IncomingEvent, NextMiddleware, OutgoingResponse, type MetaMiddleware } from '@stone-js/core'
+import { IBlueprint, IContainer, IncomingEvent, ILogger, NextMiddleware, OutgoingResponse, type MetaMiddleware } from '@stone-js/core'
 
 /**
  * Duck-typed router, so i18n never imports `@stone-js/router` (stays platform-agnostic).
@@ -14,6 +14,9 @@ import { IBlueprint, IContainer, IncomingEvent, NextMiddleware, OutgoingResponse
 interface RouterLike {
   findParam: <T = string>(event: unknown, name: string, fallback?: T) => Promise<T | undefined>
 }
+
+/** How much of a locale somebody else wrote is worth putting in a log line. */
+const MAX_LOGGED = 64
 
 /**
  * A response that can announce the request headers it depends on to caches. The HTTP response of
@@ -87,7 +90,7 @@ export class SetLocaleMiddleware {
   async handle (event: IncomingEvent, next: NextMiddleware<IncomingEvent, OutgoingResponse>): Promise<OutgoingResponse> {
     const routeLocale = await this.localeFromRoute(event)
     const locale = routeLocale ??
-      resolveLocale(event as LocaleAwareEvent, this.options) ??
+      resolveLocale(event as LocaleAwareEvent, this.options, (candidate) => { this.leftOut(candidate) }) ??
       this.configuredLocale
 
     // Lazy catalogs: import the active locale before the handler renders, so there is no flash of
@@ -113,6 +116,23 @@ export class SetLocaleMiddleware {
     }
 
     return response
+  }
+
+  /**
+   * Say that a locale a caller wrote was not used because it is not a language tag.
+   *
+   * It is the caller's mistake or their probing, not the application's: `info`, never an error, and
+   * cut short because the text is whatever the caller sent.
+   *
+   * @param candidate - The text that was left out.
+   */
+  private leftOut (candidate: string): void {
+    if (!this.container.bound('logger')) { return }
+
+    this.container.make<ILogger>('logger').info(
+      '[@stone-js/i18n] a requested locale is not a valid language tag, so it was ignored: the next source, or the default locale, is used',
+      { locale: candidate.length > MAX_LOGGED ? `${candidate.slice(0, MAX_LOGGED)}…` : candidate }
+    )
   }
 
   /**
@@ -146,7 +166,7 @@ export class SetLocaleMiddleware {
       // The router does the whole dance: find, bind, read, memoized per event. Best-effort on
       // purpose, since a locale is a preference and never a reason to fail a request.
       const router = this.container.make<RouterLike>('router')
-      return negotiate(await router.findParam<string>(event, this.options.param), this.options.locales)
+      return negotiate(await router.findParam<string>(event, this.options.param), this.options.locales, (candidate) => { this.leftOut(candidate) })
     } catch {
       return undefined
     }

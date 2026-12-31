@@ -8,8 +8,11 @@ import type { FileSystem, FileSystemOptions } from '@stone-js/filesystem'
 export type CloudFileDriver = 'local' | 's3' | 'gcs' | 'azure'
 
 /**
- * A factory that builds a {@link FileSystem} driver from disk options. Registered per driver name;
- * unknown drivers can be added by the app without changing this module.
+ * A factory that builds a {@link FileSystem} driver from disk options. The module keeps one per
+ * built-in driver (`s3`, `gcs`, `azure`) and that set is closed: a disk declared under
+ * `stone.filesystem` with any other `driver` (`local` aside) is refused with a `CloudFileError` when
+ * the module registers. An application that needs its own driver registers a factory on the
+ * `StorageManager` it injects (`storage.registerFactory(name, factory)`), outside `stone.filesystem`.
  */
 export type CloudFileDriverFactory = (config: DiskConfig) => FileSystem
 

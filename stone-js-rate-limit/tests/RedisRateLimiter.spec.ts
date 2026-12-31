@@ -73,6 +73,21 @@ describe('the shared limiter', () => {
     expect(String(client.calls[0][1]).startsWith('noowow:k:')).toBe(true)
   })
 
+  it('separates a prefix from the key with a colon, whether or not the prefix ends with one', async () => {
+    // The other Redis-backed modules write `<prefix>:<key>`. A prefix that came without its colon used
+    // to run into the key (`myappk:0`), so two keys of different callers could meet.
+    const written = async (prefix?: string): Promise<string> => {
+      const client = fakeClient()
+      await RedisRateLimiter.create({ name: 'shared', client, ...(prefix === undefined ? {} : { prefix }) }).hit('k', 5, 60_000)
+      return String(client.calls[0][1]).replace(/:\d+$/, '')
+    }
+
+    expect(await written()).toBe('ratelimit:k')
+    expect(await written('noowow:')).toBe('noowow:k')
+    expect(await written('noowow')).toBe('noowow:k')
+    expect(await written('')).toBe('k')
+  })
+
   it('uses the client it was given, and opens nothing of its own', async () => {
     // A client per hit means a connection per request, which is the one thing a limiter must not add
     // to a system already under load. When one is supplied there is nothing to open at all: the
