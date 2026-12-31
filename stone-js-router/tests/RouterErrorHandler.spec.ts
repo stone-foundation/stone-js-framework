@@ -1,6 +1,6 @@
 import { RouterError } from '../src/errors/RouterError'
 import { RouterErrorHandler } from '../src/RouterErrorHandler'
-import { MethodNotAllowedError } from '../src/errors/MethodNotAllowedError'
+import { RouteMethodNotAllowedError } from '../src/errors/RouteMethodNotAllowedError'
 import { RouteNotFoundError } from '../src/errors/RouteNotFoundError'
 
 describe('RouterErrorHandler', () => {
@@ -33,7 +33,7 @@ describe('RouterErrorHandler', () => {
     expect(logger.error).not.toHaveBeenCalled()
   })
 
-  it('should handle MethodNotAllowedError and return 405 (JSON)', () => {
+  it('should handle RouteMethodNotAllowedError and return 405 (JSON)', () => {
     const logger = createLogger()
     const event = createEvent('json')
     const handler = new RouterErrorHandler({ logger })
@@ -53,7 +53,7 @@ describe('RouterErrorHandler', () => {
     const event = createEvent('html')
     const handler = new RouterErrorHandler({ logger })
 
-    const error = new MethodNotAllowedError('Wrong method', { metadata: { allowedMethods: ['GET', 'POST'] } })
+    const error = new RouteMethodNotAllowedError('Wrong method', { metadata: { allowedMethods: ['GET', 'POST'] } })
 
     const result: any = handler.handle(error, event)
 
@@ -109,7 +109,7 @@ describe('RouterErrorHandler', () => {
     // handler's table was the only place that knew the answer was 404.
     it.each([
       ['RouteNotFoundError', new RouteNotFoundError('No such route'), 404],
-      ['MethodNotAllowedError', new MethodNotAllowedError('Wrong method'), 405]
+      ['MethodNotAllowedError', new RouteMethodNotAllowedError('Wrong method'), 405]
     ])('%s carries the status the router answers for it', (_name, error, status) => {
       const handler = new RouterErrorHandler({ logger: createLogger() })
 

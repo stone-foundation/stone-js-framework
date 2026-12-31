@@ -4,7 +4,7 @@ import { IIncomingEvent } from './declarations'
 import { isObjectLikeModule } from '@stone-js/core'
 import { RouterError } from './errors/RouterError'
 import { RouteNotFoundError } from './errors/RouteNotFoundError'
-import { MethodNotAllowedError } from './errors/MethodNotAllowedError'
+import { RouteMethodNotAllowedError } from './errors/RouteMethodNotAllowedError'
 
 /**
  * Manages a collection of `Route` instances.
@@ -280,7 +280,7 @@ export class RouteCollection<
 
     // Carry the allowed methods on the error so the error handler can emit the
     // mandatory `Allow` header (RFC 7231 §6.5.5), not only a text message.
-    throw new MethodNotAllowedError(
+    throw new RouteMethodNotAllowedError(
       `Method ${String(event.method)} is not supported for ${String(event.decodedPathname)}. Supported methods: ${allow}.`,
       { metadata: { allowedMethods: methods } }
     )
