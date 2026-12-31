@@ -56,24 +56,3 @@ export const stableStringify = (value: unknown): string => {
     return item
   }) ?? ''
 }
-
-/**
- * The identity of an event that carries a URL.
- *
- * One function, so that two platforms cannot disagree about it. They did: an HTTP event keyed on the
- * pathname alone while a browser event keyed on the pathname *and* the query string, so a server
- * render of `/tasks?page=2` stored its data under `GET|/tasks` and the browser hydrating the same
- * page looked for `GET|/tasks?page=2` and found nothing. The page then refetched, silently, on every
- * URL that carried a query.
- *
- * The query is part of the identity, because `/tasks?page=2` and `/tasks?page=3` are two pages with
- * two sets of data. The origin is not: the same route served from two hosts is the same route.
- *
- * @param method - The method the event arrived with.
- * @param url - The URL the event arrived at.
- * @param extra - Anything else that narrows the identity, such as a client's own details.
- * @returns The fingerprint, base64-encoded.
- */
-export const urlFingerprint = (method: string, url: URL, extra: string[] = []): string => {
-  return toBase64([method, `${url.pathname}${url.search}`, ...extra].join('|'))
-}
