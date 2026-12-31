@@ -1,8 +1,8 @@
 import bytes from 'bytes'
 import typeIs from 'type-is'
 import { IncomingMessage } from 'node:http'
-import { getRawBody, normalizeHeaders } from '../event-normalizer'
-import { isMultipart, getCharset } from '@stone-js/http-core'
+import { getRawBody, normalizeHeaders, normalizeHttpEvent } from '../event-normalizer'
+import { isMultipart, getCharset, resolveHttpMethodOverride } from '@stone-js/http-core'
 import { IBlueprint, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { TencentScfHttpAdapterError } from '../errors/TencentScfHttpAdapterError'
 import { TencentScfHttpAdapterContext, TencentScfHttpAdapterResponseBuilder, TencentScfHttpEvent } from '../declarations'
@@ -61,18 +61,41 @@ export class BodyEventMiddleware {
 
     if (!isMultipart(this.toNodeMessage(context.rawEvent))) {
       const body = this.getBody(this.toNodeMessage(context.rawEvent), context.rawEvent)
-      const method = this.extractSpoofedMethod(body)
+      const method = this.resolveMethod(context.rawEvent, this.extractSpoofedMethod(body))
 
       context
         .incomingEventBuilder
         .add('body', body)
         // Keep the untouched payload available even after parsing (webhook signatures, etc.).
         .add('metadata', { rawBody: getRawBody(context.rawEvent) })
-        // In fullstack forms, the method is spoofed and sent as a hidden field.
+        // In fullstack forms, the method is spoofed and sent as a hidden field: only a safe, gated override.
       isNotEmpty(method) && context.incomingEventBuilder.add('method', method)
     }
 
     return await next(context)
+  }
+
+  /**
+   * The method a form asks for, when it may have it.
+   *
+   * It is decided by the one rule of the Node HTTP adapter (`resolveHttpMethodOverride`): only a `POST`
+   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application did not turn it
+   * off with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
+   * Taken as it came, a `GET` could turn itself into a `DELETE`.
+   *
+   * @param rawEvent - The raw event from the platform.
+   * @param bodyOverride - The `$method$` of the parsed body, if it has one.
+   * @returns The method to use, or undefined to keep the one the request was sent with.
+   */
+  private resolveMethod (rawEvent: TencentScfHttpEvent, bodyOverride: unknown): string | undefined {
+    const { method, headers } = normalizeHttpEvent(rawEvent)
+
+    return resolveHttpMethodOverride({
+      method,
+      headers,
+      bodyOverride,
+      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', true)
+    })
   }
 
   /**

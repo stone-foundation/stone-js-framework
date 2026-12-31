@@ -2,7 +2,7 @@ import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import { Logger } from '@stone-js/core'
-import { isMultipart, getCharset } from '@stone-js/http-core'
+import { isMultipart, getCharset, resolveHttpMethodOverride } from '@stone-js/http-core'
 import { AwsLambdaHttpAdapterContext } from '../../src/declarations'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 import { AwsLambdaHttpAdapterError } from '../../src/errors/AwsLambdaHttpAdapterError'
@@ -21,7 +21,9 @@ vi.mock('@stone-js/http-core', () => ({
   getType: vi.fn(),
   getCharset: vi.fn(),
   isMultipart: vi.fn(),
-  getHttpError: vi.fn()
+  getHttpError: vi.fn(),
+  // The rule itself is tested on real events, in tests/behavior/methodOverride.spec.ts.
+  resolveHttpMethodOverride: vi.fn()
 }))
 
 describe('BodyEventMiddleware', () => {
@@ -31,6 +33,7 @@ describe('BodyEventMiddleware', () => {
   let mockContext: AwsLambdaHttpAdapterContext
 
   beforeEach(() => {
+    vi.mocked(resolveHttpMethodOverride).mockReset()
     mockBlueprint = {
       get: vi.fn(() => ({
         limit: '100kb',
@@ -130,13 +133,16 @@ describe('BodyEventMiddleware', () => {
     vi.mocked(getCharset).mockReturnValue('utf-8')
     vi.mocked(typeIs.is).mockReturnValue('json')
 
-    mockContext.rawEvent.body = { key: 'value', $method$: 'POST' }
+    mockContext.rawEvent.body = { key: 'value', $method$: 'PUT' }
+    vi.mocked(resolveHttpMethodOverride).mockReturnValue('PUT')
 
     await middleware.handle(mockContext, next)
 
     expect(mockBlueprint.get).toHaveBeenCalledWith('stone.http.body', expect.any(Object))
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { key: 'value', $method$: 'POST' })
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'POST')
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { key: 'value', $method$: 'PUT' })
+    // The override is the one rule of `resolveHttpMethodOverride`, given what the request was sent with.
+    expect(resolveHttpMethodOverride).toHaveBeenCalledWith(expect.objectContaining({ bodyOverride: 'PUT', allowed: expect.anything() }))
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'PUT')
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 
