@@ -13,7 +13,7 @@
 [![Dependabot Status](https://img.shields.io/badge/Dependabot-enabled-brightgreen.svg)](https://github.com/stone-foundation/stone-js-framework/network/updates)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 
-> Framework-agnostic OpenAPI 3.1 for Stone.js. Derive a public contract from your Zod schemas and routes, serve it (JSON + Swagger UI), and generate typed frontend clients from it.
+> Framework-agnostic OpenAPI 3.0 for Stone.js. Derive a public contract from your Zod schemas and routes, serve it (JSON + Swagger UI), and generate typed frontend clients from it.
 
 Part of **[Stone.js](https://stonejs.dev)**, the reference implementation of the
 [Continuum Architecture](https://evens-stone.github.io/continuum-manifesto/manifesto): write your
@@ -82,12 +82,53 @@ Everything under `stone.openapi` is optional:
 | `docsPath` | `/docs` | Where the explorer is served; `false` serves the JSON only |
 | `routes` | `[]` | Routes to describe |
 | `document` | none | A pre-built document, when your app assembles its own |
-| `servers` | the requesting host | Server URLs to advertise |
+| `servers` | the origin that answered | Server URLs to advertise |
 | `swaggerUi` | `{}` | Explorer rendering options |
 
-**The advertised server URL is the host that answered**, not a value frozen at build time: the same
-artefact runs behind a local port, a load balancer and an API Gateway stage, and a hardcoded URL is
-wrong for at least two of them. Declare `servers` to override that.
+**The advertised server URL is the origin that answered**, port included, not a value frozen at build
+time: the same artefact runs behind a local port, a load balancer and an API Gateway stage, and a
+hardcoded URL is wrong for at least two of them. Declare `servers` to override that.
+
+## What the document contains, and what it does not
+
+The document is **OpenAPI 3.0.3**. A schema written for a later JSON Schema draft is said the 3.0 way
+(`nullable: true` for a `null` in a type list, `example` for `examples`, a one-value `enum` for `const`,
+boolean `exclusiveMinimum` and `exclusiveMaximum`), so the document is one a 3.0 tool accepts.
+
+It is derived from the routing table, and it contains:
+
+- one operation per route: its method, its path with `{param}` segments, and the path parameters the
+  template declares. A route with an optional segment (`/:lang?/about`) is documented on both paths.
+- the `operationId` from the route name. It is unique: when two operations carry one name (a
+  definition answering two methods, an optional segment), the first keeps it and a later one takes its
+  method as a suffix (`tasks.list.head`).
+- the request, from the route's `validation` (or `@Validate()`): body, query and headers.
+- the response, from the route's `resource` (or `@Returns()`): the schema the resource publishes,
+  under the status the route answers with. A `GET` is documented as an **array** of it when the router
+  also serves one item below it (`/tasks` next to `/tasks/:id`), because that is how a resource answers
+  a list. A list the router gives no sign of is stated with `collection: true` on the response, and a
+  path that is one thing, `/me`, stays one thing.
+- `security`, from `auth` or `authz`, with the scheme **defined** under `components.securitySchemes`
+  (an `http` `bearer` scheme, named `bearerAuth` or whatever `securityScheme` says).
+- `servers`: the origin that answered, with the port the caller used.
+
+It does not contain:
+
+- the module's own routes, `/openapi.json` and `/docs`. They are how the document is served, not part of
+  what it describes. To document one anyway, describe it under `stone.openapi.routes`.
+- the `HEAD` the router adds to every `GET`. A `HEAD` your application declared is documented.
+- a route that declares `contract: false`.
+- error responses, unless you state them under `contract`.
+- a response whose resource could not be read, or a payload whose schema could not be described. They are
+  reported on the console (or on standard error from the command) rather than dropped silently.
+- a schema from a validation library that has no JSON Schema conversion available to this module, Valibot
+  for one. It is published as a placeholder, `{ description, 'x-stone-unconverted': 'valibot' }`: a valid
+  schema that says it was not described, which is not the same as "accepts anything". A library that
+  answers Standard JSON Schema (`~standard.jsonSchema`) is converted through it.
+- a security scheme other than bearer. A requirement you wrote by hand naming a scheme nothing defines
+  is reported.
+- the status a route answers with when it declares no `resource`: such a route is documented as a plain
+  `200 OK`. State the status under `contract.responses`.
 
 ## Documentation
 

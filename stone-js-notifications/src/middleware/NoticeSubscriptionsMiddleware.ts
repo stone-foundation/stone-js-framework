@@ -1,5 +1,6 @@
 import { NoticeDeclaration, NotificationsConfig } from '../declarations'
-import { BlueprintContext, IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
+import { NotificationConfigurationError } from '../errors/NotificationError'
+import { BlueprintContext, ClassType, IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 
 /** The shape a resolved notifier answers, duck-typed so this file imports no service. */
 interface NotifierLike {
@@ -17,13 +18,24 @@ interface NotifierLike {
  * A middleware rather than a static entry, because the notices are only known once everything has
  * been collected: `@Notice` contributes them, and so does configuration, and both are read here.
  *
- * The entry is a plain object of the shape the key router already accepts, so nothing here depends on
- * `@stone-js/router`. The handler is the **factory** form, which receives the container, so the
- * closure carries only the notice's name and the notifier is resolved for the event that arrives.
+ * The entry is a plain object of the shape the key router already accepts, so nothing here depends
+ * on `@stone-js/router`. It is a key route (`stone.keyRouting.definitions`) whose handler is a class
+ * the router resolves from the container, so that class is a service, declared on `stone.services`
+ * with a prefixed alias, like any class this module asks the container to build. The router builds
+ * its handlers when its provider registers, and `notifier` is a service too, so it is bound by then
+ * whichever provider is listed first.
+ *
+ * **An event reaches one notice.** The key router keeps one handler per key and the last one
+ * registered replaces the others, so two notices naming the same event used to boot and let only the
+ * second one run, without a word. That is a mistake in the configuration, and it is refused here,
+ * at startup, with the event and both notices named. Telling several people, or through several
+ * channels, is one notice: `recipients(event)` can answer several people, and `notify` a body per
+ * channel.
  *
  * @param context - The blueprint context.
  * @param next - The next blueprint middleware.
  * @returns The blueprint.
+ * @throws {NotificationConfigurationError} When two different notices name the same event.
  */
 export const NoticeSubscriptionsMiddleware = async (
   context: BlueprintContext<IBlueprint>,
@@ -35,26 +47,98 @@ export const NoticeSubscriptionsMiddleware = async (
 
   if (subscribed.length === 0) { return blueprint }
 
-  blueprint.add('stone.keyRouting.handlers', subscribed.map(handlerFor))
+  refuseSharedEvents(subscribed)
+
+  const subscriptions = subscribed.map((notice) => ({ notice, module: subscriptionTo(notice) }))
+
+  blueprint.add('stone.services', subscriptions.map(({ notice, module }) => ({
+    module,
+    isClass: true,
+    alias: [`noticeSubscription:${notice.name}`]
+  })))
+
+  blueprint.add('stone.keyRouting.definitions', subscriptions.map(({ notice, module }) => ({
+    key: notice.on,
+    module,
+    isClass: true,
+    action: 'handle'
+  })))
 
   return blueprint
 }
 
 /**
- * One key-router handler, for one notice.
+ * Refuse an event that two different notices name.
+ *
+ * The same notice declared twice, for instance by its decorator and again by configuration, is one
+ * notice and is let through: what is refused is two notices competing for one key.
+ *
+ * @param notices - The notices that named an event.
+ * @throws {NotificationConfigurationError} Naming the event and every notice that claims it.
+ */
+function refuseSharedEvents (notices: NoticeDeclaration[]): void {
+  const byEvent = new Map<string, NoticeDeclaration[]>()
+
+  for (const notice of notices) {
+    const claiming = byEvent.get(notice.on as string) ?? []
+    const known = claiming.some((other) => other.name === notice.name && other.module === notice.module)
+
+    byEvent.set(notice.on as string, known ? claiming : [...claiming, notice])
+  }
+
+  for (const [event, claiming] of byEvent) {
+    if (claiming.length < 2) { continue }
+
+    throw new NotificationConfigurationError(
+      `${claiming.length} notices react to the event '${event}': ${claiming.map(describe).join(', ')}. ` +
+      'An event reaches one notice: the key router keeps one handler per key, so the last one registered ' +
+      'would replace the others and the others would never run. To tell several people, or to use ' +
+      'several channels, say it in one notice: `recipients(event)` can answer several people and ' +
+      '`notify(event, { recipient })` a body per channel. Otherwise give each notice its own event.'
+    )
+  }
+}
+
+/**
+ * How a notice is named in an error: by its name, and by its class when it has one.
  *
  * @param notice - What was declared.
- * @returns The handler entry.
+ * @returns A short description.
  */
-function handlerFor (notice: NoticeDeclaration): Record<string, unknown> {
-  return {
-    key: notice.on,
-    isFactory: true,
-    action: 'handle',
-    module: (container: { make: (key: string) => NotifierLike }) => ({
-      handle: async (event: unknown) => await container.make('notifier').deliverNotice(notice.name, event)
-    })
+function describe (notice: NoticeDeclaration): string {
+  const module = notice.module
+  const className = typeof module === 'function' && module.name.length > 0 ? ` (${module.name})` : ''
+
+  return `'${notice.name}'${className}`
+}
+
+/**
+ * The class that carries one notice's event to the notifier.
+ *
+ * One class per notice, because the key router hands a handler the event and not the key it was
+ * routed by, so the notice's name can only live in the handler. It holds nothing else, and nothing
+ * between events: the notifier is the one the container built for the event that arrives.
+ *
+ * @param notice - What was declared.
+ * @returns The subscription's class.
+ */
+function subscriptionTo (notice: NoticeDeclaration): ClassType {
+  const Subscription = class {
+    private readonly notifier: NotifierLike
+
+    constructor ({ notifier }: { notifier: NotifierLike }) {
+      this.notifier = notifier
+    }
+
+    async handle (event: unknown): Promise<unknown> {
+      return await this.notifier.deliverNotice(notice.name, event)
+    }
   }
+
+  // Named after the notice, so a route listing or an error message says which notice it is.
+  Object.defineProperty(Subscription, 'name', { value: `NoticeSubscription(${notice.name})` })
+
+  return Subscription
 }
 
 /**

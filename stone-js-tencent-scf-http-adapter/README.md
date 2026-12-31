@@ -63,14 +63,34 @@ export const App = defineStoneApp(
 )
 ```
 
-`run()` returns the `(event, context)` handler SCF invokes:
+`run()` returns the `(event, context)` handler SCF invokes. This package is an ES module, so the function entry is one too (pass `App` instead of `Application` with the imperative form):
 
 ```ts
-// index.js — the SCF function entry
-exports.main_handler = await stoneApp.run()
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
+
+export const main_handler = await stoneApp({ modules: [Application] }).run()
 ```
 
 > Enable **API Gateway proxy integration** ("集成响应" / base64 for binary) so SCF passes the full request event and returns the structured response.
+
+### Request bodies
+
+The adapter reads the body for you, according to the request's `Content-Type`, with nothing to add to your configuration:
+
+| The request | `event.body` in your handler |
+| ----------- | ---------------------------- |
+| `application/json` | the parsed value (`{}` when the body is empty) |
+| `application/x-www-form-urlencoded` | a `URLSearchParams` |
+| `text/*` | a string |
+| binary (`application/octet-stream`, base64 encoded by the gateway) | a `Buffer` with the exact bytes |
+
+A body the client sent that cannot be read is answered by the adapter, before your handler runs, as the client's mistake and not as a server error:
+
+| The request | The adapter answers |
+| ----------- | ------------------- |
+| A JSON body that is not valid JSON | `400 Bad Request` |
+| A body larger than `stone.http.body.limit` (`100kb` by default) | `413 Payload Too Large` |
 
 ## Documentation
 

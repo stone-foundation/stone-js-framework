@@ -1,3 +1,5 @@
+import { IContainer } from '@stone-js/core'
+
 /**
  * What one counted hit answers.
  */
@@ -30,8 +32,14 @@ export interface RateLimiter {
   hit: (key: string, limit: number, windowMs: number) => Promise<RateLimitHit>
 }
 
-/** How a limiter is built from what the application configured. */
-export type RateLimiterFactory = (config: LimiterConfig) => RateLimiter
+/**
+ * How a limiter is built from what the application configured.
+ *
+ * It also receives the container the limiter is built in, so a limiter that counts in a store the
+ * application owns (a table, a client the application already built) can reach that store where
+ * the application registered it. A factory that needs only its configuration can ignore it.
+ */
+export type RateLimiterFactory = (config: LimiterConfig, container: IContainer) => RateLimiter
 
 /**
  * How an application resolves what a request should be billed to.
@@ -60,6 +68,9 @@ export interface LimiterConfig {
    * the other limiters, rather than registered on the manager from a provider: the container is
    * rebuilt for every event, so anything registered imperatively during one event is gone for the
    * next, and an application should not have to know that to plug in a driver.
+   *
+   * Called on first use with this configuration and the container the limiter is built in, which is
+   * where the application's own services are (`container.make('table')`).
    */
   factory?: RateLimiterFactory
   /** Anything the driver needs. */

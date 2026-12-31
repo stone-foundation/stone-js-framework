@@ -42,34 +42,91 @@ yarn add @stone-js/gcp-cloud-functions-adapter
 Declarative (decorator):
 
 ```ts
-import { StoneApp } from '@stone-js/core'
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
 import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
 
 @GcpCloudFunctions()
 @StoneApp({ name: 'workers' })
-export class Application {}
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+      // Handle the Pub/Sub message
+    }
+  }
+}
 ```
 
 Imperative (blueprint):
 
 ```ts
-import { defineStoneApp } from '@stone-js/core'
+import { defineStoneApp, IncomingEvent } from '@stone-js/core'
 import { gcpCloudFunctionsAdapterBlueprint } from '@stone-js/gcp-cloud-functions-adapter'
 
-export const App = defineStoneApp({ name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
+const handler = async (event: IncomingEvent) => {
+  if (event.get<string>('type') === 'google.cloud.pubsub.topic.v1.messagePublished') {
+    // Handle the Pub/Sub message
+  }
+}
+
+export const App = defineStoneApp(handler, { name: 'workers' }, [gcpCloudFunctionsAdapterBlueprint])
 ```
 
-`run()` returns the CloudEvent handler you register with the Functions Framework:
+`run()` returns the CloudEvent handler you register with the Functions Framework (pass `App` instead of `Application` with the imperative form):
 
 ```ts
 import * as functions from '@google-cloud/functions-framework'
+import { stoneApp } from '@stone-js/core'
+import { Application } from './Application'
 
-functions.cloudEvent('stone', await stoneApp.run())
+functions.cloudEvent('stone', await stoneApp({ modules: [Application] }).run())
 ```
+
+### What your handler returns
+
+A CloudEvent function's return value is not used by the platform for an event trigger, so the adapter does not forward it: the response stays empty whatever the handler returns.
 
 ### Failures and retries
 
-Cloud Functions treats an event-driven invocation as **failed** only when the handler rejects. On failure the adapter rethrows by default so the platform's retry policy applies, set `stone.adapter.rethrowOnError = false` to opt out and manage failures yourself.
+Cloud Functions treats an event-driven invocation as **failed** only when the handler rejects, which is what triggers the platform's retry policy. When your handler throws, the adapter handles the error as usual (hooks, error handlers, logging, `onTerminate`) and then rejects with the **original error**, so the platform sees the failure.
+
+An app that reports its failures itself can opt out with `rethrowOnError: false`. The invocation then resolves with the error handler's response (`{ statusCode: 500 }` by default) instead of failing:
+
+```ts
+import { StoneApp, IncomingEvent, IEventHandler } from '@stone-js/core'
+import { GcpCloudFunctions } from '@stone-js/gcp-cloud-functions-adapter'
+
+@StoneApp()
+@GcpCloudFunctions({ rethrowOnError: false })
+export class Application implements IEventHandler<IncomingEvent> {
+  async handle (event: IncomingEvent) {
+    // Failures are yours to report: nothing rejects the invocation
+    return { status: 'processed' }
+  }
+}
+```
+
+With the imperative API, set the option on the current adapter:
+
+```ts
+import { defineStoneApp, defineConfig, IncomingEvent, IBlueprint } from '@stone-js/core'
+import { GCP_CLOUD_FUNCTIONS_PLATFORM, gcpCloudFunctionsAdapterBlueprint } from '@stone-js/gcp-cloud-functions-adapter'
+
+const handler = async (event: IncomingEvent) => {
+  return { status: 'processed' }
+}
+
+export const App = defineStoneApp(handler, {}, [gcpCloudFunctionsAdapterBlueprint])
+
+export const AppConfig = defineConfig({
+  afterConfigure (blueprint: IBlueprint) {
+    if (blueprint.is('stone.adapter.platform', GCP_CLOUD_FUNCTIONS_PLATFORM)) {
+      blueprint.set('stone.adapter.rethrowOnError', false)
+    }
+  }
+})
+```
+
+> The option belongs to the adapter configuration, so its key is `stone.adapter.rethrowOnError`, and `rethrowOnError` in the decorator options.
 
 ## Deploy
 
