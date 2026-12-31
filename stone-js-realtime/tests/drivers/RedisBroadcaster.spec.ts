@@ -68,6 +68,15 @@ describe('RedisBroadcaster', () => {
     expect(onAll).toHaveBeenCalledWith({ channel: 'room', event: 'ping', payload: 1 })
   })
 
+  it('puts a backslash in front of every glob character of the prefix it subscribes under, and only there', async () => {
+    // A prefix is text, not a pattern: the exact pattern sent to Redis is pinned, not just what it matches.
+    const broadcaster = RedisBroadcaster.create({ name: 'redis', driver: 'redis', prefix: String.raw`a[1]*?\b-c`, client: h.pub })
+    broadcaster.on('room', vi.fn())
+    await flush()
+
+    expect(h.sub.psubscribe).toHaveBeenCalledWith(String.raw`a\[1\]\*\?\\b-c:*`)
+  })
+
   it('on() returns an unsubscribe that stops delivery', async () => {
     const broadcaster = RedisBroadcaster.create({ name: 'redis', driver: 'redis', client: h.pub })
     const listener = vi.fn()
