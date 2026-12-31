@@ -78,7 +78,6 @@ const     Subscriber
 const     SUBSCRIBER_KEY
 const     SubscriberMiddleware
 const     toBase64
-const     urlFingerprint
 const     validateBlueprints
 enum      Environment
 enum      LogLevel

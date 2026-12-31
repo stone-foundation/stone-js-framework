@@ -102,6 +102,7 @@ const     HTTP_USE_PROXY
 const     HTTP_VARIANT_ALSO_NEGOTIATES_EXPERIMENTAL
 const     HTTP_VERSION_NOT_SUPPORTED
 const     httpCoreBlueprint
+const     HttpRequestAliasHook
 const     HttpResponse
 const     isCookieValueSerialized
 const     isCookieValueSigned
