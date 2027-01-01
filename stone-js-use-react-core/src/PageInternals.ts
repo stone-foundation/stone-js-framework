@@ -395,7 +395,58 @@ export async function executeHandler (
     response.setHeaders(result.headers)
   }
 
+  if (!snapshot.ssr) { warnAboutDroppedKeys(result) }
+
   return result?.content ?? result?.data ?? result
+}
+
+/** The keys of a handler result that are the envelope around the data, not the data. */
+const ENVELOPE_KEYS: readonly string[] = ['content', 'data', 'statusCode', 'headers']
+
+/**
+ * Say, in development, which keys of a handler result the unwrapping leaves out.
+ *
+ * A handler that returns an object with a `content` key, or else a `data` key, hands the page that
+ * key's value: it is how `@PageStatus` wraps a result with a status and headers, and it is the
+ * documented contract. The other keys of the object stay behind, which is a surprise for a handler that
+ * meant `data` as a name of its own (`{ data: rows, total }`): the page got `rows` and never saw
+ * `total`, and nothing said so.
+ *
+ * @param result - What the handler returned.
+ */
+function warnAboutDroppedKeys (result: unknown): void {
+  if (typeof result !== 'object' || result === null || isProduction()) { return }
+
+  const { content, data } = result as { content?: unknown, data?: unknown }
+  const wrapper = content ?? data
+
+  if (wrapper === undefined || wrapper === null) { return }
+
+  const dropped = Object.keys(result).filter((key) => !ENVELOPE_KEYS.includes(key) || (key === 'data' && content !== undefined && content !== null))
+
+  if (dropped.length > 0) {
+    console.warn(
+      `[@stone-js/use-react-core] The page's \`handle\` returned an object with a \`${content !== undefined && content !== null ? 'content' : 'data'}\` ` +
+      `key, so the page receives only that value, and ${dropped.map((key) => `\`${key}\``).join(', ')} ` +
+      `${dropped.length > 1 ? 'are' : 'is'} left out. Return the object under another name, or wrap it in \`content\`.`
+    )
+  }
+}
+
+/**
+ * Whether this is a production run, where this module stays quiet.
+ *
+ * `process.env.NODE_ENV` is replaced by a bundler in a browser build. Where nothing replaces it and
+ * there is no `process`, there is nobody to tell.
+ *
+ * @returns True in production, and where it cannot be known.
+ */
+function isProduction (): boolean {
+  try {
+    return process.env.NODE_ENV === 'production'
+  } catch {
+    return true
+  }
 }
 
 /**

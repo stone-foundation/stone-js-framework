@@ -20,13 +20,13 @@ export function CoreView (): JSX.Element {
   const [adapterKeys, setAdapterKeys] = useState<readonly string[]>(DEFAULT_ADAPTERS)
   const [moduleKeys, setModuleKeys] = useState<readonly string[]>(DEFAULT_MODULES)
   const composition = compose(adapterKeys, moduleKeys)
-  const { shape, adapterCount, moduleCount } = composition
+  const { shape, adapterCount, moduleCount, routed } = composition
 
   const summary = adapterCount === 0
     ? t('composer.count.none')
     : moduleCount > 0
-      ? t('composer.count.withModules', { adapters: t('composer.count.adapters', { count: adapterCount }), modules: t('composer.count.modules', { count: moduleCount }) })
-      : t('composer.count.adaptersOnly', { adapters: t('composer.count.adapters', { count: adapterCount }) })
+      ? t(routed ? 'composer.count.routedWithModules' : 'composer.count.withModules', { adapters: t('composer.count.adapters', { count: adapterCount }), modules: t('composer.count.modules', { count: moduleCount }) })
+      : t(routed ? 'composer.count.routedAdaptersOnly' : 'composer.count.adaptersOnly', { adapters: t('composer.count.adapters', { count: adapterCount }) })
 
   return (
     <Section id='core' tone='dk' layered pad={120}>

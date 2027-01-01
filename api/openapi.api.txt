@@ -1,45 +1,49 @@
-class     OpenApiCommand
-class     OpenApiGenerator
-class     OpenApiHandler
-const     CONTRACT_OPTION
-const     DECLARATION_KEYS
-const     DEFAULT_DOCS_PATH
-const     DEFAULT_SPEC_PATH
-const     MetaOpenApiRoutesMiddleware
-const     OpenApi
-const     openApiBlueprint
-const     openApiCommandOptions
-const     OpenApiRoutesMiddleware
-function  declaredOn
-function  fromHandler
-function  isSelfDescribing
-function  isZodSchema
-function  operationFromRoute
-function  readResource
-function  readValidation
-function  routesFromRouter
-function  swaggerUiHtml
-function  templateOf
-function  toJsonSchema
-interface DeclaringRoute
-interface DerivationRegistries
-interface OpenApiAppConfig
-interface OpenApiBlueprint
-interface OpenApiConfig
-interface OpenApiDecoratorOptions
-interface OpenApiDocument
-interface OpenApiInfo
-interface OpenApiOperation
-interface OpenApiResponse
-interface OpenApiRoute
-interface OpenApiServeOptions
-interface OpenApiServer
-interface RouteLike
-interface RouterLike
-interface SwaggerUiOptions
-interface ZodLike
-type      Concern
-type      HttpMethod
-type      JsonSchema
-type      SchemaDirection
-type      SchemaInput
+[api]      class     OpenApiGenerator
+[api]      const     OpenApi
+[api]      const     openApiBlueprint
+[api]      function  swaggerUiHtml
+[api]      function  toJsonSchema
+[api]      interface OpenApiAppConfig
+[api]      interface OpenApiBlueprint
+[api]      interface OpenApiConfig
+[api]      interface OpenApiDecoratorOptions
+[api]      interface OpenApiRouteOptions
+[api]      interface OpenApiServeOptions
+[api]      interface SwaggerUiOptions
+[spi]      const     DECLARATION_KEYS
+[spi]      interface DerivationRegistries
+[spi]      interface OpenApiDocument
+[spi]      interface OpenApiInfo
+[spi]      interface OpenApiOperation
+[spi]      interface OpenApiResponse
+[spi]      interface OpenApiRoute
+[spi]      interface OpenApiServer
+[spi]      interface RouteLike
+[spi]      interface RouterLike
+[spi]      interface ZodLike
+[spi]      type      Concern
+[spi]      type      JsonSchema
+[spi]      type      OpenApiHttpMethod
+[spi]      type      OpenApiRouteSetting
+[spi]      type      SchemaDirection
+[spi]      type      SchemaInput
+[internal] class     OpenApiCommand
+[internal] class     OpenApiHandler
+[internal] const     CONTRACT_OPTION
+[internal] const     DEFAULT_DOCS_PATH
+[internal] const     DEFAULT_SPEC_PATH
+[internal] const     MetaOpenApiRoutesMiddleware
+[internal] const     openApiCommandOptions
+[internal] const     OpenApiRoutesMiddleware
+[internal] function  declaredOn
+[internal] function  fromHandler
+[internal] function  isSelfDescribing
+[internal] function  isZodSchema
+[internal] function  operationFromRoute
+[internal] function  readResource
+[internal] function  readValidation
+[internal] function  resolveContractRoutes
+[internal] function  routesFromRouter
+[internal] function  templateOf
+[internal] interface ContractRoute
+[internal] interface DeclaringRoute

@@ -1,5 +1,5 @@
 import { desc, eq } from 'drizzle-orm'
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { comments, users } from '../database/schema'
 import { Comment, CommentCreateModel, CommentModel } from '../models/Comment'
@@ -16,7 +16,7 @@ export interface CommentRepositoryOptions {
  *
  * Manages comment-related database operations.
  */
-@Stone({ alias: 'commentRepository' })
+@Service({ alias: 'commentRepository' })
 export class CommentRepository {
   private readonly database: LibSQLDatabase
 

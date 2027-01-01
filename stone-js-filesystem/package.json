@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/filesystem",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Stone.js Filesystem is a module that provides an interface for managing uploaded files in a Stone.js application.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -33,7 +33,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -50,7 +50,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:^"
   },
   "dependencies": {
     "filesize": "^10.1.6",

@@ -242,7 +242,7 @@ describe('a guard is asked wherever the route declared it', () => {
     expect((await called(send, 'read-secret', anonymous)).text).toContain('"served":"secret"')
   })
 
-  it('keeps a tool listed when its guard fails rather than answers, and lets the call say why', async () => {
+  it('keeps a tool listed when its guard fails rather than answers, and lets the call say that it failed', async () => {
     // A policy that throws says nothing about the caller. Hiding the tool on it would make a store
     // outage look like a revoked permission, and no agent would ever see the tool come back.
     const send = await bootApplication({}, {
@@ -253,9 +253,10 @@ describe('a guard is asked wherever the route declared it', () => {
 
     expect(await listed(send, member)).toContain('read-flaky')
 
+    // The call fails and says so, and nothing more: what the outage said is for the log, not for a caller.
     const call = await called(send, 'read-flaky', member)
     expect(call.isError).toBe(true)
-    expect(call.text).toContain('policy store is down')
+    expect(call.text).toBe('The tool failed.')
   })
 
   it('leaves everything listed when the router cannot say which guards stand in front of a tool', async () => {

@@ -10,7 +10,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class RateLimitConfigurationError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'RATE_LIMIT_CONFIGURATION_ERROR', ...options })
     this.name = 'RateLimitConfigurationError'
   }
 }

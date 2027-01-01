@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/browser-core",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Stone.js Browser core provides essential utilities for browser-based applications, including event handling, response management, and cookie operations.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -33,7 +33,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -50,7 +50,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*"
+    "@stone-js/core": "workspace:^"
   },
   "dependencies": {
     "cookie": "^1.0.2"

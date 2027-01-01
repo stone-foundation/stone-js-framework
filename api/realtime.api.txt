@@ -1,47 +1,46 @@
-class     MemoryBroadcaster
-class     MemoryConnectionStore
-class     RealtimeClient
-class     RealtimeClientServiceProvider
-class     RealtimeError
-class     RealtimeManager
-class     RealtimeServiceProvider
-class     RedisBroadcaster
-const     ALL_CHANNELS
-const     CONNECT
-const     DISCONNECT
-const     ERROR
-const     MESSAGE
-const     OnConnect
-const     OnDisconnect
-const     OnError
-const     OnEvent
-const     OnMessage
-const     OnSubscribe
-const     OnUnsubscribe
-const     Realtime
-const     realtimeBlueprint
-const     realtimeClientBlueprint
-const     RealtimeGateway
-const     SUBSCRIBE
-const     UNSUBSCRIBE
-function  connectionOf
-function  eventKey
-function  resolveModuleDefault
-interface Broadcaster
-interface Connection
-interface ConnectionOptions
-interface ConnectionStore
-interface PresenceMember
-interface RealtimeAppConfig
-interface RealtimeBlueprint
-interface RealtimeClientBlueprint
-interface RealtimeClientOptions
-interface RealtimeConfig
-interface RealtimeMessage
-interface RealtimeModuleConfig
-interface RealtimeOptions
-interface RedisBroadcasterOptions
-type      BroadcasterFactory
-type      BroadcasterThunk
-type      RealtimeDriver
-type      RealtimeListener
+[api]      class     MemoryConnectionStore
+[api]      class     RealtimeClient
+[api]      class     RealtimeError
+[api]      class     RealtimeManager
+[api]      const     CONNECT
+[api]      const     DISCONNECT
+[api]      const     ERROR
+[api]      const     MESSAGE
+[api]      const     OnConnect
+[api]      const     OnDisconnect
+[api]      const     OnError
+[api]      const     OnEvent
+[api]      const     OnMessage
+[api]      const     OnSubscribe
+[api]      const     OnUnsubscribe
+[api]      const     Realtime
+[api]      const     realtimeBlueprint
+[api]      const     realtimeClientBlueprint
+[api]      const     RealtimeGateway
+[api]      const     SUBSCRIBE
+[api]      const     UNSUBSCRIBE
+[api]      function  connectionOf
+[api]      function  eventKey
+[api]      interface Broadcaster
+[api]      interface Connection
+[api]      interface RealtimeAppConfig
+[api]      interface RealtimeBlueprint
+[api]      interface RealtimeClientBlueprint
+[api]      interface RealtimeClientOptions
+[api]      interface RealtimeConfig
+[api]      interface RealtimeConnectionOptions
+[api]      interface RealtimeModuleConfig
+[api]      interface RealtimeOptions
+[api]      interface RedisBroadcasterOptions
+[spi]      const     ALL_CHANNELS
+[spi]      interface ConnectionStore
+[spi]      interface PresenceMember
+[spi]      interface RealtimeMessage
+[spi]      type      BroadcasterFactory
+[spi]      type      BroadcasterThunk
+[spi]      type      RealtimeDriver
+[spi]      type      RealtimeListener
+[internal] class     MemoryBroadcaster
+[internal] class     RealtimeClientServiceProvider
+[internal] class     RealtimeServiceProvider
+[internal] class     RedisBroadcaster

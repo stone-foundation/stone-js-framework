@@ -34,7 +34,8 @@ describe('what a failed validation answers over HTTP', () => {
     const response = await post({ title: '' })
 
     expect(response.statusCode).toBe(422)
-    expect(response.json()).toEqual({ error: 'The given data failed validation.' })
+    // A 4xx names its stable code next to the message, so a client branches on `code` and not on the text.
+    expect(response.json()).toEqual({ error: 'The given data failed validation.', code: 'VALIDATION_FAILED' })
   })
 
   it('still serves a valid body', async () => {

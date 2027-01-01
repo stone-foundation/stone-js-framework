@@ -105,15 +105,8 @@ describe('Env class', () => {
       expect(Env.getString('FEATURE_FLAG', 'unset')).toBe('unset')
     })
 
-    it('keeps clearCache exported for code written for earlier versions, and it changes nothing', () => {
-      process.env.CACHE_TEST = 'value'
-
-      expect(Env.clearCache()).toBeUndefined()
-      expect(Env.get('CACHE_TEST')).toBe('value')
-
-      process.env.CACHE_TEST = 'newValue'
-      expect(Env.clearCache()).toBeUndefined()
-      expect(Env.get('CACHE_TEST')).toBe('newValue')
+    it('does not export clearCache: nothing is kept between two reads, so there is nothing to clear', () => {
+      expect('clearCache' in Env).toBe(false)
     })
   })
 

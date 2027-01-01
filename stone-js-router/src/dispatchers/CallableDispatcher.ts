@@ -1,7 +1,7 @@
 import { Route } from '../Route'
 import { RouterError } from '../errors/RouterError'
 import { FactoryEventHandler, isFunctionModule, isMetaFactoryModule, isMetaFunctionModule } from '@stone-js/core'
-import { DependencyResolver, DispatcherContext, MixedEventHandler, FunctionalEventHandler, IDispacher, IIncomingEvent } from '../declarations'
+import { DependencyResolver, DispatcherContext, MixedEventHandler, FunctionalEventHandler, IDispatcher, IIncomingEvent } from '../declarations'
 
 /**
  * CallableDispatcher
@@ -11,7 +11,7 @@ import { DependencyResolver, DispatcherContext, MixedEventHandler, FunctionalEve
 export class CallableDispatcher<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-  > implements IDispacher<IncomingEventType, OutgoingResponseType> {
+  > implements IDispatcher<IncomingEventType, OutgoingResponseType> {
   /**
    * Create a new instance of CallableDispatcher
    *

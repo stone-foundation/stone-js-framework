@@ -11,7 +11,7 @@ import {
 /**
  * The API Gateway WebSocket request context (the fields the adapter reads).
  */
-export interface ApiGatewayWsRequestContext {
+export interface AwsApiGatewayWsRequestContext {
   /** The stable connection id for the socket. */
   connectionId: string
   /** The lifecycle event type: `CONNECT`, `DISCONNECT` or `MESSAGE`. */
@@ -29,9 +29,9 @@ export interface ApiGatewayWsRequestContext {
 /**
  * The raw API Gateway WebSocket Lambda event.
  */
-export interface ApiGatewayWsEvent {
+export interface AwsApiGatewayWsEvent {
   /** The request context carrying the connection id and event type. */
-  requestContext: ApiGatewayWsRequestContext
+  requestContext: AwsApiGatewayWsRequestContext
   /** The message body (for `MESSAGE` events). */
   body?: string
   /** Other event fields. */
@@ -47,8 +47,8 @@ export type RawWsResponse = Record<string, unknown>
 /**
  * The Lambda handler function API Gateway invokes.
  */
-export type ApiGatewayWsHandlerFunction<RawResponseType = RawWsResponse> = (
-  event: ApiGatewayWsEvent,
+export type AwsApiGatewayWsHandlerFunction<RawResponseType = RawWsResponse> = (
+  event: AwsApiGatewayWsEvent,
   context: LambdaContext
 ) => Promise<RawResponseType>
 
@@ -113,13 +113,13 @@ export interface DynamoStoreOptions {
 }
 
 /** The response builder for the adapter. */
-export type ApiGatewayWsResponseBuilder = IAdapterEventBuilder<RawResponseOptions, RawResponseWrapper>
+export type AwsApiGatewayWsResponseBuilder = IAdapterEventBuilder<RawResponseOptions, RawResponseWrapper>
 
 /**
  * The adapter context for the API Gateway WebSocket adapter.
  */
-export interface ApiGatewayWsAdapterContext extends AdapterContext<
-ApiGatewayWsEvent,
+export interface AwsApiGatewayWsAdapterContext extends AdapterContext<
+AwsApiGatewayWsEvent,
 RawWsResponse,
 LambdaContext,
 IncomingEvent,

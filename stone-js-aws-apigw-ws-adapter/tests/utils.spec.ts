@@ -1,5 +1,5 @@
 import { parseFrame, managementEndpoint } from '../src/utils'
-import { ApiGatewayWsAdapterError } from '../src/errors/ApiGatewayWsAdapterError'
+import { AwsApiGatewayWsAdapterError } from '../src/errors/AwsApiGatewayWsAdapterError'
 
 describe('utils', () => {
   it('parseFrame parses JSON and rejects malformed/non-object', () => {
@@ -16,10 +16,10 @@ describe('utils', () => {
   })
 })
 
-describe('ApiGatewayWsAdapterError', () => {
+describe('AwsApiGatewayWsAdapterError', () => {
   it('is a named integration error', () => {
-    const error = new ApiGatewayWsAdapterError('boom')
+    const error = new AwsApiGatewayWsAdapterError('boom')
     expect(error).toBeInstanceOf(Error)
-    expect(error.name).toBe('ApiGatewayWsAdapterError')
+    expect(error.name).toBe('AwsApiGatewayWsAdapterError')
   })
 })

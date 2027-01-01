@@ -105,7 +105,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Plug and play",
-      "body": "If the cache module is not enabled, the decorators simply call the method, no caching, never a crash. Turn caching on later with one decorator and they start working."
+      "body": "If the cache module is not enabled, the decorators simply call the method, no caching, never a crash. Turn caching on later with one decorator and they start working. The decorators use the cache of the event the service was built for, so the service has to be one the container builds (a class registered with <code>@Service</code>, or a handler): an instance made with <code>new</code> has no container, and its decorated methods just run."
     },
     {
       "type": "h2",
@@ -127,7 +127,7 @@
         },
         {
           "name": "stone.cache.stores",
-          "type": "StoreConfig[]",
+          "type": "CacheStoreConfig[]",
           "desc": "The stores to register: <code>name</code>, <code>driver</code> (<code>'memory'</code> or <code>'redis'</code>), <code>prefix</code> (put in front of every key of the store), <code>ttl</code> (the default time to live of a write that gives none), and for Redis <code>url</code>, <code>client</code> (an <code>ioredis</code> client to reuse) or <code>options</code> (inline <code>ioredis</code> options). The <code>memory</code> store is registered whatever you list.",
           "default": "[]"
         }

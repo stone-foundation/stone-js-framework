@@ -80,14 +80,6 @@ export interface HttpConfig {
      * A list of trusted hostnames.
      */
     trusted: string[]
-    /**
-     * A list of trusted host patterns.
-     */
-    trustedPattern: string[]
-    /**
-     * Whether only subdomains are allowed.
-     */
-    onlySubdomain: boolean
   }
   /**
    * Proxy-related configuration options.
@@ -123,18 +115,10 @@ export interface HttpConfig {
      */
     limit: string
     /**
-     * The content type of the request body.
-     */
-    defaultType: string
-    /**
      * The default character set for the request body.
      */
     defaultCharset: string
   }
-  /**
-   * Cache configuration options.
-   */
-  cache: Record<string, any>
   /**
    * Cookie-related configuration options.
    */
@@ -143,6 +127,10 @@ export interface HttpConfig {
      * The secret used for signing cookies. Undefined by default: cookies are NOT signed unless a
      * strong secret (>= 32 chars) is configured. A weak/empty secret is rejected rather than
      * silently producing a forgeable signature.
+     *
+     * Once a strong secret is configured, every cookie the server sets is signed, so a cookie of the
+     * request that is not signed was not set by the server and is read as absent. A cookie whose
+     * signature does not match is refused with a 400.
      */
     secret?: string
     /**
@@ -196,10 +184,6 @@ export interface HttpConfig {
      */
     ignore?: string[]
     /**
-     * The list of accepted file extensions.
-     */
-    extensions?: string[]
-    /**
      * The precompressed copies of static files that are served instead of the file: the extension of
      * a copy, mapped to the encoding it is served under.
      *
@@ -228,14 +212,16 @@ export interface HttpConfig {
     }
   }
   /**
-   * Subdomain-related configuration options.
+   * Whether a `POST` may declare the method it stands for, for the forms of a browser that can only
+   * send `GET` and `POST`: in an `X-HTTP-Method-Override` header or in a `$method$` field of its body.
+   *
+   * Off by default: it is an opt-in. Honoured, a request can ask to be a `PUT`, a `PATCH` or a `DELETE`
+   * and go around the checks that look at the method, and an application that has no HTML form to
+   * serve has no use for it. Only a `POST` is ever overridden, and only to one of those three.
+   *
+   * @default `false`
    */
-  subdomain: {
-    /**
-     * The offset to use when determining subdomains.
-     */
-    offset: number
-  }
+  allowMethodOverride: boolean
   /**
    * ETag-related configuration options.
    */
@@ -292,9 +278,7 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
     },
     http: {
       hosts: {
-        trusted: [],
-        trustedPattern: [],
-        onlySubdomain: true
+        trusted: []
       },
       proxies: {
         trustedIp: [],
@@ -306,10 +290,8 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
       },
       body: {
         limit: '100kb',
-        defaultCharset: 'utf-8',
-        defaultType: 'text/plain'
+        defaultCharset: 'utf-8'
       },
-      cache: {},
       cookie: {
         // No secret by default → cookies are not signed (rather than signed with a forgeable
         // empty key). Set a strong secret (>= 32 chars) to enable signing.
@@ -348,9 +330,7 @@ export const httpCoreBlueprint: HttpCoreBlueprint = {
           name: 'callback'
         }
       },
-      subdomain: {
-        offset: 1
-      },
+      allowMethodOverride: false,
       etag: {
         function: undefined
       }

@@ -4,12 +4,18 @@ import type { ErrorOptions } from '@stone-js/core'
 /**
  * Thrown when authentication fails (missing/invalid/expired token). Carries `statusCode = 401`
  * so any HTTP error handler maps it to `401 Unauthorized`, while the error itself stays agnostic.
+ *
+ * It carries the challenge a 401 must have (RFC 9110, section 15.5.2): `WWW-Authenticate: Bearer`,
+ * the scheme this module reads credentials with. A client, a gateway or a browser that gets a 401
+ * with no challenge cannot tell which credentials to send. The error handler puts `headers` on the
+ * response, the same way it does for a rate limit's `Retry-After`.
  */
 export class AuthenticationError extends IntegrationError {
   readonly statusCode = 401
+  readonly headers: Record<string, string> = { 'WWW-Authenticate': 'Bearer' }
 
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'AUTHENTICATION_FAILED', ...options })
     this.name = 'AuthenticationError'
   }
 }
@@ -26,7 +32,7 @@ export class InsufficientScopeError extends IntegrationError {
   readonly statusCode = 403
 
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'INSUFFICIENT_SCOPE', ...options })
     this.name = 'InsufficientScopeError'
   }
 }
@@ -34,9 +40,9 @@ export class InsufficientScopeError extends IntegrationError {
 /**
  * Thrown when the authenticator is misconfigured (no key/secret/JWKS).
  */
-export class AuthConfigError extends IntegrationError {
+export class AuthConfigurationError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
-    this.name = 'AuthConfigError'
+    super(message, { code: 'AUTH_CONFIGURATION_ERROR', ...options })
+    this.name = 'AuthConfigurationError'
   }
 }

@@ -1,12 +1,12 @@
 /**
  * Http method
  */
-export type HttpMethod = 'GET'
+export type BrowserHttpMethod = 'GET'
 
 /**
  * Represents a route.
  */
-export interface IRoute {
+export interface IBrowserRoute {
   params: Record<string, unknown>
   getParam: <TReturn = unknown>(name: string, fallback?: TReturn) => TReturn | undefined
 }

@@ -81,7 +81,7 @@ export interface LimiterConfig {
 export interface RedisLimiterConfig extends LimiterConfig {
   /** An `ioredis` client, or the options to build one. */
   client?: unknown
-  /** Key prefix, so several applications can share one Redis. Defaults to `ratelimit:`. */
+  /** Key prefix, so several applications can share one Redis. Joined to the key with `:`. Defaults to `ratelimit:`. */
   prefix?: string
 }
 

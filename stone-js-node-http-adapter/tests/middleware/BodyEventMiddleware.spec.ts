@@ -1,4 +1,3 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import { Mock } from 'vitest'
 import rawBody from 'raw-body'
@@ -9,8 +8,6 @@ import { NodeHttpAdapterError } from '../../src/errors/NodeHttpAdapterError'
 import { BodyEventMiddleware } from '../../src/middleware/BodyEventMiddleware'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
-vi.mock('bytes')
-vi.mock('type-is')
 vi.mock('co-body')
 vi.mock('raw-body')
 
@@ -19,6 +16,9 @@ vi.mock('@stone-js/http-core', async (importOriginal) => ({
   getCharset: vi.fn(),
   isMultipart: vi.fn()
 }))
+
+// Only `hasBody` is told what to answer: the rule that decides what a Content-Type is runs for real.
+const hasBody = vi.spyOn(typeIs, 'hasBody')
 
 describe('BodyEventMiddleware', () => {
   let infos: string[]
@@ -31,7 +31,6 @@ describe('BodyEventMiddleware', () => {
     mockBlueprint = {
       get: vi.fn(() => ({
         limit: '100kb',
-        defaultType: 'json',
         defaultCharset: 'utf-8'
       }))
     }
@@ -93,7 +92,7 @@ describe('BodyEventMiddleware', () => {
 
   it('should parse and add empty object body to the event builder when request has no body', async () => {
     vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(false)
+    hasBody.mockReturnValue(false)
 
     await middleware.handle(mockContext, next)
 
@@ -101,70 +100,75 @@ describe('BodyEventMiddleware', () => {
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 
-  it('should parse and add empty object body to the event builder on invalid type', async () => {
+  const withType = (contentType: string): void => { (mockContext.rawEvent as any).headers['content-type'] = contentType }
+
+  const readable = (): void => {
     vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(typeIs).mockReturnValue('html')
-
-    await middleware.handle(mockContext, next)
-
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', {})
-    expect(next).toHaveBeenCalledWith(mockContext)
-  })
-
-  it('should parse and add JSON body to the event builder', async () => {
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
+    hasBody.mockReturnValue(true)
     vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue(null)
-    vi.mocked(bodyParser.json).mockResolvedValue({ parsed: { key: 'value' }, raw: '{"key":"value"}' } as any)
+    vi.mocked(bodyParser.text).mockReset()
+  }
+
+  it('should leave a type nobody reads on the stream and add an empty object body', async () => {
+    readable()
+    withType('application/xml')
+
+    await middleware.handle(mockContext, next)
+
+    expect(bodyParser.text).not.toHaveBeenCalled()
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', {})
+    expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('should read the stream as text, then parse and add the JSON body to the event builder', async () => {
+    readable()
+    vi.mocked(bodyParser.text).mockResolvedValue('{"key":"value"}' as any)
 
     await middleware.handle(mockContext, next)
 
     expect(mockBlueprint.get).toHaveBeenCalledWith('stone.http.body', expect.any(Object))
-    expect(bodyParser.json).toHaveBeenCalledWith(mockContext.rawEvent, { limit: 102400, encoding: 'utf-8', returnRawBody: true })
+    expect(bodyParser.text).toHaveBeenCalledWith(mockContext.rawEvent, { limit: 102400, encoding: 'utf-8' })
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { key: 'value' })
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('metadata', { rawBody: '{"key":"value"}' })
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 
-  it('should parse and add text body to the event builder', async () => {
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('text')
-    vi.mocked(bodyParser.text).mockResolvedValue({ parsed: 'Hello, world!', raw: 'Hello, world!' } as any)
+  it('should add a +json body as an object too', async () => {
+    readable()
+    withType('application/vnd.api+json')
+    vi.mocked(bodyParser.text).mockResolvedValue('{"data":{"id":"1"}}' as any)
 
     await middleware.handle(mockContext, next)
 
-    expect(bodyParser.text).toHaveBeenCalledWith(mockContext.rawEvent, { limit: 102400, encoding: 'utf-8', returnRawBody: true })
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { data: { id: '1' } })
+  })
+
+  it('should parse and add text body to the event builder', async () => {
+    readable()
+    withType('text/plain')
+    vi.mocked(bodyParser.text).mockResolvedValue('Hello, world!' as any)
+
+    await middleware.handle(mockContext, next)
+
+    expect(bodyParser.text).toHaveBeenCalledWith(mockContext.rawEvent, { limit: 102400, encoding: 'utf-8' })
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', 'Hello, world!')
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 
-  it('should parse and add URL-encoded form body to the event builder', async () => {
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('urlencoded')
-    vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { name: 'test' }, raw: 'name=test' } as any)
+  it('should parse and add URL-encoded form body to the event builder, as a plain object', async () => {
+    readable()
+    withType('application/x-www-form-urlencoded')
+    vi.mocked(bodyParser.text).mockResolvedValue('name=test&tag=a&tag=b' as any)
 
     await middleware.handle(mockContext, next)
 
-    expect(bodyParser.form).toHaveBeenCalledWith(mockContext.rawEvent, { limit: 102400, encoding: 'utf-8', returnRawBody: true })
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { name: 'test' })
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { name: 'test', tag: ['a', 'b'] })
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 
   it('should parse binary body', async () => {
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('bin')
+    readable()
+    withType('application/octet-stream')
     vi.mocked(rawBody).mockResolvedValue(Buffer.from('binary data'))
 
     await middleware.handle(mockContext, next)
@@ -176,12 +180,10 @@ describe('BodyEventMiddleware', () => {
 
   it('applies a safe method override from a POST form body', async () => {
     (mockContext.rawEvent as any).method = 'POST'
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('urlencoded')
-    vi.mocked(bodyParser.form).mockResolvedValue({ parsed: { $method$: 'DELETE' }, raw: '$method$=DELETE' } as any)
+    mockBlueprint.get = vi.fn((key: string) => key === 'stone.http.allowMethodOverride' ? true : { limit: '100kb', defaultCharset: 'utf-8' })
+    readable()
+    withType('application/x-www-form-urlencoded')
+    vi.mocked(bodyParser.text).mockResolvedValue('$method$=DELETE' as any)
 
     await middleware.handle(mockContext, next)
 
@@ -189,24 +191,26 @@ describe('BodyEventMiddleware', () => {
   })
 
   it('should handle body parsing errors and throw NodeHttpAdapterError', async () => {
-    const mockError = new Error('Invalid JSON')
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('json')
-    vi.mocked(bodyParser.json).mockRejectedValue(mockError)
+    readable()
+    vi.mocked(bodyParser.text).mockRejectedValue(new Error('Invalid JSON'))
 
     await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeHttpAdapterError)
   })
 
+  it('refuses a body that is not valid JSON with a 400 that holds none of it', async () => {
+    readable()
+    vi.mocked(bodyParser.text).mockResolvedValue('{"password": hunter2' as any)
+
+    const error: any = await middleware.handle(mockContext, next).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(NodeHttpAdapterError)
+    expect(error.message).not.toContain('hunter2')
+    expect(error.cause).toMatchObject({ statusCode: 400 })
+  })
+
   it('wraps a non-Error parsing rejection too', async () => {
-    vi.mocked(isMultipart).mockReturnValue(false)
-    vi.mocked(typeIs.hasBody).mockReturnValue(true)
-    vi.mocked(bytes.parse).mockReturnValue(102400)
-    vi.mocked(getCharset).mockReturnValue('utf-8')
-    vi.mocked(typeIs).mockReturnValue('json')
-    vi.mocked(bodyParser.json).mockRejectedValue('boom' as any)
+    readable()
+    vi.mocked(bodyParser.text).mockRejectedValue('boom' as any)
 
     await expect(middleware.handle(mockContext, next)).rejects.toThrow(NodeHttpAdapterError)
   })

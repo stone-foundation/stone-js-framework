@@ -9,14 +9,14 @@ import { AdapterConfig, AppConfig, defaultKernelResolver, StoneBlueprint } from 
 import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpResponse, httpCoreBlueprint } from '@stone-js/http-core'
 
 /**
- * GcpCloudFunctionsHttpAdapterAdapterConfig Interface.
+ * GcpCloudFunctionsHttpAdapterEntryConfig Interface.
  *
  * This interface defines the configuration options for the GCP Cloud Functions HTTP adapter
  * within the Stone.js framework. It includes settings such as the adapter's alias, resolver,
  * middleware, hooks, and error handlers. There is no server configuration: the platform owns the
  * process and the socket.
  */
-export interface GcpCloudFunctionsHttpAdapterAdapterConfig extends AdapterConfig<
+export interface GcpCloudFunctionsHttpAdapterEntryConfig extends AdapterConfig<
 IncomingMessage,
 ServerResponse,
 undefined,
@@ -30,7 +30,7 @@ OutgoingHttpResponse
  */
 export interface GcpCloudFunctionsHttpAdapterConfig extends Partial<AppConfig<IncomingHttpEvent, OutgoingHttpResponse>> {
   http: Partial<HttpConfig>
-  adapters: GcpCloudFunctionsHttpAdapterAdapterConfig[]
+  adapters: GcpCloudFunctionsHttpAdapterEntryConfig[]
 }
 
 /**

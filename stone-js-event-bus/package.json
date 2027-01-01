@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/event-bus",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Agnostic cloud event bus for Stone.js: emit domain events to local and/or cloud targets, and route incoming bus events to @OnBusEvent handlers via the key-router on any simple cloud adapter. EventBridge driver.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -38,7 +38,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -55,7 +55,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "@aws-sdk/client-eventbridge": "^3.0.0"
   },
   "peerDependenciesMeta": {

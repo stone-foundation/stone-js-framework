@@ -7,14 +7,15 @@
  * `@stone-js/blog-starters` collections, ...) reference each other with `workspace:*` and are
  * versioned/published together by changesets, so they never drift. But the template files SHIPPED
  * inside the two collections, plus the docs site, are not workspace packages: they pin concrete
- * ranges like `^0.8.0` and go stale every release. This script rewrites every concrete `@stone-js/*`
+ * ranges like `^0.8.0` and go stale every release. That covers every starter (including the apps of
+ * the monorepo starter) and the manifests of the agent benchmark tasks. This script rewrites every concrete `@stone-js/*`
  * range in them to `^<monorepo version>`, so a fresh app scaffolded from a starter always installs
  * the version that was just published.
  *
  * `workspace:*` deps (e.g. the lab apps) are left untouched: pnpm already links them to the local
  * packages, so they are always current by construction.
  *
- * Run it from the monorepo build (wired as `prebuild:ci`), or on demand: `pnpm run sync:versions`.
+ * It runs after `changeset version` (`pnpm run version-packages`), or on demand: `pnpm run sync:versions`.
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -28,13 +29,22 @@ function targetVersion () {
   return core.version
 }
 
-/** Every `package.json` under `dir` (its own manifest + one level of sub-folders). */
+/** Folders that hold installed or generated files, never a manifest anybody maintains. */
+const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'docs', 'coverage', '.stone', '.git'])
+
+/**
+ * Every `package.json` under `dir`, however deep.
+ *
+ * Depth matters: `monorepo-declarative` is a workspace whose apps and domain sit one level below the
+ * starter, and every `agent-bench` task has its manifest under `tasks/<id>/start`. A walk that stops
+ * after one level silently leaves those on the previous version.
+ */
 function manifestsUnder (dir, { includeRoot }) {
   if (!existsSync(dir)) { return [] }
-  const files = includeRoot ? [join(dir, 'package.json')] : []
+  const files = includeRoot && existsSync(join(dir, 'package.json')) ? [join(dir, 'package.json')] : []
   for (const name of readdirSync(dir)) {
-    const pkg = join(dir, name, 'package.json')
-    if (statSync(join(dir, name)).isDirectory() && existsSync(pkg)) { files.push(pkg) }
+    if (SKIPPED_DIRECTORIES.has(name) || !statSync(join(dir, name)).isDirectory()) { continue }
+    files.push(...manifestsUnder(join(dir, name), { includeRoot: true }))
   }
   return files
 }
@@ -44,9 +54,11 @@ function externalManifests () {
   const files = [
     // The `@stone-js/starters` and `@stone-js/blog-starters` collections are workspace packages
     // (changesets owns their versions); only the templates they SHIP pin concrete ranges, so sync
-    // the sub-folders and skip the collection roots.
+    // everything below them and skip the collection roots.
     ...manifestsUnder(join(ROOT, 'stone-js-starters'), { includeRoot: false }),
-    ...manifestsUnder(join(ROOT, 'stone-js-blog-starters'), { includeRoot: false })
+    ...manifestsUnder(join(ROOT, 'stone-js-blog-starters'), { includeRoot: false }),
+    // The agent benchmark scaffolds each task from a project that pins the framework the same way.
+    ...manifestsUnder(join(ROOT, 'stone-js-lab', 'agent-bench'), { includeRoot: false })
   ]
   const docs = join(ROOT, 'stone-js-docs', 'package.json')
   if (existsSync(docs)) { files.push(docs) }

@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 7798535: fix(env): a read is cached with its options, so an earlier default no longer answers a later required read
+
+  The cache key of `custom()` (and so of every getter built on it: `getString`, `getNumber`, `getEnum`, ...) was the variable name plus the source of the accessor. The options were not part of it. A variable read once with a default, `getString('X', { default: 'a' })` on an unset `X`, was served back as `'a'` to a later `getString('X', { optional: false })`, which should have thrown "Value for X is required.". The same held for a different default, a `format`, or other `enums`: the first read won, silently.
+
+  The key now carries the normalized options, whatever the order of their properties. Reading a variable again with the same options is still served from the cache, and `clearCache()` still resets it. Reading it with other options is a new read.
+
+  `getEnum` also wrote into the options object of its caller (it set `enums`, and in the array form `enums`, `default` and `optional`). It now works on a copy and leaves the caller's objects as they were.
+
+  The separator of the cache key was a raw NUL byte in the source file. It is now written `\u0000`, so that git and grep read `Env.ts` as text. The key itself separates its parts the same way.
+
+  An application that reads the same variable twice with different options will now get the second read's own result, where it used to get the first one's.
+
+- bf98c36: fix(env): getObject reads values that hold colons, empty values, 1 and 0, and refuses a malformed entry with an EnvError
+
+  `getObject` split each `key:value` entry with `split(':')` and kept the first two parts, so everything after the second colon was dropped: `url:https://example.com:8080` read as `{ url: 'https' }`, and a `host:port` value lost its port. An empty value (`prefix:`) was read through `Number('')` and became `0`. The values `1` and `0` were read as numbers and then overwritten as booleans, so `retries:1,port:0,count:10` read as `{ retries: true, port: false, count: 10 }`. An entry without a colon (`flag`, or the empty entry after a trailing separator) made `w.toLowerCase()` throw a `TypeError`.
+
+  Each entry is now cut at its first colon only. An empty value stays `''`. Only `true` and `false` (any case) become booleans, so `1` and `0` stay numbers. An entry without a colon throws an `EnvError` that names the variable and does not repeat the entry.
+
+  For an application that read `flag:1` as `true` and `flag:0` as `false`, those values are now the numbers `1` and `0`. Compare against the number, or write `true` and `false` in the variable.
+
+- 5370946: fix(env): getEnum checks the value against its enumeration when a default is given
+
+  `getEnum` only checked the value against the enumeration when the read was required. Giving a default (`getEnum('TIER', ['free', 'pro'], 'free')`, or `{ enums, default }`), or marking the read optional, switched the check off: with `TIER=gold` it returned `'gold'`, which is none of the values. The default is meant to answer a variable that is not set, not to excuse a value that is.
+
+  A variable that is set is now checked in every case, and a value outside the enumeration throws the same `EnvError` it throws when there is no default (`Value for TIER must be one of: free,pro. Received: ...`, the value itself masked). A variable that is not set still returns its default, and one without a default is still refused as required.
+
+  An application that relied on `getEnum` passing an unlisted value through now fails at startup on that value. That is what an enumeration is for. An empty value (`TIER=`) is a value like any other: refused, unless the enumeration lists `''`.
+
+- 941265e: fix(env): reads are no longer cached for the life of the process, so two applications in one process each read their own environment
+
+  `custom()` (and so every getter built on it: `get`, `getString`, `getNumber`, `getEnum`, ...) kept each validated value in a module-level cache that nothing but `clearCache()` emptied. That is state held by the process, not by the event or the application. Two applications booted one after the other in the same process (two `createTestApp()` calls, a dev server that reloads its modules) read their configuration through the same cache: the second one saw the environment of the first. Reading `process.env` directly saw the change, `getString('KEY')` did not.
+
+  Every read now goes to the environment. Nothing is kept between two reads, so a change to `process.env` is seen by the next one, and a value that is parsed on each read (`getJson`, `getArray`, `getObject`) is a new object each time, which no caller can change under another.
+
+  `clearCache()` is still exported, because a public export does not disappear in a patch. It does nothing, since there is nothing left to clear, and is marked `@deprecated`: remove the calls.
+
+  A read costs one validation instead of a lookup after the first. A configuration (`defineConfig`) runs once per application, which is where a value belongs that an application reads at boot and keeps. Code that relied on a value staying fixed after `process.env` changed will now see the new value.
+
+  The README of `@stone-js/env` taught the cache ("memoized for the lifetime of the process", call `clearCache()` between test cases): it now describes the reads as they are.
+
+- a522a97: refactor(core,http-core,env,realtime): remove the keys nothing read, and the two deprecations
+
+  A configuration key that a package declares and nothing reads is a promise the framework does not keep: setting it changes nothing, and the application learns so in production. Each key below was found by searching the sources for a reader, and each is gone from the defaults, the types, the documentation and the starters.
+
+  The two keys that were deprecated since 0.8 are removed rather than carried into 0.9: the 0.9 line is the one that freezes the contract.
+
+  ### Breaking
+
+  - Before: `stone.timezone`, `stone.locale` and `stone.fallback_locale` were declared by the core blueprint. After: gone. The locale and the time zone of an application belong to `@stone-js/i18n`, under `stone.i18n`.
+  - Before: `stone.logger.useColors`. After: gone; the logger options that something reads (`level`, `useTimestamp`, `resolver`) stay.
+  - Before: `stone.http.hosts.trustedPattern`, `stone.http.hosts.onlySubdomain`, `stone.http.cache`, `stone.http.subdomain.offset` and `stone.http.files.extensions` were declared. After: gone. They looked like checks on the host or on the files of a request that were never made. `stone.http.hosts.trusted` and `stone.http.proxies` are unchanged.
+  - Before: `stone.http.body.defaultType`. After: gone. The type of a body is the one the request declares in its `Content-Type`, never one the application guesses.
+  - Before: the options type of `@stone-js/env` declared `tld` and `protocol`, which no read ever looked at. After: they are gone from the type; a call that passes them is a type error, and its behavior does not change.
+  - Before: `import { clearCache } from '@stone-js/env'`. After: no export. Nothing is kept between two reads of the environment, so there is nothing to clear.
+  - Before: `stone.realtime.url` (and `@Realtime({ url })`) was the address a browser connects to, and was deprecated in favor of `clientUrl`. After: `stone.realtime.clientUrl` (and `@Realtime({ clientUrl })`). A realtime client configured with only `url` is refused, with an error that says the key was renamed `stone.realtime.clientUrl`. A connection's own `url` (the address of its Redis) is unchanged.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
 ## 0.8.20
 
 ## 0.8.19

@@ -53,6 +53,32 @@ describe('preparePageParts', () => {
     expect(parts.layout).toBe('default')
   })
 
+  it('sets the headers the page declared before its loader runs, so the loader can override them', async () => {
+    const order: string[] = []
+    class ExportPage {
+      handle (): unknown { order.push('handle'); return {} }
+      render (): string { return 'Export' }
+    }
+    const { container, response, event } = makeContext()
+    response.setHeaders = vi.fn(() => { order.push('headers') })
+    response.content = { module: ExportPage, isClass: true, headers: { 'Cache-Control': 'no-store' } }
+
+    await preparePageParts(event, response, container, {} as any)
+
+    expect(response.setHeaders).toHaveBeenCalledWith({ 'Cache-Control': 'no-store' })
+    expect(order).toEqual(['headers', 'handle'])
+  })
+
+  it('ignores the headers of a page for a response that has none to set, a browser\'s', async () => {
+    class ExportPage {
+      render (): string { return 'Export' }
+    }
+    const { container, response, event } = makeContext()
+    response.content = { module: ExportPage, isClass: true, headers: { 'Cache-Control': 'no-store' } }
+
+    await expect(preparePageParts(event, response, container, {} as any)).resolves.toBeTruthy()
+  })
+
   it('merges the layout head under the page head', async () => {
     class LayoutWithHead {
       head (): unknown { return { title: 'From the layout', description: 'from the layout' } }

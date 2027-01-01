@@ -12,6 +12,11 @@ export class ContainerError extends Error {
   static readonly ALIAS_TYPE = 'alias'
 
   /**
+   * Error type indicating an alias that already names a binding or another key.
+   */
+  static readonly ALIAS_CONFLICT_TYPE = 'alias_conflict'
+
+  /**
    * Error type indicating that the resolver is not a function.
    */
   static readonly RESOLVER_TYPE = 'resolver'
@@ -79,6 +84,7 @@ export class ContainerError extends Error {
     const messages: Record<string, string> = {
       [ContainerError.RESOLUTION_TYPE]: this.getResolutionMessage(message),
       [ContainerError.ALIAS_TYPE]: `${String(message)} is aliased to itself`,
+      [ContainerError.ALIAS_CONFLICT_TYPE]: String(message),
       [ContainerError.CANNOT_RESOLVE_TYPE]: `Failed to resolve binding${this.getConsumerMessage()}: ${String(message)}`,
       [ContainerError.ALIAS_UNBOUND_TYPE]: `Cannot alias an unbound value : ${String(message)}`,
       [ContainerError.CIRCULAR_DEPENDENCY_TYPE]: `Circular dependency detected: ${String(message)}`,

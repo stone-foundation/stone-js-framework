@@ -1,9 +1,21 @@
 import { McpToolRegistry } from './McpToolRegistry'
 import { IBlueprint, IContainer, ILogger } from '@stone-js/core'
 import { IncomingHttpEvent, jsonHttpResponse, OutgoingHttpResponse } from '@stone-js/http-core'
-import { JSONRPC_ERROR_CODES, McpError } from './errors/McpError'
+import { JSONRPC_ERROR_CODES, McpConfigurationError, McpError } from './errors/McpError'
 import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from './constants'
 import { JsonSchema, McpConfig, McpToolRoute, RouteLike, RouterLike } from './declarations'
+
+/**
+ * How many messages one request may carry as a batch, unless the application says otherwise.
+ *
+ * A batch is a list and every message in it is a tool call, run at once. A single anonymous request
+ * of any size would otherwise be as many calls as its body can hold. A client that batches at all
+ * sends a handful, and the revision of the protocol that removed batching sends none.
+ */
+const DEFAULT_MAX_BATCH = 100
+
+/** What a caller is told of a tool that failed in a way its route did not choose to show. */
+const GENERIC_TOOL_FAILURE = 'The tool failed.'
 
 /**
  * An argument as text, or nothing when it is not something a path can carry.
@@ -20,6 +32,39 @@ function asText (value: unknown): string | undefined {
   if (typeof value === 'object') { return undefined }
 
   return String(value as string | number | boolean | bigint | symbol)
+}
+
+/**
+ * An origin as it is compared: lower case, without a trailing slash.
+ *
+ * @param origin - An origin, as a header or the configuration writes it.
+ * @returns The comparable form.
+ */
+function normalizeOrigin (origin: string): string {
+  const text = String(origin).trim().toLowerCase()
+  let end = text.length
+  // A scan, not `/\/+$/`: a long run of slashes followed by another character makes that quadratic.
+  while (end > 0 && text[end - 1] === '/') { end-- }
+  return text.slice(0, end)
+}
+
+/**
+ * The host (with its port, when it is not the default one) an `Origin` header names.
+ *
+ * @param origin - The header's value.
+ * @returns The host, or nothing when the value is not the origin of a web page (`null`, a path, a scheme
+ *   that is not `http` or `https`, text).
+ */
+function hostOfOrigin (origin: string): string | undefined {
+  try {
+    const { protocol, host, pathname, username, password } = new URL(origin)
+
+    return (protocol === 'http:' || protocol === 'https:') && pathname === '/' && username === '' && password === ''
+      ? host
+      : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** One JSON-RPC message, as it arrives. */
@@ -63,11 +108,16 @@ export class McpHandler {
    * @returns The response.
    */
   async handle (event: IncomingHttpEvent): Promise<OutgoingHttpResponse> {
+    const refusedOrigin = this.refuseOrigin(event)
+    if (refusedOrigin !== undefined) { return refusedOrigin }
+
     const payload = event.getBody<unknown>() ?? {}
 
     // A batch is a list, and every reply is one too. The revision that removed batching simply
-    // never sends a list, so answering both costs nothing and refuses nobody.
+    // never sends a list, so answering both costs nothing and refuses nobody, up to a size.
     if (Array.isArray(payload)) {
+      if (payload.length > this.maxBatch()) { return this.refuseBatch(payload.length) }
+
       const replies = (await Promise.all(payload.map(async (m) => await this.answer(m as JsonRpcMessage, event))))
         .filter((reply) => reply !== undefined)
 
@@ -109,7 +159,10 @@ export class McpHandler {
       return {
         jsonrpc: JSONRPC_VERSION,
         id: message.id,
-        error: { code, message: String(error?.message ?? 'Internal error') }
+        // A protocol error and a setup error are worded by this module, for whoever reads them.
+        // Anything else is the application failing, and what it says (a host, a query, a credential
+        // in a connection string) is not the caller's.
+        error: { code, message: error instanceof McpError || error instanceof McpConfigurationError ? error.message : 'Internal error' }
       }
     }
   }
@@ -223,10 +276,103 @@ export class McpHandler {
       this.logger()?.warn('[@stone-js/mcp] a tool call failed', { tool: name, reason: error?.message })
 
       return {
-        content: [{ type: 'text', text: String(error?.message ?? 'The tool failed.') }],
+        content: [{ type: 'text', text: this.reasonShown(error) }],
         isError: true
       }
     }
+  }
+
+  /**
+   * What a caller is told of a tool that failed.
+   *
+   * The words of an error that carries a client status (400 to 499) are shown: the route chose them
+   * for a client, they are what its HTTP endpoint answers, and an agent needs them to explain a
+   * refusal and try something else. Anything else (a plain `Error`, a status of 500 or more) is the
+   * application failing, and its text is not for a caller who may be anonymous: it can name a host,
+   * a query, a credential. The caller is told the tool failed, and the reason is in the log, next
+   * to the tool.
+   *
+   * @param error - What the route threw.
+   * @returns The text of the result.
+   */
+  private reasonShown (error: any): string {
+    const status = error?.statusCode
+
+    return typeof status === 'number' && status >= 400 && status < 500 && typeof error?.message === 'string' && error.message !== ''
+      ? error.message
+      : GENERIC_TOOL_FAILURE
+  }
+
+  /**
+   * How many messages a batch may hold.
+   *
+   * @returns The limit: the application's when it is a count, the default otherwise.
+   */
+  private maxBatch (): number {
+    const asked = this.options().maxBatch
+
+    return typeof asked === 'number' && (Number.isInteger(asked) || asked === Infinity) && asked >= 0 ? asked : DEFAULT_MAX_BATCH
+  }
+
+  /**
+   * Refuse a batch that is larger than the limit, before any of its messages runs.
+   *
+   * @param size - How many messages the batch held.
+   * @returns The refusal.
+   */
+  private refuseBatch (size: number): OutgoingHttpResponse {
+    const limit = this.maxBatch()
+
+    this.logger()?.info?.(
+      `[@stone-js/mcp] refused a batch of ${size} messages: the limit is ${limit} (stone.mcp.maxBatch)`
+    )
+
+    return jsonHttpResponse({
+      jsonrpc: JSONRPC_VERSION,
+      id: null,
+      error: {
+        code: JSONRPC_ERROR_CODES.invalidRequest,
+        message: `A batch holds at most ${limit} messages (stone.mcp.maxBatch).`
+      }
+    }, 413)
+  }
+
+  /**
+   * Refuse a request from a browser page whose origin the application did not allow.
+   *
+   * Only a request that carries an `Origin` header is judged, and a browser always sends one on a
+   * request it makes for a page; an agent or an SDK does not, and is not affected.
+   *
+   * An origin is let through when the application lists it (`stone.mcp.allowedOrigins`), or when it
+   * is the site that was asked: its host (and port) is the host of the request. A page the
+   * application serves itself calls its own `/mcp` without anything to configure. The host of the
+   * request is the one the adapter checked against `stone.http.hosts.trusted`, not the raw header.
+   *
+   * @param event - The request.
+   * @returns The refusal, or nothing when the request may go on.
+   */
+  private refuseOrigin (event: IncomingHttpEvent): OutgoingHttpResponse | undefined {
+    const origin = event.getHeader<string | undefined>('origin')
+
+    if (origin === undefined || origin === '') { return undefined }
+
+    const allowed = [this.options().allowedOrigins ?? []].flat().map(normalizeOrigin)
+
+    if (allowed.includes('*') || allowed.includes(normalizeOrigin(origin))) { return undefined }
+    if (hostOfOrigin(origin) === event.host) { return undefined }
+
+    this.logger()?.info?.(
+      `[@stone-js/mcp] refused a request from the origin ${origin}: list it in stone.mcp.allowedOrigins if it is a page you trust`
+    )
+
+    return jsonHttpResponse({
+      jsonrpc: JSONRPC_VERSION,
+      id: null,
+      error: {
+        code: JSONRPC_ERROR_CODES.invalidRequest,
+        message: 'This origin is not allowed to call the endpoint (stone.mcp.allowedOrigins).'
+      }
+    }, 403)
   }
 
   /**

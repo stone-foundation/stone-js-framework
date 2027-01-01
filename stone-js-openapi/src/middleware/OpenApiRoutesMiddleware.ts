@@ -1,7 +1,7 @@
 import { OpenApiConfig } from '../options/OpenApiBlueprint'
 import { OpenApiCommand, openApiCommandOptions } from '../commands/OpenApiCommand'
-import { BlueprintContext, IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { DEFAULT_DOCS_PATH, DEFAULT_SPEC_PATH, OpenApiHandler } from '../OpenApiHandler'
+import { BlueprintContext, IBlueprint, NextMiddleware, SetupError, type MetaMiddleware } from '@stone-js/core'
+import { OpenApiHandler, resolveContractRoutes } from '../OpenApiHandler'
 
 /**
  * Build-phase middleware: registers the two contract routes, with their paths taken from
@@ -15,6 +15,10 @@ import { DEFAULT_DOCS_PATH, DEFAULT_SPEC_PATH, OpenApiHandler } from '../OpenApi
  *
  * Both routes are added to `stone.router.definitions`, the same array the router scans, so nothing
  * here depends on the router package itself.
+ *
+ * Public by default: the specification of an API is what its clients are written from. The two routes
+ * are protected like any other, by the options `stone.openapi.route` carries onto them (`auth`,
+ * `authz`, `rateLimit`, `middleware`), and by no option of this module's own.
  *
  * Both carry `contract: false`, the opt-out every route has, because they are how the document is
  * served and not part of what it describes. A contract listing `/openapi.json` would be a contract of
@@ -31,8 +35,17 @@ export const OpenApiRoutesMiddleware = async (
 ): Promise<IBlueprint> => {
   const blueprint = await next(context)
   const options = blueprint.get<OpenApiConfig>('stone.openapi', {})
-  const specPath = options.specPath ?? DEFAULT_SPEC_PATH
-  const docsPath = options.docsPath ?? DEFAULT_DOCS_PATH
+  const { json, docs } = resolveContractRoutes(options.route)
+
+  // The explorer loads the document it shows: with the document not served, it needs to be told where
+  // else it is, or the page would come up empty.
+  if (json === undefined && docs !== undefined && options.swaggerUi?.specUrl === undefined) {
+    throw new SetupError(
+      'The API explorer needs the OpenAPI document to show, and `stone.openapi.route.json` is false, so ' +
+      'this application does not serve it. Serve the document, set `stone.openapi.route.docs` to false, ' +
+      'or say where the document is hosted with `stone.openapi.swaggerUi.specUrl`.'
+    )
+  }
 
   // The console adapter boots the whole application before a command runs, which is the most complete
   // place to produce the document: every schema class gets its services.
@@ -42,22 +55,29 @@ export const OpenApiRoutesMiddleware = async (
     ])
   }
 
-  blueprint.add('stone.router.definitions', [
-    {
-      path: specPath,
-      method: 'GET',
-      name: 'openapi.spec',
-      contract: false,
-      handler: { module: OpenApiHandler, action: 'spec', isClass: true }
-    }
-  ])
-
-  // `docsPath: false` serves the machine-readable contract only, which is what you want when the
-  // explorer is hosted elsewhere or must not be public.
-  if (docsPath !== false) {
+  // What the application wrote for a route (`auth`, `rateLimit`, `middleware`...) is spread first: the
+  // path, the method, the name, the opt-out and the handler are what make it this module's route, and
+  // are not for the options to replace.
+  if (json !== undefined) {
     blueprint.add('stone.router.definitions', [
       {
-        path: docsPath,
+        ...json.options,
+        path: json.path,
+        method: 'GET',
+        name: 'openapi.spec',
+        contract: false,
+        handler: { module: OpenApiHandler, action: 'spec', isClass: true }
+      }
+    ])
+  }
+
+  // `docs: false` serves the machine-readable contract only, which is what you want when the
+  // explorer is hosted elsewhere or must not be public.
+  if (docs !== undefined) {
+    blueprint.add('stone.router.definitions', [
+      {
+        ...docs.options,
+        path: docs.path,
         method: 'GET',
         name: 'openapi.docs',
         contract: false,

@@ -244,7 +244,7 @@ describe('NodeHttpAdapter', () => {
   it('should shutdown application on SIGINT', () => {
     const adapter = NodeHttpAdapter.create(blueprint)
     // @ts-expect-error - private access
-    adapter.executeHooks = vi.fn()
+    adapter.executeStopHooks = vi.fn()
 
     // @ts-expect-error
     adapter.setupShutdownHook()
@@ -252,7 +252,7 @@ describe('NodeHttpAdapter', () => {
     process.emit('SIGINT')
 
     // @ts-expect-error - private access
-    expect(adapter.executeHooks).toHaveBeenCalledWith('onStop')
+    expect(adapter.executeStopHooks).toHaveBeenCalled()
   })
 
   /** Signal the adapter without letting a real `process.exit` take the test runner with it. */
@@ -263,7 +263,7 @@ describe('NodeHttpAdapter', () => {
     if (gracePeriod !== undefined) { blueprint.set('stone.adapter.shutdownGracePeriod', gracePeriod) }
 
     const adapter: any = NodeHttpAdapter.create(blueprint)
-    adapter.executeHooks = vi.fn()
+    adapter.executeStopHooks = vi.fn()
     adapter.setupShutdownHook()
     process.emit('SIGTERM')
 

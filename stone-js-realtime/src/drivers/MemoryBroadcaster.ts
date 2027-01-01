@@ -1,5 +1,5 @@
 import { MemoryConnectionStore } from './MemoryConnectionStore'
-import { ALL_CHANNELS, Broadcaster, ConnectionOptions, ConnectionStore, PresenceMember, RealtimeListener, RealtimeMessage } from '../declarations'
+import { ALL_CHANNELS, Broadcaster, RealtimeConnectionOptions, ConnectionStore, PresenceMember, RealtimeListener, RealtimeMessage } from '../declarations'
 
 /**
  * The subscriptions, held by the broadcaster rather than by anything the framework owns.
@@ -48,7 +48,7 @@ export class MemoryBroadcaster implements Broadcaster {
    * @returns A new broadcaster.
    */
   static create (
-    config: Partial<ConnectionOptions> = {},
+    config: Partial<RealtimeConnectionOptions> = {},
     store: ConnectionStore = MemoryConnectionStore.create(config.name ?? 'memory')
   ): MemoryBroadcaster {
     return new this(config, store)
@@ -59,7 +59,7 @@ export class MemoryBroadcaster implements Broadcaster {
    * @param store - The connection store.
    */
   constructor (
-    config: Partial<ConnectionOptions> = {},
+    config: Partial<RealtimeConnectionOptions> = {},
     public readonly store: ConnectionStore = MemoryConnectionStore.create(config.name ?? 'memory')
   ) {
     this.name = config.name ?? 'memory'

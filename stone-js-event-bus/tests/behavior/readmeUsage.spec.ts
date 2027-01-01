@@ -20,8 +20,6 @@ const modules: SnippetModules = {
  * given instead of reaching EventBridge, the one thing that cannot run here.
  */
 describe('README: Emit', () => {
-  afterEach(() => { EventBusManager.setInstance(undefined) })
-
   it('a service that asks for `eventBus` reaches the in-process listeners and the cloud bus with one call', async () => {
     const [, snippet] = codeBlocks('Emit')
     const { OrderService } = await runSnippet(snippet, modules)

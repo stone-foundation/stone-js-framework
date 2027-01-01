@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/create",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Scaffold a new Stone.js app in seconds using your terminal.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -32,7 +32,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "test": "vitest run",

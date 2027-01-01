@@ -24,6 +24,12 @@ export const DEFAULT_BROWSER_TARGETS = 'defaults and fully supports es6-module'
 export const DEFAULT_CLIENT_BUILD_TARGET = 'es2018'
 
 /**
+ * The server renderer of React, as it sits in `node_modules` (`react-dom/server.browser.js` and the
+ * `react-dom/cjs/react-dom-server*` files it loads).
+ */
+const SERVER_RENDERER = /react-dom[\\/](?:server|cjs[\\/]react-dom-server)/
+
+/**
  * Resolves the browser targets for Babel.
  *
  * Reads the application's browserslist configuration (.browserslistrc
@@ -103,7 +109,10 @@ export const viteConfig: UserConfigFnObject = defineConfig(() => {
         onwarn: onwarnSkipVendorCycles,
         output: {
           manualChunks: (id) => {
-            if (id.includes('node_modules')) {
+            // The server renderer of React is loaded on demand, when a page is rendered to a string,
+            // which a browser never does. Left out of `vendor` it stays a chunk of its own, that the page
+            // does not load; put in `vendor` it would be in the first file every visitor downloads.
+            if (id.includes('node_modules') && !SERVER_RENDERER.test(id)) {
               return 'vendor'
             }
           }
@@ -122,3 +131,9 @@ export const viteConfig: UserConfigFnObject = defineConfig(() => {
     }
   }
 })
+
+/**
+ * The default export, so the same module is a complete Vite configuration file: `stone export vite`
+ * writes the built module as `vite.config.*`, and Vite reads the default export of that file.
+ */
+export default viteConfig

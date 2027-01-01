@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 2b6696d: fix(azure-functions-adapter, gcp-cloud-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter): a failed invocation fails, and what the handler returns reaches the platform
+
+  The four generic FaaS adapters shared two defects with the generic AWS Lambda adapter, and a test per adapter now shows each of them.
+
+  **A handler that threw was reported as a success.** Each adapter was meant to reject the invocation so that the platform applies its retry and dead-letter policy, but the core catches what an event handler throws and turns it into a response before the adapter's own rethrow is reached. The invocation resolved with `{ statusCode: 500 }`, which the platform counts as a success: the message or event was acknowledged, and nothing was retried or dead-lettered. Each adapter now handles the error as it always did (hooks, error handlers, logging, `onTerminate`) and then rejects with the original error, for a handler that throws and for a failure before the handler runs alike.
+
+  **What the handler returned never reached the platform** (Azure Functions, Tencent SCF and Alibaba FC). The response of the adapter was always empty, so an Azure function whose output binding takes the return value, and a function invoked directly on SCF or FC, got `{}`. When the handler returns a plain object, its properties are now the response. A handler that returns nothing still answers with an empty response, and a value that is not a plain object (a string, a number, an array) is still not forwarded. GCP Cloud Functions is not changed on this point: the Functions Framework does not use the return value of an event trigger, and forwarding it would only put the handler's data in a response body nobody reads.
+
+  What changes for an application:
+
+  - A handler that throws now fails the invocation. An application that relied on the swallowed error sets `rethrowOnError: false` and keeps the previous behavior: `@AzureFunctions({ rethrowOnError: false })` (or `@GcpCloudFunctions`, `@TencentScf`, `@AlibabaFc`), or `blueprint.set('stone.adapter.rethrowOnError', false)` in an `afterConfigure` hook. The option is part of the adapter configuration, so it is `stone.adapter.rethrowOnError`, not a key under another `stone`. It is now typed on each `<Platform>AdapterAdapterConfig` and documented in each README, whose "Failures and retries" section named the option without saying where it goes.
+  - A function that returns an object on Azure Functions, Tencent SCF or Alibaba FC now gets it back from the platform.
+
+  The new tests run a real application on the real adapter and kernel with events shaped like the platform's own (a Queue Storage message, a Pub/Sub CloudEvent, a Timer trigger) and compare what the platform would receive: a rejection or a value. Every snippet added to a README is exercised by a test too.
+
+- b87a7aa: docs(azure-functions-adapter, gcp-cloud-functions-adapter, tencent-scf-adapter, alibaba-fc-adapter): the README "Usage" snippets now run, and the metadata statement says what is true
+
+  The "Usage" section of the four READMEs showed an application with no main event handler: a decorated class without a `handle` method, and `defineStoneApp({ name }, [blueprint])` without a handler function. Running either one throws `SetupError: No main event handler found`, so the first thing a reader copied did not start. Both forms now carry a handler (a `handle` method, a function), and the entry snippet builds the app the way the framework does, with `stoneApp({ modules: [Application] }).run()`, where it used to call `.run()` on `stoneApp` itself. On Tencent SCF and Alibaba FC the entry no longer writes `exports.x = await ...`, which is invalid in both module systems: the package is an ES module, so the entry is `export const main_handler = await ...` (SCF) or `export const handler = await ...` (FC).
+
+  The Introduction said the trigger payload "is exposed on the event metadata". That holds when the payload is an object: its properties are the metadata, and `event.get('order')` reads them. It does not hold when the payload is a string or a `Buffer`: the metadata stays `{}`. This is the usual case on Alibaba FC, which hands a Node.js event function its payload as a `Buffer`, and on Azure for a text message or a blob. The READMEs now say so, and where to read the payload instead: `event.source.rawEvent` (and `event.source.rawContext` for the invocation context). The GCP statement, which concerns a CloudEvent (always an object), was already true and is unchanged.
+
+  Nothing in the code changes. Each snippet is now exercised by a test that builds the application as the snippet builds it, on the real adapter and kernel with events shaped like the platform's own.
+
+- 2680434: refactor(adapters): `*AdapterAdapterConfig` is `*AdapterEntryConfig`, and the API Gateway WebSocket adapter is `AwsApiGatewayWs*`
+
+  Seventeen adapters exported an interface whose name repeated a word (`NodeHttpAdapterAdapterConfig`): it described one entry of `stone.adapters`, so it is now named for that. The WebSocket adapter for API Gateway is the only AWS adapter without the `Aws` prefix; it now has it, like `AwsLambdaAdapter` and `AwsLambdaHttpAdapter`.
+
+  The WebSocket route-key constants `CONNECT`, `DISCONNECT` and `MESSAGE` were exported from the package with names too generic to say where they come from; they are prefixed.
+
+  ### Breaking
+
+  - Before: `NodeHttpAdapterAdapterConfig`, `AwsLambdaAdapterAdapterConfig`, `FetchAdapterAdapterConfig`, ... (all seventeen). After: `NodeHttpAdapterEntryConfig`, `AwsLambdaAdapterEntryConfig`, `FetchAdapterEntryConfig`, ... : same suffix change in each adapter (`NodeConsoleAdapterAdapterConfig` is now `NodeConsoleAdapterEntryConfig`).
+  - Before: `ApiGatewayWsAdapter`, `ApiGatewayWsAdapterError` (its `name` too), `ApiGatewayWsBroadcaster`, `ApiGatewayWsErrorHandler`, `ApiGatewayWsEvent`, the decorator `@ApiGatewayWs`, `apiGatewayWsAdapterBlueprint`, `apiGatewayWsAdapterResolver`, `SetApiGatewayWsResponseResolverMiddleware` and every `ApiGatewayWs*` interface and type. After: the same names with `AwsApiGatewayWs`. An error handler registered under `ApiGatewayWsAdapterError` must use `AwsApiGatewayWsAdapterError`.
+  - Before: `CONNECT`, `DISCONNECT`, `MESSAGE`. After: `APIGW_WS_CONNECT`, `APIGW_WS_DISCONNECT`, `APIGW_WS_MESSAGE` (same values).
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- Updated dependencies [a15b7e7]
+- Updated dependencies [a522a97]
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

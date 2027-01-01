@@ -1,15 +1,6 @@
+import { resolveModuleDefault } from '@stone-js/core'
 import { ConfigFileFormat } from './declarations'
 import { ConfigSourceError } from './errors/ConfigSourceError'
-
-/**
- * Resolve a module's default export across ESM/CJS interop.
- *
- * @param mod - The imported module namespace.
- * @returns The default export (or the namespace).
- */
-export function resolveModuleDefault<T = any> (mod: any): T {
-  return (mod?.default ?? mod) as T
-}
 
 /**
  * Parse a config document (JSON or YAML) into an object.

@@ -1,35 +1,34 @@
-class     JobRegistry
-class     MemoryQueue
-class     QueueError
-class     QueueManager
-class     QueueServiceProvider
-class     RedisQueue
-class     Worker
-const     DEFAULT_QUEUE
-const     JobHandler
-const     ON_JOB_KEY
-const     OnJob
-const     Queue
-const     queueBlueprint
-function  backoffDelay
-function  defineJobHandler
-function  makeJob
-function  resolveModuleDefault
-interface ConnectionConfig
-interface Job
-interface JobHandlerMeta
-interface JobHandlerOptions
-interface JobOptions
-interface QueueAppConfig
-interface QueueBlueprint
-interface QueueConfig
-interface QueueConnection
-interface QueueModuleConfig
-interface QueueOptions
-interface RedisConnectionOptions
-interface WorkerRunOptions
-type      JobHandlerFn
-type      JobHandlerType
-type      QueueConnectionFactory
-type      QueueConnectionThunk
-type      QueueDriver
+[api]      class     QueueError
+[api]      class     Worker
+[api]      const     JobHandler
+[api]      const     OnJob
+[api]      const     Queue
+[api]      const     queueBlueprint
+[api]      function  defineJobHandler
+[api]      interface ConnectionConfig
+[api]      interface JobHandlerOptions
+[api]      interface JobOptions
+[api]      interface QueueAppConfig
+[api]      interface QueueBlueprint
+[api]      interface QueueConfig
+[api]      interface QueueConnection
+[api]      interface QueueModuleConfig
+[api]      interface QueueOptions
+[api]      interface RedisConnectionOptions
+[api]      interface WorkerRunOptions
+[spi]      class     JobRegistry
+[spi]      class     QueueManager
+[spi]      interface Job
+[spi]      interface JobHandlerMeta
+[spi]      type      JobHandlerFn
+[spi]      type      JobHandlerType
+[spi]      type      QueueConnectionFactory
+[spi]      type      QueueConnectionThunk
+[spi]      type      QueueDriver
+[internal] class     MemoryQueue
+[internal] class     QueueServiceProvider
+[internal] class     RedisQueue
+[internal] const     DEFAULT_QUEUE
+[internal] const     ON_JOB_KEY
+[internal] function  backoffDelay
+[internal] function  makeJob

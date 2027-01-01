@@ -112,19 +112,32 @@ export class TelemetryManager implements ITelemetry {
 
   /**
    * Flushes the underlying exporter.
+   *
+   * An exporter that cannot flush (a collector that is down) does not make this reject: whoever
+   * calls it, usually on the way out, has nothing better to do with the failure than carry on.
    */
   async flush (): Promise<void> {
-    await this.exporter.flush?.()
+    try {
+      await this.exporter.flush?.()
+    } catch {
+      /* Telemetry must never throw into the application path. */
+    }
   }
 
   /**
    * Exports a record, swallowing exporter failures so telemetry never breaks the app.
    *
+   * An exporter may export asynchronously, and then its failure is a rejected promise nobody awaits:
+   * under Node, an unhandled rejection ends the process. The promise is therefore handled here, so a
+   * collector that is down costs the records it would have received and nothing else.
+   *
    * @param record - The record to export.
    */
   private emit (record: TelemetryRecord): void {
     try {
-      void this.exporter.export(record)
+      Promise.resolve(this.exporter.export(record)).catch(() => {
+        /* Telemetry must never fail the application, or the process. */
+      })
     } catch {
       /* Telemetry must never throw into the application path. */
     }

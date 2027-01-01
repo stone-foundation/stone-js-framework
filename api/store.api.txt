@@ -1,27 +1,27 @@
-class     StateStore
-class     StoreServiceProvider
-const     FeatureStore
-const     Store
-const     storeBlueprint
-function  defineStore
-function  isMetaStore
-function  makeStore
-function  sameValue
-function  storeAlias
-interface DefineStoreOptions
-interface FeatureStoreOptions
-interface IStore
-interface MetaStore
-interface SnapshotLike
-interface StoreAppConfig
-interface StoreBlueprint
-interface StoreConfig
-interface StoreDecoratorOptions
-interface StoreDefinition
-type      StoreClass
-type      StoreEquality
-type      StoreFactory
-type      StoreListener
-type      StoreRegistration
-type      StoreSelector
-type      StoreUpdate
+[api]      class     StateStore
+[api]      const     FeatureStore
+[api]      const     Store
+[api]      const     storeBlueprint
+[api]      function  defineStore
+[api]      interface DefineStoreOptions
+[api]      interface FeatureStoreOptions
+[api]      interface IStore
+[api]      interface StoreAppConfig
+[api]      interface StoreBlueprint
+[api]      interface StoreConfig
+[api]      interface StoreDecoratorOptions
+[spi]      interface MetaStore
+[spi]      interface StoreDefinition
+[spi]      type      StoreClass
+[spi]      type      StoreEquality
+[spi]      type      StoreFactory
+[spi]      type      StoreListener
+[spi]      type      StoreRegistration
+[spi]      type      StoreSelector
+[spi]      type      StoreUpdate
+[internal] class     StoreServiceProvider
+[internal] function  isMetaStore
+[internal] function  makeStore
+[internal] function  sameValue
+[internal] function  storeAlias
+[internal] interface SnapshotLike

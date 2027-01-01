@@ -1,5 +1,7 @@
 import spawn from 'cross-spawn'
-import { argv } from 'node:process'
+import { join, dirname } from 'node:path'
+import { createRequire } from 'node:module'
+import { argv, execPath } from 'node:process'
 
 // Mock the dependencies
 vi.mock('cross-spawn', () => {
@@ -36,6 +38,9 @@ describe('stone-init script', () => {
     // Import the script
     await import('../bin/create-stone.mjs')
 
-    expect(spawn).toHaveBeenCalledWith('stone', ['init', 'stone-app', '--yes'], { stdio: 'inherit', shell: false })
+    // The binary comes from the installed `@stone-js/cli`, not from the PATH.
+    const stoneBin = join(dirname(createRequire(import.meta.url).resolve('@stone-js/cli')), '..', 'bin', 'stone.mjs')
+
+    expect(spawn).toHaveBeenCalledWith(execPath, [stoneBin, 'init', 'stone-app', '--yes'], { stdio: 'inherit', shell: false })
   })
 })

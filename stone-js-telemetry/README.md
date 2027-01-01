@@ -66,6 +66,13 @@ export class Application {}
 // Inject the telemetry service in a handler/service to record spans and metrics.
 ```
 
+## Shutdown
+
+An exporter that buffers keeps records until it is flushed. When an adapter that stops (a Node server, a command, a
+screen) is told to stop, the module flushes the exporter you configured: it waits two seconds at most and never fails
+the shutdown. A function-as-a-service platform never stops an adapter, so there, call `telemetry.flush()` as the last
+thing the handler does.
+
 ## Documentation
 
 Full documentation: **[stonejs.dev/docs/extensions/telemetry](https://stonejs.dev/docs/extensions/telemetry)**.

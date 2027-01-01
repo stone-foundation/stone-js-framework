@@ -18,7 +18,7 @@ import {
 } from '@stone-js/core'
 import { COMMAND_NOT_FOUND_CODE } from '../constants'
 import { CommandOptions } from '../decorators/Command'
-import { NodeCliAdapterError } from '../errors/NodeCliAdapterError'
+import { NodeConsoleAdapterError } from '../errors/NodeConsoleAdapterError'
 
 /**
  * CommandRouterEventHandlerOptions options.
@@ -134,7 +134,7 @@ export class CommandRouterEventHandler<
     } else if (typeof command.handle === 'function') {
       return await command.handle(event)
     } else {
-      throw new NodeCliAdapterError('Command does not implement an "handle" method.')
+      throw new NodeConsoleAdapterError('Command does not implement an "handle" method.')
     }
   }
 
@@ -157,7 +157,7 @@ export class CommandRouterEventHandler<
     }
 
     if (command === undefined) {
-      throw new NodeCliAdapterError(`Failed to resolve command: ${metaCommand.options.name}`)
+      throw new NodeConsoleAdapterError(`Failed to resolve command: ${metaCommand.options.name}`)
     }
 
     return command
@@ -175,7 +175,9 @@ export class CommandRouterEventHandler<
       return command.match(event)
     } else {
       const task = event.getMetadataValue<string>('_task')
-      return options.name === task || options.alias === task || (Array.isArray(options.alias) && task !== undefined && options.alias.includes(task))
+      // An event with no task matches no name and no alias: `undefined === undefined` must not answer for it.
+      if (task === undefined) { return false }
+      return options.name === task || options.alias === task || (Array.isArray(options.alias) && options.alias.includes(task))
     }
   }
 }

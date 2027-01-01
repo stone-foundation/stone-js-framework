@@ -51,7 +51,10 @@ export class ProtectRouteMiddleware {
         throw new AuthenticationError('Authentication required.')
       }
 
-      const scopes = required === true ? [] : [required].flat()
+      // A route inside a group holds the group's requirement and its own (the router composes them
+      // into a list), and `true` in that list only says "signed in", which the claims above settled.
+      // Left in, it would be asked for as a scope. A scope named twice is asked for once.
+      const scopes = [...new Set([required].flat().filter((scope) => scope !== true))]
       const granted = normalizeScopes(claims.scope)
       const missing = scopes.filter((scope) => !granted.includes(scope))
 
@@ -64,10 +67,13 @@ export class ProtectRouteMiddleware {
   }
 
   /**
-   * What the route or the handler about to run requires.
+   * What the route and the handler about to run require, both.
    *
-   * The route's own option comes first, because when a router is in play a route is the single
-   * description of itself. Failing that, the handler's own `@Protect` metadata is read.
+   * A requirement is a gate, and a gate declared in two places holds in both: the scopes add up, and
+   * the strictest guard wins. A route that says `auth: 'admin'` over a handler that says
+   * `@Protect('write')` asks for `admin` and `write`; a route that only says `auth: true` cannot
+   * loosen what its handler asks, nor a handler that says `@Protect()` loosen what the route asks.
+   * It is the same rule that makes a group's requirement hold for every route inside it.
    *
    * @param event - The incoming event.
    * @returns The requirement, or `undefined` when nothing is required.
@@ -79,8 +85,21 @@ export class ProtectRouteMiddleware {
     }).getRoute?.()
 
     const onRoute = route?.getOption?.<ProtectInput>('auth')
-    if (onRoute !== undefined) { return onRoute }
+    const onHandler = this.declaredOnHandler(route)
 
+    if (onRoute === undefined) { return onHandler }
+    if (onHandler === undefined) { return onRoute }
+
+    return [...new Set([onRoute, onHandler].flat())] as ProtectInput
+  }
+
+  /**
+   * What the handler about to run declared with `@Protect`.
+   *
+   * @param route - The route of the event, when there is a router.
+   * @returns The requirement, or `undefined` when the handler declares none.
+   */
+  private declaredOnHandler (route: { getOption?: <T>(k: string) => T } | undefined): ProtectInput | undefined {
     const handler = route?.getOption?.<{ module?: ClassType, action?: string | symbol }>('handler') ??
       this.blueprint.get<{ module?: ClassType, action?: string | symbol }>('stone.kernel.eventHandler', {})
 

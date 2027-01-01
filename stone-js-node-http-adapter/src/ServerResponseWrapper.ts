@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { ServerResponse } from 'node:http'
 import { IRawResponseWrapper } from '@stone-js/core'
 import { RawHttpResponseOptions } from './declarations'
@@ -67,8 +68,10 @@ export class ServerResponseWrapper implements IRawResponseWrapper<ServerResponse
   /**
    * Pipe a readable stream (Web `ReadableStream` or Node `Readable`) into the response.
    *
-   * Resolves once the response has finished; rejects (and destroys the response) if the
-   * source stream errors mid-flight.
+   * Resolves once the response has finished, or once the client has gone away: the source is then
+   * destroyed, since a stream nobody reads would go on producing (and buffering) for as long as it
+   * lives, which for a server-sent events feed is forever. Rejects, with the response destroyed, if
+   * the source stream errors mid-flight.
    *
    * @returns The response once fully written.
    */
@@ -78,15 +81,16 @@ export class ServerResponseWrapper implements IRawResponseWrapper<ServerResponse
       ? source
       : Readable.fromWeb(source as Parameters<typeof Readable.fromWeb>[0])
 
-    await new Promise<void>((resolve, reject) => {
-      nodeStream.on('error', (error) => {
-        this.response.destroy(error)
-        reject(error)
-      })
-      this.response.on('finish', resolve)
-      this.response.on('close', resolve)
-      nodeStream.pipe(this.response)
-    })
+    try {
+      await pipeline(nodeStream, this.response)
+    } catch (error: any) {
+      // The client closed the connection first: `pipeline` has released the source already, and
+      // there is nobody left to answer.
+      if (error?.code === 'ERR_STREAM_PREMATURE_CLOSE') { return this.response }
+
+      this.response.destroy(error)
+      throw error
+    }
 
     return this.response
   }

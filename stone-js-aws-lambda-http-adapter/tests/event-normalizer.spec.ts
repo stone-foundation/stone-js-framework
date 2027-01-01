@@ -29,6 +29,23 @@ describe('event-normalizer', () => {
       expect(headers['x-null']).toBeUndefined()
     })
 
+    it('keeps every value of a repeated header, which `headers` only holds the last of', () => {
+      const headers = normalizeHeaders({
+        headers: { 'X-Tag': 'two', Cookie: 'theme=dark', Host: 'example.test' },
+        multiValueHeaders: { 'X-Tag': ['one', 'two'], Cookie: ['session=abc', 'theme=dark'], Empty: [] }
+      } as any)
+      expect(headers['x-tag']).toBe('one, two')
+      // Cookie pairs are separated by `; `, not by the comma that joins other headers.
+      expect(headers.cookie).toBe('session=abc; theme=dark')
+      expect(headers.host).toBe('example.test')
+      expect(headers.empty).toBeUndefined()
+    })
+
+    it('falls back to `headers` for a name whose multi-value list is empty', () => {
+      const headers = normalizeHeaders({ headers: { 'X-Tag': 'two' }, multiValueHeaders: { 'X-Tag': [] } } as any)
+      expect(headers['x-tag']).toBe('two')
+    })
+
     it('tolerates null headers', () => {
       expect(normalizeHeaders({ headers: null } as any)).toEqual({})
     })

@@ -306,6 +306,8 @@ Resolved in order (first match wins), each candidate negotiated against `locales
 6. the standard `Accept-Language` header,
 7. the event's own locale, then `fallbackLocale`.
 
+**Hostile or mistaken locales.** Without `locales`, any well-formed language tag is accepted as written (`fr-CA`, `zh-Hant-TW`). A candidate that is not a language tag (`xx_yy`, `!!!`, a very long text) is left out like an unsupported one: the next source is tried, then the default locale, and one `info` line says so. It never reaches the formatters, so `number()` and `date()` cannot throw on it.
+
 **Caches.** When the locale may have been read from `Accept-Language` (the negotiation is on, `locales` is set, and the locale did not come from the route), the HTTP response carries `Vary: Accept-Language`, merged into any `Vary` it already has, so a shared cache (a CDN, a reverse proxy) keeps one copy of the page per language instead of serving the first caller's language to everyone. A path-based locale (`param`) does not need it: the URL already carries the language.
 
 ## Configure
@@ -372,11 +374,23 @@ The underlying i18next instance is bound in the container (`constructor ({ i18ne
 as `i18n.raw`, so you can wire `react-i18next`, a language detector or any i18next plugin directly:
 
 ```ts
-import { I18nManager } from '@stone-js/i18n'
 import { initReactI18next } from 'react-i18next'
+import type { IContainer, IServiceProvider } from '@stone-js/core'
 
-I18nManager.getInstance().raw.use(initReactI18next)
+// A service provider boots after every provider has registered, so `i18next` is there to take.
+export class ReactI18nextProvider implements IServiceProvider {
+  constructor (private readonly container: IContainer) {}
+
+  boot (): void {
+    this.container.make<{ use: (plugin: unknown) => void }>('i18next').use(initReactI18next)
+  }
+}
 ```
+
+Nothing in the process keeps a translator: the service is built with the container, for each event, so a plugin is
+registered where the container is, as above, and a handler given only the event reads `translatorFor(event)`.
+`translatorFor` throws when `SetLocaleMiddleware` did not run for the event, rather than answering in the language of
+whichever request came last.
 
 ## License
 

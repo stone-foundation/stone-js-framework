@@ -35,7 +35,7 @@ export class ValidationError extends IntegrationError {
    * @param options - The error options, including the issues.
    */
   constructor (message: string, options: ValidationErrorOptions) {
-    super(message, options)
+    super(message, { code: 'VALIDATION_FAILED', ...options })
     this.name = 'ValidationError'
     this.issues = options.issues
   }

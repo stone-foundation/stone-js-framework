@@ -112,7 +112,7 @@
     },
     {
       "type": "p",
-      "text": "The defaults are <code>/openapi.json</code> and <code>/docs</code>. Under <code>stone.openapi</code>, <code>specPath</code> and <code>docsPath</code> move them, and <code>docsPath: false</code> serves the JSON alone. To assemble the document yourself, build it with <code>OpenApiGenerator</code> and hand it to <code>stone.openapi.document</code>."
+      "text": "The defaults are <code>/openapi.json</code> and <code>/docs</code>. Under <code>stone.openapi.route</code>, a string moves the document, an object (<code>{ json, docs }</code>) moves each route, and <code>docs: false</code> serves the JSON alone. Both routes are public unless you protect them, the way you protect any route (<code>auth</code>, <code>middleware</code>). To assemble the document yourself, build it with <code>OpenApiGenerator</code> and hand it to <code>stone.openapi.document</code>."
     },
     {
       "type": "p",

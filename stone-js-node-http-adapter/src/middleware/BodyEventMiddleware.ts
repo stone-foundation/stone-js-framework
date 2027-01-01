@@ -1,11 +1,10 @@
-import bytes from 'bytes'
 import typeIs from 'type-is'
 import rawBody from 'raw-body'
 import bodyParser from 'co-body'
 import { IncomingMessage } from 'node:http'
 import { resolveMethodOverride } from '../method-override'
 import { IBlueprint, ILogger, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
-import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice } from '@stone-js/http-core'
+import { HttpError, isMultipart, getCharset, limitRefusalNotice, refusalNotice, requestBodyKind, parseRequestBody, resolveBodyLimit } from '@stone-js/http-core'
 import { FilesEventMiddleware } from './FilesEventMiddleware'
 import { NodeHttpAdapterError } from '../errors/NodeHttpAdapterError'
 import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../declarations'
@@ -15,7 +14,6 @@ import { NodeHttpAdapterContext, NodeHttpAdapterResponseBuilder } from '../decla
  */
 interface HttpBodyOptions {
   limit: string
-  defaultType: string
   defaultCharset: string
 }
 
@@ -143,36 +141,33 @@ export class BodyEventMiddleware {
       return { body: {} }
     }
 
-    const defaultOptions = { limit: '100kb', defaultType: 'text/plain', defaultCharset: 'utf-8' }
-    const { defaultType, defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
-    const limit = bytes.parse(rawLimit) ?? 100000
+    const defaultOptions = { limit: '100kb', defaultCharset: 'utf-8' }
+    const { defaultCharset, limit: rawLimit } = this.blueprint.get<HttpBodyOptions>('stone.http.body', defaultOptions)
+    const limit = resolveBodyLimit({ limit: rawLimit })
     const length = message.headers['content-length']
     const encoding = getCharset(message, defaultCharset)
+    const contentType = message.headers['content-type']
+    const kind = requestBodyKind(contentType)
 
     try {
-      switch (typeIs(message, ['urlencoded', 'json', 'text', 'bin']) ?? defaultType) {
-        case 'bin': {
-          const buffer = await rawBody(message, { length, limit })
-          return { body: buffer, rawBody: buffer }
-        }
-        case 'json': {
-          const { parsed, raw } = await bodyParser.json(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        case 'text': {
-          const { parsed, raw } = await bodyParser.text(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        case 'urlencoded': {
-          const { parsed, raw } = await bodyParser.form(message, { limit, encoding, returnRawBody: true })
-          return { body: parsed, rawBody: raw }
-        }
-        default:
-          return { body: {} }
+      // A type nobody reads is left on the stream: the handler gets `{}`.
+      if (kind === 'other') { return { body: {} } }
+
+      // What is read here is the stream: the limit, the inflation and the charset are its business.
+      // What the bytes mean is the same rule on every platform, written once in `@stone-js/http-core`.
+      if (kind === 'bin') {
+        const buffer = await rawBody(message, { length, limit })
+        return { body: parseRequestBody(contentType, buffer), rawBody: buffer }
       }
+
+      const text = await bodyParser.text(message, { limit, encoding })
+      return { body: parseRequestBody(contentType, text), rawBody: text }
     } catch (error: any) {
       this.explainBodyTooLarge(error, limit)
-      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste.
+      // Surface the real parsing cause (payload too large, invalid JSON…) instead of a copy-paste. Neither the
+      // message of `@stone-js/http-core` nor the one the stream parser gives holds a byte of the body, and the
+      // body the parser kept on the error is not part of it: it is the client's, and an error travels to loggers.
+      if (typeof error === 'object' && error !== null) { delete error.body }
       throw new NodeHttpAdapterError(`Failed to parse the request body: ${String(error?.message ?? error)}`, { cause: error })
     }
   }

@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/rate-limit",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Rate limiting for Stone.js: throttle the subject rather than the address, in any context, with a driver you choose.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -33,7 +33,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -51,9 +51,9 @@
     "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "ioredis": "^5.0.0",
-    "@stone-js/router": "workspace:*"
+    "@stone-js/router": "workspace:^"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"

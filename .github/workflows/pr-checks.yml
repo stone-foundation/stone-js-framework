@@ -56,7 +56,7 @@ jobs:
       # highest one declared anywhere in it. On a 0.x line the minor slot is the breaking slot, which
       # is why a single `minor` promoted the whole group to a major and took 0.8.9 to 1.0.0, silently,
       # in a release nobody had asked to be the first stable one. Until the API freeze every bump
-      # stays a patch, and the one deliberate jump is made by hand with the label below.
+      # stays a patch, and the one deliberate jump (0.9.0) is made by hand, once.
       - name: Pre-1.0 changesets declare patch only
         run: |
           version=$(jq -r .version stone-js-core/package.json)

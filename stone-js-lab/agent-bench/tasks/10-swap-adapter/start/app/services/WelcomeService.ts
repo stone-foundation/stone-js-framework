@@ -29,7 +29,6 @@ export interface WelcomeResponse {
  * Welcome Service
  *
  * @Service() decorator is used to define a new service
- * @Service() is an alias of @Stone() decorator.
  * The alias is required to get benefits of desctructuring Dependency Injection.
 */
 @Service({ alias: 'welcomeService' })

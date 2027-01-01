@@ -1,5 +1,7 @@
 import {
   isNotEmpty,
+  BindingKey,
+  BindingValue,
   Promiseable,
   isFunctionModule,
   MixedEventHandler,
@@ -9,15 +11,13 @@ import {
 } from '@stone-js/core'
 import {
   IMatcher,
-  BindingKey,
-  IDispacher,
+  IDispatcher,
   HttpMethod,
   IBoundModel,
   RouteParams,
   IDispatchers,
-  BindingValue,
-  DispacheClass,
-  DispacherType,
+  DispatchClass,
+  DispatcherType,
   IIncomingEvent,
   IBoundInstance,
   RouteDefinition,
@@ -787,18 +787,18 @@ export class Route<IncomingEventType extends IIncomingEvent = IIncomingEvent, Ou
     return 'N/A'
   }
 
-  private getDispatcher (): IDispacher<IncomingEventType, OutgoingResponseType> {
+  private getDispatcher (): IDispatcher<IncomingEventType, OutgoingResponseType> {
     const type = this.getDispatcherType()
-    const dispatcher = isNotEmpty<DispacherType>(type) ? this.dispatchers?.[type] : undefined
+    const dispatcher = isNotEmpty<DispatcherType>(type) ? this.dispatchers?.[type] : undefined
 
-    if (isNotEmpty<DispacheClass<IncomingEventType, OutgoingResponseType>>(dispatcher)) {
-      return this.resolveModule<IDispacher<IncomingEventType, OutgoingResponseType>>(dispatcher)
+    if (isNotEmpty<DispatchClass<IncomingEventType, OutgoingResponseType>>(dispatcher)) {
+      return this.resolveModule<IDispatcher<IncomingEventType, OutgoingResponseType>>(dispatcher)
     }
 
     throw new RouterError(`Dispatcher for ${String(type)} not found`)
   }
 
-  private getDispatcherType (): DispacherType | undefined {
+  private getDispatcherType (): DispatcherType | undefined {
     if (isNotEmpty(this.options.redirect)) {
       return 'redirect'
     } else if (isMetaComponentModule(this.options.handler)) {

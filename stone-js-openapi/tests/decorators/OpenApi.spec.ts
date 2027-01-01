@@ -21,12 +21,12 @@ describe('@OpenApi', () => {
   })
 
   it('carries the options it is given', () => {
-    @OpenApi({ info: { title: 'Tasks', version: '1.0.0' }, docsPath: false })
+    @OpenApi({ info: { title: 'Tasks', version: '1.0.0' }, route: { docs: false } })
     class Application {}
 
     expect((getBlueprint(Application, { stone: {} }) as any).stone.openapi).toEqual({
       info: { title: 'Tasks', version: '1.0.0' },
-      docsPath: false
+      route: { docs: false }
     })
   })
 
@@ -34,14 +34,14 @@ describe('@OpenApi', () => {
     // The decorator derives its blueprint from the exported constant; sharing the object or the
     // middleware array would let one application's paths bleed into another's, which only shows up
     // in a monorepo running several apps from one build.
-    @OpenApi({ specPath: '/a.json' })
+    @OpenApi({ route: '/a.json' })
     class First {}
 
-    @OpenApi({ specPath: '/b.json' })
+    @OpenApi({ route: '/b.json' })
     class Second {}
 
-    expect((getBlueprint(First, { stone: {} }) as any).stone.openapi.specPath).toBe('/a.json')
-    expect((getBlueprint(Second, { stone: {} }) as any).stone.openapi.specPath).toBe('/b.json')
+    expect((getBlueprint(First, { stone: {} }) as any).stone.openapi.route).toBe('/a.json')
+    expect((getBlueprint(Second, { stone: {} }) as any).stone.openapi.route).toBe('/b.json')
     expect(openApiBlueprint.stone.openapi).toEqual({})
     expect((getBlueprint(First, { stone: {} }) as any).stone.blueprint.middleware)
       .not.toBe(openApiBlueprint.stone.blueprint?.middleware)

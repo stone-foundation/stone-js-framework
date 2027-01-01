@@ -2,8 +2,6 @@ import { JobRegistry } from '../src/JobRegistry'
 import { QueueError } from '../src/errors/QueueError'
 
 describe('JobRegistry', () => {
-  afterEach(() => { JobRegistry.setInstance(undefined) })
-
   it('registers and resolves a function handler', async () => {
     const registry = JobRegistry.create()
     const fn = vi.fn(async () => 'ok')
@@ -33,13 +31,5 @@ describe('JobRegistry', () => {
 
   it('throws when an object handler lacks the action method', () => {
     expect(() => JobRegistry.create().register('d', {} as any)).toThrow(QueueError)
-  })
-
-  it('publishes and clears a process-wide instance', () => {
-    const registry = JobRegistry.create()
-    JobRegistry.setInstance(registry)
-    expect(JobRegistry.getInstance()).toBe(registry)
-    JobRegistry.setInstance(undefined)
-    expect(JobRegistry.getInstance()).toBeUndefined()
   })
 })

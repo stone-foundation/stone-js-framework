@@ -1,6 +1,6 @@
 import { IncomingHttpHeaders, IncomingMessage } from 'node:http'
-import { isMultipart, getFilesUploads } from '@stone-js/http-core'
-import { getRawBody, normalizeHeaders } from '../event-normalizer'
+import { isMultipart, getFilesUploads, resolveHttpMethodOverride } from '@stone-js/http-core'
+import { getRawBody, normalizeHeaders, normalizeHttpEvent } from '../event-normalizer'
 import { IBlueprint, isNotEmpty, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { AwsLambdaHttpAdapterError } from '../errors/AwsLambdaHttpAdapterError'
 import { AwsLambdaHttpAdapterContext, AwsLambdaHttpAdapterResponseBuilder, AwsLambdaHttpEvent } from '../declarations'
@@ -42,7 +42,7 @@ export class FilesEventMiddleware {
     if (isMultipart(this.normalizeEvent(context.rawEvent) as unknown as IncomingMessage)) {
       const options = this.blueprint.get<Record<string, any>>('stone.http.files.upload', {})
       const response = await getFilesUploads(this.normalizeEvent(context.rawEvent), options)
-      const method = response.fields.$method$
+      const method = this.resolveMethod(context.rawEvent, response.fields.$method$)
 
       context
         .incomingEventBuilder
@@ -50,11 +50,34 @@ export class FilesEventMiddleware {
         .add('body', response.fields)
         // Keep the untouched multipart payload available (webhook signatures, re-streaming, etc.).
         .add('metadata', { rawBody: getRawBody(context.rawEvent) })
-        // In fullstack forms, the method is spoofed and sent as a hidden field.
+        // In fullstack forms, the method is spoofed and sent as a hidden field: only a safe, gated override.
       isNotEmpty(method) && context.incomingEventBuilder.add('method', method)
     }
 
     return await next(context)
+  }
+
+  /**
+   * The method a form asks for, when it may have it.
+   *
+   * It is decided by the one rule of the Node HTTP adapter (`resolveHttpMethodOverride`): only a `POST`
+   * is overridden, only to `PUT`, `PATCH` or `DELETE`, and only when the application turned it
+   * on with `stone.http.allowMethodOverride`. The `X-HTTP-Method-Override` header wins over the field.
+   * Taken as it came, a `GET` could turn itself into a `DELETE`.
+   *
+   * @param rawEvent - The raw event from the platform.
+   * @param bodyOverride - The `$method$` of the parsed body, if it has one.
+   * @returns The method to use, or undefined to keep the one the request was sent with.
+   */
+  private resolveMethod (rawEvent: AwsLambdaHttpEvent, bodyOverride: unknown): string | undefined {
+    const { method, headers } = normalizeHttpEvent(rawEvent)
+
+    return resolveHttpMethodOverride({
+      method,
+      headers,
+      bodyOverride,
+      allowed: this.blueprint.get<boolean>('stone.http.allowMethodOverride', false)
+    })
   }
 
   /**

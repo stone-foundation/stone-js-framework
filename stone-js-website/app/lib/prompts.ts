@@ -1,6 +1,7 @@
 // Pure on purpose: no React, no container, no import that survives compilation. `scripts/check-prompts.mjs` runs these very
 // functions, so what the site does with a prompt is what the check proves.
 import type { DocBlock } from '../contracts/content/docs'
+import type { EcosystemModule } from '../contracts/data/ecosystem'
 import type { PromptFact, PromptValues } from '../contracts/data/prompts'
 
 /** The numbers of a `major.minor.patch` version (a pre-release suffix is ignored), or `undefined` when it is not one. */
@@ -37,6 +38,15 @@ export function chooseForSlot (prompts: readonly PromptFact[], slot: string, ver
     if (chosen === undefined || compareVersions(prompt.since, chosen.since) > 0) chosen = prompt
   }
   return chosen
+}
+
+/**
+ * The module a docs page is written for. Several modules can share one page (a cloud's HTTP adapter and its generic adapter): the
+ * page teaches one of them first, the registry marks it `primary`, and that is the one a prompt installs. Without a mark, the first.
+ */
+export function moduleForPage (modules: readonly EcosystemModule[], path: string): EcosystemModule | undefined {
+  const here = modules.filter((module) => module.href === path)
+  return here.find((module) => module.primary === true) ?? here[0]
 }
 
 /** The lines of a prompt as the text a visitor copies. */

@@ -133,17 +133,22 @@ describe('a route that names a resource nobody registered stops the application 
     expect(error?.message).not.toContain('/health')
   })
 
-  it('reads the one handler of an application that has no route', async () => {
-    @Resources()
-    @StoneApp({ name: 'Single' })
+  it('reads the one handler of an application that has no route', () => {
+    // An application that has no router and a `@Returns` on its handler is refused for that, before this
+    // check runs (see `returnsNeedsTheRouter.spec.ts`). The check reads the handler on its own all the
+    // same, for whoever registers it by itself, so it is exercised from the blueprint alone.
     class Single {
       // @ts-expect-error TS1241: a method decorator is typed with the legacy signature on purpose (#266)
       @Returns('usr')
       handle (): unknown { return ada }
     }
 
-    const error = await createTestApp({ modules: [httpCoreBlueprint, Single] as never, envFile: false }).then(() => undefined, (cause: Error) => cause)
+    const blueprint = Config.create({ stone: { kernel: { eventHandler: { module: Single, isClass: true } } } })
 
+    let error: Error | undefined
+    try { refuseUnregisteredResources({ blueprint } as never) } catch (e) { error = e as Error }
+
+    expect(error).toBeInstanceOf(SetupError)
     expect(error?.message).toContain('The application handler carries `@Returns(\'usr\')`')
   })
 })

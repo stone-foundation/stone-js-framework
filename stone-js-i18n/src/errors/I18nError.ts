@@ -11,7 +11,7 @@ export class I18nError extends IntegrationError {
    * @param options - The error options.
    */
   constructor (message: string, options?: ErrorOptions) {
-    super(message, options)
+    super(message, { code: 'I18N_ERROR', ...options })
     this.name = 'I18nError'
   }
 }

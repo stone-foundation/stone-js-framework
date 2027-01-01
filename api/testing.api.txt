@@ -1,21 +1,21 @@
-class     TestAdapter
-class     TestClient
-const     APP_MODULES_PATTERN_ENV
-const     DEFAULT_APP_MODULES_PATTERN
-const     DEFAULT_TEST_ENV_FILE
-const     requestPlatform
-const     TakeOverCurrentAdapterMiddleware
-const     TEST_PLATFORM
-const     testAdapterBlueprint
-const     testAdapterBlueprintFor
-function  createTestApp
-function  discoverAppModules
-function  loadTestEnv
-function  makeIncomingEvent
-function  testBindingsProvider
-interface DiscoverModulesOptions
-interface TestAppOptions
-type      TestAdapterContext
-type      TestBindings
-type      TestExecutionContext
-type      TestResponse
+[api]      class     TestClient
+[api]      const     testAdapterBlueprint
+[api]      function  createTestApp
+[api]      function  discoverAppModules
+[api]      function  makeIncomingEvent
+[api]      interface DiscoverModulesOptions
+[api]      interface TestAppOptions
+[api]      type      TestResponse
+[spi]      type      TestBindings
+[internal] class     TestAdapter
+[internal] const     APP_MODULES_PATTERN_ENV
+[internal] const     DEFAULT_APP_MODULES_PATTERN
+[internal] const     DEFAULT_TEST_ENV_FILE
+[internal] const     requestPlatform
+[internal] const     TakeOverCurrentAdapterMiddleware
+[internal] const     TEST_PLATFORM
+[internal] const     testAdapterBlueprintFor
+[internal] function  loadTestEnv
+[internal] function  testBindingsProvider
+[internal] type      TestAdapterContext
+[internal] type      TestExecutionContext

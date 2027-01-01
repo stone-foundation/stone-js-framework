@@ -72,10 +72,10 @@ console.log(result) // Output: 4
 ```ts
 const pipeline = Pipeline.create<number>()
   .send(2)
-  .through([
+  .through(
     (v, next) => next(v + 3),
     (v, next) => next(v * 2)
-  ])
+  )
   .sync()
 
 const result = pipeline.thenReturn()
@@ -101,13 +101,16 @@ console.log(result) // Output: 50
 ```ts
 const result = Pipeline.create<number>()
   .send(1)
-  .pipe(v => v + 1)
-  .pipe(v => v * 5)
+  .pipe((v, next) => next(v + 1))
+  .pipe((v, next) => next(v * 5))
   .sync()
   .thenReturn()
 
 console.log(result) // Output: 10
 ```
+
+`.pipe()` adds pipes to the ones already registered, exactly like `.through()`: a pipe is always `(value, next)` and
+hands its result to `next`. Both take the pipes as separate arguments, never as an array.
 
 ### Resolver for Dependency Injection
 
@@ -157,14 +160,16 @@ class CustomPipe {
 const result = Pipeline.create<number>()
   .send(1)
   .through(
-    { module: CustomPipe, isClass: true },
-    { module: factoryPipe, isFactory: true }
+    { module: factoryPipe, isFactory: true },
+    { module: CustomPipe, isClass: true }
   )
   .sync()
   .thenReturn()
 
-console.log(result) // Output: 9
+console.log(result) // Output: 9 → (1 + 2) * 3
 ```
+
+Pipes that share a priority run in the order they were given.
 
 ### Using `.via()` to Customize Method Name
 
@@ -199,6 +204,10 @@ const result = Pipeline.create<number>()
 
 console.log(result) // Output: 4 → (1 + 1) * 2
 ```
+
+The **lower** the number, the **sooner** the pipe runs: priority `10` runs before priority `20`. A pipe that
+declares no priority has the default one, `10` (see `.defaultPriority()`), and pipes with the same priority run in
+the order they were given.
 
 ## API
 

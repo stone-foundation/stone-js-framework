@@ -6,7 +6,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class ConfigSourceError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'CONFIG_SOURCE_ERROR', ...options })
     this.name = 'ConfigSourceError'
   }
 }

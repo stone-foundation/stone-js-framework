@@ -4,14 +4,14 @@ import { McpDevError } from '../errors/McpDevError'
 import { runCheck } from '../check/run'
 import type { IncomingEvent } from '@stone-js/core'
 import type { CheckSnapshot } from '../check/declarations'
-import type { CommandOptions, IArgv } from '../declarations'
+import type { McpDevCommandOptions, IArgv } from '../declarations'
 import type { ConsoleContext } from '@stone-js/cli'
 import { CHECK_ENTRY_FILE, CHECK_OUTCOME_FILE, checkEntrySource, spawnBoot } from '../check/spawnBoot'
 
 /**
  * Configuration for the `check` command.
  */
-export const checkCommandOptions: CommandOptions = {
+export const checkCommandOptions: McpDevCommandOptions = {
   name: 'check',
   desc: 'Check the application and the project without starting any adapter, and say what to fix (exit 0 passed, 1 errors, 2 could not run)',
   options: (yargs: IArgv) => {

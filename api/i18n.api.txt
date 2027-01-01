@@ -1,35 +1,34 @@
-class     I18nError
-class     I18nManager
-class     I18nServiceProvider
-class     SetLocaleMiddleware
-const     DEFAULT_LOCALE_HEADERS
-const     I18n
-const     i18nBlueprint
-const     MetaSetLocaleMiddleware
-function  collectNamespaces
-function  deepMerge
-function  loadTranslations
-function  localeFromEvent
-function  negotiate
-function  normalizeTranslations
-function  parseResourcePath
-function  resolveLocale
-function  t
-function  translatorFor
-interface I18nAppConfig
-interface I18nBlueprint
-interface I18nDecoratorOptions
-interface I18nModuleConfig
-interface I18nOptions
-interface II18n
-interface LocaleAwareEvent
-interface LocaleResolutionOptions
-interface TranslateOptions
-interface Translator
-type      GlobLoaders
-type      GlobModules
-type      Locale
-type      LocaleResolver
-type      LocaleResources
-type      Resources
-type      Translations
+[api]      class     I18nError
+[api]      class     I18nManager
+[api]      class     SetLocaleMiddleware
+[api]      const     I18n
+[api]      const     i18nBlueprint
+[api]      function  deepMerge
+[api]      function  loadTranslations
+[api]      function  localeFromEvent
+[api]      function  translatorFor
+[api]      interface I18nAppConfig
+[api]      interface I18nBlueprint
+[api]      interface I18nDecoratorOptions
+[api]      interface I18nModuleConfig
+[api]      interface I18nOptions
+[api]      interface II18n
+[api]      interface LocaleResolutionOptions
+[api]      interface TranslateOptions
+[api]      interface Translator
+[api]      type      Resources
+[spi]      interface LocaleAwareEvent
+[spi]      type      GlobModules
+[spi]      type      Locale
+[spi]      type      LocaleResolver
+[spi]      type      LocaleResources
+[spi]      type      Translations
+[internal] class     I18nServiceProvider
+[internal] const     DEFAULT_LOCALE_HEADERS
+[internal] const     MetaSetLocaleMiddleware
+[internal] function  collectNamespaces
+[internal] function  negotiate
+[internal] function  normalizeTranslations
+[internal] function  parseResourcePath
+[internal] function  resolveLocale
+[internal] type      GlobLoaders

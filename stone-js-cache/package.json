@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/cache",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Agnostic cache for Stone.js: get/set/ttl/tags/remember on a store contract, with memory and Redis drivers, decorators (@Cache, @Cacheable, @CacheEvict, @CachePut), and a cacheManager injected in the container.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -38,7 +38,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -55,7 +55,7 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
+    "@stone-js/core": "workspace:^",
     "ioredis": "^5.0.0"
   },
   "dependencies": {

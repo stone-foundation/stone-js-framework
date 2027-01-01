@@ -70,6 +70,10 @@ export class ResourceRouteMiddleware {
     })
 
     if (this.isContentBearing(result)) {
+      // An error answer is not a model: it has no `id` or `name` for the contract to hold, and
+      // projecting it turned an honest 404 into a 500. It goes out as the handler wrote it.
+      if (this.isFailure(result)) { return result }
+
       const shaped = await this.shapePayload(resource, result.content, context)
       result.setContent(shaped)
       return result
@@ -134,6 +138,22 @@ export class ResourceRouteMiddleware {
     return Array.isArray(value)
       ? await resource.collection(value, context)
       : await resource.item(value, context)
+  }
+
+  /**
+   * Whether a response says the request did not succeed (a status of 400 or more).
+   *
+   * A response whose status is not set yet is a success: an adapter prepares it later, and the
+   * handler that did not choose a status chose 200. A redirect is not a failure, and it carries no
+   * payload to project.
+   *
+   * @param response - The response.
+   * @returns Whether it is an error answer.
+   */
+  private isFailure (response: ContentBearing): boolean {
+    const status = (response as unknown as { statusCode?: unknown }).statusCode
+
+    return typeof status === 'number' && status >= 400
   }
 
   /**

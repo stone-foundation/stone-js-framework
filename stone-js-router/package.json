@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/router",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Stone.js router for both Node.js and browser environments, designed for serverless applications.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -34,7 +34,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -43,16 +43,17 @@
     "doc": "typedoc",
     "clean": "rimraf dist",
     "build": "rollup -c",
-    "test": "vitest run",
-    "test:cvg": "npm run test -- --coverage",
+    "test": "vitest run && npm run test:types",
+    "test:cvg": "vitest run --coverage && npm run test:types",
     "test:text": "npm run test:cvg -- --coverage.reporter=text",
     "test:html": "npm run test:cvg -- --coverage.reporter=html",
     "test:clover": "npm run test:cvg -- --coverage.reporter=clover",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:types": "tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/pipeline": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/pipeline": "workspace:^"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",

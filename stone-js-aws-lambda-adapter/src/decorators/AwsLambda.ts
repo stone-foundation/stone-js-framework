@@ -1,12 +1,12 @@
 import { cloneValue, deepMerge } from '@stone-js/config'
 import { addBlueprint, classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { awsLambdaAdapterBlueprint, AwsLambdaAdapterAdapterConfig } from '../options/AwsLambdaAdapterBlueprint'
+import { awsLambdaAdapterBlueprint, AwsLambdaAdapterEntryConfig } from '../options/AwsLambdaAdapterBlueprint'
 
 /**
  * Configuration options for the `AwsLambda` decorator.
  * These options extend the default AWS Lambda adapter configuration.
  */
-export interface AwsLambdaOptions extends Partial<AwsLambdaAdapterAdapterConfig> {}
+export interface AwsLambdaOptions extends Partial<AwsLambdaAdapterEntryConfig> {}
 
 /**
  * A Stone.js decorator that integrates the AWS Lambda Adapter with a class.

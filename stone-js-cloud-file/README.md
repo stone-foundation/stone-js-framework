@@ -49,7 +49,9 @@ import { CloudFile } from '@stone-js/cloud-file'
 export class Application {}
 ```
 
-Imperative / multi-disk via `stone.filesystem`:
+`@CloudFile()` with no argument enables the module with its default, the `local` disk, exactly as registering `cloudFileBlueprint` does; the `driver` is only needed to choose another one.
+
+Imperative / multi-disk via `stone.cloudFile`:
 
 ```ts
 import { defineConfig, defineStoneApp } from '@stone-js/core'
@@ -58,9 +60,9 @@ import { cloudFileBlueprint } from '@stone-js/cloud-file'
 // Enable the module on the manifest, exactly where the decorator sits
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
-// Then configure it. `defineConfig` takes a function: handed a bare `{ filesystem: ... }`
+// Then configure it. `defineConfig` takes a function: handed a bare `{ cloudFile: ... }`
 // object it silently configures nothing.
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
   default: 's3',
   disks: [
     { name: 's3', driver: 's3', bucket: 'uploads', region: 'eu-west-3' },
@@ -69,7 +71,7 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesy
 }))
 ```
 
-Inject the default disk (`fileSystem`) or the manager (`storage`) anywhere. The container builds a class by
+Inject the default disk (`cloudFile`) or the manager (`cloudFileManager`) anywhere. The container builds a class by
 handing it itself, so a class names what it needs by destructuring its first parameter, never by declaring it as
 a parameter property:
 
@@ -77,22 +79,25 @@ a parameter property:
 import type { FileSystem } from '@stone-js/filesystem'
 
 export class UploadService {
-  private readonly fileSystem: FileSystem
+  private readonly cloudFile: FileSystem
 
-  constructor ({ fileSystem }: { fileSystem: FileSystem }) {       // the default disk
-    this.fileSystem = fileSystem
+  constructor ({ cloudFile }: { cloudFile: FileSystem }) {       // the default disk
+    this.cloudFile = cloudFile
   }
 
-  async save (path: string, bytes: string | Buffer) { await this.fileSystem.put(path, bytes) }
+  async save (path: string, bytes: string | Buffer) { await this.cloudFile.put(path, bytes) }
 }
 ```
+
+A disk's `root` makes it a confined view of the bucket: `{ name: 'acme', driver: 's3', bucket: 'shared', root: 'tenants/acme' }` reads and writes only under `tenants/acme/`, so one bucket can serve several tenants. A path that would leave the root, one with a `..` segment (`../other/secret.txt`) or a NUL byte, is refused with a `CloudFileError` before the store is asked for anything, so a path taken from a request cannot reach another tenant's objects.
 
 ## Signed URLs (direct-to-cloud upload)
 
 ```ts
 // issue a short-lived upload URL; the client PUTs the file straight to storage
-const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.png', {
+const { url, method, headers } = await cloudFile.temporaryUploadUrl('avatars/1.png', {
   contentType: 'image/png',
+  contentLength: file.size, // the exact size, in bytes, that the client will upload
   expiresIn: 600
 })
 
@@ -100,32 +105,31 @@ const { url, method, headers } = await fileSystem.temporaryUploadUrl('avatars/1.
 await fetch(url, { method, headers, body: file })
 
 // later, a private download URL
-const link = await fileSystem.temporaryUrl('avatars/1.png', { expiresIn: 60 })
+const link = await cloudFile.temporaryUrl('avatars/1.png', { expiresIn: 60 })
 ```
 
 Use `supportsSignedUrls(disk)` (from `@stone-js/filesystem`) to feature-detect before calling.
 
 ### What an upload URL binds
 
-A signature holds the client to a value only when the provider can sign it. What each driver signs, when `temporaryUploadUrl()` is given a `contentType` and a `contentLength`:
+`contentType` and `contentLength` are required, on every driver. A URL signed without them would let whoever holds it upload anything, of any size, until it expires, so a call that leaves one out (or gives a type that is empty, or a length that is not a whole number of bytes) is refused with a `CloudFileError` that says what to declare. The same call therefore works on every storage; what the provider then holds the client to is its own. A signature holds the client to a value only when the provider can sign it. What each driver signs:
 
 | | Object key | Expiry | `Content-Type` | Size (`contentLength`) |
 |---|---|---|---|---|
 | `s3` (and S3-compatible) | signed | signed | **signed**: another type, or none, is refused | **signed**: a body of another length is refused |
-| `gcs` | signed | signed | **signed**: the client must send the same value | **not bound**: `contentLength` is ignored |
-| `azure` | signed (one blob, create and write only) | signed | **not bound** | **not bound**: `contentLength` is ignored |
+| `gcs` | signed | signed | **signed**: the client must send the same value | **signed**, as a content length range of exactly that size: the client must send the returned `x-goog-content-length-range` header |
+| `azure` | signed (one blob, create and write only) | signed | **not bound** | **not bound**: it is required, and not used |
 
-- **Send the returned `headers`, unchanged.** On S3 and GCS the `content-type` in `headers` is part of the signature, so storage refuses a request that departs from it (S3 answers `403 SignatureDoesNotMatch`). A browser `fetch` with a `File` body sets its own `Content-Type` when you give none, so always pass `headers`. When you give a `contentLength`, an S3 upload signs the `Content-Length` too, but the HTTP client sets that header from the body, so it is not in `headers`.
-- **Without a `contentType`, nothing about the type is signed.** Storage then keeps whatever the client sends.
+- **Send the returned `headers`, unchanged.** On S3 and GCS the `content-type` in `headers` is part of the signature (and so is `x-goog-content-length-range` on GCS), so storage refuses a request that departs from it (S3 answers `403 SignatureDoesNotMatch`). A browser `fetch` with a `File` body sets its own `Content-Type` when you give none, so always pass `headers`. An S3 upload signs the `Content-Length` too, but the HTTP client sets that header from the body, so it is not in `headers`.
 - **Azure binds neither with the SAS the driver makes.** The driver signs with the account key, which makes a service SAS: it names a blob, permissions and an expiry, and has no field for a request header (its `rsct` parameter only overrides the type of a *read* response, so an upload URL carries none). A client may send any `Content-Type`, or none, and any number of bytes, and Azure stores them. `contentType` is only returned in `headers` as a request to the client; `x-ms-blob-type: BlockBlob` in `headers` is what Azure requires of every upload.
 - **Whatever a provider does not bind, check afterwards, on the storage.** Never take the type or the size from the client's word:
 
 ```ts
 // after the client reports the upload: ask the storage, not the client
-const { size, mimeType } = await fileSystem.stat(key)
+const { size, mimeType } = await cloudFile.stat(key)
 
 if (mimeType !== 'image/png' || size > 5_000_000) {
-  await fileSystem.delete(key) // do not keep what you refuse
+  await cloudFile.delete(key) // do not keep what you refuse
   throw new Error('The uploaded file is not acceptable.')
 }
 ```
@@ -133,6 +137,19 @@ if (mimeType !== 'image/png' || size > 5_000_000) {
 A signature never looks at the bytes either: a file that says it is a PNG is still only a file that says so.
 
 The S3 and Azure rows are tested with the real drivers and SDKs against a local store that checks the signature the way the provider does (Signature Version 4 for S3, a service SAS for Azure). The Google Cloud Storage row is what its SDK signs, read from the signed URL offline. No real S3, R2, MinIO, Spaces, OSS, COS, Google Cloud Storage or Azure account was reached, and S3-compatible stores are assumed to verify signed headers as S3 does.
+
+## Your own disk
+
+A disk the three drivers do not cover is declared next to the others, with a `factory` instead of a `driver`. It is called on first use with the disk's configuration and the container the disk is built in, so it reaches your own services there:
+
+```ts
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
+  default: 'vault',
+  disks: [{ name: 'vault', factory: (config, container) => new VaultFileSystem(container.make('vaultClient')) }]
+}))
+```
+
+Declare it in the configuration, not on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. A disk with neither a known `driver` nor a `factory` is refused with a `CloudFileError` when the module registers; a disk with no `driver` is a `local` one.
 
 ## S3-compatible stores
 
@@ -152,7 +169,7 @@ const s3 = new S3Client({ region: 'eu-west-3', requestChecksumCalculation: 'WHEN
 
 export const App = defineStoneApp({ name: 'app' }, [cloudFileBlueprint])
 
-export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.filesystem', {
+export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.cloudFile', {
   default: 's3',
   disks: [{ name: 's3', driver: 's3', bucket: 'uploads', client: s3 }]
 }))

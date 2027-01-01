@@ -118,12 +118,6 @@
           "default": "undefined"
         },
         {
-          "name": "stone.timezone / locale / fallback_locale",
-          "type": "string",
-          "desc": "Declared with the defaults UTC, en and en, but nothing in the framework reads them today. The i18n module has its own stone.i18n keys.",
-          "default": "'UTC' / 'en' / 'en'"
-        },
-        {
           "name": "stone.adapter",
           "type": "object",
           "desc": "The adapter this process runs. You can name it (alias, platform, current); startup replaces it with the adapter that was kept."

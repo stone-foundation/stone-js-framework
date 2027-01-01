@@ -2,6 +2,10 @@ import { backoffDelay } from './utils'
 import { JobRegistry } from './JobRegistry'
 import { QueueManager } from './QueueManager'
 import { DEFAULT_QUEUE } from './declarations'
+import type { ILogger } from '@stone-js/core'
+
+/** The longest a worker waits before asking a store that keeps failing again, in milliseconds. */
+const MAX_BACKOFF_MS = 30_000
 
 /**
  * Options for running the {@link Worker}.
@@ -11,7 +15,10 @@ export interface WorkerRunOptions {
   queues?: string[]
   /** The connection to consume from (defaults to the manager's default). */
   connection?: string
-  /** Milliseconds to sleep when every queue is empty (defaults to 1000). */
+  /**
+   * Milliseconds to sleep when every queue is empty (defaults to 1000). It is also the first wait
+   * after the store fails: each further failure in a row doubles it, up to 30 seconds.
+   */
   sleep?: number
 }
 
@@ -22,28 +29,37 @@ export interface WorkerRunOptions {
  * acknowledges it; on failure it retries with linear backoff up to `maxAttempts`, then dead-letters.
  * On serverless there is no worker: the provider adapter invokes per message and routes to the same
  * registry.
+ *
+ * A long-running consumer outlives the bad moments of the thing it consumes from. When the store
+ * itself fails (a Redis that restarts, a network that drops) {@link run} writes the error to the
+ * log, waits (doubling up to 30 seconds) and asks again; it ends only when {@link stop} is called,
+ * which also cuts a wait short.
  */
 export class Worker {
   private running = false
+  private wake?: () => void
 
   /**
    * Create a Worker.
    *
    * @param manager - The queue manager.
    * @param registry - The job handler registry.
+   * @param logger - Where a store failure is reported, when one is bound.
    * @returns A new worker.
    */
-  static create (manager: QueueManager, registry: JobRegistry): Worker {
-    return new this(manager, registry)
+  static create (manager: QueueManager, registry: JobRegistry, logger?: ILogger): Worker {
+    return new this(manager, registry, logger)
   }
 
   /**
    * @param manager - The queue manager.
    * @param registry - The job handler registry.
+   * @param logger - Where a store failure is reported, when one is bound.
    */
   constructor (
     private readonly manager: QueueManager,
-    private readonly registry: JobRegistry
+    private readonly registry: JobRegistry,
+    private readonly logger: ILogger | undefined = undefined
   ) {}
 
   /**
@@ -91,25 +107,48 @@ export class Worker {
   /**
    * Run the consume loop until {@link stop} is called.
    *
+   * An error from the store (reserving, releasing or failing a job) does not end the loop: it is
+   * logged, the worker waits (the idle interval, doubling for every failure in a row, at most 30
+   * seconds) and asks again. The first pass that works starts the count over.
+   *
    * @param options - Run options.
    */
   async run (options: WorkerRunOptions = {}): Promise<void> {
     const queues = options.queues ?? [DEFAULT_QUEUE]
+    const idle = options.sleep ?? 1000
+    let failures = 0
     this.running = true
 
     while (this.running) {
-      const processed = await this.drainWhileRunning(queues, options.connection)
-      if (this.running && processed === 0) {
-        await this.sleep(options.sleep ?? 1000)
+      try {
+        const processed = await this.drainWhileRunning(queues, options.connection)
+        failures = 0
+        if (this.running && processed === 0) {
+          await this.sleep(idle)
+        }
+      } catch (error: any) {
+        failures += 1
+        const wait = Math.min(idle * 2 ** (failures - 1), MAX_BACKOFF_MS)
+
+        this.logger?.error('[@stone-js/queue] the queue worker could not reach its store, and will try again', {
+          connection: options.connection,
+          queues,
+          failures,
+          retryInMs: wait,
+          reason: error?.message
+        })
+
+        if (this.running) { await this.sleep(wait) }
       }
     }
   }
 
   /**
-   * Stop the consume loop.
+   * Stop the consume loop, and cut short the wait it may be in.
    */
   stop (): void {
     this.running = false
+    this.wake?.()
   }
 
   /**
@@ -137,11 +176,20 @@ export class Worker {
   }
 
   /**
-   * Sleep for the given milliseconds (extracted so it can be controlled in tests).
+   * Sleep for the given milliseconds, or until {@link stop} is called (extracted so it can be
+   * controlled in tests).
    *
    * @param ms - Milliseconds to sleep.
    */
   protected async sleep (ms: number): Promise<void> {
-    await new Promise<void>((resolve) => setTimeout(resolve, ms))
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer)
+        this.wake = undefined
+        resolve()
+      }
+      const timer = setTimeout(done, ms)
+      this.wake = done
+    })
   }
 }

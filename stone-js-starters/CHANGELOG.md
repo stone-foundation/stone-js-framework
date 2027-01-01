@@ -1,5 +1,151 @@
 # Changelog
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- abf28ed: fix(starters): the full-service starters keep their promises about passwords, sessions and ownership
+
+  Both `full-service` starters (declarative and imperative) were run end to end, in an empty directory, against a real SQLite file. Four defects reproduced in both twins, and the twins disagreed on three answers. The suites of both starters now hold the fixes, the same suite in each, red before and green after.
+
+  **A password hash was returned to any signed-in caller.** `GET /users` and `GET /users/:id` answered the `password` column, the bcrypt hash. The repository returns the stored row, so the fix sits in the services: `UserService` returns a `User` (the new `toUser` drops the hash) and `SecurityService.authenticate` does the same, so `event.getUser()` never carries a hash and a route cannot show one by forgetting to delete it. The update routes no longer return the updated user either. Only `SecurityService` reads the stored hash, to compare it.
+
+  **`POST /change-password` stored the new password as typed.** It answered 204, wrote `newPassword` to the `password` column, and then neither the old nor the new password could sign in. The new password is hashed with the same call as `register`, a missing or non-string current password is refused with 401 (it was a 500 from bcrypt), and a missing new password is refused with 400.
+
+  **A logged-out token stayed valid until it expired.** Logout set `closedAt` on the session row, and `authenticate` never read the row. It now reads the session the token names and refuses a closed or missing one, so the same token is refused after `POST /logout`, including on `/refresh`.
+
+  **Anyone could change anyone's posts, comments and account.** `PATCH /posts/:id` spread the whole body into the update, so a caller could reassign `authorId`, and update and delete had no ownership check on posts, comments or users. `assertOwner` (new, in `app/security/ownership.ts`) is asked by the services, not the routes: a post and a comment are changed by their author only, an account by that user only, anybody else gets 403, and an unknown id gets 404 (it was 204, because the repositories read `lastInsertRowid` where they meant `rowsAffected`). A post is updated through `title` and `content` only, a user through `name` and `email` only, and the avatar is a file name the server chooses for an uploaded file, never a string from the body, because `/users/:id/avatar` serves `public/uploads/<avatar>`. `POST /users` and `PATCH /users/...` no longer take a password from the request, which they stored as typed and printed through the `UserEvent` listeners.
+
+  **The twins now answer the same.** Updates, logout, register and change-password answer 204 with no body in both (the imperative starter answered 200, with `noContentHttpResponse`). `.env.example` and `drizzle.config.ts` named `DB_FILE_NAME` while `AppConfiguration` reads `DATABASE_URL`; both now say `DATABASE_URL`. The demo hooks of `Application` printed `event.headers` on every request, which includes the `Authorization` header and so wrote every bearer token to the log; they print header names only.
+
+  **`full-react-imperative`: an unknown post answered 500.** The page rendered the right "Page not found" content under the default status. The declarative twin sets 404 with `@PageStatus(404)` on the error page; the function form returns `{ content, statusCode: 404 }`. The test stub of that suite also answered the posts list for any `/posts/...` URL, so it could not tell a missing post from a present one; it now answers 404 as the API does.
+
+- 35a1a62: fix(starters): the full starters agree with their API on the password route, the error statuses, the hook names and the session lifetime
+
+  Six leftovers of the previous full-service fix, each with a behavioural test in the suites of both paradigms (red before, green after).
+
+  **The React starters called `PATCH /change-password`, a route the API does not have.** The API changes a password with `POST /change-password`. `SecurityClient.changePassword` in `full-react-declarative` and `full-react-imperative` now posts. The suites bring a small page of their own that asks the application's real `SecurityService` to change the password, and check that the API received a `POST` carrying the visitor's token and the passwords (on the previous code the API answered 404 to the `PATCH`).
+
+  **Error pages answered the wrong status.** `UnauthorizedErrorPage` of `full-react-declarative` set 403; an unauthorized page is 401. In `full-react-imperative` the Unauthorized, Forbidden and Default pages set no status, so they rendered under 500 while the declarative twin set one. Both twins now answer 401, 403 and 500 for the three pages. The ForbiddenError page could not be reached by anything, so the Axios client of both starters now turns an API answer of 403 into a `ForbiddenError`, as it already did for 401 and `UnauthorizedError`.
+
+  **`full-service-imperative` registered `onKernelMiddlewareProcessed` under the name `'onTerminate'`.** The demo listener, which reads a pipeline context, was called at the end of the event with the container instead, and the kernel never reported a processed middleware. It is registered under its own name, so both twins log the same lines. The demo hooks still print header names only.
+
+  **A session lasted 3.6 seconds, and nothing enforced it.** `SessionService` set `expiresAt` to `Date.now() + 3600` (milliseconds) while the token lives `security.jwt.expiresIn` seconds, and `extend` was handed that number of seconds as milliseconds. A session now lasts as long as its token (the lifetime is converted to milliseconds in `SecurityService`), `authenticate` refuses a session whose expiry has passed, and a sign-in after the expiry opens a new session instead of extending the old one. The tests hold the clock (only `Date` is faked) and check a token that works until its lifetime ends and not after.
+
+  **A password change left the other sessions open.** Whoever held the old password stayed signed in. `POST /change-password` now closes every other open session of the user and keeps the session of the request open, so the caller stays signed in. A change that is refused closes nothing. The test signs one account in from two devices.
+
+  **`POST /users` is kept, and the README says why.** The `full-react-declarative` starter has a "New User" page that calls it, so it stays. The starters have no roles: it creates a profile with no password for any signed-in user. The READMEs of both full-service starters now say so and say what a real application adds.
+
+- 23d332c: refactor(core): `@Stone` and `defineStone` are deprecated, and no starter, example or page teaches them
+
+  `@Stone` and `defineStone` are pure aliases of `@Service` and `defineService`: same behaviour, same options. Two names for one thing is what the freeze removes. Both stay exported and are marked `@deprecated` with the replacement named; they are removed in 1.0.0. The `@Stone` JSDoc also showed an `@Injectable` example that does not exist; it is replaced.
+
+  The starters, the lab, the `@stone-js/use-react` README and the documentation now use `Service` and `defineService`.
+
+  ### Breaking
+
+  - Before: `@Stone({ alias: 'users' })` and `defineStone(UserRepository, { alias: 'users' })`. After: `@Service({ alias: 'users' })` and `defineService(UserRepository, { alias: 'users' })`. The old forms keep working until 1.0.0.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- a33dd4c: fix(starters): the demo hooks of the full-service starters work for a console command too
+
+  `full-service-declarative` and `full-service-imperative` declare two adapters, HTTP and console, and a demo hook runs for the events of both. Three of them (`onPreparingResponse`, `onResponsePrepared`, `onEventHandled`) read `response.headers` and `event.headers`, which only an HTTP message has. After every command (`list-users`, `list-sessions`) the table was printed, then the hook threw `TypeError: Cannot read properties of undefined (reading 'keys')`, the kernel sent that error to its error handler, which failed in turn with `event.preferredType is not a function`, and the answer to the event was `undefined`.
+
+  The hooks now take the header names through one helper, `headerNames` (new, in `app/helpers/headers.ts`): the names of an HTTP request or response as before, and an empty list for a message that has no headers. They are typed on the agnostic `IncomingEvent` and `OutgoingResponse`, since that is what they receive. The hooks that did not read HTTP fields were already fine for any adapter, and no other starter declares a console adapter.
+
+  Each suite gains one test: a command run through `createTestApp({ platform: 'node_console' })` leaves no error in the log, the kernel answers it with exit code 0, and the hooks still run for it. It failed on the old code (`TypeError` in the log, answer `undefined`).
+
+- 9cf22a2: fix(starters): `list-sessions --email` lists nothing for an email that matches no user
+
+  In `full-service-declarative` and `full-service-imperative`, `list-sessions --email nobody@example.test` found no user and then fell back to the unfiltered list: it printed the sessions of everybody, the opposite of what a filter on an email means. The command now lists the sessions of the user that the email names, nothing when no user has that email, and every session only when no email is given.
+
+  Each suite gains one test, red before (ten sessions listed instead of none) and green after. The helper of the command tests now also fails when a command printed no table at all, so an empty list is told apart from a command that did not finish.
+
+- fb9d23f: fix(starters): every official starter passes its own `npm test` from a fresh registry install
+
+  The starters are not workspace members, so their suites never ran in CI, and the root `pnpm` overrides hid what a user meets after `npm create @stone-js`. Each starter was copied to an empty directory, installed from the registry with `--ignore-scripts` and tested, one at a time. Eight of the sixteen failed.
+
+  **Decorated classes failed under Vite 8.** `vitest` 4 accepts Vite 6, 7 and 8 and resolves the highest, so a fresh install of a service or native starter got Vite 8.4.5. `stone test`, and the native starters' own `vitest.config.ts`, ask the transformer for the 2023-11 decorator semantics through the `esbuild` option. Vite 8 transforms with Oxc, where `esbuild` is deprecated, and does not apply it: every decorated class died with `SetupError: Class decorators must be used with the 2023-11 decorators proposal`. The eight starters that run Vitest without the React stack (`basic`, `standard` and `full` service in both paradigms, and both `basic-react-native`) now pin `"vite": "^6.4.6"` in `devDependencies`. The React starters already receive Vite 6 through `@stone-js/use-react` and are left alone. The imperative starters carry the pin too, for one rule instead of two.
+
+  **`continuum-showcase` could not find its logo under test.** `import logo from '@img/logo.svg'` resolves in `stone build`, which turns `assets.aliases` into a Vite `resolve.alias`, and not in `stone test`, which runs a separate Vite that does not read `assets`. `stone.config.mjs` now states the aliases once and hands the same table to `test.vitest.alias`. Its suite also asserted that the home page contained a name taken from the query string, which this page does not render. It now reads back what the starter is about: title template, description, canonical, Open Graph with a structured image, Twitter card, JSON-LD, the logo, a head built from the data a route loaded, and a 404.
+
+  **`full-react-declarative` and `full-react-imperative` asserted the wrong thing.** Both carried the `?name=Ada` test of the basic starters, whose home page greets a name. These two are clients of an API they do not ship, with an `AuthMiddleware` in front of every page but three, and their home page greets nobody. The page was right and the test was wrong. The suites now boot the real application and ask what a visitor would ask: the public pages, who is sent to `/login`, an expired token, and what a signed-in user sees. The API is a small real HTTP server on a free port, handed to the application through `API_BASE_URL`; the framework is not replaced.
+
+  **`monorepo-declarative` resolved `@stone-js/*` 0.8.13.** `scripts/sync-external-versions.mjs` reads one level of sub-folders, so the `package.json` files of `apps/*` and `packages/*` kept `^0.8.13`, and the committed `pnpm-lock.yaml` pinned it. The tests import `@stone-js/testing/browser`, which 0.8.13 does not have, so a fresh `pnpm install` followed by `pnpm test` failed. The ranges are now `^0.8.20` and the lockfile is regenerated (it now resolves `simple-git` 4, which retires four accepted advisories in `scripts/audit-lockfiles.mjs`). `apps/mobile` pins Vite 6 like the other native starters, and `pnpm test` builds `@acme/domain` first because both applications consume its `dist`.
+
+  **vitest is held at 4.0.x because npm 10 cannot install 4.1.x.** `npm install` on npm 10.9.4, the npm bundled with Node 22.22.1, fails with `Cannot read properties of null (reading 'edgesOut')` as soon as `vitest` resolves to 4.1.x, and a starter that cannot be installed cannot be tested. `vitest` and `@vitest/coverage-v8` are `~4.0.18` in the fifteen npm starters.
+
+  **Both `full-service` starters read the bearer token from a field lookup.** `AuthMiddleware` and the logout and refresh handlers called `event.get('Authorization', '')`. `get` looks in route parameters, body, query and metadata and, on purpose, never in headers, so a request carrying a real `Authorization: Bearer` header was refused, while the same value sent as `?Authorization=` or in a JSON body was accepted. The six reads now use `event.getHeader('Authorization', '')`. The suites boot the application against a real SQLite file created for the run (the schema is pushed with `drizzle-kit/api`) and assert that the header is accepted, that the same value in the query or the body is refused, and that a missing or foreign credential is refused. They also walk the posts, comments and users routes end to end.
+
+  **Route parameters are read with `getParam`.** The bound models and ids of both `full-service` starters and both `full-react` starters, and the slug of `continuum-showcase`, were read with `event.get`. They now use `event.getParam`, where the data lives. Values the caller is meant to supply (`limit`, `name`, `toggle`, command options) keep `event.get`. The new journeys found three defects in the imperative twins, fixed here: `posts.show` and `comments.show` bound the model under `user`, so the handler received the raw id; `posts.list-by-author` read `id` where the route names `authorId`; and the edit page of a user in `full-react-imperative` had no binding, so its form was empty.
+
+  The `continuum-showcase` entry of `@stone-js/starters` no longer claims HTTP, edge, CLI and agent tools: the starter is Node HTTP and the browser. Its README is rewritten to match, and the README of `full-react-imperative`, which said "declarative", is corrected.
+
+- 3db049d: fix(starters): a post or a comment with no title or no content answers 400, not 500
+
+  In `full-service-declarative` and `full-service-imperative`, `POST /posts` and `POST /comments/posts/:id` handed the request body to the database as it came. A post without a title or a content, a comment without a content, a list or an object as a field, or no body at all answered 500 (a `NOT NULL` constraint, or a value the database cannot bind). A number was worse: it answered 200 and was stored as text, and so were empty strings.
+
+  The services now take a title and a content (a post) or a content (a comment), each a non-empty string, and throw the same `BadRequestError` that `register` throws otherwise: the route answers 400 with `{ "errors": { "message": "A title and a content are required" } }` (`"A content is required"` for a comment), and stores nothing. The check `isFilled` moves to `app/helpers/input.ts`, shared by `register`, posts and comments.
+
+  Each suite gains thirteen tests (168): six bad bodies and a request with no body for a post, five and no body for a comment. They failed on the old code (500 for a missing field, a list or an object; 200 for a number or an empty string) and pass on the new one.
+
+- 97ccf4c: fix(starters): the list routes, the pages and the welcome routes read what they mean to read
+
+  The starters read `limit` with `event.get('limit', 10)`. `get` is a field lookup (route parameters, then the body, then the query string), and a query string arrives as text, so `?limit=2` was the string `'2'` typed as a number. In the full-service starters that string went straight to the database, which ignored it: `GET /posts?limit=2`, `/users?limit=2` and the four comment and author lists answered every row, whatever the caller asked for and with no upper bound. A `limit` sent in the body of a GET changed the answer as well. In the full-react starters the raw string was written into the URL of the API call, so `?limit=2%26role=admin` reached the API as `limit=2&role=admin`.
+
+  Each full starter now has one small helper, `app/helpers/query.ts`, with `parseLimit`: a whole number from 1 to 100, `10` for anything else that is not a whole number (`abc`, `-5`, `2.5`, `1e9`, an empty value, nothing at all). Handlers and pages read it from `event.query` only. The `list-users` and `list-sessions` commands read the options the operator typed, through the same helper, and their `--limit` default is now `10`: it was `false`, which printed every row although the code meant `10`. `list-sessions` no longer types the email as a number.
+
+  The welcome routes name the caller from where the value comes from. `full-service-*` read `name` from the query string only, cut to 64 characters, with `Stone` for an empty value. `standard-*` read the path (`/:name?`, as the route says) or the query string, and `basic-react-*` the address, none of them the body or the event metadata. `basic-service-*` and the native starters keep `event.get`: their events are the generic ones, where it is the right accessor.
+
+  Each suite gains behavioural tests that fail on the old code: `full-service-*` ask all six list routes for 1, 2 and 50 rows, for the default, for nine kinds of junk, for the bounds, and with a `limit` in the body, and drive both commands through the console adapter; `full-react-*` check the URL each page asks the API for; the welcome tests send a body and a metadata value that must not name the caller.
+
+- f5a730f: fix(starters): `POST /register` of the full-service starters takes a name, an email and a password, and nothing else
+
+  The public `POST /register` route of `full-service-declarative` and `full-service-imperative` spread the whole request body into the new user row. A request with `{ "name", "email", "password", "avatar": "../../package.json", "id": 4242 }` answered 204 and stored `id = 4242` and that avatar. `GET /users/:id/avatar` joined the stored avatar into `public/uploads/<avatar>`, so anybody who could register and sign in could read a file outside the uploads directory: with `public/uploads` present, the route answered 200 with the `Content-Length` of the application's own `package.json`. A missing field was no better: no password gave a 500 from bcrypt (`Illegal arguments`), no name a 500 from the database, and empty strings were accepted.
+
+  `register` now takes `name`, `email` and `password`, each a non-empty string, and answers 400 otherwise (a body with no fields, a number, a list or an object included). The id, the avatar and the dates are never taken from the request. Two other routes had the same defect and are fixed the same way: `POST /posts` and `POST /comments/posts/:id` spread the body into the row, so a caller could choose the id of a post or a comment. The services now take only the title, the content and the author of a post, and the content, the author and the post of a comment.
+
+  The avatar route no longer trusts what is stored: `uploadedFilePath` (new, in `app/security/uploads.ts`) accepts only a plain file name, with no separator and neither `.` nor `..`, and anything else, or no avatar, is a 404 (a user without an avatar answered 500 before). No route stores an avatar from a request any more, so this guards a database that older code already filled.
+
+  The suites of both starters hold 17 more tests (52 each): the registration of an account with extra fields, seven bad bodies and a request with no body, the ids of a new post and comment, and the avatar route against a stored `../../package.json`, a nested path, backslashes, `..` and an absolute path. Red before, green after, against a real SQLite file and the real kernel.
+
+- 9f8ed31: docs(starters): the basic React starters say what to do when the router arrives
+
+  `basic-react-declarative` and `basic-react-imperative` are one file on purpose, and they ship with `lazy: false` so that single `app/Application.tsx` builds. Nothing told a user who then adds the router what changes: lazy views are turned on by auto-detection as soon as the router is used, they split every `.tsx` file off the startup set, and an application declaration left in a `.tsx` file either stops the build (a declaration made with decorators) or builds and then never starts in the browser (one made with `define*` blueprints).
+
+  Both READMEs now carry a short "Adding the router?" section: keep the application's own declarations in `app/Application.ts`, a file without JSX, keep views in `.tsx`, and do that before removing the `lazy: false` pin. It links to the "Growing a single-file app" section of the routing documentation.
+
+  The starters themselves are untouched: still one file, still no router.
+
+- 407f9ce: fix(create): a project scaffolded from the published starters has its .gitignore
+
+  `npm pack` never includes a `.gitignore`, wherever it sits in a package. The published `@stone-js/starters` and `@stone-js/blog-starters` tarballs therefore had none, and a project made with `npm create @stone-js` started without one. Its initial commit (`stone init` runs `git add .` after installing the dependencies) then contained the whole of `node_modules`: 11,620 files out of 11,627 for the basic service starter.
+
+  The two starter packages now stage each starter's `.gitignore` as `_gitignore` around a pack (`prepack` copies, `postpack` removes), and `materializeStarter` gives the file its name back, in place, for every starter including the nested ones of the monorepo starter. A starter linked from git or a local folder keeps its real `.gitignore`, which wins if both exist. A starter with no ignore file at all gets a safe default (`node_modules`, `dist`, `.stone`, `.env`, `coverage`, logs), so a project never starts without one.
+
+  The staged copies cannot leave the working tree dirty: `postpack` removes them, `prepack` clears any a failed pack left behind, and the repository's `.gitignore` lists `_gitignore`.
+
+  The new tests pack a starter package with the real `npm pack`, install the tarball, and scaffold a service starter, a React starter and a monorepo starter from what npm installed. Without the change the same tests fail with the missing `.gitignore`.
+
+- 6ef3a03: fix(starters): Vitest 5 replaces the 4.0.x hold, so `npm audit` in a fresh project finds no Vitest advisory
+
+  The previous change held `vitest` and `@vitest/coverage-v8` at `~4.0.18` because npm 10 could not install 4.1.x. That range carries three advisories fixed in later releases: GHSA-5xrq-8626-4rwp (critical, the Vitest UI server) and GHSA-82fw-gwwq-j7x9 and GHSA-qxg6-89mg-rqv8 (moderate, mock registration over a dev-server WebSocket). `npm audit` in a project scaffolded from a starter was red from the first install (`npm audit --omit=dev` was not, because Vitest is a development dependency). The fifteen npm starters now declare `~5.1.2` for both packages, and the hold described in the previous entry no longer applies.
+
+  **Why 5.1.2, and why a tilde.** npm 10.9.4, the npm of Node 22.22.1, fails with `Cannot read properties of null (reading 'edgesOut')` while resolving every 4.1.x release and every 5.x release before 5.1.2, and it fails the same way on 5.2.0-beta.3. npm 10.9.9, the npm of Node 22.24.0, fails on the ones tried there (4.1.12, 5.0.5, 5.1.0, 5.1.1). 5.1.2 is the first 5.x release that both resolve. The crash is in npm's peer dependency resolution and depends on the shape of the dependency graph, so a wider range such as `^5.1.2` would break `npm install` for a new project the day 5.2.0 is published. The tilde keeps the patch releases and stops at the minor that was tested.
+
+  **What was run.** Each of the fifteen npm starters was copied to an empty directory, installed from the registry with `--ignore-scripts`, and tested with `npm test`, one at a time, on npm 10.9.4 (Node 22.22.1), npm 10.9.9 (Node 22.24.0) and npm 12.2.0 (Node 24.19.0). Every install and every suite passes (including the two `full-service` starters, which boot a real SQLite file), and on npm 10.9.4 the test counts are the ones they had under 4.0.18. `stone test --coverage` ran on a service starter and a React starter, and `npm audit` lists none of the three Vitest advisories.
+
+  Vite stays at 6.4.x, as before: Vitest 5 asks for `vite` as a peer, and the service and native starters pin `^6.4.6` while the React starters receive it through `@stone-js/use-react`. Vitest 5 declares `^22.12.0 || ^24.0.0 || >=26.0.0`: on Node 20.19.2 npm only warns about the engine range, and the one starter tried there passed.
+
 ## 0.8.20
 
 ### Patch Changes

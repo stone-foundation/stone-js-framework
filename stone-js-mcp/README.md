@@ -180,6 +180,13 @@ with the first.
 A tool that fails answers a result with `isError`, not a protocol error. An agent reads it, explains
 it and tries something else, which is what should happen when an authorization refuses.
 
+What the result says depends on what failed. A refusal the route chose to show a client, an error
+that carries a 4xx status (`ForbiddenError`, `NotFoundError`, `AuthenticationError`, a validation
+error), keeps its message: it is what the HTTP endpoint of the same route answers. Anything else, a
+plain `Error` or a status of 500 and above, is the application failing, and the caller is only told
+`The tool failed.` The reason is written to the log, next to the tool's name, because the text of a
+failure can name a host, a query or a credential, and the endpoint may be called by anybody.
+
 ## Protecting the endpoint
 
 The endpoint is a route, so it is guarded like one:
@@ -191,6 +198,30 @@ blueprint.set('stone.mcp.route', {
 })
 ```
 
+The endpoint is public by default, and that opens nothing a route did not already open: `/mcp` only
+receives the message, and each tool call is dispatched as a real request to the route behind the tool,
+through that route's own guard chain (`auth`, `authz`, `rateLimit`, validation). An anonymous caller
+reaches what an anonymous caller reaches over HTTP, and `tools/list` leaves out the tools a caller could
+not call. Guard the endpoint itself when the existence of the tool surface must not be public, or to
+bound what an anonymous caller may ask for.
+
+Two limits hold with nothing configured, because the endpoint is public until you guard it:
+
+- **A batch holds at most 100 messages** (`stone.mcp.maxBatch`). A batch runs every message at once,
+  so its size is how much work one anonymous request can ask for. A larger one is refused with `413`
+  before any tool runs. `0` refuses batches altogether, `Infinity` lifts the limit.
+- **A request from another origin is refused** (`stone.mcp.allowedOrigins`). A request that carries
+  an `Origin` header comes from a browser page, and a page on another site must not be able to make a
+  visitor's browser call your tools. It is refused with `403` unless the origin is listed. The site
+  itself needs no entry: an `Origin` with the same host (and port) as the request is a page of your
+  own application calling its own `/mcp`, so it passes. Agents and SDKs send no `Origin` and are not
+  affected. The same-host rule trusts the host the request was made to, so set
+  `stone.http.hosts.trusted` where the application can be reached under any name.
+
+```ts
+blueprint.set('stone.mcp.allowedOrigins', ['https://app.example'])
+```
+
 ## Configuration
 
 | Key | Meaning |
@@ -199,6 +230,8 @@ blueprint.set('stone.mcp.route', {
 | `name` / `version` | What the server calls itself during `initialize`. |
 | `instructions` | Handed to the agent once, alongside the tool list. |
 | `requireDescription` | Leave out a tool with no description. Defaults to `false`. |
+| `maxBatch` | How many messages one request may carry as a batch. Defaults to `100`. `0` refuses batches, `Infinity` lifts the limit. |
+| `allowedOrigins` | The browser origins that may call the endpoint, one string or a list (`'*'` accepts any). Defaults to none: a request with an `Origin` that is not listed, and whose host is not the host of the request, is refused with `403`. |
 | `route` | Anything to put on the endpoint's route: `auth`, `authz`, `rateLimit`, `middleware`. |
 | `filter` | `(tool, route, event) => boolean`, or a promise of one. The last word on which tools are listed, for what a declaration cannot know, such as who is asking. It can only remove. |
 

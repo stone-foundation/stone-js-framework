@@ -6,8 +6,8 @@ import { RedisQueue } from './drivers/RedisQueue'
 import { QueueError } from './errors/QueueError'
 import { ON_JOB_KEY } from './decorators/OnJob'
 import { collectKeyHandlers } from '@stone-js/router'
-import { ClassType, IBlueprint, IContainer, IServiceProvider, Promiseable } from '@stone-js/core'
-import { QueueConfig, ConnectionConfig, JobHandlerMeta, JobHandlerType, QueueConnectionFactory } from './declarations'
+import { ClassType, IBlueprint, IContainer, ILogger, IServiceProvider, Promiseable } from '@stone-js/core'
+import { QueueConfig, QueueConnection, ConnectionConfig, JobHandlerMeta, JobHandlerType, QueueConnectionFactory } from './declarations'
 
 /**
  * Built-in connection factories, keyed by driver name. `memory` needs nothing; `redis` imports
@@ -23,8 +23,9 @@ const DRIVERS: Record<string, QueueConnectionFactory> = {
  *
  * From `stone.queue` it builds a {@link QueueManager} (with a default `memory` connection), a
  * {@link JobRegistry} populated from the configured/decorated handlers, and a {@link Worker}; then
- * publishes the manager and registry process-wide and binds `queueManager`, `queue` (default
- * connection), `jobRegistry` and `worker` into the container.
+ * binds `queueManager`, `queue` (default connection), `jobRegistry` and `worker` into the container.
+ * They are built for each event and published nowhere else: the framework keeps nothing of them
+ * between two events.
  */
 export class QueueServiceProvider implements IServiceProvider {
   /**
@@ -49,17 +50,19 @@ export class QueueServiceProvider implements IServiceProvider {
       this.registerHandler(registry, handler)
     }
 
-    QueueManager.setInstance(manager)
-    JobRegistry.setInstance(registry)
-
     this.container
       .instanceIf(QueueManager, manager)
       .alias(QueueManager, ['queueManager'])
       .instanceIf(JobRegistry, registry)
       .alias(JobRegistry, ['jobRegistry'])
       .singletonIf('queue', () => manager.connection())
-      .singletonIf(Worker, () => Worker.create(manager, registry))
+      .singletonIf(Worker, () => Worker.create(manager, registry, this.logger()))
       .alias(Worker, ['worker'])
+  }
+
+  /** The logger, when one is bound. */
+  private logger (): ILogger | undefined {
+    return this.container.has('logger') ? this.container.make<ILogger>('logger') : undefined
   }
 
   /**
@@ -67,14 +70,27 @@ export class QueueServiceProvider implements IServiceProvider {
    *
    * @param manager - The queue manager.
    * @param connection - The connection configuration.
-   * @throws {QueueError} When the connection names an unknown driver.
+   * @throws {QueueError} When the connection names an unknown driver and gives no `factory`.
    */
   private registerConnection (manager: QueueManager, connection: ConnectionConfig): void {
-    const factory = DRIVERS[connection.driver]
-    if (factory === undefined) {
-      throw new QueueError(`Unknown queue driver "${String(connection.driver)}" for connection "${connection.name}".`)
+    // A connection the application builds itself, declared where the others are. The container is
+    // rebuilt for every event, so a factory registered on the manager during one event is gone for
+    // the next.
+    if (typeof connection.factory === 'function') {
+      manager.registerFactory(connection.name, () => connection.factory?.(connection, this.container) as QueueConnection)
+      return
     }
-    manager.registerFactory(connection.name, () => factory(connection))
+
+    const driver = connection.driver ?? 'memory'
+    const factory = DRIVERS[driver]
+    if (factory === undefined) {
+      throw new QueueError(
+        `Unknown queue driver "${driver}" for connection "${connection.name}". Ships with "memory" and ` +
+        '"redis". To use another queue, declare the connection with a `factory` instead of a `driver`: ' +
+        '`connections: [{ name: \'mine\', factory: () => myQueue }]`.'
+      )
+    }
+    manager.registerFactory(connection.name, () => factory(connection, this.container))
   }
 
   /**

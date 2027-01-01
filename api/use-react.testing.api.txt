@@ -1,0 +1,2 @@
+[api]      function  renderPage
+[api]      interface RenderPageOptions

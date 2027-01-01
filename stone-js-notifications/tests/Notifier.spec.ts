@@ -134,8 +134,33 @@ describe('decide now, deliver later', () => {
       queue: { dispatch: async () => { throw new Error('the queue is down') } }
     })
 
-    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({ queued: true })
+    // It answers, and tells the truth: nothing is in the queue, and the delivery is reported failed.
+    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({
+      queued: false,
+      deliveries: [{ status: 'failed', retryable: true, channel: 'log', reason: expect.stringContaining('the queue is down') }]
+    })
     expect(errors.some(([m]) => String(m).includes('could not be queued'))).toBe(true)
+  })
+})
+
+describe('what is thrown is not always an Error', () => {
+  it('reports a queue that rejects with a bare string, and a template that throws one', async () => {
+    const throwsString = (): never => { throw 'plain text' } // eslint-disable-line @typescript-eslint/no-throw-literal
+    const channel = recordingChannel('log')
+    const { notifier } = notifierWith({
+      channels: [channel],
+      config: { default: ['log'], templates: { broken: throwsString } },
+      queue: { dispatch: async () => { throw 'the queue is down' } } // eslint-disable-line @typescript-eslint/no-throw-literal
+    })
+
+    await expect(notifier.notify({ id: 'u1' }, 'welcome')).resolves.toMatchObject({
+      queued: false,
+      deliveries: [{ status: 'failed', reason: 'The delivery could not be queued: the queue is down' }]
+    })
+    await expect(notifier.deliver({
+      recipient: { id: 'u1' }, template: 'broken', params: {}, locale: 'en', channels: ['log']
+    })).resolves.toMatchObject([{ status: 'failed', retryable: false, reason: "The template 'broken' threw: plain text" }])
+    expect(channel.sent).toEqual([])
   })
 })
 
@@ -321,8 +346,8 @@ describe('the default that reaches nobody', () => {
 
 describe('with no channel registry in the container', () => {
   it('still answers, because a notifier reaches for what it can find', async () => {
-    // A notifier built outside a wired container falls back to the published registry, then to an
-    // empty one. Nothing is delivered, and the failure is named rather than thrown.
+    // A notifier built outside a wired container falls back to an empty registry. Nothing is
+    // delivered, and the failure is named rather than thrown.
     const notifier = new Notifier({
       blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any
     })
@@ -332,21 +357,24 @@ describe('with no channel registry in the container', () => {
     expect(receipt.deliveries[0]).toMatchObject({ status: 'failed', retryable: false, channel: 'log' })
   })
 
-  it('takes the registry that was published when there is one', async () => {
+  it('keeps nothing from one notifier to the next: a registry belongs to its container', async () => {
+    // What one event registered cannot be found by the next: a notifier with no registry in its
+    // container starts from an empty one, whatever another notifier was given.
     const channel = recordingChannel('log')
     const manager = NotificationManager.create().register(channel)
-
-    NotificationManager.setInstance(manager)
-
-    const notifier = new Notifier({
+    const withContainer = new Notifier({
+      blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any,
+      container: { has: (key: unknown) => key === NotificationManager, make: () => manager } as any
+    })
+    const without = new Notifier({
       blueprint: { get: (k: string, f?: unknown) => (k === 'stone.notifications' ? { default: ['log'] } : f) } as any
     })
 
-    await notifier.notify({ id: 'u1' }, 'welcome')
+    await withContainer.notify({ id: 'u1' }, 'welcome')
+    const receipt = await without.notify({ id: 'u1' }, 'welcome')
 
     expect(channel.sent).toHaveLength(1)
-
-    NotificationManager.setInstance(undefined)
+    expect(receipt.deliveries[0]).toMatchObject({ status: 'failed', channel: 'log' })
   })
 
   it('falls back to the configured locale when the recipient names none', async () => {

@@ -5,7 +5,7 @@
   "description": "Lab app (imperative TypeScript): the same REST API as lab-rest-api, written with the define* meta-module API instead of decorators. Proves both paradigms are at parity.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "stone dev",

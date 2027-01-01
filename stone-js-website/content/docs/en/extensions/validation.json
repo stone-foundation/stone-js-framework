@@ -113,7 +113,7 @@
     },
     {
       "type": "p",
-      "text": "Where no router is in play (a single-handler service, a CLI command, a message handler) nothing reads that declaration: <code>@Validate</code> has no effect there and the handler is reached with whatever it was given. Validate inline, which works on any event. A key that is not <code>body</code>, <code>query</code> or <code>params</code> is one input of the event, which is what a command argument or a message attribute is:"
+      "text": "Where no router is in play, nothing reads that declaration. On the one handler of a single-handler service the application stops at start and says to enable the router, instead of serving a handler that is reached with whatever it was given. On a CLI command or a message handler <code>@Validate</code> has no effect: validate inline, which works on any event. A key that is not <code>body</code>, <code>query</code> or <code>params</code> is one input of the event, which is what a command argument or a message attribute is:"
     },
     {
       "type": "code",
@@ -158,6 +158,65 @@
     {
       "type": "p",
       "text": "A route that refers to a rule set by a name nobody registered (<code>validation: 'listQuerry'</code>) stops the application at start, naming the route, the name and the names that exist, rather than validating nothing: a validator that quietly accepts anything is the one outcome it must never have."
+    },
+    {
+      "type": "h3",
+      "id": "recipe-a-list-endpoint",
+      "text": "Recipe: a list endpoint"
+    },
+    {
+      "type": "p",
+      "text": "Every list in an application asks the same four questions: where to start, how many, in what order, and which subset. Answer them once, in a schema registered by name, and each list route says <code>validation: 'listQuery'</code> and nothing more. The limits that keep a list cheap live in the schema, so a handler cannot forget them."
+    },
+    {
+      "type": "codetabs",
+      "decl": "l01",
+      "imp": "l02",
+      "file": "app/lists/ListQuery.ts"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Field",
+        "What the schema accepts",
+        "Why it is shaped this way"
+      ],
+      "rows": [
+        [
+          "<code>cursor</code>",
+          "An opaque string the previous page handed out.",
+          "An offset drifts when rows are inserted while the client pages; a cursor does not. The client never builds one, so the schema only bounds its length."
+        ],
+        [
+          "<code>limit</code>",
+          "A whole number from 1 to 100, 20 when absent, coerced from the query string.",
+          "No client asks for the whole table, and the handler receives a number, not the text <code>\"20\"</code>."
+        ],
+        [
+          "<code>sort</code>",
+          "One name from a list, with a default. A leading <code>-</code> means descending.",
+          "The schema names what a list can be ordered on. A request never chooses a column, so <code>?sort=password</code> is refused."
+        ],
+        [
+          "<code>status</code>",
+          "A filter the route declares, with the values it supports.",
+          "A filter with a finite set of values is one you can index, document and test."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A request outside the schema never reaches the handler. <code>?limit=1000</code> and <code>?sort=password</code> are answered with <code>422</code>, and a field the schema does not name (<code>?owner=1</code>) is dropped, so the handler cannot read it by mistake. A list with a filter of its own builds on the shared schema and is registered under its own name, as <code>taskListQuery</code> is above: the routes that share a grammar share a schema, the others do not."
+    },
+    {
+      "type": "p",
+      "text": "Read the parsed value with <code>event.getMetadataValue('validatedQuery')</code>, as above, and never with <code>event.get('validatedQuery')</code>: a client can send a field under that name, and <code>get</code> would hand its text back as if the schema had checked it."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "A declared filter, never a filter grammar",
+      "body": "The recipe has no generic <code>filter[price][gte]=10</code> syntax, and Stone.js ships no list-request module, on purpose. A grammar that accepts any field with any operator turns the query string into a query language your application must then defend, and the choices a list needs (the cap, the default order, which filters exist) belong to your API, so a module would have to guess them. A new filter is one more field in one schema. Because the schema is a class with <code>rules()</code>, <code>@stone-js/openapi</code> publishes the query of every list route from it."
     },
     {
       "type": "h3",

@@ -52,7 +52,10 @@ export interface DeliveryPayload {
  * It also never throws at its caller. A notification is almost always a side effect of something that
  * already succeeded: an account was created, a guardian was invited. Failing that operation because a
  * mail provider was down would undo work that was correct. Every failure comes back as an outcome and
- * goes to the log.
+ * goes to the log: a recipient the directory cannot answer for is dropped, a template that throws or a
+ * channel that cannot send is a `failed` outcome, and a queue that refuses the work is a `failed`
+ * outcome on every channel that was meant to be queued. `queued` is true only when something is in
+ * the queue.
  */
 export class Notifier {
   private readonly blueprint: IBlueprint
@@ -74,7 +77,10 @@ export class Notifier {
    *                   be erased, and a key survives a translation being fixed.
    * @param params - What the template needs.
    * @param options - Which channels, which language, whether to wait.
-   * @returns What happened, or that it was queued.
+   * @returns What happened, or that it was queued. `queued` is true only when something is in the
+   * queue: when `dispatch` is refused (the queue is down, the payload is rejected), nothing is
+   * waiting, so the receipt says `queued: false` with a `failed` outcome on each channel that was
+   * meant to be queued, and the failure is logged. `notify()` itself does not throw for it.
    */
   async notify (
     to: RecipientInput | RecipientInput[],
@@ -95,11 +101,13 @@ export class Notifier {
     const queue = this.queue(options)
 
     if (queue !== undefined) {
-      await Promise.all(recipients.map(async (recipient) => {
-        await this.enqueue(queue, recipient, template, params, channels, options, declaration)
+      // What each recipient's delivery came to: nothing to report when the queue took it, the failed
+      // outcomes when it did not. `queued` says what is true: that something is in the queue.
+      const refused = await Promise.all(recipients.map(async (recipient) => {
+        return await this.enqueue(queue, recipient, template, params, channels, options, declaration)
       }))
 
-      return { queued: true, deliveries: [] }
+      return { queued: refused.some((outcomes) => outcomes.length === 0), deliveries: refused.flat() }
     }
 
     const deliveries: DeliveryOutcome[] = []
@@ -219,8 +227,7 @@ export class Notifier {
     const outcomes: DeliveryOutcome[] = []
 
     for (const name of payload.channels) {
-      const message = this.messageFor(name, payload.template, payload.params, payload.locale, content)
-      const outcome = await this.sendOn(manager, name, message, payload.recipient)
+      const outcome = await this.renderAndSend(manager, name, payload, content)
 
       outcomes.push(outcome)
       await this.announce(outcome, payload)
@@ -318,6 +325,47 @@ export class Notifier {
   }
 
   /**
+   * Render the message for one channel and send it, answering whatever happens.
+   *
+   * A template is application code, and application code throws. When it does, nothing can be sent
+   * on this channel, and the same params and language will throw the same way on every attempt, so
+   * the outcome is a **permanent** failure: reported to the caller and to the log, never retried,
+   * and never turned into a message whose body is the template's key.
+   *
+   * @param manager - The channel registry.
+   * @param name - The channel to use.
+   * @param payload - Who, what, where, in which language.
+   * @param content - What the notice said, if anything.
+   * @returns The outcome, always.
+   */
+  private async renderAndSend (
+    manager: NotificationManager,
+    name: string,
+    payload: DeliveryPayload,
+    content?: NoticeContentInput
+  ): Promise<DeliveryOutcome> {
+    let message: RenderedNotification
+
+    try {
+      message = this.messageFor(name, payload.template, payload.params, payload.locale, content)
+    } catch (error: any) {
+      this.logger()?.error?.(`[@stone-js/notifications] the template '${payload.template}' threw`, {
+        channel: name,
+        reason: error?.message
+      })
+
+      return {
+        status: 'failed',
+        retryable: false,
+        reason: `The template '${payload.template}' threw: ${String(error?.message ?? error)}`,
+        channel: name
+      }
+    }
+
+    return await this.sendOn(manager, name, message, payload.recipient)
+  }
+
+  /**
    * One channel, one message, and an answer whatever happens.
    *
    * A channel that throws is treated as **retryable**, because a throw is an adapter bug rather than
@@ -381,6 +429,8 @@ export class Notifier {
    * @param params - What it needs.
    * @param channels - Where to send it.
    * @param options - What the caller asked for.
+   * @param declaration - The notice, when one is declared.
+   * @returns Nothing to report when the queue took it, otherwise one failed outcome per channel.
    */
   private async enqueue (
     queue: QueueLike,
@@ -390,7 +440,7 @@ export class Notifier {
     channels: string[],
     options: NotifyOptions,
     declaration?: NoticeDeclaration
-  ): Promise<void> {
+  ): Promise<DeliveryOutcome[]> {
     const payload: DeliveryPayload = {
       recipient,
       template,
@@ -403,7 +453,9 @@ export class Notifier {
     const settings = this.options()
     const jobOptions = {
       ...(settings.queue !== undefined ? { queue: settings.queue } : {}),
-      ...(settings.attempts !== undefined ? { attempts: settings.attempts } : {})
+      // The queue's own name for it: `maxAttempts` is what a job is built from, `attempts` is what a
+      // job has already used.
+      ...(settings.attempts !== undefined ? { maxAttempts: settings.attempts } : {})
     }
 
     try {
@@ -421,14 +473,24 @@ export class Notifier {
         }
         await queue.dispatch(DELIVERY_JOB, payload, jobOptions)
       }
+
+      return []
     } catch (error: any) {
       // A queue that cannot take the work must not take down the operation that caused it. It is
       // logged rather than raised, and loudly, because a notification nobody queued is one nobody
-      // will ever see fail.
+      // will ever see fail. And it is answered as what it is: not queued, and failed on each channel
+      // it was meant for, so the caller is never told that something is waiting that is not.
       this.logger()?.error?.('[@stone-js/notifications] a delivery could not be queued', {
         template,
         reason: error?.message
       })
+
+      return channels.map((channel) => ({
+        status: 'failed',
+        retryable: true,
+        reason: `The delivery could not be queued: ${String(error?.message ?? error)}`,
+        channel
+      }))
     }
   }
 
@@ -458,7 +520,19 @@ export class Notifier {
         continue
       }
 
-      const recipient = await resolver(input)
+      let recipient: Recipient | undefined
+
+      try {
+        recipient = await resolver(input)
+      } catch (error: any) {
+        // The directory is application code, and a database behind it can be down for one lookup. One
+        // recipient it could not answer for must not take the others with it.
+        this.logger()?.error?.('[@stone-js/notifications] a recipient could not be resolved: the directory threw', {
+          id: input,
+          reason: error?.message
+        })
+        continue
+      }
 
       if (recipient === undefined) {
         this.logger()?.warn('[@stone-js/notifications] a recipient could not be resolved', { id: input })
@@ -679,7 +753,7 @@ export class Notifier {
       ? this.container.make<NotificationManager>(NotificationManager)
       : undefined
 
-    return fromContainer ?? NotificationManager.getInstance() ?? NotificationManager.create()
+    return fromContainer ?? NotificationManager.create()
   }
 
   /** The translation catalogue, when one is bound. */

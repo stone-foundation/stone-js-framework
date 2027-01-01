@@ -1,7 +1,7 @@
 import { Promiseable } from '@stone-js/core'
 import { applyFields } from './helpers'
 import { ContractChecker, IContractChecker } from './ContractChecker'
-import { ResourceContractError } from './errors/ResourceContractError'
+import { ContractIssue, ResourceContractError } from './errors/ResourceContractError'
 import {
   ContractViolationPolicy, IResource, ResourceContext, ResourceEnvelope, ResourceOutput, ResourceSchema
 } from './declarations'
@@ -178,7 +178,8 @@ export abstract class Resource<
    * @param schema - The contract.
    * @param context - The resource context.
    * @returns The projected value.
-   * @throws {ResourceContractError} When the data breaks the contract and the policy is `throw`.
+   * @throws {ResourceContractError} When the data breaks the contract and the policy is `throw`, or
+   *   is `warn` but the schema does not say which fields it exposes.
    */
   protected async project (data: unknown, schema: ResourceSchema, context: ResourceContext): Promise<unknown> {
     // From the context first, so an application may hand a projection its own dialect for one call;
@@ -192,22 +193,35 @@ export abstract class Resource<
     const detail = issues
       .map((issue) => `${issue.path.length > 0 ? issue.path.join('.') : '(root)'}: ${issue.message}`)
       .join('; ')
-    const message =
-      `${this.constructor.name} produced data that does not match the contract it publishes: ${detail}. ` +
-      'The response was not sent, because a caller cannot detect a broken contract and a consumer ' +
-      'generated from it would break on the field that is missing.'
+    const mismatch = `${this.constructor.name} produced data that does not match the contract it publishes: ${detail}.`
 
     // Configured per application, and per projection when a caller of `item()` wants to override it.
     const policy = (context.onViolation as ContractViolationPolicy | undefined) ?? this.onViolation
 
     if (policy === 'warn') {
       // Availability over integrity, chosen explicitly by configuration: the caller still gets what
-      // the schema could parse, and the breach is on the record.
-      console.warn(`[@stone-js/resources] ${message}`)
-      return data
+      // the schema declares of the data, and the breach is on the record. The model itself never
+      // goes out, because a warning is not a licence to publish the fields the contract hides.
+      const declared = declaredFields(data, schema, issues)
+
+      if (declared !== undefined) {
+        console.warn(`[@stone-js/resources] ${mismatch} The response carries only the fields the schema declares.`)
+        return declared.value
+      }
+
+      throw new ResourceContractError(
+        `${mismatch} The policy is \`warn\`, but this schema does not say which fields it exposes ` +
+        '(a union, a record, or a dialect whose fields cannot be read), so there is no declared ' +
+        'projection to answer with, and the data is not published as it is.',
+        { issues, metadata: { context } }
+      )
     }
 
-    throw new ResourceContractError(message, { issues, metadata: { context } })
+    throw new ResourceContractError(
+      `${mismatch} The response was not sent, because a caller cannot detect a broken contract and a ` +
+      'consumer generated from it would break on the field that is missing.',
+      { issues, metadata: { context } }
+    )
   }
 
   /**
@@ -265,4 +279,120 @@ export interface Resource<Model, Output extends ResourceOutput, EventType, Princ
    */
   // eslint-disable-next-line @typescript-eslint/method-signature-style
   fragments?(context: ResourceContext<EventType, PrincipalType>): Record<string, ResourceSchema> | Promise<Record<string, ResourceSchema>>
+}
+
+// What a projection that broke its contract may still say, kept private to this module: a name here
+// would be public API, and the way it reads schemas is not a contract anyone should build on.
+
+/** The marker a field carries while it is being decided: this value does not go out. */
+const OMIT = Symbol('omit')
+
+/** A value that is not a plain container: it has no fields of its own to hide. */
+function isOpaque (value: unknown): boolean {
+  return value === null || typeof value !== 'object' || value instanceof Date
+}
+
+/**
+ * The schema a wrapper (`optional`, `nullable`, `default`) holds.
+ *
+ * Read by the shape the Zod family publishes: an `unwrap()` method. Nothing else is guessed.
+ *
+ * @param schema - The candidate wrapper.
+ * @returns The wrapped schema, or `undefined` when this is not a wrapper.
+ */
+function unwrapped (schema: any): unknown {
+  return typeof schema?.unwrap === 'function' ? schema.unwrap() : undefined
+}
+
+/**
+ * The fields an object schema declares, by name.
+ *
+ * @param schema - The candidate object schema.
+ * @returns The field schemas by name, or `undefined` when this is not an object schema it can read.
+ */
+function fieldsOf (schema: any): Record<string, unknown> | undefined {
+  const shape = schema?.shape
+  return typeof shape === 'object' && shape !== null ? shape as Record<string, unknown> : undefined
+}
+
+/**
+ * The schema of the items of an array schema.
+ *
+ * @param schema - The candidate array schema.
+ * @returns The item schema, or `undefined` when this is not an array schema it can read.
+ */
+function itemOf (schema: any): unknown {
+  const element = schema?.element
+  return typeof element === 'object' && element !== null ? element : undefined
+}
+
+/**
+ * Keep of `value` only what `schema` declares, and only where it holds.
+ *
+ * @param value - The value at this place.
+ * @param schema - What the contract says is here.
+ * @param failed - The places the checker reported as broken, as text.
+ * @param path - Where this is.
+ * @returns What may go out, or {@link OMIT} when nothing here may.
+ */
+function keep (value: unknown, schema: unknown, failed: Set<string>, path: Array<string | number>): unknown {
+  // A value with no fields of its own is either what the contract promised or it is not: when the
+  // checker reported it broken, it is not what was promised, so it stays out. A container is decided
+  // by what is in it, below, because the checker reports each broken field where it is.
+  if (isOpaque(value)) { return failed.has(JSON.stringify(path.map(String))) ? OMIT : value }
+
+  // What kind of schema this is decides what the value must be: a list under an object schema, or the
+  // reverse, is not what was promised and does not go out, whatever its elements hold.
+  const item = itemOf(schema)
+  if (item !== undefined) {
+    return Array.isArray(value)
+      ? value.map((entry, index) => keep(entry, item, failed, [...path, index])).filter((entry) => entry !== OMIT)
+      : OMIT
+  }
+
+  const fields = fieldsOf(schema)
+  if (fields !== undefined) {
+    if (Array.isArray(value)) { return OMIT }
+
+    const out: Record<string, unknown> = {}
+
+    for (const key of Object.keys(fields)) {
+      if (!(key in (value as object))) { continue }
+      const kept = keep((value as Record<string, unknown>)[key], fields[key], failed, [...path, key])
+      if (kept !== OMIT) { out[key] = kept }
+    }
+
+    return out
+  }
+
+  const inner = unwrapped(schema)
+  if (inner !== undefined) { return keep(value, inner, failed, path) }
+
+  // An object or a list under a schema that cannot be read for its fields (a union, a record, a
+  // dialect this does not know): nothing says which of its fields were declared, so none go out.
+  return OMIT
+}
+
+/**
+ * What a schema declares of a value that does not satisfy it: the value, narrowed to the fields the
+ * schema names, at every depth, without the places that broke the contract.
+ *
+ * A schema that fails gives back no parsed value, so the projection cannot be the schema's own
+ * output. This rebuilds it from what the schema says it exposes, and it errs towards leaving out:
+ * a field the schema does not name is never kept, and neither is an object under a schema this cannot
+ * read the fields of. When the whole value is in that position there is no declared projection to
+ * return, and the answer is `undefined`.
+ *
+ * Reads Zod-style object (`shape`), array (`element`) and wrapper (`unwrap()`) schemas.
+ *
+ * @param value - The completed data.
+ * @param schema - The contract.
+ * @param issues - What the checker found wrong, so the broken places are left out.
+ * @returns The declared projection, or `undefined` when the schema does not say which fields it exposes.
+ */
+function declaredFields (value: unknown, schema: unknown, issues: ContractIssue[]): { value: unknown } | undefined {
+  const failed = new Set(issues.map((issue) => JSON.stringify(issue.path.map(String))))
+  const kept = keep(value, schema, failed, [])
+
+  return kept === OMIT ? undefined : { value: kept }
 }

@@ -2,7 +2,7 @@ import { SchemaDirection, toJsonSchema } from './toJsonSchema'
 import { DerivationRegistries, routesFromRouter, RouterLike } from './fromRouter'
 import {
   JsonSchema,
-  HttpMethod,
+  OpenApiHttpMethod,
   OpenApiInfo,
   OpenApiRoute,
   OpenApiServer,
@@ -98,7 +98,7 @@ export class OpenApiGenerator {
    * @param operation - The operation definition.
    * @returns This generator.
    */
-  addPath (method: HttpMethod | (string & {}), path: string, operation: OpenApiOperation): this {
+  addPath (method: OpenApiHttpMethod | (string & {}), path: string, operation: OpenApiOperation): this {
     this.paths[path] = this.paths[path] ?? {}
     this.paths[path][method.toLowerCase()] = this.buildOperation(operation)
     return this

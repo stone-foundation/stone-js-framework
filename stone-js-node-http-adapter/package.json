@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/node-http-adapter",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "Node HTTP adapter for Stone.js. Run your app on any Node.js HTTP server using the Continuum Architecture.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -43,7 +43,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -60,9 +60,9 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/filesystem": "workspace:*",
-    "@stone-js/http-core": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/filesystem": "workspace:^",
+    "@stone-js/http-core": "workspace:^"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*",

@@ -6,7 +6,7 @@ import {
   isFunctionPipe
 } from './utils'
 import {
-  HookName,
+  PipelineHookName,
   MetaPipe,
   MixedPipe,
   Promiseable,
@@ -131,9 +131,8 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    *
    * Applies the default priority only when a pipe does not specify one (an explicit
    * `priority: undefined` no longer silently overrides the default), dedupes by module
-   * (last occurrence wins — override semantics), then orders by priority. Order semantics
-   * are preserved from prior versions: higher priority runs first, and for equal priorities
-   * the last-registered pipe runs first.
+   * (last occurrence wins — override semantics), then orders by priority: the lower number
+   * runs first, and pipes with the same priority run in the order they were registered.
    *
    * @returns The sorted meta pipes.
    */
@@ -187,7 +186,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param listener - The hook listener function.
    * @returns The current Pipeline instance.
    */
-  on (name: HookName, listener: PipelineHookListener<T, R, Args> | Array<PipelineHookListener<T, R, Args>>): this {
+  on (name: PipelineHookName, listener: PipelineHookListener<T, R, Args> | Array<PipelineHookListener<T, R, Args>>): this {
     this.hooks[name] ??= []
     this.hooks[name] = this.hooks[name].concat(listener)
 
@@ -366,7 +365,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param pipe - The current pipe instance.
    */
   private async executeAsyncHooks (
-    name: HookName,
+    name: PipelineHookName,
     pipe: MetaPipe<T, R, Args>,
     instance: PipeCustomInstance<T, R>,
     passable: T
@@ -385,7 +384,7 @@ export class Pipeline<T = unknown, R = T, Args extends any[] = any[]> {
    * @param pipe - The current pipe instance.
    */
   private executeHooks (
-    name: HookName,
+    name: PipelineHookName,
     pipe: MetaPipe<T, R, Args>,
     instance: PipeCustomInstance<T, R>,
     passable: T

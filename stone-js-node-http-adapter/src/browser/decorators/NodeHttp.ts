@@ -1,5 +1,5 @@
 import { classDecoratorLegacyWrapper, ClassType } from '@stone-js/core'
-import { NodeHttpAdapterAdapterConfig } from '../../options/NodeHttpAdapterBlueprint'
+import { NodeHttpAdapterEntryConfig } from '../../options/NodeHttpAdapterBlueprint'
 
 /**
  * Interface for configuring the `NodeHttp` decorator.
@@ -7,7 +7,7 @@ import { NodeHttpAdapterAdapterConfig } from '../../options/NodeHttpAdapterBluep
  * This interface extends `NodeHttpAdapterConfig` and allows partial customization
  * of the Node.js HTTP adapter blueprint configuration.
  */
-export interface NodeHttpOptions extends Partial<NodeHttpAdapterAdapterConfig> {}
+export interface NodeHttpOptions extends Partial<NodeHttpAdapterEntryConfig> {}
 
 /**
  * A class decorator for registering a Node.js HTTP adapter in the Stone.js framework.

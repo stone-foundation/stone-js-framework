@@ -3,22 +3,22 @@ import { EventBusError } from './errors/EventBusError'
 import { EmitOptions, EventBusConnection, IEventBus } from './declarations'
 
 /** A factory that lazily builds an {@link EventBusConnection}. */
-export type ConnectionThunk = () => EventBusConnection
+export type EventBusConnectionThunk = () => EventBusConnection
 
 /**
  * Multi-connection event bus.
  *
  * Publishes to one or more target connections (`emit(name, payload, { targets: ['local', 'eventbridge'] })`, a target being the name of a connection),
  * so the same domain code reaches in-process listeners in a monolith and a cloud bus when distributed.
- * A process-wide default instance lets adapters (the listener side) reach it without wiring.
+ * The manager is built for each event and bound in the container as `eventBus`: the framework keeps
+ * no instance of it between two events, and has no static accessor to one. Ask the container for it
+ * (`constructor ({ eventBus })` or `container.make('eventBus')`).
  */
 export class EventBusManager implements IEventBus {
-  private static current?: EventBusManager
-
   private defaultConnection: string
   private defaultTargets: string[]
   private readonly connections = new Map<string, EventBusConnection>()
-  private readonly factories = new Map<string, ConnectionThunk>()
+  private readonly factories = new Map<string, EventBusConnectionThunk>()
 
   /**
    * Create an EventBusManager.
@@ -41,24 +41,6 @@ export class EventBusManager implements IEventBus {
   }
 
   /**
-   * Register (or replace) the process-wide default manager.
-   *
-   * @param manager - The manager (or `undefined` to clear).
-   */
-  static setInstance (manager?: EventBusManager): void {
-    EventBusManager.current = manager
-  }
-
-  /**
-   * The process-wide default manager, if the bus has been booted.
-   *
-   * @returns The manager, or `undefined`.
-   */
-  static getInstance (): EventBusManager | undefined {
-    return EventBusManager.current
-  }
-
-  /**
    * Register a ready-made connection.
    *
    * @param name - The connection name.
@@ -77,7 +59,7 @@ export class EventBusManager implements IEventBus {
    * @param factory - The connection factory.
    * @returns This manager for chaining.
    */
-  registerFactory (name: string, factory: ConnectionThunk): this {
+  registerFactory (name: string, factory: EventBusConnectionThunk): this {
     this.factories.set(name, factory)
     return this
   }

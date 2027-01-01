@@ -1,11 +1,13 @@
 import { stoneApp, defineStoneApp, type LoggerResolver } from '@stone-js/core'
+import { cloneValue, deepMerge } from '@stone-js/config'
 import { tencentScfHttpAdapterBlueprint } from '../../src/options/TencentScfHttpAdapterBlueprint'
+import { MetaFilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
 
 /** A logger that records the error messages it is given, so a test can tell that a failure was logged. */
-const recordingLogger = (errors: string[] = []): LoggerResolver => () => ({
+const recordingLogger = (errors: string[] = [], infos: string[] = []): LoggerResolver => () => ({
   error: (message: string) => { errors.push(message) },
   warn: () => {},
-  info: () => {},
+  info: (message: string) => { infos.push(message) },
   debug: () => {},
   trace: () => {}
 }) as any
@@ -31,14 +33,21 @@ const gatewayEvent = (body: string, headers: Record<string, string> = {}, isBase
  * What the client of the API gets: the real adapter, kernel and body parser, wired by the adapter's
  * own blueprint with nothing added, and one real handler that records what it was given.
  */
-async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[] } = {}): Promise<{ response: any, bodies: unknown[], rawBodies: unknown[] }> {
+async function call (rawEvent: Record<string, unknown>, options: { limit?: string, errors?: string[], infos?: string[], parseUploads?: boolean } = {}): Promise<{ response: any, bodies: unknown[], rawBodies: unknown[] }> {
   const bodies: unknown[] = []
   const rawBodies: unknown[] = []
 
+  // What `@TencentScfHttp({ middleware: [MetaFilesEventMiddleware] })` writes: the adapter's blueprint, with the option merged in.
+  const adapter = cloneValue(tencentScfHttpAdapterBlueprint)
+  if (options.parseUploads === true) {
+    const adapters = adapter.stone.adapters as any[]
+    adapters[0] = deepMerge(adapters[0], { middleware: [MetaFilesEventMiddleware] })
+  }
+
   const app = defineStoneApp(
     async (event: any) => { bodies.push(event.body); rawBodies.push(event.metadata?.rawBody); return { received: event.body } },
-    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors) } },
-    [tencentScfHttpAdapterBlueprint]
+    { name: 'orders-api', logger: { resolver: recordingLogger(options.errors, options.infos) } },
+    [adapter]
   )
 
   const blueprints: any[] = [app]
@@ -76,8 +85,7 @@ describe('a POST whose JSON body is valid, on the default blueprint', () => {
   it('reaches the handler as form fields when the body is urlencoded', async () => {
     const { bodies } = await call(gatewayEvent('order=A-1&qty=2', { 'Content-Type': 'application/x-www-form-urlencoded' }))
 
-    expect(bodies).toHaveLength(1)
-    expect(Object.fromEntries(bodies[0] as URLSearchParams)).toEqual({ order: 'A-1', qty: '2' })
+    expect(bodies).toEqual([{ order: 'A-1', qty: '2' }])
   })
 
   it('reaches the handler as text when the body is plain text', async () => {
@@ -115,10 +123,20 @@ describe('a request without a usable body, on the default blueprint', () => {
   it('leaves a multipart upload alone, however large, for the files middleware that opts in', async () => {
     const upload = '--b\r\nContent-Disposition: form-data; name="f"; filename="a.bin"\r\n\r\n' + 'x'.repeat(200 * 1024) + '\r\n--b--'
 
-    const { response, bodies } = await call(gatewayEvent(upload, { 'Content-Type': 'multipart/form-data; boundary=b' }))
+    const { response, bodies } = await call(gatewayEvent(upload, { 'Content-Type': 'multipart/form-data; boundary=b' }), { parseUploads: true })
 
     expect(response, 'a multipart upload must not be refused by the body limit').toMatchObject({ statusCode: 200 })
     expect(bodies).toHaveLength(1)
+  })
+
+  it('refuses a multipart upload with 415 when nothing parses it, rather than answering 200 with the upload lost', async () => {
+    const upload = '--b\r\nContent-Disposition: form-data; name="f"; filename="a.bin"\r\n\r\nabc\r\n--b--'
+
+    const { response, bodies } = await call(gatewayEvent(upload, { 'Content-Type': 'multipart/form-data; boundary=b' }))
+
+    expect(response).toMatchObject({ statusCode: 415 })
+    expect(String(response.body)).toContain('MetaFilesEventMiddleware')
+    expect(bodies, 'the handler must not run on an upload it cannot see').toEqual([])
   })
 })
 
@@ -130,12 +148,15 @@ describe('a request whose JSON body cannot be parsed', () => {
     ['single quotes', "{'order':'A-1'}"]
   ])('is a bad request from the client, not a server error: %s', async (_label, body) => {
     const errors: string[] = []
+    const infos: string[] = []
 
-    const { response, bodies } = await call(gatewayEvent(body), { errors })
+    const { response, bodies } = await call(gatewayEvent(body), { errors, infos })
 
     expect(response, `the client sent an unreadable body and got ${JSON.stringify(response)}`).toMatchObject({ statusCode: 400 })
     expect(bodies, 'the handler must not run on a body it cannot read').toEqual([])
-    expect(errors).toEqual(['Failed to parse request body.'])
+    // A body the client could not write is the client's: one info line, and nothing at the error level.
+    expect(errors).toEqual([])
+    expect(infos).toEqual(['Failed to parse request body.'])
   })
 
   it('is a bad request too when the body is base64 encoded', async () => {

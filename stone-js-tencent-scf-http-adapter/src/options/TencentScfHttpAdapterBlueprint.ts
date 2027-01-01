@@ -17,7 +17,7 @@ import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpRe
  * customizable options specific to the Tencent SCF platform. This includes
  * alias, resolver, middleware, hooks, and various adapter state flags.
  */
-export interface TencentScfHttpAdapterAdapterConfig extends AdapterConfig<
+export interface TencentScfHttpAdapterEntryConfig extends AdapterConfig<
 TencentScfHttpEvent,
 RawHttpResponse,
 TencentScfContext,

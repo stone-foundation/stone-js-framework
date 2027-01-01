@@ -1,3 +1,4 @@
+import type { IContainer } from '@stone-js/core'
 import type { RealtimeClientOptions } from './RealtimeClient'
 
 /** The wildcard channel that receives every broadcast (useful for logging/bridging). */
@@ -89,8 +90,13 @@ export interface ConnectionStore {
 
 /**
  * A factory that builds a {@link Broadcaster} from its options.
+ *
+ * The module keeps one per built-in driver. An application that needs its own declares it on the
+ * connection, next to the others, with a `factory` instead of a `driver`. It is called on first use
+ * with the connection's options and the container the connection is built in, so it reaches the
+ * application's own services there. A factory that needs only its options can ignore the container.
  */
-export type BroadcasterFactory = (config: ConnectionOptions) => Broadcaster
+export type BroadcasterFactory = (config: RealtimeConnectionOptions, container: IContainer) => Broadcaster
 
 /** Built-in driver identifiers. `memory` and `redis` ship now; provider fan-out follows. */
 export type RealtimeDriver = 'memory' | 'redis' | (string & {})
@@ -98,11 +104,16 @@ export type RealtimeDriver = 'memory' | 'redis' | (string & {})
 /**
  * Options common to every realtime connection, plus the driver selector.
  */
-export interface ConnectionOptions {
+export interface RealtimeConnectionOptions {
   /** The connection name, used to resolve it via `realtimeManager.connection(name)`. */
   name: string
-  /** Which driver backs this connection. */
-  driver: RealtimeDriver
+  /** Which driver backs this connection. Defaults to `memory`, and ignored when `factory` is given. */
+  driver?: RealtimeDriver
+  /**
+   * Build the broadcaster yourself, instead of naming a driver this package ships. Called on first
+   * use with these options and the container the connection is built in.
+   */
+  factory?: BroadcasterFactory
   /** A key prefix/namespace applied to backend keys/channels. */
   prefix?: string
   /** Driver-specific options (see {@link RedisBroadcasterOptions}). */
@@ -112,7 +123,7 @@ export interface ConnectionOptions {
 /**
  * Options for the Redis broadcaster.
  */
-export interface RedisBroadcasterOptions extends ConnectionOptions {
+export interface RedisBroadcasterOptions extends RealtimeConnectionOptions {
   /** A Redis connection URL. */
   url?: string
   /** An existing `ioredis` client to reuse (a duplicate is made for the subscriber). */
@@ -128,7 +139,7 @@ export interface RealtimeConfig {
   /** The default connection name (resolved by `realtimeManager.connection()` / injected as `realtime`). */
   default?: string
   /** The connections to register. */
-  connections?: ConnectionOptions[]
+  connections?: RealtimeConnectionOptions[]
   /**
    * The WebSocket endpoint the isomorphic client connects to, for example `wss://api.example.com/ws`.
    *
@@ -136,13 +147,6 @@ export interface RealtimeConfig {
    * address of Redis: that belongs to a connection, in `connections[].url`, `.client` or `.options`.
    */
   clientUrl?: string
-  /**
-   * The same endpoint as `clientUrl`, under the name it had before: a client URL, not a Redis URL.
-   * `clientUrl` wins when both are set.
-   *
-   * @deprecated Use `clientUrl`, which says which URL it is.
-   */
-  url?: string
   /**
    * Whether the isomorphic client reconnects when it loses its connection, and how: see
    * {@link RealtimeClientOptions.reconnect}. On by default; `false` turns it off.

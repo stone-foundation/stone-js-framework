@@ -1,0 +1,4 @@
+[api]      const     default
+[api]      function  openApiCliPlugin
+[api]      interface OpenApiCliPluginOptions
+[internal] const     GENERATED_MODULE

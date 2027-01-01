@@ -34,10 +34,9 @@ const s3AcceptsUpload = (url: string, body: Buffer): boolean => {
 
 describe('S3FileSystem signed uploads', () => {
   it.each([
-    ['no options', {}, {}],
-    ['a content type', {}, { contentType: 'image/png' }],
-    ['a content type and a length', {}, { contentType: 'image/png', contentLength: 12, expiresIn: 120 }],
-    ['an S3-compatible endpoint', { endpoint: 'http://localhost:9000', forcePathStyle: true }, { contentType: 'image/png' }]
+    ['the type and the length', {}, { contentType: 'image/png', contentLength: 12 }],
+    ['an expiry too', {}, { contentType: 'image/png', contentLength: 12, expiresIn: 120 }],
+    ['an S3-compatible endpoint', { endpoint: 'http://localhost:9000', forcePathStyle: true }, { contentType: 'image/png', contentLength: 12 }]
   ])('promises no checksum of its own (%s)', async (_label, diskOptions, uploadOptions) => {
     const { url } = await disk(diskOptions).temporaryUploadUrl('avatars/1.png', uploadOptions)
 
@@ -47,7 +46,7 @@ describe('S3FileSystem signed uploads', () => {
   })
 
   it('accepts the content a client then uploads', async () => {
-    const { url, method } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url, method } = await disk().temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: 5 })
 
     expect(method).toBe('PUT')
     expect(s3AcceptsUpload(url, Buffer.from('the bytes of an avatar'))).toBe(true)
@@ -59,7 +58,7 @@ describe('S3FileSystem signed uploads', () => {
     // computed checksum is wanted. That is its client and its choice.
     const client = new S3Client({ region: 'ap-south-1', credentials, requestChecksumCalculation: 'WHEN_SUPPORTED' })
 
-    const { url } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: 5 })
 
     expect(await client.config.requestChecksumCalculation()).toBe('WHEN_SUPPORTED')
     expect(new URL(url).searchParams.get('X-Amz-Credential')).toContain('/ap-south-1/')
@@ -69,7 +68,7 @@ describe('S3FileSystem signed uploads', () => {
   it('signs an upload with no checksum when the application client is built to', async () => {
     const client = new S3Client({ region: 'ap-south-1', credentials, requestChecksumCalculation: 'WHEN_REQUIRED' })
 
-    const { url } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png' })
+    const { url } = await disk({ client }).temporaryUploadUrl('avatars/1.png', { contentType: 'image/png', contentLength: 5 })
 
     expect(checksumParams(url)).toEqual([])
     expect(s3AcceptsUpload(url, Buffer.from('the bytes of an avatar'))).toBe(true)

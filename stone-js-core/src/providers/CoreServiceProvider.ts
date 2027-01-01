@@ -29,6 +29,19 @@ import { EventEmitter } from '../events/EventEmitter'
 import { Container } from '@stone-js/service-container'
 
 /**
+ * How a listener or a subscriber is named in a log line: by its class or function, which is what the
+ * person reading the log recognises. A declaration is either the module itself or an object that
+ * carries it under `module`; a module with no name of its own (an anonymous function) is said so.
+ *
+ * @param declaration - The listener or subscriber, as it was declared.
+ * @returns The name of its module.
+ */
+const nameOf = (declaration: unknown): string => {
+  const module = (declaration as { module?: unknown } | undefined)?.module ?? declaration
+  return typeof module === 'function' && module.name !== '' ? module.name : 'anonymous'
+}
+
+/**
  * CoreServiceProvider options.
  */
 export interface CoreServiceProviderOptions {
@@ -162,7 +175,7 @@ export class CoreServiceProvider implements IServiceProvider {
         this.container.autoBinding(service.module, service.module, singleton, alias)
       } else if (isMetaFactoryModule<FactoryService>(service)) {
         const [name, ...aliases] = [alias].flat()
-        this.container.autoBinding(name, service.module, true, aliases)
+        this.container.autoBinding(name, service.module, singleton, aliases)
       }
     })
   }
@@ -205,7 +218,7 @@ export class CoreServiceProvider implements IServiceProvider {
           try {
             await instance.handle(event)
           } catch (error: any) {
-            this.logger.error(`An error has occured with this listener (${String(listener)}) ${String(error.message)}`)
+            this.logger.error(`An error has occurred with the listener ${nameOf(listener)} of "${String(eventName)}": ${String(error.message)}`)
           }
         })
       }
@@ -234,7 +247,7 @@ export class CoreServiceProvider implements IServiceProvider {
       try {
         await instance?.subscribe(this.eventEmitter)
       } catch (error: any) {
-        this.logger.error(`An error has occured with this subscriber (${String(subscriber)}) ${String(error.message)}`)
+        this.logger.error(`An error has occurred with the subscriber ${nameOf(subscriber)}: ${String(error.message)}`)
       }
     }
   }

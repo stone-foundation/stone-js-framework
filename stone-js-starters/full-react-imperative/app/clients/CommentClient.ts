@@ -1,4 +1,4 @@
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { IAxiosClient } from './contracts/IAxiosClient'
 import { Comment, CommentInput } from '../models/Comment'
 import { ICommentClient } from './contracts/ICommentClient'
@@ -54,4 +54,4 @@ export const CommentClient = ({ httpClient: client }: CommentClientOptions): ICo
 /**
  * Comment Client blueprint.
 */
-export const CommentClientBlueprint = defineStone(CommentClient, { alias: 'commentClient' })
+export const CommentClientBlueprint = defineService(CommentClient, { alias: 'commentClient' })

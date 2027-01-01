@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/aws-lambda-adapter",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "General-purpose AWS Lambda adapter for Stone.js, run any app in serverless environments, beyond HTTP. Supports queues, events, schedulers, and background jobs.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -41,7 +41,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -58,8 +58,8 @@
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@stone-js/core": "workspace:*",
-    "@stone-js/env": "workspace:*"
+    "@stone-js/core": "workspace:^",
+    "@stone-js/env": "workspace:^"
   },
   "dependencies": {
     "@stone-js/config": "workspace:*"

@@ -11,7 +11,7 @@ import { HttpConfig, IncomingHttpEvent, IncomingHttpEventOptions, OutgoingHttpRe
 /**
  * Adapter configuration for the AlibabaFcHttp adapter.
  */
-export interface AlibabaFcHttpAdapterAdapterConfig extends AdapterConfig<
+export interface AlibabaFcHttpAdapterEntryConfig extends AdapterConfig<
 Request,
 Response,
 AlibabaFcHttpExecutionContext,

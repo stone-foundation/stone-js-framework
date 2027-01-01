@@ -4,7 +4,7 @@ import { FileSystem, StorageManager } from '@stone-js/filesystem'
 export class Reports {
   private readonly disk: FileSystem
 
-  constructor ({ storage }: { storage: StorageManager }) { this.disk = storage.disk('local') }
+  constructor ({ cloudFileManager }: { cloudFileManager: StorageManager }) { this.disk = cloudFileManager.disk('local') }
 
   async save (name: string, contents: string) {
     await this.disk.put(`reports/${name}`, contents)
@@ -24,7 +24,7 @@ import { BadRequestError, IncomingHttpEvent } from '@stone-js/http-core'
 export class UploadController {
   private readonly storage: StorageManager
 
-  constructor ({ storage }: { storage: StorageManager }) { this.storage = storage }
+  constructor ({ cloudFileManager }: { cloudFileManager: StorageManager }) { this.storage = cloudFileManager }
 
   @Post('/import')
   async import (event: IncomingHttpEvent) {
@@ -45,10 +45,10 @@ const text = await storage.disk('local').getText('reports/today.txt')   // 'read
 import { BadRequestError } from '@stone-js/http-core'
 import { defineRoutes } from '@stone-js/router'
 
-const importCsv = ({ storage }) => async (event) => {
+const importCsv = ({ cloudFileManager }) => async (event) => {
   const [file] = event.getFile('csv') ?? []     // the files of one field: UploadedFile[]
   if (file === undefined) throw new BadRequestError('A csv file is required')
-  await storage.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
+  await cloudFileManager.disk('local').put(`imports/${file.getClientOriginalName()}`, file.getContent())
   return { imported: true }
 }
 

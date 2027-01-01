@@ -20,7 +20,8 @@ export function SiteFooterView (): JSX.Element {
         { id: 'github', label: t('footer.links.github'), href: repo },
         { id: 'discord', label: t('footer.links.discord'), href: site.social.discord },
         { id: 'discussions', label: t('footer.links.discussions'), href: `${repo}/discussions` },
-        { id: 'roadmap', label: t('footer.links.roadmap'), href: `${repo}/blob/main/ROADMAP.md` }
+        { id: 'roadmap', label: t('footer.links.roadmap'), href: `${repo}/blob/main/ROADMAP.md` },
+        { id: 'stability', label: t('footer.links.stability'), href: `${repo}/blob/main/STABILITY.md` }
       ]}
       credit={<Tx ns='chrome' k='footer.credit' />}
     />

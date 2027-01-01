@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
 import { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { comments, users } from '../database/schema'
-import { defineStone } from '@stone-js/core'
+import { defineService } from '@stone-js/core'
 import { ICommentRepository } from './contracts/ICommentRepository'
 import { Comment, CommentCreateModel, CommentModel } from '../models/Comment'
 
@@ -145,4 +145,4 @@ export function factoryCommentRepository ({ database }: CommentRepositoryOptions
 /**
  * Comment Repository
  */
-export const CommentRepository = defineStone(factoryCommentRepository, { isFactory: true, singleton: true, alias: 'commentRepository' })
+export const CommentRepository = defineService(factoryCommentRepository, { isFactory: true, singleton: true, alias: 'commentRepository' })

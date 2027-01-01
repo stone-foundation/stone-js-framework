@@ -1,5 +1,5 @@
 import { RouteDefinition, IIncomingEvent, StoneIncomingEvent } from '../../src/declarations'
-import { defineEventHandler, defineRoute, defineRoutes } from '../../src/blueprint/KernelUtils'
+import { defineRouteHandler, defineRoute, defineRoutes } from '../../src/blueprint/KernelUtils'
 
 class MyClassHandler {
   handle (_event: IIncomingEvent): string {
@@ -11,14 +11,14 @@ const myFunctionHandler = (_event: IIncomingEvent): string => 'handled by functi
 
 const myFactoryHandler = () => (_event: IIncomingEvent): string => 'handled by factory'
 
-describe('defineEventHandler()', () => {
+describe('defineRouteHandler()', () => {
   it('should define a function handler', () => {
-    const result = defineEventHandler(myFunctionHandler)
+    const result = defineRouteHandler(myFunctionHandler)
     expect(result).toEqual({ module: myFunctionHandler })
   })
 
   it('should define a factory handler', () => {
-    const result = defineEventHandler(myFactoryHandler, { isFactory: true })
+    const result = defineRouteHandler(myFactoryHandler, { isFactory: true })
     expect(result).toEqual({
       module: myFactoryHandler,
       isFactory: true
@@ -26,7 +26,7 @@ describe('defineEventHandler()', () => {
   })
 
   it('should define a class handler with action', () => {
-    const result = defineEventHandler(MyClassHandler, { isClass: true, action: 'handle' })
+    const result = defineRouteHandler(MyClassHandler, { isClass: true, action: 'handle' })
     expect(result).toEqual({
       module: MyClassHandler,
       isClass: true,

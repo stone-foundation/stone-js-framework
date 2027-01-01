@@ -34,7 +34,7 @@ export class TaskController {
   }
 }
 === c02 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // The same TaskController, as a plain class: `action` names the method to call.
 class TaskController {
@@ -45,11 +45,11 @@ class TaskController {
 
 export const routes = defineRoutes([
   { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ },
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) },
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'show' }) },
   { path: '/tasks/page/:n?', method: 'GET', defaults: { n: '1' },
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'page' }) },
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'page' }) },
   { path: '/tasks/files/:path*', method: 'GET',
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'file' }) }
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'file' }) }
 ])
 === c03 compile ===
 import { EventHandler, Get } from '@stone-js/router'
@@ -64,7 +64,7 @@ export class TaskController {
   bySlug (event: IncomingHttpEvent) { return { slug: event.getParam('slug') } }
 }
 === c04 compile ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // The same TaskController, as a plain class: `action` names the method to call.
 class TaskController {
@@ -74,7 +74,7 @@ class TaskController {
 
 export const routes = defineRoutes([
   { path: '/tasks/:id', method: 'GET', rules: { id: /\d+/ },          // digits only
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'show' }) },
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'show' }) },
   { path: '/tasks/:slug', method: 'GET', rules: { slug: '[a-z-]+' },   // a string pattern works too
-    handler: defineEventHandler(TaskController, { isClass: true, action: 'bySlug' }) }
+    handler: defineRouteHandler(TaskController, { isClass: true, action: 'bySlug' }) }
 ])

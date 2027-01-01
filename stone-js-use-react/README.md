@@ -60,10 +60,10 @@ export class AboutPage {
 You can hydrate data with snapshots:
 
 ```ts
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { Snapshot } from '@stone-js/use-react'
 
-@Stone({ alias: 'userService' })
+@Service({ alias: 'userService' })
 export class UserService {
   @Snapshot()
   showProfile() {
@@ -71,6 +71,8 @@ export class UserService {
   }
 }
 ```
+
+`@Snapshot()` writes into the snapshot of the event the service was built for, so two pages rendering at the same moment never share one. The service has to be one the container builds (a class registered with `@Service`/`@Stone`, or reached through a handler): a class made with `new` has no event, and its method simply runs.
 
 You can render elements conditionally:
 

@@ -127,7 +127,8 @@ describe('the contract is protected, not merely documented', () => {
 
     const output = await new BrokenResource().item(ada, context({ onViolation: 'warn' }))
 
-    expect(output).toMatchObject({ id: 1 })
+    // What the schema describes goes out; the hash the schema never mentioned does not, breach or not.
+    expect(output).toEqual({ id: 1, name: 'Ada' })
     expect(warn).toHaveBeenCalledOnce()
     warn.mockRestore()
   })

@@ -2,16 +2,16 @@ import { Mock } from 'vitest'
 import { IBlueprint, OutgoingResponse, AdapterErrorContext, ILogger, addBlueprint } from '@stone-js/core'
 import { AWS_APIGW_WS_PLATFORM } from '../src/constants'
 import { RawResponseWrapper } from '../src/RawResponseWrapper'
-import { apiGatewayWsAdapterResolver } from '../src/resolvers'
-import { ApiGatewayWsAdapter } from '../src/ApiGatewayWsAdapter'
-import { ApiGatewayWsErrorHandler } from '../src/ApiGatewayWsErrorHandler'
-import { ApiGatewayWs, ApiGatewayWsOptions } from '../src/decorators/ApiGatewayWs'
-import { ApiGatewayWsAdapterError } from '../src/errors/ApiGatewayWsAdapterError'
+import { awsApiGatewayWsAdapterResolver } from '../src/resolvers'
+import { AwsApiGatewayWsAdapter } from '../src/AwsApiGatewayWsAdapter'
+import { AwsApiGatewayWsErrorHandler } from '../src/AwsApiGatewayWsErrorHandler'
+import { AwsApiGatewayWs, AwsApiGatewayWsOptions } from '../src/decorators/AwsApiGatewayWs'
+import { AwsApiGatewayWsAdapterError } from '../src/errors/AwsApiGatewayWsAdapterError'
 import { IncomingEventMiddleware } from '../src/middleware/IncomingEventMiddleware'
-import { apiGatewayWsAdapterBlueprint } from '../src/options/ApiGatewayWsAdapterBlueprint'
+import { awsApiGatewayWsAdapterBlueprint } from '../src/options/AwsApiGatewayWsAdapterBlueprint'
 import {
   metaAdapterBlueprintMiddleware,
-  SetApiGatewayWsResponseResolverMiddleware
+  SetAwsApiGatewayWsResponseResolverMiddleware
 } from '../src/middleware/BlueprintMiddleware'
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
@@ -31,29 +31,29 @@ describe('RawResponseWrapper', () => {
   })
 })
 
-describe('apiGatewayWsAdapterResolver', () => {
+describe('awsApiGatewayWsAdapterResolver', () => {
   it('creates an adapter instance', () => {
     const blueprint = { get: vi.fn((_k: string, d: any) => d) } as unknown as IBlueprint
-    expect(apiGatewayWsAdapterResolver(blueprint)).toBeInstanceOf(ApiGatewayWsAdapter)
+    expect(awsApiGatewayWsAdapterResolver(blueprint)).toBeInstanceOf(AwsApiGatewayWsAdapter)
   })
 })
 
-describe('ApiGatewayWsErrorHandler', () => {
+describe('AwsApiGatewayWsErrorHandler', () => {
   it('logs the error and builds a 500 response', () => {
     const logger = { error: vi.fn() } as unknown as ILogger
     const blueprint = { get: () => () => logger } as unknown as IBlueprint
     const context = { rawResponseBuilder: { add: vi.fn().mockReturnThis() } } as unknown as AdapterErrorContext<any, any, any>
-    new ApiGatewayWsErrorHandler({ blueprint }).handle(new Error('boom'), context)
+    new AwsApiGatewayWsErrorHandler({ blueprint }).handle(new Error('boom'), context)
     expect(logger.error).toHaveBeenCalledWith('boom', { error: expect.any(Error) })
     expect(context.rawResponseBuilder.add).toHaveBeenCalledWith('statusCode', 500)
   })
 })
 
-describe('SetApiGatewayWsResponseResolverMiddleware', () => {
+describe('SetAwsApiGatewayWsResponseResolverMiddleware', () => {
   it('sets the response resolver for the aws_apigw_ws platform', async () => {
     const next = vi.fn().mockResolvedValue('done')
     const blueprint = { get: vi.fn().mockReturnValue(AWS_APIGW_WS_PLATFORM), set: vi.fn() }
-    await SetApiGatewayWsResponseResolverMiddleware({ blueprint } as any, next)
+    await SetAwsApiGatewayWsResponseResolverMiddleware({ blueprint } as any, next)
     expect(blueprint.set).toHaveBeenCalledWith('stone.kernel.responseResolver', expect.any(Function))
     expect(blueprint.set.mock.calls[0][1]({ statusCode: 200 })).toBeInstanceOf(OutgoingResponse)
   })
@@ -61,12 +61,12 @@ describe('SetApiGatewayWsResponseResolverMiddleware', () => {
   it('does nothing for another platform', async () => {
     const next = vi.fn().mockResolvedValue('done')
     const blueprint = { get: vi.fn().mockReturnValue('other'), set: vi.fn() }
-    await SetApiGatewayWsResponseResolverMiddleware({ blueprint } as any, next)
+    await SetAwsApiGatewayWsResponseResolverMiddleware({ blueprint } as any, next)
     expect(blueprint.set).not.toHaveBeenCalled()
   })
 
   it('exports the ordered middleware list', () => {
-    expect(metaAdapterBlueprintMiddleware).toEqual([{ module: SetApiGatewayWsResponseResolverMiddleware, priority: 6 }])
+    expect(metaAdapterBlueprintMiddleware).toEqual([{ module: SetAwsApiGatewayWsResponseResolverMiddleware, priority: 6 }])
   })
 })
 
@@ -88,22 +88,22 @@ describe('IncomingEventMiddleware', () => {
 
   it('throws when the context is missing required components', async () => {
     const middleware = new IncomingEventMiddleware()
-    await expect(middleware.handle({ rawEvent: undefined } as any, vi.fn())).rejects.toThrow(ApiGatewayWsAdapterError)
-    await expect(middleware.handle({ rawEvent: {}, incomingEventBuilder: undefined } as any, vi.fn())).rejects.toThrow(ApiGatewayWsAdapterError)
+    await expect(middleware.handle({ rawEvent: undefined } as any, vi.fn())).rejects.toThrow(AwsApiGatewayWsAdapterError)
+    await expect(middleware.handle({ rawEvent: {}, incomingEventBuilder: undefined } as any, vi.fn())).rejects.toThrow(AwsApiGatewayWsAdapterError)
   })
 })
 
-describe('ApiGatewayWs decorator', () => {
+describe('AwsApiGatewayWs decorator', () => {
   it('applies the blueprint with options', () => {
     (addBlueprint as Mock).mockReturnValueOnce(() => {})
-    const options: ApiGatewayWsOptions = apiGatewayWsAdapterBlueprint.stone.adapters?.[0] ?? {}
-    ApiGatewayWs(options)(class {})
+    const options: AwsApiGatewayWsOptions = awsApiGatewayWsAdapterBlueprint.stone.adapters?.[0] ?? {}
+    AwsApiGatewayWs(options)(class {})
     expect(addBlueprint).toHaveBeenCalled()
   })
 
   it('applies the default blueprint when no options are given', () => {
     vi.mocked(addBlueprint).mockImplementation(() => {})
-    ApiGatewayWs()(class {})
+    AwsApiGatewayWs()(class {})
     expect(addBlueprint).toHaveBeenCalled()
   })
 })

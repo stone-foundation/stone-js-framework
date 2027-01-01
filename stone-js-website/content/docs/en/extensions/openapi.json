@@ -50,7 +50,7 @@
     },
     {
       "type": "p",
-      "text": "Everything a route already says about itself, read from the route <em>and</em> from the handler's own decorators, because a contract that only read route options would document half of an application written with decorators. Validation and resources are applied by a router middleware: without a router, <code>@Validate()</code> and <code>@Returns()</code> are recorded and nothing else happens, so no input is rejected and no payload is shaped."
+      "text": "Everything a route already says about itself, read from the route <em>and</em> from the handler's own decorators, because a contract that only read route options would document half of an application written with decorators. Validation and resources are applied by a router middleware: an application with no router would reject no input and shape no payload, so <code>@Validate()</code> or <code>@Returns()</code> on its one handler stops it at start."
     },
     {
       "type": "props",
@@ -165,7 +165,7 @@
     },
     {
       "type": "p",
-      "text": "You do not have to wire any of it. Enable the module the way every Stone.js module is enabled, with its decorator or with its blueprint, and two routes appear: <code>/openapi.json</code> for the document and <code>/docs</code> for its explorer. Both paths are configurable under <code>stone.openapi</code>, and <code>docsPath: false</code> serves the machine-readable contract alone, for when the explorer must not be public."
+      "text": "You do not have to wire any of it. Enable the module the way every Stone.js module is enabled, with its decorator or with its blueprint, and two routes appear: <code>/openapi.json</code> for the document and <code>/docs</code> for its explorer. Both are configurable under <code>stone.openapi.route</code>: a string moves the document, an object moves each route (<code>{ json, docs }</code>), and <code>docs: false</code> serves the machine-readable contract alone, for when the explorer must not be public."
     },
     {
       "type": "codetabs",
@@ -183,7 +183,26 @@
       "type": "callout",
       "kind": "note",
       "title": "The explorer finds the document by itself",
-      "body": "The page loads the document from the URL the route is actually served at, asked of the router, so a router prefix is accounted for: behind <code>/v1</code> the explorer loads <code>/v1/openapi.json</code> without being told. Do not write the prefix into <code>specPath</code>, or the router will apply its own on top of it. For a document published somewhere else entirely, a CDN path or another host, state it: <code>stone.openapi.swaggerUi.specUrl</code>."
+      "body": "The page loads the document from the URL the route is actually served at, asked of the router, so a router prefix is accounted for: behind <code>/v1</code> the explorer loads <code>/v1/openapi.json</code> without being told. Do not write the prefix into the path of <code>stone.openapi.route</code>, or the router will apply its own on top of it. For a document published somewhere else entirely, a CDN path or another host, state it: <code>stone.openapi.swaggerUi.specUrl</code>."
+    },
+    {
+      "type": "h3",
+      "id": "who-can-read-the-contract",
+      "text": "Who can read the contract"
+    },
+    {
+      "type": "p",
+      "text": "Both routes are <strong>public by default</strong>: the specification of an API is what its clients are written from, and the explorer is the page that explains it. The document describes every route of the application, so an API whose shape is not for everyone protects it, and it does so the way it protects any other route. Each of the two routes takes, next to its <code>path</code>, whatever a route definition takes (<code>auth</code>, <code>authz</code>, <code>rateLimit</code>, <code>middleware</code>), and this module has no permission option of its own."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c14",
+      "imp": "c15",
+      "file": "app/Application.ts"
+    },
+    {
+      "type": "p",
+      "text": "Protect one route and leave the other as it is, or both. A route guard such as <code>auth: true</code> needs the module that enforces it: an application that declares it with nothing enabled to enforce it does not start, instead of serving the contract to anybody. For a guard of your own, give the route a <code>middleware</code> that answers <code>401</code> or <code>403</code> to a caller it does not let in."
     },
     {
       "type": "h3",
@@ -204,16 +223,10 @@
           "desc": "The info block of the document. Its title is also the title of the explorer page."
         },
         {
-          "name": "specPath",
-          "type": "string",
-          "default": "'/openapi.json'",
-          "desc": "Where the document is served."
-        },
-        {
-          "name": "docsPath",
-          "type": "string | false",
-          "default": "'/docs'",
-          "desc": "Where the explorer is served. false serves the document alone."
+          "name": "route",
+          "type": "string | { json?, docs? }",
+          "default": "{ json: '/openapi.json', docs: '/docs' }",
+          "desc": "Where the contract is served, and who may read it. A string is the path of the document. An object names the two routes, each a path, false to leave it out, or an object with its path and any route option (auth, authz, rateLimit, middleware). Public unless you say otherwise."
         },
         {
           "name": "servers",
@@ -248,8 +261,8 @@
         {
           "name": "swaggerUi",
           "type": "{ title?, version?, specUrl? }",
-          "default": "version '5'",
-          "desc": "How the explorer is rendered: the swagger-ui-dist major version it loads, and where it finds the document."
+          "default": "an exact release, with its integrity digest",
+          "desc": "How the explorer is rendered: its title, the swagger-ui-dist release it loads (without the integrity digest when you name another one), and where it finds the document."
         }
       ]
     },

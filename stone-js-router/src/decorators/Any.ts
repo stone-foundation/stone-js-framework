@@ -1,5 +1,5 @@
 import { Match } from './Match'
-import { DecoratorRouteDefinition } from '../declarations'
+import { DecoratorRouteDefinition, OmitKnown } from '../declarations'
 import { DELETE, GET, OPTIONS, PATCH, POST, PUT } from '../constants'
 
 /**
@@ -7,7 +7,7 @@ import { DELETE, GET, OPTIONS, PATCH, POST, PUT } from '../constants'
  *
  * Excludes the `methods` property from `DecoratorRouteDefinition` as it is predefined.
  */
-export interface AnyOptions extends Omit<DecoratorRouteDefinition, 'methods'> {}
+export interface AnyOptions extends OmitKnown<DecoratorRouteDefinition, 'methods'> {}
 
 /**
  * A method decorator for defining a route that responds to any HTTP method.

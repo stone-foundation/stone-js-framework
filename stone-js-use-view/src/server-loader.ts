@@ -138,8 +138,12 @@ export function defineServerLoader<DataType = unknown, EventType = unknown> (
 /**
  * Run a server loader against a context, applying its cross-boundary policy and failure handling.
  *
- * Never throws for expected load failures: the policy decides whether to fall back, defer to the
- * client, or give up. Genuine programming errors in `onError` are the caller's responsibility.
+ * On the server, an expected load failure does not throw: the policy decides whether to fall back,
+ * defer to the client, or give up. Genuine programming errors in `onError` are the caller's
+ * responsibility.
+ *
+ * On the client, the loader runs as it is, so its failure reaches the caller: `fallback` and `onError`
+ * belong to the server run, and the client has no snapshot to fall back on.
  *
  * @param descriptor - The loader descriptor.
  * @param context - The loader context.

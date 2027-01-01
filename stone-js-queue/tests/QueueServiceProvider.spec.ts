@@ -17,6 +17,7 @@ const fnHandler = vi.fn(async () => 'done')
 const makeContainer = (config: any): any => {
   const container: any = {
     make: vi.fn((key: any) => (key === 'blueprint' ? { get: () => config } : new key())),
+    has: vi.fn(() => false),
     instanceIf: vi.fn(() => container),
     alias: vi.fn(() => container),
     singletonIf: vi.fn(() => container)
@@ -25,10 +26,9 @@ const makeContainer = (config: any): any => {
 }
 
 const managerArg = (c: any): QueueManager => c.instanceIf.mock.calls.find((call: any[]) => call[0] === QueueManager)[1]
+const registryArg = (c: any): JobRegistry => c.instanceIf.mock.calls.find((call: any[]) => call[0] === JobRegistry)[1]
 
 describe('QueueServiceProvider', () => {
-  afterEach(() => { QueueManager.setInstance(undefined); JobRegistry.setInstance(undefined) })
-
   it('binds queueManager, queue, jobRegistry and worker, and registers handlers', () => {
     const container = makeContainer({
       default: 'redis',
@@ -51,8 +51,9 @@ describe('QueueServiceProvider', () => {
     expect(manager.has('redis')).toBe(true)
     expect(manager.has('memory')).toBe(true)
     expect(manager.connection('redis').name).toBe('redis') // builds via the registered factory
-    expect(JobRegistry.getInstance()?.has('send-email')).toBe(true)
-    expect(JobRegistry.getInstance()?.has('ping')).toBe(true)
+    const registry = registryArg(container)
+    expect(registry.has('send-email')).toBe(true)
+    expect(registry.has('ping')).toBe(true)
 
     // The bound worker factory builds a Worker.
     const workerFactory = container.singletonIf.mock.calls.find((c: any[]) => c[0] === Worker)[1]
@@ -72,7 +73,7 @@ describe('QueueServiceProvider', () => {
 
     new QueueServiceProvider(container).register()
 
-    expect(JobRegistry.getInstance()?.has('resize')).toBe(true)
+    expect(registryArg(container).has('resize')).toBe(true)
   })
 
   it('is zero-config: the default memory connection resolves as `queue`', () => {

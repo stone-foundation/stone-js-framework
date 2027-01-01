@@ -91,10 +91,13 @@ describe('stone, when a watch is stopped by a signal', () => {
       ''
     ].join('\n')
 
-    mkdirSync(bin, { recursive: true })
-    // `vitest` is run directly, so it is an executable; `tsc` is run by `node`, as the real one is.
-    writeFileSync(path.join(bin, name), name === 'vitest' ? `#!/usr/bin/env node\n${source}` : source, 'utf-8')
-    chmodSync(path.join(bin, name), 0o755)
+    // `vitest` is run directly, so it is an executable in `.bin`. `tsc` is run by `node`, as the real one
+    // is, and found where the package manager puts it: `typescript/bin/tsc`, whatever `.bin` holds.
+    const file = name === 'vitest' ? path.join(bin, name) : path.join(project, 'node_modules', 'typescript', 'bin', name)
+
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, name === 'vitest' ? `#!/usr/bin/env node\n${source}` : source, 'utf-8')
+    chmodSync(file, 0o755)
   }
 
   it('ends `stone test --watch` with 0 once the runner is stopped', async () => {

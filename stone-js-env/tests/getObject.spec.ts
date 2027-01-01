@@ -3,7 +3,6 @@ import { EnvError } from '../src/EnvError'
 
 const read = (raw: string, options?: Parameters<typeof Env.getObject>[1]): Record<string, any> | undefined => {
   process.env.GET_OBJECT_VALUE = raw
-  Env.clearCache()
   return options === undefined ? Env.getObject('GET_OBJECT_VALUE') : Env.getObject('GET_OBJECT_VALUE', options)
 }
 
@@ -17,7 +16,6 @@ const thrownBy = (fn: () => unknown): unknown => {
 
 describe('Env.getObject', () => {
   beforeEach(() => {
-    Env.clearCache()
     delete process.env.GET_OBJECT_VALUE
   })
 
@@ -112,18 +110,15 @@ describe('Env.getObject', () => {
     })
 
     it('returns the default when the variable is not set', () => {
-      Env.clearCache()
       expect(Env.getObject('GET_OBJECT_VALUE', { default: { a: 1 } })).toEqual({ a: 1 })
     })
 
     it('still requires the variable when no default is given', () => {
-      Env.clearCache()
       expect(() => Env.getObject('GET_OBJECT_VALUE')).toThrow('Value for GET_OBJECT_VALUE is required.')
     })
 
     it('reads through get() with the object type, with the same rules', () => {
       process.env.GET_OBJECT_VALUE = 'url:https://example.com:8080,retries:1,prefix:'
-      Env.clearCache()
 
       expect(Env.get('GET_OBJECT_VALUE', { type: 'object' })).toEqual({ url: 'https://example.com:8080', retries: 1, prefix: '' })
     })

@@ -2,16 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { Job, JobOptions, DEFAULT_QUEUE } from './declarations'
 
 /**
- * Resolve a module's default export across ESM/CJS interop.
- *
- * @param mod - The imported module namespace.
- * @returns The default export.
- */
-export function resolveModuleDefault<T = any> (mod: any): T {
-  return (mod?.default ?? mod) as T
-}
-
-/**
  * Build a {@link Job} from a dispatch call, applying option defaults.
  *
  * @param name - The job name.

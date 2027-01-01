@@ -23,10 +23,12 @@ interface Reply {
 
 interface Booted {
   server: Server
-  /** What was logged at the `error` level. */
+  /** What was logged at the `error` level: a failure of the server, and never a refusal of the client. */
   logs: string[]
-  /** What was logged at the `info` level. */
+  /** The notices a default limit writes at the `info` level, which say where the limit comes from. */
   infos: string[]
+  /** The other `info` lines: the message of each client error, one line each, which is how a refusal is logged. */
+  clientErrors: string[]
 }
 
 interface BootOptions {
@@ -66,8 +68,9 @@ async function withoutProcessHandlers<T> (start: () => Promise<T>): Promise<T> {
 async function boot ({ consoleLogger = undefined, http = {}, middleware = [], kernelMiddleware = [], serverMiddleware = [] }: BootOptions = {}): Promise<Booted> {
   const logs: string[] = []
   const infos: string[] = []
+  const clientErrors: string[] = []
   const logger: ILogger = {
-    info: (message: string) => { infos.push(message) },
+    info: (message: string) => { (message.startsWith('Request refused with') ? infos : clientErrors).push(message) },
     debug: () => {},
     warn: () => {},
     trace: () => {},
@@ -99,7 +102,7 @@ async function boot ({ consoleLogger = undefined, http = {}, middleware = [], ke
   })))
 
   opened.push(server)
-  return { server, logs, infos }
+  return { server, logs, infos, clientErrors }
 }
 
 /** Send one real request to the booted server. */
@@ -275,7 +278,8 @@ describe('a multipart request is never silently dropped', () => {
 
     expect(reply.status).toBe(415)
     expect(reply.text).toContain('MetaFilesEventMiddleware')
-    expect(app.logs.join('\n')).toContain('MetaFilesEventMiddleware')
+    expect(app.clientErrors.join('\n')).toContain('MetaFilesEventMiddleware')
+    expect(app.logs).toEqual([])
   })
 
   it('answers the refusal as JSON to a client that asks for JSON', async () => {
@@ -618,8 +622,9 @@ describe('a default limit that refuses a request says where it comes from and ho
 
     expect(large.status).toBe(413)
     expect(invalid.status).toBe(400)
-    // At the default log level the refusal is still an error line, with its short message.
-    expect(app.logs.filter((message) => message.includes('too large'))).toHaveLength(1)
+    // The refusal is a client error: one info line with its short message, and no error line.
+    expect(app.clientErrors.filter((message) => message.includes('too large'))).toHaveLength(1)
+    expect(app.logs).toEqual([])
     expect(app.infos).toEqual([
       'Request refused with 413: the body is too large (limit stone.http.body.limit: 100kb). ' +
       "Raise the limit with blueprint.set('stone.http.body.limit', '200kb') in a configuration step. " +
@@ -652,12 +657,14 @@ describe('whether the application sees the line depends on its log level', () =>
 
     await refuseCookies(await boot({ consoleLogger: {} }))
     expect(info).not.toHaveBeenCalled()
-    // What the application does see at the default level: the refusal itself, with its short message.
-    expect(error.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('Too many cookies (51 > 50).')])
+    // A refusal is what the client sent, not a failure of the server: it writes no error line at all.
+    expect(error).not.toHaveBeenCalled()
 
     await refuseCookies(await boot({ consoleLogger: { level: 'info' } }))
-    expect(info).toHaveBeenCalledTimes(1)
-    expect(String(info.mock.calls[0][0])).toContain('stone.http.limits.maxCookies')
-    expect(String(info.mock.calls[0][0])).toContain(DOCS)
+    // Two lines: the notice that names the limit, and the short message of the refusal.
+    expect(info).toHaveBeenCalledTimes(2)
+    const lines = info.mock.calls.map(([message]) => String(message))
+    expect(lines.find((line) => line.includes('stone.http.limits.maxCookies'))).toContain(DOCS)
+    expect(lines.some((line) => line.includes('Too many cookies (51 > 50).'))).toBe(true)
   })
 })

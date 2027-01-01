@@ -6,7 +6,7 @@ import type { ErrorOptions } from '@stone-js/core'
  */
 export class CacheError extends IntegrationError {
   constructor (message: string, options: ErrorOptions = {}) {
-    super(message, options)
+    super(message, { code: 'CACHE_ERROR', ...options })
     this.name = 'CacheError'
   }
 }

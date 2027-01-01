@@ -86,7 +86,14 @@ export class StaticFileMiddleware {
    * @throws {ForbiddenError|InternalServerError} If access to the file is forbidden.
    */
   async handle (event: IncomingHttpEvent, next: NextMiddleware<IncomingHttpEvent, OutgoingHttpResponse>): Promise<OutgoingHttpResponse> {
-    if (this.asksForDotfile(event)) {
+    // A path that names no file on any system (a `%` that is not an escape, a null byte) is not a file.
+    const decodedPath = this.requestedPath(event)
+
+    if (decodedPath === undefined) {
+      return await next(event)
+    }
+
+    if (this.asksForDotfile(decodedPath)) {
       if (this.dotfiles() === 'deny') {
         throw new ForbiddenError(`Access to "${event.pathname}" is forbidden.`)
       }
@@ -95,7 +102,7 @@ export class StaticFileMiddleware {
     }
 
     try {
-      const target = this.makeFile(event)
+      const target = this.makeFile(event, decodedPath)
 
       if (target.file.exists() && !target.file.isDir()) {
         this.logger.info(`Serving file: ${target.file.getPath()}`)
@@ -111,6 +118,25 @@ export class StaticFileMiddleware {
     response.isNotFound() && this.logger.info(`No static file found for path: ${event.pathname}`)
 
     return response
+  }
+
+  /**
+   * The path a request asks for, as the name of a file: what the client wrote, decoded once.
+   *
+   * A browser writes `/my file.txt` as `/my%20file.txt` and `/café.txt` as `/caf%C3%A9.txt`, and the files
+   * are called `my file.txt` and `café.txt`. Joined to the root as it was written, the path named files
+   * that do not exist and those were never served. It is decoded once, here, before anything reads it:
+   * the rule on dotfiles and the check that the file stays under the root both look at the name a
+   * file system would, so `%2e%2e%2f` is `../` and `%2eenv` is `.env` for them too. Decoding once means
+   * `%252e` is the name `%2e`, not a dot.
+   *
+   * @param event - The incoming HTTP event.
+   * @returns The decoded path, or `undefined` when it cannot be a file name: an escape that is not one, or a null byte.
+   */
+  private requestedPath (event: IncomingHttpEvent): string | undefined {
+    const path = event.decodedPathname
+
+    return path === undefined || path.includes('\0') ? undefined : path
   }
 
   /**
@@ -138,15 +164,15 @@ export class StaticFileMiddleware {
    * way `send` reads a path below its `root`: the dot in `/srv/.app/dist` is where the application was
    * put, not something a request asked for.
    *
-   * @param event - The incoming HTTP event.
+   * @param decodedPath - The path the request asks for, decoded (`requestedPath`).
    * @returns `true` when the request names a dotfile and the application did not allow it.
    */
-  private asksForDotfile (event: IncomingHttpEvent): boolean {
+  private asksForDotfile (decodedPath: string): boolean {
     if (this.dotfiles() === 'allow') {
       return false
     }
 
-    return relative(this.rootDir, join(this.rootDir, event.pathname))
+    return relative(this.rootDir, join(this.rootDir, decodedPath))
       .split(sep)
       .some((part) => part.length > 1 && part.startsWith('.') && part !== '..')
   }
@@ -207,10 +233,11 @@ export class StaticFileMiddleware {
    * A file the application ignores is not served, and neither is its compressed copy.
    *
    * @param event - The incoming HTTP event.
+   * @param decodedPath - The path the request asks for, decoded (`requestedPath`).
    * @returns The file to serve, and what it is a copy of when it is a compressed one.
    */
-  private makeFile (event: IncomingHttpEvent): StaticTarget {
-    const filePath = join(this.rootDir, event.pathname)
+  private makeFile (event: IncomingHttpEvent, decodedPath: string): StaticTarget {
+    const filePath = join(this.rootDir, decodedPath)
     const file = File.create(filePath, false)
     const encodings = this.blueprint.get<Record<string, string>>(
       'stone.http.files.defaultCompressionEncoding',

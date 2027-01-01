@@ -1,6 +1,17 @@
-import { singleFlight, resolveModuleDefault } from '../utils'
+import { singleFlight } from '../utils'
+import { resolveModuleDefault } from '@stone-js/core'
 import { CacheError } from '../errors/CacheError'
 import { CacheStore, CacheSetOptions, RedisStoreOptions } from '../declarations'
+
+/**
+ * The prefix of every key a Redis store writes when none is configured.
+ *
+ * A Redis database is almost always shared: sessions, a queue, another application. A store that
+ * wrote bare keys could not tell its own from a neighbour's, so `clear()` would remove the whole
+ * database. Every key the store writes lives under a prefix, and the default one is `cache`
+ * (`cache:<key>`), joined with `:` like the `queue` and `realtime` prefixes.
+ */
+const DEFAULT_PREFIX = 'cache'
 
 /**
  * Redis cache store (via `ioredis`).
@@ -9,6 +20,9 @@ import { CacheStore, CacheSetOptions, RedisStoreOptions } from '../declarations'
  * tags are tracked in Redis sets so invalidation is a set lookup + delete. `ioredis` is imported
  * **lazily** and is an optional peer dependency, so this module carries no Redis weight until a
  * Redis store is actually used.
+ *
+ * Every key lives under the store's `prefix` (`cache` when none is given, an empty one counting as
+ * none), and `clear()` removes that prefix and nothing else.
  */
 export class RedisCacheStore implements CacheStore {
   readonly name: string
@@ -35,7 +49,7 @@ export class RedisCacheStore implements CacheStore {
   constructor (options: RedisStoreOptions) {
     this.options = options
     this.name = options.name ?? 'redis'
-    this.prefix = options.prefix ?? ''
+    this.prefix = options.prefix === undefined || options.prefix === '' ? DEFAULT_PREFIX : options.prefix
     this.defaultTtl = options.ttl ?? 0
   }
 
@@ -74,7 +88,8 @@ export class RedisCacheStore implements CacheStore {
 
   /** @inheritdoc */
   async clear (): Promise<void> {
-    await this.scanDelete(this.k('*'))
+    // The prefix is matched literally: a `*` or `[` in it is a character of the name, not a wildcard.
+    await this.scanDelete(`${escapeGlob(this.prefix)}:*`)
   }
 
   /** @inheritdoc */
@@ -135,13 +150,13 @@ export class RedisCacheStore implements CacheStore {
   }
 
   /**
-   * Apply the store's key prefix.
+   * Apply the store's key prefix. Every key the store writes goes through here.
    *
    * @param key - The bare key.
    * @returns The prefixed key.
    */
   private k (key: string): string {
-    return this.prefix.length > 0 ? `${this.prefix}:${key}` : key
+    return `${this.prefix}:${key}`
   }
 
   /**
@@ -214,4 +229,14 @@ export class RedisCacheStore implements CacheStore {
       ? new IORedis(this.options.url)
       : new IORedis(this.options.options ?? {})
   }
+}
+
+/**
+ * Escape what a `SCAN ... MATCH` pattern reads as a wildcard, so the text matches itself.
+ *
+ * @param text - A literal piece of a key.
+ * @returns The text, safe to put in a pattern.
+ */
+function escapeGlob (text: string): string {
+  return text.replace(/[\\*?[\]]/g, '\\$&')
 }

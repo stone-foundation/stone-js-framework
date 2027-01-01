@@ -9,7 +9,7 @@
     },
     "community": {
       "title": "Community",
-      "links": { "github": "GitHub", "discord": "Discord", "discussions": "Discussions", "roadmap": "Roadmap" }
+      "links": { "github": "GitHub", "discord": "Discord", "discussions": "Discussions", "roadmap": "Roadmap", "stability": "Stability policy" }
     },
     "ideas": {
       "title": "Ideas",

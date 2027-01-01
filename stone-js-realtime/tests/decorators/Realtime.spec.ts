@@ -23,10 +23,10 @@ describe('Realtime (enable decorator)', () => {
   })
 
   it('honours a custom name and a client url (kept out of the connection options)', () => {
-    Realtime({ driver: 'redis', name: 'rt', url: 'wss://x' })(class {})
+    Realtime({ driver: 'redis', name: 'rt', clientUrl: 'wss://x' })(class {})
     const bp = lastBlueprint()
     expect(bp.stone.realtime.default).toBe('rt')
-    expect(bp.stone.realtime.url).toBe('wss://x')
-    expect(bp.stone.realtime.connections[0]).not.toHaveProperty('url')
+    expect(bp.stone.realtime.clientUrl).toBe('wss://x')
+    expect(bp.stone.realtime.connections[0]).not.toHaveProperty('clientUrl')
   })
 })

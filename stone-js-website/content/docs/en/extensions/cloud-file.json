@@ -1,7 +1,7 @@
 {
   "head": {
     "title": "Cloud File",
-    "description": "Cloud storage on the agnostic filesystem contract: S3 and S3-compatible drivers, injected as fileSystem, with signed URLs for direct-to-cloud uploads."
+    "description": "Cloud storage on the agnostic filesystem contract: S3 and S3-compatible drivers, injected as cloudFile, with signed URLs for direct-to-cloud uploads."
   },
   "eyebrow": "Extensions",
   "title": "Cloud File",
@@ -38,7 +38,7 @@
       "incarnation": [
         {
           "type": "p",
-          "text": "Every driver implements the same <code>FileSystem</code> contract from <code>@stone-js/filesystem</code>. The provider registers them lazily (the SDK is only constructed when a disk is first used) and injects the default disk as <code>fileSystem</code>."
+          "text": "Every driver implements the same <code>FileSystem</code> contract from <code>@stone-js/filesystem</code>. The provider registers them lazily (the SDK is only constructed when a disk is first used) and injects the default disk as <code>cloudFile</code>."
         }
       ]
     },
@@ -55,7 +55,7 @@
     },
     {
       "type": "p",
-      "text": "The default disk is injected as <code>fileSystem</code>; the multi-disk manager as <code>storage</code>."
+      "text": "The default disk is injected as <code>cloudFile</code>; the multi-disk manager as <code>cloudFileManager</code>."
     },
     {
       "type": "code",
@@ -79,11 +79,15 @@
     },
     {
       "type": "p",
+      "text": "<code>contentType</code> and <code>contentLength</code> are required, on every driver. A URL signed without them would let whoever holds it upload anything, of any size, until it expires, so a call that leaves one out is refused with a <code>CloudFileError</code> that says what to declare, and the same call works on every storage. What the provider then binds is its own: S3 signs the type and the length, Google Cloud Storage signs the type and the size (as a content length range of exactly that size, so the client sends the returned <code>x-goog-content-length-range</code> header), and Azure Blob can bind neither, so read <code>stat()</code> after the upload and delete what you refuse."
+    },
+    {
+      "type": "p",
       "text": "The URL carries no <code>x-amz-checksum-*</code> parameter: nothing in it ties the upload to a checksum computed before the file exists. That holds for the client the driver builds; a client you supply signs as you configured it, see <link to=\"/docs/extensions/cloud-file#use-a-client-you-already-built\">Use a client you already built</link>."
     },
     {
       "type": "p",
-      "text": "For a private download, mint a temporary read URL: <code>fileSystem.temporaryUrl(path, { expiresIn: 60 })</code>. Feature-detect with <code>supportsSignedUrls(disk)</code> from <code>@stone-js/filesystem</code> before calling, since the local driver has no signed URLs."
+      "text": "For a private download, mint a temporary read URL: <code>cloudFile.temporaryUrl(path, { expiresIn: 60 })</code>. Feature-detect with <code>supportsSignedUrls(disk)</code> from <code>@stone-js/filesystem</code> before calling, since the local driver has no signed URLs."
     },
     {
       "type": "h2",
@@ -115,6 +119,21 @@
           "desc": "From @stone-js/filesystem; the default disk. No signed URLs."
         }
       ]
+    },
+    {
+      "type": "h3",
+      "id": "your-own-disk",
+      "text": "Your own disk"
+    },
+    {
+      "type": "p",
+      "text": "A store the drivers above do not cover is declared next to the others, with a <code>factory</code> instead of a <code>driver</code>. The factory is called on first use with the disk's configuration and the container the disk is built in, so it reaches your own services there. A disk with no <code>driver</code> is a <code>local</code> one, and a disk with neither a known <code>driver</code> nor a <code>factory</code> is refused with a <code>CloudFileError</code> when the module registers. Declare it in the configuration rather than on the manager from a provider: the container is built again for every event, so a factory registered on the manager during one event is gone for the next. The same <code>factory</code> works on a cache store, a queue connection and a realtime connection."
+    },
+    {
+      "type": "codetabs",
+      "decl": "c09",
+      "imp": "c10",
+      "file": "app/Application.ts"
     },
     {
       "type": "h3",

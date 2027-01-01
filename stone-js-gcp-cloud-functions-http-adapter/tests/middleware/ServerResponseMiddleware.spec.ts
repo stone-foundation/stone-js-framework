@@ -1,4 +1,5 @@
 import { Mock } from 'vitest'
+import { Readable } from 'node:stream'
 import statuses from 'statuses'
 import { BinaryFileResponse } from '@stone-js/http-core'
 import { GcpCloudFunctionsHttpAdapterContext } from '../../src/declarations'
@@ -7,8 +8,10 @@ import { ServerResponseMiddleware } from '../../src/middleware/ServerResponseMid
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
 
-vi.mock('@stone-js/http-core', () => ({
+vi.mock('@stone-js/http-core', async () => ({
   BinaryFileResponse: class {},
+  // The real predicate, which the middleware tells a stream from a body with.
+  isStreamContent: (await vi.importActual<typeof import('@stone-js/http-core')>('@stone-js/http-core')).isStreamContent,
   streamFile: vi.fn()
 }))
 
@@ -121,6 +124,20 @@ describe('ServerResponseMiddleware', () => {
 
     expect(mockContext.rawResponseBuilder?.add).not.toHaveBeenCalledWith('body', expect.anything())
     expect(mockContext.rawResponseBuilder?.add).not.toHaveBeenCalledWith('streamFile', expect.anything())
+  })
+
+  it('should hand a stream to the response as it is, and neither a body nor a charset', async () => {
+    const source = Readable.from(['a', 'b'])
+    // @ts-expect-error
+    mockContext.outgoingResponse.content = source
+    // @ts-expect-error
+    vi.mocked(mockContext.incomingEvent.isMethod).mockReturnValue(false)
+
+    await middleware.handle(mockContext, next)
+
+    expect(mockContext.rawResponseBuilder?.add).toHaveBeenCalledWith('stream', source)
+    expect(mockContext.rawResponseBuilder?.add).not.toHaveBeenCalledWith('body', expect.anything())
+    expect(mockContext.rawResponseBuilder?.add).not.toHaveBeenCalledWith('charset', expect.anything())
   })
 
   it('should call next with the modified context', async () => {

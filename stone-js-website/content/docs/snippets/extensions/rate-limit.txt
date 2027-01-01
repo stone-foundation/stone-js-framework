@@ -58,7 +58,7 @@ class AuthController {
   sendCode (event: IncomingEvent) { /* ... */ }
 }
 === c12 skip: a file of the reader's own project (ApiHandler is not shown) ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // ApiHandler: a plain class with a notes method.
 export const routes = defineRoutes([{
@@ -69,7 +69,7 @@ export const routes = defineRoutes([{
       path: '/notes',
       method: 'GET',
       rateLimit: { max: 20, window: 60, by: 'address' },
-      handler: defineEventHandler(ApiHandler, { isClass: true, action: 'notes' })
+      handler: defineRouteHandler(ApiHandler, { isClass: true, action: 'notes' })
     }
   ]
 }])
@@ -109,14 +109,14 @@ export class AuthController {
   sendCode (event: IncomingHttpEvent) { /* ... */ }
 }
 === c15 skip: a file of the reader's own project (AuthController is not shown) ===
-import { defineEventHandler, defineRoutes } from '@stone-js/router'
+import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 
 // AuthController: a plain class with a sendCode method.
 export const routes = defineRoutes([{
   path: '/auth/code',
   method: 'POST',
   rateLimit: { max: 3, window: 900, by: (event) => event.getHeader('x-account') },
-  handler: defineEventHandler(AuthController, { isClass: true, action: 'sendCode' })
+  handler: defineRouteHandler(AuthController, { isClass: true, action: 'sendCode' })
 }])
 === c16 compile ===
 import { StoneApp } from '@stone-js/core'

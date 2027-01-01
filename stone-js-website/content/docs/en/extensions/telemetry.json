@@ -59,8 +59,8 @@
         {
           "name": "stone.telemetry.serviceName",
           "type": "string",
-          "default": "'stone-app'",
-          "desc": "The service name stamped on every record. It is not the application name unless you set it."
+          "default": "stone.name",
+          "desc": "The service name stamped on every record. It is the name of the application (<code>stone.name</code>, the one <code>/version</code> answers) unless you set another."
         },
         {
           "name": "stone.telemetry.exporter",
@@ -201,8 +201,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "An exporter owns its failures, and its flush",
-      "body": "The framework calls <code>export(record)</code> and does not wait for it: a synchronous throw is swallowed so telemetry never breaks an event, but a promise that rejects is nobody's to catch, and under Node's default it ends the process with an unhandled rejection. An exporter that sends over the network catches its own errors. And <code>flush()</code> is part of the contract and of the injected service (<code>telemetry.flush()</code>), but nothing in the framework calls it: an exporter that buffers flushes on a timer, or you call <code>telemetry.flush()</code> before the process or the invocation ends, which on a function is the last thing the handler does."
+      "title": "A failing exporter costs records, never the application, and its flush runs at shutdown",
+      "body": "The framework calls <code>export(record)</code> and does not wait for it: a synchronous throw is swallowed, and a promise that rejects is caught, so a collector that is down costs the records it would have received and nothing else. <code>flush()</code> is part of the contract and of the injected service (<code>telemetry.flush()</code>). When an adapter that stops (a Node server, a command, a screen) is told to stop, the module flushes the exporter you configured, waits at most two seconds for it and never fails the shutdown, so the records a buffering exporter still holds are shipped. A function-as-a-service platform never stops an adapter: there, call <code>telemetry.flush()</code> as the last thing the handler does, and let an exporter that buffers also flush on a timer."
     },
     {
       "type": "props",

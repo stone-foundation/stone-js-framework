@@ -38,7 +38,7 @@
         [
           "stone export [module]",
           "<code>e</code>",
-          "Write a copy of a file the build generates into your project root, so you can edit it. <code>app</code> is the entry (<code>server.mjs</code> for a service; <code>client</code>, <code>server</code> and <code>index.html</code> for a React application, as <code>.ts</code> files in a TypeScript project and <code>.mjs</code> files in a JavaScript one), <code>console</code> the console entry, <code>rollup</code> the Rollup config of a service (<code>rollup.config.mjs</code>) and <code>vite</code> the Vite config of a React application (<code>vite.config.ts</code> or <code>vite.config.mjs</code>). The next build reads your copy instead of generating its own. A file that already exists is overwritten only after you confirm. A module the project type has no file for, <code>vite</code> in a service for instance, ends with <code>0</code> and writes nothing."
+          "Write a copy of a file the build generates into your project root, so you can edit it. <code>app</code> is the entry (<code>server.mjs</code> for a service; <code>client</code>, <code>server</code> and <code>index.html</code> for a React application, as <code>.ts</code> files in a TypeScript project and <code>.mjs</code> files in a JavaScript one), <code>console</code> the console entry, <code>rollup</code> the Rollup config of a service (<code>rollup.config.mjs</code>) and <code>vite</code> the Vite config of a React application (<code>vite.config.ts</code> or <code>vite.config.mjs</code>). The next build reads your copy instead of generating its own. The exported <code>vite</code> config imports <code>vite</code>, <code>vite-plugin-babel</code>, <code>@vitejs/plugin-react</code>, <code>browserslist</code> and <code>@stone-js/cli</code>, and the exported <code>rollup</code> config its own plugins: they have to resolve from your project, so add them to its <code>devDependencies</code>. A file that already exists is overwritten only after you confirm. A module the project type has no file for, <code>vite</code> in a service for instance, ends with <code>0</code> and writes nothing."
         ],
         [
           "stone test [filters..]",
@@ -144,7 +144,7 @@
           "Scaffold this starter id, e.g. basic-react-declarative. Skips the starter question."
         ],
         [
-          "<code>--starters, -s</code>",
+          "<code>--from, -s</code>",
           "init",
           "Comma-separated packages that declare starters (npm, git or local), e.g. <code>@stone-js/blog-starters</code>. They replace the built-in official pack, <code>@stone-js/starters</code>, for this run: name it too to keep its starters."
         ],
@@ -322,6 +322,55 @@
     {
       "type": "p",
       "text": "The CLI generates a <code>.stone/</code> directory during a build: the entry that discovers your modules, and the wiring for the chosen target. It is derived output, safe to delete, and regenerated on the next build. Do not edit it or commit it."
+    },
+    {
+      "type": "h3",
+      "id": "your-own-entry-file",
+      "text": "Your own entry file"
+    },
+    {
+      "type": "p",
+      "text": "The entry the CLI writes into <code>.stone/</code> is generated from a template. To change it, put a file of the same name at the root of the project and the CLI reads yours instead of its template, then fills in the tokens below. The names are <code>server.mjs</code> and <code>console.mjs</code> for a backend project, and <code>client</code>, <code>server</code> and <code>console</code> for a React project (<code>.mjs</code>, or <code>.ts</code> in a TypeScript one)."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Token",
+        "Where it goes",
+        "What the CLI puts there"
+      ],
+      "rows": [
+        [
+          "<code>'%printUrls%'</code>, quotes included",
+          "a server entry",
+          "<code>true</code> or <code>false</code>: whether the server prints its URLs when it starts. It is <code>stone.builder.server.printUrls</code>, which a build sets to <code>true</code> and a restart of the dev server to <code>false</code>, since the URLs are already on the screen. Hand the result to <code>stone.adapter.printUrls</code>"
+        ],
+        [
+          "<code>%pattern%</code>",
+          "a React entry",
+          "the glob that finds your modules, relative to the generated file: <code>stone.builder.input.app</code> on a lazy build, <code>stone.builder.input.all</code> on an eager one. It is what <code>import.meta.glob</code> reads"
+        ],
+        [
+          "<code>// %concat%</code>",
+          "right after the <code>modules</code> array",
+          "<code>.concat(...)</code> of the modules the plugins contribute and, on a lazy React client, of the pages"
+        ],
+        [
+          "<code>// %blueprint%</code>",
+          "inside the <code>configure</code> step, where <code>blueprint</code> is in scope",
+          "the statements the plugins contribute and, in a React server entry, the ones that give it the HTML template and the folder of static files"
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "server.mjs",
+      "lang": "js"
+    },
+    {
+      "type": "p",
+      "text": "Only the first occurrence of <code>'%printUrls%'</code> and of <code>%pattern%</code> is replaced. A token the file does not write is not an error and adds nothing: a file without <code>// %concat%</code> or <code>// %blueprint%</code> is used as it is, and the modules and statements the plugins contribute do not reach it (see <link to=\"/docs/extending/cli-plugins\">CLI plugins</link>). The <code>./modules.mjs</code> an entry imports is written next to it by the CLI."
     },
     {
       "type": "callout",

@@ -9,7 +9,7 @@ const mockBuildPath = vi.fn()
 
 vi.mock('node:fs', () => ({ readFileSync: mockReadFileSync }))
 
-const { openapiCliPlugin, GENERATED_MODULE } = await import('../src/cli')
+const { openApiCliPlugin, GENERATED_MODULE } = await import('../src/cli')
 
 const SIMPLE_OPENAPI_JSON = JSON.stringify({
   openapi: '3.0.3',
@@ -21,7 +21,7 @@ function makePath (segments: string[]): string {
   return `/proj/.stone/tmp/${segments.join('/')}`
 }
 
-describe('openapiCliPlugin', () => {
+describe('openApiCliPlugin', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockBuildPath.mockReset()
@@ -45,17 +45,17 @@ describe('openapiCliPlugin', () => {
 
   describe('plugin metadata', () => {
     it('has the correct name', () => {
-      const plugin = openapiCliPlugin()
+      const plugin = openApiCliPlugin()
       expect(plugin.name).toBe('@stone-js/openapi')
     })
 
     it('describes the source in the description when given', () => {
-      const plugin = openapiCliPlugin({ source: 'https://api.example.com/openapi.json' })
+      const plugin = openApiCliPlugin({ source: 'https://api.example.com/openapi.json' })
       expect(plugin.description).toContain('https://api.example.com/openapi.json')
     })
 
     it('describes the built-in contract when no source is given', () => {
-      const plugin = openapiCliPlugin()
+      const plugin = openApiCliPlugin()
       expect(plugin.description).toContain("app's own OpenAPI contract")
     })
   })
@@ -70,7 +70,7 @@ describe('openapiCliPlugin', () => {
     it('reads a JSON file and generates types', async () => {
       mockReadFileSync.mockReturnValue(SIMPLE_OPENAPI_JSON)
       const context = ctx()
-      const plugin = openapiCliPlugin({ source: '/tmp/spec.json' })
+      const plugin = openApiCliPlugin({ source: '/tmp/spec.json' })
 
       await plugin.onPrepare?.(context)
 
@@ -91,7 +91,7 @@ describe('openapiCliPlugin', () => {
       })
 
       const context = ctx()
-      const plugin = openapiCliPlugin()
+      const plugin = openApiCliPlugin()
 
       await plugin.onPrepare?.(context)
 
@@ -105,7 +105,7 @@ describe('openapiCliPlugin', () => {
         throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
       })
 
-      await openapiCliPlugin().onPrepare?.(ctx())
+      await openApiCliPlugin().onPrepare?.(ctx())
 
       expect(mockReporter.warn).toHaveBeenCalledWith(expect.stringContaining('cannot read .stone/openapi.json (EACCES: permission denied)'))
       expect(mockWriteFile).not.toHaveBeenCalled()
@@ -116,7 +116,7 @@ describe('openapiCliPlugin', () => {
       mockBuildPath.mockReturnValue('/proj/.stone/openapi.json')
 
       const context = ctx()
-      const plugin = openapiCliPlugin()
+      const plugin = openApiCliPlugin()
 
       await plugin.onPrepare?.(context)
 

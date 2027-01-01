@@ -13,7 +13,7 @@ export interface OpenApiDecoratorOptions extends OpenApiConfig {}
  * `@OpenApi()` is the whole setup. Two routes appear, `/openapi.json` and its explorer at `/docs`,
  * and the document is assembled per request so the server URL it advertises is the host that
  * answered: the same artefact documents itself correctly behind a local port, a load balancer or an
- * API Gateway stage. Set `docsPath: false` to serve the machine-readable contract alone.
+ * API Gateway stage. Set `route: { docs: false }` to serve the machine-readable contract alone, and name the routes or protect them (`auth`, `middleware`) under `route` too.
  *
  * @param options - The OpenAPI configuration. Everything is optional.
  * @returns A class decorator.

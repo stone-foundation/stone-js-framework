@@ -81,10 +81,10 @@ export async function SetConsoleRouterEventHandlerMiddleware (
  *
  * @example
  * ```typescript
- * SetNodeCliResponseResolverMiddleware(context, next)
+ * SetNodeConsoleResponseResolverMiddleware(context, next)
  * ```
  */
-export const SetNodeCliResponseResolverMiddleware = async (
+export const SetNodeConsoleResponseResolverMiddleware = async (
   context: BlueprintContext<IBlueprint, ClassType>,
   next: NextMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>
 ): Promise<IBlueprint> => {
@@ -108,5 +108,5 @@ export const SetNodeCliResponseResolverMiddleware = async (
 export const metaAdapterBlueprintMiddleware: Array<MetaMiddleware<BlueprintContext<IBlueprint, ClassType>, IBlueprint>> = [
   { module: SetConsoleCommandMiddleware, priority: 1 },
   { module: SetConsoleRouterEventHandlerMiddleware, priority: 1 },
-  { module: SetNodeCliResponseResolverMiddleware, priority: 6 }
+  { module: SetNodeConsoleResponseResolverMiddleware, priority: 6 }
 ]

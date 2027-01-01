@@ -1,6 +1,6 @@
 
 import { Axios } from 'axios'
-import { Stone } from '@stone-js/core'
+import { Service } from '@stone-js/core'
 import { AxiosClient } from './AxiosClient'
 import { UserChangePassword, UserLogin, UserRegister, UserToken } from '../models/User'
 
@@ -15,7 +15,7 @@ export interface SecurityClientOptions {
 /**
  * Security Client
  */
-@Stone({ alias: 'securityClient' })
+@Service({ alias: 'securityClient' })
 export class SecurityClient {
   private readonly axios: Axios
   private readonly client: AxiosClient

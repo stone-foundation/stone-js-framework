@@ -1,5 +1,5 @@
 import { Mock } from 'vitest'
-import { isMultipart, getFilesUploads } from '@stone-js/http-core'
+import { isMultipart, getFilesUploads, resolveHttpMethodOverride } from '@stone-js/http-core'
 import { TencentScfHttpAdapterContext } from '../../src/declarations'
 import { TencentScfHttpAdapterError } from '../../src/errors/TencentScfHttpAdapterError'
 import { FilesEventMiddleware } from '../../src/middleware/FilesEventMiddleware'
@@ -62,8 +62,9 @@ describe('FilesEventMiddleware', () => {
     vi.mocked(isMultipart).mockReturnValue(true)
     vi.mocked(getFilesUploads).mockResolvedValue({
       files: { filename: [{ name: 'file1.txt', size: 123 }] } as any,
-      fields: { key: 'value', $method$: 'POST' } as any
+      fields: { key: 'value', $method$: 'DELETE' } as any
     })
+    vi.mocked(resolveHttpMethodOverride).mockReturnValue('DELETE')
 
     await middleware.handle(mockContext, next)
 
@@ -71,8 +72,10 @@ describe('FilesEventMiddleware', () => {
     expect(mockBlueprint.get).toHaveBeenCalledWith('stone.http.files.upload', {})
     expect(getFilesUploads).toHaveBeenCalledWith(mockContext.rawEvent, {})
     expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('files', { filename: [{ name: 'file1.txt', size: 123 }] })
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { key: 'value', $method$: 'POST' })
-    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'POST')
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('body', { key: 'value', $method$: 'DELETE' })
+    // The override is the one rule of `resolveHttpMethodOverride`, tested on real events in tests/behavior.
+    expect(resolveHttpMethodOverride).toHaveBeenCalledWith(expect.objectContaining({ bodyOverride: 'DELETE', allowed: expect.anything() }))
+    expect(mockContext.incomingEventBuilder?.add).toHaveBeenCalledWith('method', 'DELETE')
     expect(next).toHaveBeenCalledWith(mockContext)
   })
 

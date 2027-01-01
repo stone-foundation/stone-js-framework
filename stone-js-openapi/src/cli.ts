@@ -18,7 +18,7 @@ export const GENERATED_MODULE = 'plugins/openapi-types.ts'
 /**
  * Options for the OpenAPI CLI plugin.
  */
-export interface OpenapiCliPluginOptions {
+export interface OpenApiCliPluginOptions {
   /**
    * A path or URL to an OpenAPI 3.x or Swagger 2.x document.
    *
@@ -146,7 +146,7 @@ async function fetchJson (url: string): Promise<unknown> {
  * @param options - The plugin options.
  * @returns The Stone CLI plugin.
  */
-export function openapiCliPlugin (options: OpenapiCliPluginOptions = {}): StoneCliPlugin {
+export function openApiCliPlugin (options: OpenApiCliPluginOptions = {}): StoneCliPlugin {
   const { source } = options
 
   return {
@@ -169,5 +169,5 @@ export function openapiCliPlugin (options: OpenapiCliPluginOptions = {}): StoneC
 /**
  * A ready-to-use plugin instance, used by first-party `package.json` auto-discovery.
  */
-const plugin: StoneCliPlugin = openapiCliPlugin()
+const plugin: StoneCliPlugin = openApiCliPlugin()
 export default plugin

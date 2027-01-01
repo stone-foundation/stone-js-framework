@@ -1,5 +1,109 @@
 # Changelog
 
+## 0.9.0
+
+This release freezes the public API. Until 1.0.0, only bug fixes, security fixes and documentation fixes are published. See [STABILITY.md](https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md) and [MIGRATION-0.9.md](https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md).
+
+### Patch Changes
+
+- 9a6cf27: fix(adapters): each platform adapter now behaves on its platform as the Node adapter does
+
+  Ten defects found by running real requests through every adapter, each fixed with a behavioural test that fails on the previous code.
+
+  **Fetch adapter, 204 and 304 answered 500.** `new Response(body, { status: 204 })` throws for any body, and the adapter always passed one (an empty string). Every `DELETE` that answered `204` and every conditional `GET` that answered `304` became a `500`. A `204`, `205` or `304` now carries no body.
+
+  **`BinaryFileResponse` answered an empty 200 on Fetch, Azure and Alibaba.** Their response middleware serialized the response object (`JSON.stringify`), so the file was never read. They now send the file: as a stream on Fetch and Azure, and as a `Buffer` on Alibaba, whose `send` takes bytes only.
+
+  **`RawHttpResponseOptions.stream` could not be reached.** A handler that returned a Node `Readable` or a Web `ReadableStream` had it serialized to JSON. A stream is now sent as it is produced on Node, GCP and Fetch: `application/octet-stream` unless the handler set a type, no `Content-Length` or `ETag`, the source released when the client goes away, and a failure in the middle cuts the connection (the status line is already sent) instead of writing a second response. Platforms that cannot stream (AWS Lambda, Tencent SCF, Alibaba FC `send`) are unchanged.
+
+  **Node, a failing or hanging `onStop` hook blocked SIGTERM.** The grace period only started after the hooks. It now starts first, so the process exits after `shutdownGracePeriod` whatever a hook does; a hook that throws is logged and the following hooks still run; a second signal during the shutdown is ignored.
+
+  **AWS Lambda and Tencent SCF, repeated request headers were truncated.** With API Gateway v1 or an ALB, `multiValueHeaders` carries every value and `headers` only the last one, so two `Cookie` entries or a repeated header lost all but one. Both are read now (cookies joined with `; `, other headers with `, `). Writing several `Set-Cookie` already worked and is covered by a test.
+
+  **AWS Lambda and Tencent SCF, a multipart body with no parser answered 200 with `{}`.** The upload vanished without a word. It is now a `415` whose log line names `MetaFilesEventMiddleware` and `stone.http.files.upload.limits`; the 413 for a body beyond `stone.http.body.limit` now also logs the info line that says which key to raise. Both error handlers answer an error that is flagged `expose` with its message, as the Node adapter does.
+
+  **Node CLI adapter, `--version` printed `0.8.0`.** The default was a number written in the adapter. It is now the `version` of the nearest `package.json` above the entry script (symlinks are followed), or `unknown`. `stone.adapter.version` still wins.
+
+  **Edge adapter, a start-up that failed was cached forever.** `serveFetch` kept the rejected boot promise, so one failed cold start made every later request fail until the instance was recycled. A failed boot is forgotten and the next request boots again; a successful boot is still kept and concurrent requests share it.
+
+  **Fetch, Azure and Alibaba ignored `stone.http.body.limit`.** A 5 MB JSON was accepted and buffered. They now apply the key and its default (`100kb`) as the other HTTP adapters do: `413` before the handler runs, by `content-length` without reading, or as soon as the chunks read exceed the limit. A value that is not a size is an error rather than "no limit".
+
+  `@stone-js/http-core` adds `StreamContent` and `isStreamContent` (stream detection shared by the response and the adapters), `webResponseBody` (the Web response body, for Fetch and Azure), `BodyLimitError` and `resolveBodyLimit` (the body limit), and `readRawBody` / `normalizeWebRequest` take an optional limit.
+
+- 2680434: refactor(adapters): `*AdapterAdapterConfig` is `*AdapterEntryConfig`, and the API Gateway WebSocket adapter is `AwsApiGatewayWs*`
+
+  Seventeen adapters exported an interface whose name repeated a word (`NodeHttpAdapterAdapterConfig`): it described one entry of `stone.adapters`, so it is now named for that. The WebSocket adapter for API Gateway is the only AWS adapter without the `Aws` prefix; it now has it, like `AwsLambdaAdapter` and `AwsLambdaHttpAdapter`.
+
+  The WebSocket route-key constants `CONNECT`, `DISCONNECT` and `MESSAGE` were exported from the package with names too generic to say where they come from; they are prefixed.
+
+  ### Breaking
+
+  - Before: `NodeHttpAdapterAdapterConfig`, `AwsLambdaAdapterAdapterConfig`, `FetchAdapterAdapterConfig`, ... (all seventeen). After: `NodeHttpAdapterEntryConfig`, `AwsLambdaAdapterEntryConfig`, `FetchAdapterEntryConfig`, ... : same suffix change in each adapter (`NodeConsoleAdapterAdapterConfig` is now `NodeConsoleAdapterEntryConfig`).
+  - Before: `ApiGatewayWsAdapter`, `ApiGatewayWsAdapterError` (its `name` too), `ApiGatewayWsBroadcaster`, `ApiGatewayWsErrorHandler`, `ApiGatewayWsEvent`, the decorator `@ApiGatewayWs`, `apiGatewayWsAdapterBlueprint`, `apiGatewayWsAdapterResolver`, `SetApiGatewayWsResponseResolverMiddleware` and every `ApiGatewayWs*` interface and type. After: the same names with `AwsApiGatewayWs`. An error handler registered under `ApiGatewayWsAdapterError` must use `AwsApiGatewayWsAdapterError`.
+  - Before: `CONNECT`, `DISCONNECT`, `MESSAGE`. After: `APIGW_WS_CONNECT`, `APIGW_WS_DISCONNECT`, `APIGW_WS_MESSAGE` (same values).
+
+- ea807fa: refactor(api): three internals leave the public barrel
+
+  `internalUseReactBlueprint`, `internalUseReactNativeBlueprint` and `STONE_BRAND_COLOR` were exported from the package index although nothing outside the package may rely on them: the first two assemble the package's own blueprint, the third is the CLI banner's colour. They are no longer reachable from the package entry point.
+
+  ### Breaking
+
+  - Before: `import { internalUseReactBlueprint } from '@stone-js/use-react'`. After: not exported. Merge `useReactBlueprint`, or declare the options you need.
+  - Before: `import { internalUseReactNativeBlueprint } from '@stone-js/use-react-native'`. After: not exported. Merge `useReactNativeBlueprint`.
+  - Before: `import { STONE_BRAND_COLOR } from '@stone-js/node-cli-adapter'`. After: not exported.
+
+- 2680434: refactor(node-cli-adapter): the console adapter is `NodeConsole*` everywhere, not half `NodeCli*`
+
+  The package already carried `NODE_CONSOLE_PLATFORM`, `NodeConsoleAdapterAdapterConfig` and the `@NodeConsole` decorator, next to ten identifiers that still said `NodeCli`. One adapter now has one name.
+
+  `NodeConsoleAdapterError.name` is the key an adapter error handler is registered under (`stone.adapter.errorHandlers.<name>`), so the rename changes that key too. The README says so, and a test registers a handler under the new key.
+
+  ### Breaking
+
+  - Before: `NodeCliAdapter`. After: `NodeConsoleAdapter`.
+  - Before: `NodeCliAdapterError`, whose `name` was `'NodeCliAdapterError'`. After: `NodeConsoleAdapterError`, whose `name` is `'NodeConsoleAdapterError'`. An error handler registered under the old key (`errorHandlers: { NodeCliAdapterError: ... }`) must use the new one.
+  - Before: `NodeCliErrorHandler`, `NodeCliErrorHandlerOptions`. After: `NodeConsoleErrorHandler`, `NodeConsoleErrorHandlerOptions`.
+  - Before: `NodeCliAdapterContext`, `NodeCliEvent`, `NodeCliExecutionContext`, `NodeCliAdapterResponseBuilder`. After: `NodeConsoleAdapterContext`, `NodeConsoleEvent`, `NodeConsoleExecutionContext`, `NodeConsoleAdapterResponseBuilder`.
+  - Before: `nodeCliAdapterResolver`, `SetNodeCliResponseResolverMiddleware`. After: `nodeConsoleAdapterResolver`, `SetNodeConsoleResponseResolverMiddleware`.
+
+- a522a97: chore: every package declares engines.node >= 22.24.0, the version the project is tested on
+
+  Most packages said `>=18.17.0`, four said `>=20`, one said nothing, while the whole workspace is built and tested on Node 22.24.0 (`.nvmrc`). A package now declares the floor it is tested on, `>=22.24.0`, so a package manager warns (or refuses, with `engine-strict`) on a runtime the code was never run on, and the README badge, the contributing guide and the install page say the same. A guard (`scripts/engines-floor.test.mjs`, part of `pnpm run verify`) fails when a package declares another floor, or none.
+
+  ### Breaking
+
+  - Before: `"engines": { "node": ">=18.17.0" }` (or `>=20.0.0`, `>=20.11.0`, or no `engines`). After: `"engines": { "node": ">=22.24.0" }` on every package; an application that installs the packages on an older Node gets the engine warning, and an error under `engine-strict`.
+
+- bb70f6c: fix(mcp-dev): `stone mcp` keeps standard output for the protocol, and serves tools declared with a Zod schema
+
+  `stone mcp` is an MCP server over stdio: a client reads its standard output line by line and parses each line as JSON-RPC. Two things stood in the way.
+
+  **The banner.** The CLI prints its signature banner on stdout before every command, and `stone mcp` was no exception. A client that spawned it read a block of logo and wordmark text (239 bytes) before the first message, which is a parse error in the best case and a server given up on in the worst. `--quiet` did not help: it silences the stderr log, not the banner.
+
+  A command can now declare that it reserves standard output, with `reservesStdout: true` in its command options (an optional field, `false` by default). The CLI's banner hook reads that declaration, so the CLI does not need to know which command serves a protocol or which package brings it. `stone mcp` declares it, and prints nothing but JSON-RPC on stdout, under its alias `m` and with or without `--quiet`. Every other command still prints the banner, once. Third-party commands that speak a protocol on stdout can use the same declaration.
+
+  **The configuration merge.** `stone.config.mjs` is merged into the builder defaults, and the merge rebuilt every object it met as a plain copy of its own properties. An instance of a class came out of it as a plain object: its data, without its prototype. A Zod schema in a tool's `inputSchema` (`mcpDev.tools`) therefore reached the MCP SDK as "an unrecognized object", and `stone mcp` refused to start with `inputSchema must be a Zod schema or raw shape`. The merge now rebuilds plain objects and arrays only, as before (objects merge recursively, arrays concatenate), and hands everything else over as it is. A schema, a validator or a client declared in `stone.config.mjs` reaches the code that reads it unchanged.
+
+  The new tests run the shipped CLI in a real project directory: they send `initialize`, `tools/list` and `tools/call` to `stone mcp` over stdin, check that every byte on stdout is a JSON-RPC message, and call a tool declared with a Zod schema in `stone.config.mjs`. They need the built packages (`pnpm run build:ci`, or `pnpm --filter @stone-js/mcp-dev... --filter @stone-js/cli... run build`).
+
+- c4a56a8: fix(cli): the scaffolder, the typings check, the Vite export, the browser bundle and the page contract do what they say
+
+  Ten defects found by running the tools on real projects, each now covered by a test that runs the real thing.
+
+  `pnpm dlx @stone-js/create` failed with `spawn stone ENOENT`: it started a `stone` binary looked up on the PATH, and a project that has not been installed has none. It now starts the CLI it depends on. `stone init` also writes the project name in `package.json` (a scoped name as typed, any other as the directory name made valid for npm) instead of leaving the id of the starter.
+
+  `stone typings` failed under pnpm, which writes `.bin/tsc` as a shell script that Node cannot run. The compiler is now found as `typescript/bin/tsc`, in the project and else in the CLI, and a missing one says how to install it. `stone export vite` failed with ENOENT because the file it copies was never built; it is now shipped as `vite.config.js` in the package.
+
+  `StoneClient`, `StonePage` and `StoneServer` were `undefined` at runtime in the built `@stone-js/use-react-core`, because its build skipped `.tsx` files. `react-dom/server` was loaded by every browser page: it is now imported where the server renders, and the default Vite config keeps it out of the `vendor` chunk. On the SPA lab app the code loaded at start drops from 566,711 to 360,711 bytes (172,391 to 109,277 gzipped). `getServerContent` is now asynchronous, which only matters to code that calls it directly.
+
+  `stone build -r ssg` found the routes of the pages only when the views were lazy; it now reads them in both modes. `@Page('/path', { headers })` had no effect and is now applied to the response, before the handler runs, so a header the handler returns still wins. A handler that returns `{ data, total }` hands the page only `data`, which is the documented contract for `@PageStatus`, but nothing said so: in development a warning now names the keys that are left out. A function used as a head value was written with its source code: it is now left out, with a warning in development. The comment of `runServerLoader` said it never throws; on the client it does, and the comment now says so.
+
+  `stone deploy --help` printed the help of the CLI, because yargs answered it before the command reached the application's own console: a task the program does not know is now handed to its wildcard command with its flags. A command declared without an alias answered any event that carried no task, ahead of the wildcard command, because `undefined === undefined`; an event with no task now matches nothing.
+
+- Updated dependencies [a15b7e7]
+- Updated dependencies [a522a97]
+  - @stone-js/config@0.8.21
+
 ## 0.8.20
 
 ### Patch Changes

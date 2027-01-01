@@ -24,27 +24,28 @@ const signedHeaders = (url: string): string[] => (new URL(url).searchParams.get(
 
 describe('GcsFileSystem signed uploads', () => {
   it('signs the content type it is given, and asks the client to send it', async () => {
-    const { url, method, headers, expiresIn } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', expiresIn: 300 })
+    const { url, method, headers, expiresIn } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5, expiresIn: 300 })
 
     expect(method).toBe('PUT')
-    expect(headers).toEqual({ 'content-type': 'video/mp4' })
+    expect(headers['content-type']).toBe('video/mp4')
     expect(expiresIn).toBe(300)
-    expect(signedHeaders(url)).toEqual(['content-type', 'host'])
+    expect(signedHeaders(url)).toContain('content-type')
     expect(new URL(url).searchParams.get('X-Goog-Expires')).toBe('300')
     expect(new URL(url).pathname).toBe('/uploads/clips/1.mp4')
   })
 
-  it('signs no type when none is given', async () => {
-    const { url, headers } = await disk().temporaryUploadUrl('clips/1.bin')
+  it('signs the size as a content length range of exactly that size', async () => {
+    const { url, headers } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
 
-    expect(headers).toEqual({})
-    expect(signedHeaders(url)).toEqual(['host'])
+    // Google Cloud Storage enforces `x-goog-content-length-range` on the upload when it is signed, and
+    // the client has to send it: it is in the headers it is handed.
+    expect(headers['x-goog-content-length-range']).toBe('5,5')
+    expect(signedHeaders(url)).toEqual(['content-type', 'host', 'x-goog-content-length-range'])
   })
 
-  it('does not bind the size: `contentLength` is not used', async () => {
-    const { url } = await disk().temporaryUploadUrl('clips/1.mp4', { contentType: 'video/mp4', contentLength: 5 })
+  it('signs the size an empty file has', async () => {
+    const { headers } = await disk().temporaryUploadUrl('clips/empty', { contentType: 'text/plain', contentLength: 0 })
 
-    expect(signedHeaders(url)).not.toContain('content-length')
-    expect(signedHeaders(url)).toEqual(['content-type', 'host'])
+    expect(headers['x-goog-content-length-range']).toBe('0,0')
   })
 })

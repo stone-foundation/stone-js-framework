@@ -1,6 +1,6 @@
 {
   "name": "@stone-js/use-react",
-  "version": "0.8.20",
+  "version": "0.9.0",
   "description": "React integration for Stone.js, universal rendering, SSR hydration, layouts, pages, snapshots, head management, and more.",
   "author": "Mr. Stone <evensstone@gmail.com>",
   "license": "MIT",
@@ -50,7 +50,7 @@
     }
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "lint": "ts-standard src",
@@ -86,15 +86,15 @@
     "vite-plugin-babel": "^1.3.0"
   },
   "peerDependencies": {
-    "@stone-js/browser-adapter": "workspace:*",
-    "@stone-js/browser-core": "workspace:*",
-    "@stone-js/cli": "workspace:*",
-    "@stone-js/config": "workspace:*",
-    "@stone-js/core": "workspace:*",
-    "@stone-js/http-core": "workspace:*",
-    "@stone-js/node-cli-adapter": "workspace:*",
-    "@stone-js/router": "workspace:*",
-    "@stone-js/testing": "workspace:*",
+    "@stone-js/browser-adapter": "workspace:^",
+    "@stone-js/browser-core": "workspace:^",
+    "@stone-js/cli": "workspace:^",
+    "@stone-js/config": "workspace:^",
+    "@stone-js/core": "workspace:^",
+    "@stone-js/http-core": "workspace:^",
+    "@stone-js/node-cli-adapter": "workspace:^",
+    "@stone-js/router": "workspace:^",
+    "@stone-js/testing": "workspace:^",
     "@testing-library/react": "^16.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

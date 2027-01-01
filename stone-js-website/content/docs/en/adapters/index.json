@@ -152,7 +152,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Mark a default, or pin, when you need to",
-      "body": "With one adapter, nothing to set. With several, the self-marking above is usually enough. When it is not, give one adapter <code>default: true</code>, or pin one as shown, so the selection is unambiguous. The option is named <code>adapter</code>: a key called <code>adapterAlias</code> on the manifest is not read."
+      "body": "With one adapter, nothing to set. With several, the self-marking above is usually enough. When it is not, give one adapter <code>default: true</code>, or pin one as shown, so the selection is unambiguous. <code>default: true</code> chooses the adapter everywhere, including in a runtime where another adapter would have marked itself the default: an explicit default is not weighed against the environment, and when two adapters end up marked, the first in the list wins. To run different adapters in different environments, put the default in the configuration of each environment instead of on the adapter's decorator. The option is named <code>adapter</code>: a key called <code>adapterAlias</code> on the manifest is not read."
     },
     {
       "type": "callout",

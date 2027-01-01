@@ -37,6 +37,15 @@ beforeEach(() => {
 })
 
 describe('StoneLink', () => {
+  it('has no `defaultNav` prop: it never did anything, and an unknown prop would land on the anchor', async () => {
+    // The type is the contract here. `defaultNav` used to compile and then be spread onto the DOM
+    // element as an attribute nobody reads; it is gone, and the compiler now says so.
+    // @ts-expect-error `defaultNav` is not a StoneLink prop
+    const link = await mount(<StoneLink href='https://example.com' defaultNav>External</StoneLink>)
+
+    expect(link.getAttribute('href')).toBe('https://example.com')
+  })
+
   it('renders an external link', async () => {
     const link = await mount(<StoneLink href='https://example.com' external>External</StoneLink>)
 

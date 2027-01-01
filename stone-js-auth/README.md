@@ -54,7 +54,11 @@ export const AppConfig = defineConfig((blueprint) => blueprint.set('stone.auth',
 
 Enabling it is what makes `auth` on a route, and `@Protect` on a handler, hold. An application that declares
 either without enabling this module does not start: it fails at startup, naming the route, instead of serving it
-to everyone.
+to everyone. The same goes for `@Protect` on the one handler of an application that has no router: nothing
+dispatches to it by route, so enable the router with `@Routing()` or `routerBlueprint`.
+
+A route that declares `auth` over a handler that declares `@Protect` is asked both: the scopes add up and the
+strictest guard wins, as for a group and the routes inside it.
 
 ## Usage
 
@@ -74,6 +78,33 @@ export class TaskController {
 // Enabled with @Auth() (or authBlueprint) on the application; the signing strategy is
 // configured from a @Configuration: blueprint.set('stone.auth.secret', getString('JWT_SECRET'))
 ```
+
+### A group holds for every route inside it
+
+`auth` on a group applies to each of its routes, and a route can only add to it. The scopes the route
+names are required **on top of** the group's, and `auth: true` on a route inside a group that
+requires `admin` still requires `admin`:
+
+```ts
+defineRoutes([
+  {
+    path: '/admin',
+    auth: 'admin',                                   // every route below needs the `admin` scope
+    children: [
+      { path: '/users', method: 'GET', handler, auth: true },       // signed in AND admin
+      { path: '/reports', method: 'GET', handler, auth: 'reports' } // admin AND reports
+    ]
+  }
+])
+```
+
+The same holds for a controller: `@Controller('/admin', { auth: 'admin' })` and `@Get('/users', { auth: true })`.
+
+An anonymous caller is answered `401` with a `WWW-Authenticate: Bearer` header, the scheme this module
+reads credentials with; a caller who is signed in but lacks a scope is answered `403`.
+
+An event that is not an HTTP request (a command, a queued job) carries no `Authorization` header, so it
+is not authenticated and goes through: this module protects what it can read.
 
 ### Mapping the token to your own user
 

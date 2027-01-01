@@ -33,7 +33,7 @@ export async function preparePage (
 ): Promise<void> {
   const parts = await preparePageParts(event, response, container, snapshot)
 
-  response.setContent(toWebContent(parts, container, event, snapshot))
+  response.setContent(await toWebContent(parts, container, event, snapshot))
 }
 
 /**
@@ -56,7 +56,7 @@ export async function prepareErrorPage (
 ): Promise<void> {
   const parts = await prepareErrorPageParts(event, response, container, snapshot, StoneError)
 
-  response.setContent(toWebContent(parts, container, event, snapshot))
+  response.setContent(await toWebContent(parts, container, event, snapshot))
 }
 
 /**
@@ -89,13 +89,13 @@ export async function prepareFallbackErrorPage (
  * @param snapshot - The response snapshot.
  * @returns The content to set on the response.
  */
-function toWebContent (
+async function toWebContent (
   parts: PreparedPage,
   container: IContainer,
   event: IncomingBrowserEvent,
   snapshot: ResponseSnapshotType
-): unknown {
+): Promise<unknown> {
   return isSSR()
-    ? getServerContent(parts.app, parts.snapshotData as any, container, event, parts.head)
+    ? await getServerContent(parts.app, parts.snapshotData as any, container, event, parts.head)
     : getBrowserContent(parts.app, parts.component, parts.layout, snapshot, parts.head)
 }

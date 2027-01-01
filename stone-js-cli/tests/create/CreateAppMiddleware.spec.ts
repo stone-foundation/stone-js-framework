@@ -293,6 +293,7 @@ describe('FinalizeMiddleware', () => {
     mockContext.commandOutput.breakLine = vi.fn()
     mockContext.commandOutput.succeed = vi.fn()
     mockContext.commandOutput.show = vi.fn()
+    mockContext.commandOutput.warn = vi.fn()
 
     mockContext.blueprint.get.mockReturnValue({
       packageJson: { name: 'my-app' },
@@ -301,6 +302,85 @@ describe('FinalizeMiddleware', () => {
       packageManager: 'npm',
       initGit: true
     })
+  })
+
+  it.each([
+    ['/path/to/My Shop', 'my-shop'],
+    ['/path/to/__app--', 'app'],
+    ['/path/to/.-_x-y-', 'x-y'],
+    ['/path/to/a----b', 'a----b']
+  ])('makes the package name of the directory %s: %s', async (destDir, expected) => {
+    mockContext.blueprint.get.mockReturnValue({
+      packageJson: { name: 'starter' },
+      destDir,
+      projectName: destDir.split('/').pop(),
+      packageManager: 'npm',
+      initGit: false
+    })
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(fsExtra.writeJsonSync).toHaveBeenCalledWith(`${destDir}/package.json`, { name: expected }, { spaces: 2 })
+  })
+
+  it('leaves the name of the starter when nothing valid can be made of the directory', async () => {
+    mockContext.blueprint.get.mockReturnValue({
+      packageJson: { name: 'starter' },
+      destDir: '/path/to/---',
+      projectName: '---',
+      packageManager: 'npm',
+      initGit: false
+    })
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(fsExtra.writeJsonSync).toHaveBeenCalledWith('/path/to/---/package.json', { name: 'starter' }, { spaces: 2 })
+  })
+
+  it('names a directory made of a very long run of dashes without slowing down', async () => {
+    const destDir = `/path/to/a${'-'.repeat(200_000)}b`
+    mockContext.blueprint.get.mockReturnValue({
+      packageJson: { name: 'starter' },
+      destDir,
+      projectName: 'a',
+      packageManager: 'npm',
+      initGit: false
+    })
+    const startedAt = Date.now()
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(Date.now() - startedAt).toBeLessThan(1000)
+  })
+
+  it('still finishes, with a warning, when git cannot make the first commit', async () => {
+    const mockGit = {
+      init: vi.fn().mockResolvedValue(undefined),
+      add: vi.fn().mockResolvedValue(undefined),
+      commit: vi.fn().mockRejectedValue(new Error('Author identity unknown\n\n*** Please tell me who you are.'))
+    }
+
+    vi.mocked(simpleGit).mockReturnValue(mockGit as any)
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(mockContext.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('(Author identity unknown)'))
+    expect(mockContext.commandOutput.succeed).toHaveBeenCalledWith('Successfully created Stone\'s project "my-app"')
+    expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('names a commit failure that is not an Error too', async () => {
+    const mockGit = {
+      init: vi.fn().mockResolvedValue(undefined),
+      add: vi.fn().mockResolvedValue(undefined),
+      commit: vi.fn().mockRejectedValue('denied')
+    }
+
+    vi.mocked(simpleGit).mockReturnValue(mockGit as any)
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(mockContext.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('(denied)'))
   })
 
   it('writes package.json and initializes git repo if requested', async () => {
@@ -342,6 +422,39 @@ describe('FinalizeMiddleware', () => {
 
     expect(fsExtra.writeJsonSync).toHaveBeenCalled()
     expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  describe('the name written in package.json', () => {
+    const written = async (projectName: string, destDir: string): Promise<unknown> => {
+      mockContext.blueprint.get.mockReturnValue({
+        packageJson: { name: 'basic-service-declarative', version: '1.0.0' },
+        destDir,
+        projectName,
+        packageManager: 'npm',
+        initGit: false
+      })
+
+      await FinalizeMiddleware(mockContext, next)
+
+      return vi.mocked(fsExtra.writeJsonSync).mock.calls.at(-1)?.[1]
+    }
+
+    it('is the project that was asked for, not the starter, and the rest of the manifest stays', async () => {
+      expect(await written('my-shop', '/dest/my-shop')).toEqual({ name: 'my-shop', version: '1.0.0' })
+    })
+
+    it('keeps a scoped name as typed', async () => {
+      expect(await written('@acme/shop', '/dest/@acme/shop')).toMatchObject({ name: '@acme/shop' })
+    })
+
+    it('makes the name of the directory valid for npm', async () => {
+      expect(await written('My Shop!', '/dest/My Shop!')).toMatchObject({ name: 'my-shop' })
+      expect(await written('_private.app', '/dest/_private.app')).toMatchObject({ name: 'private.app' })
+    })
+
+    it('keeps the name of the starter when nothing valid can be made of the directory', async () => {
+      expect(await written('...', '/dest/...')).toMatchObject({ name: 'basic-service-declarative' })
+    })
   })
 })
 

@@ -1,5 +1,5 @@
 import fsExtra from 'fs-extra'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { simpleGit } from 'simple-git'
 import { CliError } from '../errors/CliError'
 import { execFileSync } from 'node:child_process'
@@ -58,7 +58,7 @@ export const CloneStarterMiddleware = async (
   const starter = requested ?? starters[0]
 
   if (starter === undefined) {
-    throw new CliError('No starter available. Pass one with `--starters <link>` or install a starter package.')
+    throw new CliError('No starter available. Pass one with `--from <link>` or install a starter package.')
   }
 
   context.commandOutput.info(`Creating project in ${destDir}`)
@@ -189,6 +189,39 @@ export const ConfigureTestingMiddleware = async (
 }
 
 /**
+ * A scoped npm package name, `@scope/name`.
+ */
+const SCOPED_PACKAGE_NAME = /^@[a-z0-9-~][a-z0-9-._~]*\/[a-z0-9-~][a-z0-9-._~]*$/
+
+/**
+ * The npm package name of the project that was asked for.
+ *
+ * A starter is a template and carries its own name in `package.json` (`basic-service-declarative`),
+ * which is not the name of the project made from it. A scoped name is kept as typed; any other is the
+ * name of the directory, made valid for npm (lowercase, no spaces, no leading dot or underscore).
+ *
+ * @param projectName - What the user typed or was asked.
+ * @param destDir - The directory the project was created in.
+ * @returns The package name, or undefined when nothing valid can be made of it.
+ */
+function toPackageName (projectName: string, destDir: string): string | undefined {
+  if (SCOPED_PACKAGE_NAME.test(projectName)) { return projectName }
+
+  const name = basename(destDir)
+    .toLowerCase()
+    .replace(/[^a-z0-9-._~]+/g, '-')
+
+  // Leading dots, underscores and dashes, and trailing dashes, are not part of a package name. Two
+  // scans rather than `/-+$/`, which a long run of dashes followed by another character makes quadratic.
+  let start = 0
+  let end = name.length
+  while (start < end && '._-'.includes(name[start])) { start++ }
+  while (end > start && name[end - 1] === '-') { end-- }
+
+  return end > start ? name.slice(start, end) : undefined
+}
+
+/**
  * Finalize setup.
  *
  * @param context - Input data to transform via middleware.
@@ -209,13 +242,30 @@ export const FinalizeMiddleware = async (
   const projectName = destDir.split('/').pop()
   const scriptPrefix = packageManager === 'yarn' ? 'yarn' : `${packageManager} run`
 
+  const packageName = toPackageName(changeDir, destDir)
+
+  if (isNotEmpty<PackageJson>(packageJson) && packageName !== undefined) {
+    (packageJson as PackageJson & { name?: string }).name = packageName
+  }
+
   writeJsonSync(join(destDir, 'package.json'), packageJson, { spaces: 2 })
 
   if (initGit) {
     const git = simpleGit(destDir)
     await git.init()
     await git.add('.')
-    await git.commit('Initial commit')
+
+    // The project is complete here. A machine with no git identity (a new laptop, a container, a CI
+    // runner) cannot commit, and that is no reason to report a failure for a project that was created.
+    await git.commit('Initial commit').catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message.split('\n')[0] : String(error)
+
+      context.commandOutput.warn(
+        `The project is created, but git could not make its first commit (${reason}). ` +
+        'If git has no identity on this machine, set one with `git config --global user.name "Your Name"` ' +
+        'and `git config --global user.email "you@example.com"`, then run `git commit -m "Initial commit"` in the project.'
+      )
+    })
   }
 
   context.commandOutput.breakLine(1)

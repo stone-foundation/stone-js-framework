@@ -4,8 +4,8 @@ import { AWS_LAMBDA_HTTP_PLATFORM } from '../constants'
 import { IBlueprint, NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { getRawBody, normalizeHttpEvent, NormalizedHttpEvent } from '../event-normalizer'
 import { AwsLambdaHttpAdapterError } from '../errors/AwsLambdaHttpAdapterError'
-import { getHostname, getProtocol, isIpTrusted, CookieSameSite, CookieCollection } from '@stone-js/http-core'
-import { AwsLambdaHttpAdapterContext, AwsLambdaHttpAdapterResponseBuilder } from '../declarations'
+import { getProtocol, isIpTrusted, CookieSameSite, CookieCollection, resolveRequestUrl } from '@stone-js/http-core'
+import { AwsLambdaHttpAdapterContext, AwsLambdaHttpAdapterResponseBuilder, AwsLambdaHttpEvent } from '../declarations'
 
 /**
  * Represents the options for the IncomingEventMiddleware.
@@ -72,7 +72,7 @@ export class IncomingEventMiddleware {
 
     context
       .incomingEventBuilder
-      .add('url', this.extractUrl(event, proxyOptions))
+      .add('url', this.extractUrl(event, proxyOptions, this.getDomainName(context.rawEvent)))
       .add('ips', this.extractIpAddresses(event, proxyOptions))
       .add('source', this.getSource(context))
       .add('headers', event.headers)
@@ -135,15 +135,36 @@ export class IncomingEventMiddleware {
   /**
    * Extracts and parses the URL (including the query string) from the normalized event.
    *
+   * The host is the one of the `Host` header, checked, and the path and the query of the event only
+   * give the path and the query: see `resolveRequestUrl`.
+   *
    * @param event - The normalized HTTP event.
    * @param options - Proxy options.
+   * @param fallbackHost - The host to use when the event carries no `Host` header.
    * @returns The parsed URL object.
+   * @throws {BadRequestError} `400` when the host or the path is not one.
    */
-  private extractUrl (event: NormalizedHttpEvent, options: HttpProxyOptions): URL {
-    const hostname = getHostname(event.sourceIp, event.headers, options)
-    const proto = getProtocol(event.sourceIp, event.headers, true, options)
-    const pathWithQuery = event.rawQueryString.length > 0 ? `${event.path}?${event.rawQueryString}` : event.path
-    return new URL(pathWithQuery, `${String(proto)}://${String(hostname)}`)
+  private extractUrl (event: NormalizedHttpEvent, options: HttpProxyOptions, fallbackHost?: string): URL {
+    return resolveRequestUrl({
+      ip: event.sourceIp,
+      headers: event.headers,
+      target: event.rawQueryString.length > 0 ? `${event.path}?${event.rawQueryString}` : event.path,
+      encrypted: true,
+      fallbackHost
+    }, options)
+  }
+
+  /**
+   * The domain API Gateway or the load balancer received the request on, for an event that carries no
+   * `Host` header (a test event, a direct invocation). The platform writes it, the client does not.
+   *
+   * @param rawEvent - The raw Lambda event.
+   * @returns The domain name, if the event has one.
+   */
+  private getDomainName (rawEvent: AwsLambdaHttpEvent): string | undefined {
+    const domainName = (rawEvent.requestContext as { domainName?: unknown } | undefined)?.domainName
+
+    return typeof domainName === 'string' ? domainName : undefined
   }
 
   /**

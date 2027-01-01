@@ -1,31 +1,31 @@
-class     CacheError
-class     CacheManager
-class     CacheServiceProvider
-class     MemoryCacheStore
-class     RedisCacheStore
-const     Cache
-const     Cacheable
-const     cacheBlueprint
-const     CacheEvict
-const     CachePut
-function  defaultKey
-function  hash
-function  resolveDecoratorKey
-function  resolveModuleDefault
-function  singleFlight
-interface CacheableOptions
-interface CacheAppConfig
-interface CacheBlueprint
-interface CacheConfig
-interface CacheEvictOptions
-interface CacheModuleConfig
-interface CacheOptions
-interface CachePutOptions
-interface CacheSetOptions
-interface CacheStore
-interface RedisStoreOptions
-interface StoreConfig
-type      CacheDriver
-type      CacheKeyOption
-type      CacheStoreFactory
-type      CacheStoreThunk
+[api]      class     CacheError
+[api]      class     CacheServiceProvider
+[api]      const     Cache
+[api]      const     Cacheable
+[api]      const     cacheBlueprint
+[api]      const     CacheEvict
+[api]      const     CachePut
+[api]      interface CacheableOptions
+[api]      interface CacheAppConfig
+[api]      interface CacheBlueprint
+[api]      interface CacheConfig
+[api]      interface CacheEvictOptions
+[api]      interface CacheModuleConfig
+[api]      interface CacheOptions
+[api]      interface CachePutOptions
+[api]      interface CacheSetOptions
+[api]      interface CacheStore
+[api]      interface CacheStoreConfig
+[api]      interface RedisStoreOptions
+[spi]      type      CacheDriver
+[spi]      type      CacheKeyOption
+[spi]      type      CacheStoreFactory
+[internal] class     CacheManager
+[internal] class     MemoryCacheStore
+[internal] class     RedisCacheStore
+[internal] function  defaultKey
+[internal] function  hash
+[internal] function  managerOf
+[internal] function  resolveDecoratorKey
+[internal] function  singleFlight
+[internal] type      CacheStoreThunk

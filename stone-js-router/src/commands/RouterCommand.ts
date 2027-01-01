@@ -1,13 +1,13 @@
 import { Router } from '../Router'
 import { RouterError } from '../errors/RouterError'
 import { IncomingEvent, IBlueprint, IContainer } from '@stone-js/core'
-import { CommandOptions, IArgv, RouterOptions } from '../declarations'
+import { RouterCommandOptions, IArgv, RouterOptions } from '../declarations'
 
 /**
  * Configuration for the `router` command.
  * Defines command name, alias, arguments, description, and options.
  */
-export const routerCommandOptions: CommandOptions = {
+export const routerCommandOptions: RouterCommandOptions = {
   name: 'router',
   alias: 'r',
   args: ['<action>'],

@@ -30,7 +30,8 @@ describe('TencentScfHttpErrorHandler', () => {
 
   beforeEach(() => {
     mockLogger = {
-      error: vi.fn()
+      error: vi.fn(),
+      info: vi.fn()
     } as unknown as ILogger
 
     mockBlueprint = {
@@ -145,5 +146,35 @@ describe('TencentScfHttpErrorHandler', () => {
     )
     expect(mockLogger.error).toHaveBeenCalledWith('Accepts returned false', { error })
     expect(response.build().respond()).toBe('response')
+  })
+
+  test('should keep the message of an error out of the response unless the error exposes it', async () => {
+    const error = Object.assign(new Error('internal detail'), { statusCode: 400 })
+
+    handler.handle(error, mockContext)
+
+    expect(mockContext.rawResponseBuilder.add).not.toHaveBeenCalledWith('body', expect.anything())
+  })
+
+  test('should write the message of an error that exposes it, as JSON when the client asks for JSON', async () => {
+    const error = Object.assign(new Error('add MetaFilesEventMiddleware'), { statusCode: 415, expose: true })
+
+    handler.handle(error, mockContext)
+
+    expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('statusCode', 415)
+    expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('body', JSON.stringify({ error: 'add MetaFilesEventMiddleware' }))
+    const headers = (mockContext.rawResponseBuilder.add as Mock).mock.calls.find(([key]) => key === 'headers')?.[1] as Headers
+    expect(headers.get('Content-Type')).toBe('application/json')
+  })
+
+  test('should write the message of an error that exposes it as plain text otherwise, never as markup', async () => {
+    MockAcceptsType.mockReturnValueOnce('html')
+    const error = Object.assign(new Error('<b>add MetaFilesEventMiddleware</b>'), { statusCode: 415, expose: true })
+
+    handler.handle(error, mockContext)
+
+    expect(mockContext.rawResponseBuilder.add).toHaveBeenCalledWith('body', '<b>add MetaFilesEventMiddleware</b>')
+    const headers = (mockContext.rawResponseBuilder.add as Mock).mock.calls.find(([key]) => key === 'headers')?.[1] as Headers
+    expect(headers.get('Content-Type')).toBe('text/plain')
   })
 })

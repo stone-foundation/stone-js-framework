@@ -8,13 +8,13 @@ import { UnauthorizedError } from '../src/errors/UnauthorizedError'
 import { MethodNotAllowedError } from '../src/errors/MethodNotAllowedError'
 
 vi.mock('../src/HttpResponse', () => ({
-  notFoundHttpResponse: vi.fn().mockReturnValue({ status: 404, body: 'Not Found' }),
-  forbiddenHttpResponse: vi.fn().mockReturnValue({ status: 403, body: 'Forbidden' }),
-  badRequestHttpResponse: vi.fn().mockReturnValue({ status: 400, body: 'Bad Request' }),
-  unauthorizedHttpResponse: vi.fn().mockReturnValue({ status: 401, body: 'Unauthorized' }),
-  serverErrorHttpResponse: vi.fn().mockReturnValue({ status: 500, body: 'Internal Server Error' }),
-  createHttpResponse: vi.fn((body, statusCode, headers) => ({ body, status: statusCode, headers })),
-  methodNotAllowedHttpResponse: vi.fn().mockReturnValue({ status: 405, body: 'Method Not Allowed' })
+  notFoundHttpResponse: vi.fn().mockReturnValue({ status: 404, statusCode: 404, body: 'Not Found' }),
+  forbiddenHttpResponse: vi.fn().mockReturnValue({ status: 403, statusCode: 403, body: 'Forbidden' }),
+  badRequestHttpResponse: vi.fn().mockReturnValue({ status: 400, statusCode: 400, body: 'Bad Request' }),
+  unauthorizedHttpResponse: vi.fn().mockReturnValue({ status: 401, statusCode: 401, body: 'Unauthorized' }),
+  serverErrorHttpResponse: vi.fn().mockReturnValue({ status: 500, statusCode: 500, body: 'Internal Server Error' }),
+  createHttpResponse: vi.fn((body, statusCode, headers) => ({ body, status: statusCode, statusCode, headers })),
+  methodNotAllowedHttpResponse: vi.fn().mockReturnValue({ status: 405, statusCode: 405, body: 'Method Not Allowed' })
 }))
 
 describe('HttpErrorHandler', () => {
@@ -29,7 +29,8 @@ describe('HttpErrorHandler', () => {
 
   beforeEach(() => {
     mockLogger = {
-      error: vi.fn()
+      error: vi.fn(),
+      info: vi.fn()
     } as unknown as ILogger
 
     handler = new HttpErrorHandler({ logger: mockLogger })
@@ -47,13 +48,14 @@ describe('HttpErrorHandler', () => {
     expect(() => new HttpErrorHandler({ logger: undefined as any })).toThrowError(IntegrationError)
   })
 
-  test('should log an error and return OutgoingHttpResponse for NotFoundError', () => {
+  test('should log a client error at the info level and return OutgoingHttpResponse for NotFoundError', () => {
     const error = new NotFoundError('Resource not found')
 
     const response = handler.handle(error, event)
 
-    expect(mockLogger.error).toHaveBeenCalledWith('Resource not found', { error })
-    expect(response).toEqual({ status: 404, body: 'Not Found' })
+    expect(mockLogger.info).toHaveBeenCalledWith('Resource not found')
+    expect(mockLogger.error).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ status: 404, body: 'Not Found' })
   })
 
   test('should log an error and return OutgoingHttpResponse for ForbiddenError', () => {
@@ -61,8 +63,9 @@ describe('HttpErrorHandler', () => {
 
     const response = handler.handle(error, event)
 
-    expect(mockLogger.error).toHaveBeenCalledWith('Access forbidden', { error })
-    expect(response).toEqual({ status: 403, body: 'Forbidden' })
+    expect(mockLogger.info).toHaveBeenCalledWith('Access forbidden')
+    expect(mockLogger.error).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ status: 403, body: 'Forbidden' })
   })
 
   test('should log an error and return OutgoingHttpResponse for UnauthorizedError', () => {
@@ -70,8 +73,9 @@ describe('HttpErrorHandler', () => {
 
     const response = handler.handle(error, event)
 
-    expect(mockLogger.error).toHaveBeenCalledWith('Unauthorized access', { error })
-    expect(response).toEqual({ status: 401, body: 'Unauthorized' })
+    expect(mockLogger.info).toHaveBeenCalledWith('Unauthorized access')
+    expect(mockLogger.error).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ status: 401, body: 'Unauthorized' })
   })
 
   test('should log an error and return OutgoingHttpResponse for MethodNotAllowedError', () => {
@@ -79,8 +83,9 @@ describe('HttpErrorHandler', () => {
 
     const response = handler.handle(error, event)
 
-    expect(mockLogger.error).toHaveBeenCalledWith('Method not allowed', { error })
-    expect(response).toEqual({ status: 405, body: 'Method Not Allowed' })
+    expect(mockLogger.info).toHaveBeenCalledWith('Method not allowed')
+    expect(mockLogger.error).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ status: 405, body: 'Method Not Allowed' })
   })
 
   test('should log an error and return OutgoingHttpResponse for BadRequestError', () => {
@@ -88,8 +93,9 @@ describe('HttpErrorHandler', () => {
 
     const response = handler.handle(error, event)
 
-    expect(mockLogger.error).toHaveBeenCalledWith('Bad Request', { error })
-    expect(response).toEqual({ status: 400, body: 'Bad Request' })
+    expect(mockLogger.info).toHaveBeenCalledWith('Bad Request')
+    expect(mockLogger.error).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ status: 400, body: 'Bad Request' })
   })
 
   test('should log an error and return an OutgoingHttpResponse', () => {
@@ -99,7 +105,7 @@ describe('HttpErrorHandler', () => {
     const response = handler.handle(error, event)
 
     expect(mockLogger.error).toHaveBeenCalledWith('Custom error', { error })
-    expect(response).toEqual({
+    expect(response).toMatchObject({
       body: { error: 'Service Unavailable' },
       status: 503,
       headers: { 'Content-Type': 'application/json' }
@@ -112,7 +118,7 @@ describe('HttpErrorHandler', () => {
     const response = handler.handle(error, event)
 
     expect(mockLogger.error).toHaveBeenCalledWith('Custom error', { error })
-    expect(response).toEqual({
+    expect(response).toMatchObject({
       body: { error: 'Unknown Status' },
       status: 700,
       headers: new Headers()
@@ -125,13 +131,13 @@ describe('HttpErrorHandler', () => {
     const response = handler.handle(error, event)
 
     expect(mockLogger.error).toHaveBeenCalledWith('Unknown error', { error })
-    expect(response).toEqual({ status: 500, body: 'Internal Server Error' })
+    expect(response).toMatchObject({ status: 500, body: 'Internal Server Error' })
   })
 })
 
 describe('an error that declares its own status', () => {
   const handle = (error: Error): any => {
-    const handler: any = new HttpErrorHandler({ logger: { error: vi.fn() } } as any)
+    const handler: any = new HttpErrorHandler({ logger: { error: vi.fn(), info: vi.fn() } } as any)
     return handler.handle(error, { preferredType: () => 'json' } as any)
   }
 

@@ -119,6 +119,17 @@ describe('runServerLoader: on the client', () => {
 
     expect(outcome).toEqual({ status: 'server-loaded', data: 'navigated-data', snapshot: false, clientFetch: false })
   })
+
+  it.each(['server-first', 'server-only', 'client-only'] as const)(
+    'a %s loader that fails in the browser rejects: fallback and onError are for the server run',
+    async (policy) => {
+      const onError = vi.fn()
+      const d = defineServerLoader(async () => { throw new Error('offline') }, { policy, fallback: 'cached', onError })
+
+      await expect(runServerLoader(d, ctx({ isServer: false, isClient: true }))).rejects.toThrow('offline')
+      expect(onError).not.toHaveBeenCalled()
+    }
+  )
 })
 
 describe('createServerLoaderContext', () => {

@@ -5,6 +5,9 @@
   "description": "The application's domain: entities and behaviour, with no platform in sight.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -13,7 +16,9 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "rimraf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
@@ -21,7 +26,7 @@
     "test:cvg": "npm run test -- --coverage"
   },
   "dependencies": {
-    "@stone-js/core": "^0.8.20"
+    "@stone-js/core": "^0.9.0"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.12",

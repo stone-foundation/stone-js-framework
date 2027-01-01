@@ -16,8 +16,6 @@ const makeContainer = (config: any): any => {
 const managerArg = (c: any): EventBusManager => c.instanceIf.mock.calls.find((call: any[]) => call[0] === EventBusManager)[1]
 
 describe('EventBusServiceProvider (emit side)', () => {
-  afterEach(() => { EventBusManager.setInstance(undefined) })
-
   it('binds eventBus / eventBusManager and a local connection', () => {
     const container = makeContainer({})
 
@@ -29,7 +27,6 @@ describe('EventBusServiceProvider (emit side)', () => {
     const manager = managerArg(container)
     expect(manager.has('local')).toBe(true)
     expect(manager.connection('local').name).toBe('local') // built via the emitter-backed factory
-    expect(EventBusManager.getInstance()).toBe(manager)
   })
 
   it('registers a config-driven memory connection', () => {

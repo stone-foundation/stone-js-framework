@@ -1,11 +1,12 @@
 import { RouterError } from '../src/errors/RouterError'
 import { RouterErrorHandler } from '../src/RouterErrorHandler'
-import { MethodNotAllowedError } from '../src/errors/MethodNotAllowedError'
+import { RouteMethodNotAllowedError } from '../src/errors/RouteMethodNotAllowedError'
 import { RouteNotFoundError } from '../src/errors/RouteNotFoundError'
 
 describe('RouterErrorHandler', () => {
   const createLogger = (): any => ({
-    error: vi.fn()
+    error: vi.fn(),
+    info: vi.fn()
   })
 
   const createEvent = (type = 'html'): any => ({
@@ -27,10 +28,12 @@ describe('RouterErrorHandler', () => {
     const result = handler.handle(error, event)
 
     expect(result).toEqual({ statusCode: 404, content: 'Not Found' })
-    expect(logger.error).toHaveBeenCalledWith('Missing', { error })
+    // A route that is not there is what the client asked for: one info line, no stack, no error line.
+    expect(logger.info).toHaveBeenCalledWith('Missing')
+    expect(logger.error).not.toHaveBeenCalled()
   })
 
-  it('should handle MethodNotAllowedError and return 405 (JSON)', () => {
+  it('should handle RouteMethodNotAllowedError and return 405 (JSON)', () => {
     const logger = createLogger()
     const event = createEvent('json')
     const handler = new RouterErrorHandler({ logger })
@@ -41,7 +44,8 @@ describe('RouterErrorHandler', () => {
     const result = handler.handle(error, event)
 
     expect(result).toEqual({ statusCode: 405, content: { error: 'Method Not Allowed' } })
-    expect(logger.error).toHaveBeenCalledWith('Wrong method', { error })
+    expect(logger.info).toHaveBeenCalledWith('Wrong method')
+    expect(logger.error).not.toHaveBeenCalled()
   })
 
   it('should emit an Allow header on 405 when the error carries allowed methods', () => {
@@ -49,7 +53,7 @@ describe('RouterErrorHandler', () => {
     const event = createEvent('html')
     const handler = new RouterErrorHandler({ logger })
 
-    const error = new MethodNotAllowedError('Wrong method', { metadata: { allowedMethods: ['GET', 'POST'] } })
+    const error = new RouteMethodNotAllowedError('Wrong method', { metadata: { allowedMethods: ['GET', 'POST'] } })
 
     const result: any = handler.handle(error, event)
 
@@ -67,7 +71,9 @@ describe('RouterErrorHandler', () => {
     const result = handler.handle(error, event)
 
     expect(result).toEqual({ statusCode: 500, content: 'Internal Server Error' })
+    // What fails inside the router is the server's: the message and the error, with its stack.
     expect(logger.error).toHaveBeenCalledWith('Something bad happened', { error })
+    expect(logger.info).not.toHaveBeenCalled()
   })
 
   it('should return JSON object if preferredType is json', async () => {
@@ -103,7 +109,7 @@ describe('RouterErrorHandler', () => {
     // handler's table was the only place that knew the answer was 404.
     it.each([
       ['RouteNotFoundError', new RouteNotFoundError('No such route'), 404],
-      ['MethodNotAllowedError', new MethodNotAllowedError('Wrong method'), 405]
+      ['MethodNotAllowedError', new RouteMethodNotAllowedError('Wrong method'), 405]
     ])('%s carries the status the router answers for it', (_name, error, status) => {
       const handler = new RouterErrorHandler({ logger: createLogger() })
 

@@ -7,7 +7,7 @@
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=stone-foundation_stone-js-framework&metric=coverage)](https://sonarcloud.io/summary/new_code?id=stone-foundation_stone-js-framework)
 [![npm](https://img.shields.io/npm/v/@stone-js/core?label=%40stone-js%2Fcore)](https://www.npmjs.com/package/@stone-js/core)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen.svg)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.24.0-brightgreen.svg)](https://nodejs.org)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 [![Maintained with pnpm](https://img.shields.io/badge/maintained%20with-pnpm-cc00ff.svg)](https://pnpm.io/)
 [![Versioned with changesets](https://img.shields.io/badge/versioned%20with-changesets-blue.svg)](https://github.com/changesets/changesets)
@@ -146,10 +146,11 @@ Contributing? See **[CONTRIBUTING.md](./CONTRIBUTING.md)**. Security issues? See
 ## Community & roadmap
 
 - 🗺️ **[Roadmap](./ROADMAP.md)**: the route to 1.0 and the directions beyond, tracked live on the [public project board](https://github.com/orgs/stone-foundation/projects/3).
+- 📐 **[Stability policy](./STABILITY.md)**: what is public API and how semver applies to it, with the three tiers (`api`, `spi`, `internal`) every exported name is in. Upgrading from 0.8? **[MIGRATION-0.9.md](./MIGRATION-0.9.md)** lists every break, before and after, and **[PILOT-FEEDBACK.md](./PILOT-FEEDBACK.md)** answers what the first real application reported.
 - 💬 **[GitHub Discussions](https://github.com/stone-foundation/stone-js-framework/discussions)**: usage questions (Q&A), API design (Ideas / RFC), and what you build (Show and tell). Start with the pinned [Start here](https://github.com/stone-foundation/stone-js-framework/discussions/63) thread.
 - 🎧 **[Discord](https://discord.gg/3g93ppqMGH)**: real-time chat with the community.
 - 🧭 **New contributors**: pick a [good first issue](https://github.com/stone-foundation/stone-js-framework/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22); each one ships with context, file pointers, and acceptance criteria.
-- 🚀 **Pilot users**: building something real with Stone.js during the beta? You get direct maintainer support, and your frictions become tracked issues. Say hello in [Discussions](https://github.com/stone-foundation/stone-js-framework/discussions).
+- 🚀 **Pilot users**: building something real with Stone.js? You get direct maintainer support, and your frictions become tracked issues. Say hello in [Discussions](https://github.com/stone-foundation/stone-js-framework/discussions).
 
 ## License
 

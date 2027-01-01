@@ -1,0 +1,6 @@
+[api]      const     default
+[internal] const     NATIVE_TARGET
+[internal] const     nativeBuilderDefinition
+[internal] const     SetNativeBuilderMiddleware
+[internal] function  isNativeApp
+[internal] function  reactNativeCliPlugin

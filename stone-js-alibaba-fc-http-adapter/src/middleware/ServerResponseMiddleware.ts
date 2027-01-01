@@ -1,4 +1,6 @@
 import statuses from 'statuses'
+import { readFileSync } from 'node:fs'
+import { BinaryFileResponse } from '@stone-js/http-core'
 import { NextMiddleware, type MetaMiddleware } from '@stone-js/core'
 import { AlibabaFcHttpAdapterError } from '../errors/AlibabaFcHttpAdapterError'
 import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from '../declarations'
@@ -7,8 +9,8 @@ import { AlibabaFcHttpAdapterContext, AlibabaFcHttpAdapterResponseBuilder } from
  * Maps the Stone.js `OutgoingHttpResponse` onto the Web `Response` options.
  *
  * It lifts the status, headers and body, and emits every `Set-Cookie` as a separate value (never
- * folded). `HEAD` responses carry no body. Binary file responses are deferred to a later release;
- * JSON/text/bytes bodies (the overwhelming majority) are handled here.
+ * folded). `HEAD` responses carry no body. A file is read and sent as bytes: FC's `send()` takes a
+ * string or a `Buffer`, never a stream, so the file is held in memory for the length of the response.
  */
 export class ServerResponseMiddleware {
   /**
@@ -41,10 +43,20 @@ export class ServerResponseMiddleware {
       .add('cookies', cookies)
 
     if (!context.incomingEvent.isMethod('HEAD')) {
-      rawResponseBuilder.add('body', this.normalizeBody(response.content))
+      rawResponseBuilder.add('body', response instanceof BinaryFileResponse ? this.readFile(response) : this.normalizeBody(response.content))
     }
 
     return rawResponseBuilder
+  }
+
+  /**
+   * Reads the file of a file response, which `response.content` does not hold.
+   *
+   * @param response - The prepared file response.
+   * @returns The bytes of the file, or `null` when the status carries no body (a `304`).
+   */
+  private readFile (response: BinaryFileResponse): Buffer | null {
+    return response.isEmpty() ? null : readFileSync(response.file.getPath())
   }
 
   /**

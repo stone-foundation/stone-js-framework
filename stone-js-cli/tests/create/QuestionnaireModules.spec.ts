@@ -68,7 +68,7 @@ const NOT_OFFERED: Record<string, string> = {
   '@stone-js/testing': 'already a development dependency of every starter; picked here it would be installed as a runtime one and move out of `devDependencies`',
   // Starter packs: chosen at the "Starter template" prompt, not here.
   '@stone-js/starters': 'the starter pack itself',
-  '@stone-js/blog-starters': 'a starter pack, requested with `--starters`',
+  '@stone-js/blog-starters': 'a starter pack, requested with `--from`',
   // Building blocks that come with the module or adapter that needs them.
   '@stone-js/core': 'the kernel, already a dependency of every starter',
   '@stone-js/config': 'internal to the kernel',

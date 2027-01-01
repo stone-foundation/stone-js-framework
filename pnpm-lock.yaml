@@ -95,10 +95,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
     devDependencies:
       '@commitlint/cli':
@@ -478,10 +478,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
     devDependencies:
       '@commitlint/cli':
@@ -545,16 +545,16 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       accepts:
         specifier: ^1.3.8
@@ -657,10 +657,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
     devDependencies:
       '@commitlint/cli':
@@ -821,13 +821,13 @@ importers:
   stone-js-browser-adapter:
     dependencies:
       '@stone-js/browser-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-core
       '@stone-js/config':
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
     devDependencies:
       '@commitlint/cli':
@@ -888,7 +888,7 @@ importers:
   stone-js-browser-core:
     dependencies:
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       cookie:
         specifier: ^1.0.2
@@ -1185,7 +1185,7 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       mime:
         specifier: ^4.0.7
@@ -1752,7 +1752,7 @@ importers:
   stone-js-filesystem:
     dependencies:
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       filesize:
         specifier: ^10.1.6
@@ -1825,10 +1825,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
     devDependencies:
       '@commitlint/cli':
@@ -1892,13 +1892,13 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       accepts:
         specifier: ^1.3.8
@@ -2016,10 +2016,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       '@types/accepts':
         specifier: ^1.3.7
@@ -2935,7 +2935,7 @@ importers:
         specifier: ^1.32.0
         version: 1.32.3(zod@4.6.7)
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       zod:
         specifier: ^4.6.6
@@ -3020,7 +3020,7 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       chalk:
         specifier: ^5.3.0
@@ -3114,13 +3114,13 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       accepts:
         specifier: ^1.3.8
@@ -3711,16 +3711,16 @@ importers:
   stone-js-react-native-adapter:
     dependencies:
       '@stone-js/browser-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-core
       '@stone-js/config':
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/router':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-router
     devDependencies:
       '@commitlint/cli':
@@ -3863,7 +3863,7 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
     devDependencies:
       '@commitlint/cli':
@@ -3939,10 +3939,10 @@ importers:
   stone-js-router:
     dependencies:
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/pipeline':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-pipeline
     devDependencies:
       '@commitlint/cli':
@@ -4087,7 +4087,7 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
     devDependencies:
       '@commitlint/cli':
@@ -4218,10 +4218,10 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
     devDependencies:
       '@commitlint/cli':
@@ -4285,16 +4285,16 @@ importers:
         specifier: workspace:*
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/env':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-env
       '@stone-js/filesystem':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-filesystem
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       accepts:
         specifier: ^1.3.8
@@ -4494,28 +4494,28 @@ importers:
         specifier: ^7.29.7
         version: 7.29.17(@babel/core@7.29.7)
       '@stone-js/browser-adapter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-adapter
       '@stone-js/browser-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-core
       '@stone-js/config':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/filesystem':
         specifier: workspace:*
         version: link:../stone-js-filesystem
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       '@stone-js/pipeline':
         specifier: workspace:*
         version: link:../stone-js-pipeline
       '@stone-js/router':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-router
       '@stone-js/use-react-core':
         specifier: workspace:*
@@ -4639,19 +4639,19 @@ importers:
   stone-js-use-react-core:
     dependencies:
       '@stone-js/browser-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-core
       '@stone-js/config':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/http-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-http-core
       '@stone-js/router':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-router
       '@stone-js/use-view':
         specifier: workspace:*
@@ -4727,19 +4727,19 @@ importers:
   stone-js-use-react-native:
     dependencies:
       '@stone-js/browser-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-browser-core
       '@stone-js/config':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-config
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/react-native-adapter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-react-native-adapter
       '@stone-js/router':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-router
       '@stone-js/use-react-core':
         specifier: workspace:*
@@ -4830,10 +4830,10 @@ importers:
   stone-js-use-view:
     dependencies:
       '@stone-js/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-core
       '@stone-js/router':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../stone-js-router
     devDependencies:
       '@commitlint/cli':

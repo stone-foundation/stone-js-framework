@@ -161,20 +161,6 @@ describe('I18nManager', () => {
     })
   })
 
-  describe('process-wide instance', () => {
-    it('publishes and retrieves the instance', () => {
-      const i18n = create()
-      I18nManager.setInstance(i18n)
-      expect(I18nManager.getInstance()).toBe(i18n)
-    })
-
-    it('throws when no instance is published', () => {
-      // @ts-expect-error reset private static for the test
-      I18nManager.instance = undefined
-      expect(() => I18nManager.getInstance()).toThrow(I18nError)
-    })
-  })
-
   describe('lazy loadLocale', () => {
     const makeLoaders = (calls: Record<string, number>): Record<string, () => Promise<unknown>> => ({
       '/app/i18n/en/translation.json': async () => { calls.en = (calls.en ?? 0) + 1; return { default: { hi: 'Hi' } } },

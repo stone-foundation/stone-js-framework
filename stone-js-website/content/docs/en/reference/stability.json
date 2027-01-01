@@ -1,0 +1,176 @@
+{
+  "head": {
+    "title": "Stability policy",
+    "description": "What counts as public API in Stone.js, the three tiers every exported name is in, how semver applies before and after 1.0, and how deprecation works."
+  },
+  "eyebrow": "Reference",
+  "title": "Stability policy",
+  "lead": "What you can rely on across Stone.js versions, and what you cannot. It covers every <code>@stone-js/*</code> package, for applications written in JavaScript and in TypeScript alike, and it binds from 0.9.0, the API freeze.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "what-is-public",
+      "text": "What is public"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>The exports of an entry point</strong>, and of every subpath a package declares in its <code>exports</code> map. Each one is listed, name by name, in a file checked into the repository and verified in CI, so a public name never appears or moves without a reviewed line.",
+        "<strong>The documented <code>stone.*</code> blueprint keys</strong>: name, type, meaning and default. A key that is not documented is internal.",
+        "<strong>The contracts you implement</strong>: an adapter, a driver or a store a third party writes (a cache store, a limiter, a broadcaster, a policy, a resource), with its lifecycle.",
+        "<strong>Decorators and <code>define*</code> helpers</strong>: their names, their forms (class, factory, function) and their options, in both paradigms at parity.",
+        "<strong>What a package produces when the documentation shows it</strong>: the body of an error response, the OpenAPI document, the MCP tools, the files <code>stone export</code> writes.",
+        "<strong>The name of an error class</strong>, because a handler is registered by it, together with its code and status. The text of a message is not part of it.",
+        "<strong>The <code>stone</code> command line</strong>: commands, flags and exit status."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Every published package is promised at parity. There is no experimental tier: a package that is not ready is not published, and the mobile packages are inside the promise like the others."
+    },
+    {
+      "type": "h2",
+      "id": "the-three-tiers",
+      "text": "The three tiers"
+    },
+    {
+      "type": "p",
+      "text": "Every exported name is in one tier, written in front of it in the checked-in list. The tier is not assigned by hand: one deterministic rule, written in the header of the script that generates the list and covered by its own tests, puts a name in a tier, so nobody can promote a name by omission."
+    },
+    {
+      "type": "table",
+      "head": [
+        "Tier",
+        "What it is",
+        "What is promised"
+      ],
+      "rows": [
+        [
+          "<strong>api</strong>",
+          "A name an application uses: cited by the documentation, a package README, a starter or an example application, or one of the things an application writes by design (a decorator, a <code>define*</code> helper, an error class, the shape of a configuration key).",
+          "Semver, fully. It changes incompatibly only in a major release, after a deprecation."
+        ],
+        [
+          "<strong>spi</strong>",
+          "A name that packages and third parties extend and plug into, but that an application does not call: the interfaces behind a contract, base classes and mixins, hooks, and the types a public declaration needs in order to be named.",
+          "Promised, with the notice of one minor version: it is marked <code>@deprecated</code> with its replacement for at least one minor release before it changes."
+        ],
+        [
+          "<strong>internal</strong>",
+          "The rest: the plumbing (<code>Meta*</code>, <code>Set*</code>, <code>*_KEY</code>, the blueprint middleware), the generated <code>.stone/</code> directory, <code>dist</code>.",
+          "Nothing. It is listed because it is reachable, not because it is public, and it may change in any release."
+        ]
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "important",
+      "title": "Documenting a name promises it",
+      "body": "A name that a page of this site, a README or a starter uses is in the <strong>api</strong> tier, whatever its author intended. That errs on the side of promising more, which is the cheap side to be wrong on. A name moving between tiers is a reviewed line, because the check that compares the build with the committed list fails when a name appears, disappears or changes tier."
+    },
+    {
+      "type": "h2",
+      "id": "how-semver-applies",
+      "text": "How semver applies"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>Before 0.9.0</strong>, every release was a patch release and could fix behavior, and the API could still change.",
+        "<strong>0.9.0 is cut by hand, once.</strong> All packages are released together under one number, so a break in one versions all of them. The freeze release is a decision, not the arithmetic of a changeset, and every break that is going to happen is made before it and listed in the migration guide.",
+        "<strong>From 0.9.0 to 1.0</strong>, the surface stops moving. Only bug fixes, corrections that make behavior match the documentation or the types, and the removal of things already marked <code>@deprecated</code> are allowed.",
+        "<strong>From 1.0</strong>, Semantic Versioning applies to every api name and to everything listed above."
+      ]
+    },
+    {
+      "type": "table",
+      "head": [
+        "Kind of change",
+        "Release"
+      ],
+      "rows": [
+        [
+          "Removing or renaming a public name, key, option, command or flag",
+          "major"
+        ],
+        [
+          "Narrowing what an option or parameter accepts, or adding a required one",
+          "major"
+        ],
+        [
+          "Adding a required member to an interface a third party implements",
+          "major"
+        ],
+        [
+          "Changing a documented default, or a documented exit status",
+          "major"
+        ],
+        [
+          "Raising the minimum supported runtime",
+          "major"
+        ],
+        [
+          "Adding an export, an optional option, an optional member, a key, a module",
+          "minor"
+        ],
+        [
+          "Making behavior match what the documentation or the types already say",
+          "patch"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A fix is not a break, even when someone relied on the bug: the changeset says what changed, and says plainly when the change is visible. When a package re-exports names of a dependency, such as the CASL essentials in <code>@stone-js/authz</code>, the name is ours and its behavior and its semver are the library's."
+    },
+    {
+      "type": "h2",
+      "id": "deprecation",
+      "text": "Deprecation"
+    },
+    {
+      "type": "list",
+      "items": [
+        "A name that is going away carries a <code>@deprecated</code> tag that names its replacement and the version that deprecated it. The tag reaches the declarations, so editors show it. A deprecation without a named replacement is a removal.",
+        "It keeps working, unchanged, for at least one minor release, and is never removed in the release that deprecates it.",
+        "Its removal is listed in the release notes and in the migration guide, as one sentence: before, after."
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "what-is-not-public",
+      "text": "What is not public"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Deep imports into <code>dist</code> or <code>src</code>. Only the entry points and the subpaths a package declares are public.",
+        "Everything in the internal tier.",
+        "Code generated into <code>.stone/</code>.",
+        "The text of error messages and log output, and the level an event is logged at.",
+        "The example applications and the inside of the starters, which are templates you copy."
+      ]
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "API reference",
+          "path": "/docs/reference/api"
+        },
+        {
+          "title": "Configuration reference",
+          "path": "/docs/reference/config"
+        },
+        {
+          "title": "Glossary",
+          "path": "/docs/reference/glossary"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The full text, the list of every exported name with its tier, the answer to each entry of the first pilot's feedback and the 0.9.0 migration guide live in the repository: <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/STABILITY.md\">STABILITY.md</a>, <a href=\"https://github.com/stone-foundation/stone-js-framework/tree/main/api\">api/</a>, <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/PILOT-FEEDBACK.md\">PILOT-FEEDBACK.md</a> and <a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/MIGRATION-0.9.md\">MIGRATION-0.9.md</a>."
+    }
+  ]
+}

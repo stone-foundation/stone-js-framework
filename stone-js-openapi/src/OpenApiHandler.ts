@@ -10,10 +10,24 @@ import { OpenApiDocument, OpenApiInfo, OpenApiRoute } from './declarations'
 export interface OpenApiServeOptions {
   /** Document metadata (title, version, description). */
   info?: OpenApiInfo
-  /** Where the JSON document is served (default `/openapi.json`). */
-  specPath?: string
-  /** Where the explorer is served (default `/docs`). Set to `false` to serve only the JSON. */
-  docsPath?: string | false
+  /**
+   * Where the contract is served, and how the routes that serve it are protected.
+   *
+   * A string is the path of the JSON document. An object names the two routes: `json` for the document
+   * (default `/openapi.json`) and `docs` for the explorer (default `/docs`). Each is a path, `false` to
+   * not serve that one (`docs: false` serves the machine-readable contract alone, which is what you want
+   * when the explorer is hosted elsewhere), or an object: its `path`, and whatever else a route takes
+   * (`auth`, `authz`, `rateLimit`, `middleware`), so the route is protected like any other and by no
+   * option of this module's own.
+   *
+   * Public by default, because the specification of an API is what its clients are written from. Say
+   * otherwise here:
+   *
+   * ```ts
+   * blueprint.set('stone.openapi.route', { json: { auth: true }, docs: { auth: true } })
+   * ```
+   */
+  route?: string | OpenApiRouteOptions
   /**
    * Routes to describe by hand.
    *
@@ -39,6 +53,59 @@ export interface OpenApiServeOptions {
   swaggerUi?: SwaggerUiOptions
   /** Server URLs to advertise. Omitted, the URL of the request that asked is used. */
   servers?: Array<{ url: string, description?: string }>
+}
+
+/**
+ * One of the two routes of the contract: a path, `false` to leave it out, or a path with the options
+ * any route takes.
+ */
+export type OpenApiRouteSetting = string | false | ({ path?: string } & Record<string, unknown>)
+
+/**
+ * The two routes of the contract (`stone.openapi.route`, in its object form).
+ */
+export interface OpenApiRouteOptions {
+  /** The JSON document. Defaults to `/openapi.json`. */
+  json?: OpenApiRouteSetting
+  /** The explorer. Defaults to `/docs`. */
+  docs?: OpenApiRouteSetting
+}
+
+/**
+ * A route of the contract, as it is registered: its path and what else its definition carries.
+ */
+export interface ContractRoute {
+  path: string
+  options: Record<string, unknown>
+}
+
+/**
+ * Read `stone.openapi.route` into the routes to register.
+ *
+ * @param route - The `stone.openapi.route` value.
+ * @returns The document route and the explorer route, each absent when it was set to `false`.
+ */
+export function resolveContractRoutes (route: OpenApiServeOptions['route']): { json?: ContractRoute, docs?: ContractRoute } {
+  const { json, docs }: OpenApiRouteOptions = typeof route === 'string' ? { json: route } : route ?? {}
+
+  return { json: settle(json, DEFAULT_SPEC_PATH), docs: settle(docs, DEFAULT_DOCS_PATH) }
+}
+
+/**
+ * One route setting, with its default.
+ *
+ * @param setting - What the application wrote for the route.
+ * @param fallback - The default path.
+ * @returns The route, or `undefined` when it is turned off.
+ */
+function settle (setting: OpenApiRouteSetting | undefined, fallback: string): ContractRoute | undefined {
+  if (setting === false) { return undefined }
+  if (setting === undefined) { return { path: fallback, options: {} } }
+  if (typeof setting === 'string') { return { path: setting, options: {} } }
+
+  const { path, ...options } = setting
+
+  return { path: path ?? fallback, options }
 }
 
 /**
@@ -126,7 +193,7 @@ export class OpenApiHandler {
    *
    * Not the same thing as where it was declared. A router carrying a prefix serves `/openapi.json` at
    * `/v1/openapi.json`, and the explorer printed the declared path, so the page asked for a URL that
-   * answered 404. Writing the prefix into `specPath` did not help either: the router applied its own
+   * answered 404. Writing the prefix into the path did not help either: the router applied its own
    * on top, and the document moved to `/v1/v1/openapi.json`.
    *
    * So the router is asked, by the name the route was registered under. A declared `swaggerUi.specUrl`
@@ -149,7 +216,7 @@ export class OpenApiHandler {
       // failed long before the explorer did.
     }
 
-    return options.specPath ?? DEFAULT_SPEC_PATH
+    return resolveContractRoutes(options.route).json?.path ?? DEFAULT_SPEC_PATH
   }
 
   /**

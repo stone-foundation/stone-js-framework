@@ -5,7 +5,7 @@
   "description": "The Stone.js website and documentation. Built with Stone.js itself (use-react, SSG): the site is the proof.",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "sync:version": "node scripts/sync-version.mjs",
@@ -13,8 +13,10 @@
     "build:feed": "node scripts/build-feed.mjs",
     "build:markdown": "node scripts/build-markdown.mjs",
     "build:404": "node scripts/build-404.mjs",
+    "prune:server": "node scripts/prune-server-bundle.mjs",
+    "verify:artifact": "node scripts/verify-artifact.mjs",
     "dev": "pnpm sync:version && stone dev",
-    "build": "pnpm sync:version && stone build --ssg && pnpm build:404 && pnpm build:api && pnpm build:feed && pnpm build:markdown",
+    "build": "pnpm sync:version && stone build --ssg && pnpm prune:server && pnpm build:404 && pnpm build:api && pnpm build:feed && pnpm build:markdown",
     "build:app": "pnpm sync:version && stone build",
     "api": "pnpm sync:version && pnpm build:api",
     "preview": "pnpm sync:version && stone preview",

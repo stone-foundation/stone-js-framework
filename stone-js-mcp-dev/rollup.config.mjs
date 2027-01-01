@@ -17,10 +17,15 @@ export default createRollupConfig({
     // `src/assistants` is the machinery behind `stone mcp --init <assistant>`: the command bundles
     // it, and nothing else is meant to call it, so it is neither an entry nor on the barrel.
     {
-      input: ['src/**/*.ts', '!src/cli.ts', '!src/assistants/**'],
+      input: ['src/**/*.ts', '!src/cli.ts', '!src/assistants/**', '!src/browser/**/*'],
       file: 'dist/index.js',
-      barrel: { exclude: ['cli', 'assistants/'] }
+      barrel: { exclude: ['cli', 'assistants/', 'browser/'] }
     },
+    // The browser entry (`browser` condition of `.`): inert stand-ins for the few names an application's
+    // own modules can reach, so no Node code of this package enters a page. It is its own build and its
+    // own input on purpose. Excluding files from the input of the Node build does not keep them out of a
+    // bundle: Rollup follows the imports, so a stub that imported a Node file would carry it along.
+    { input: ['src/browser/**/*.ts'], file: 'dist/browser.js' },
     // The build-time CLI plugin (`./cli`): it participates in the build, so it never belongs to the
     // runtime bundle an application ships.
     // `multiEntry: false` because auto-discovery reads this bundle's DEFAULT export, and
