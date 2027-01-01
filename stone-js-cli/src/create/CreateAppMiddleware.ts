@@ -210,9 +210,15 @@ function toPackageName (projectName: string, destDir: string): string | undefine
   const name = basename(destDir)
     .toLowerCase()
     .replace(/[^a-z0-9-._~]+/g, '-')
-    .replace(/^[._-]+|-+$/g, '')
 
-  return name.length > 0 ? name : undefined
+  // Leading dots, underscores and dashes, and trailing dashes, are not part of a package name. Two
+  // scans rather than `/-+$/`, which a long run of dashes followed by another character makes quadratic.
+  let start = 0
+  let end = name.length
+  while (start < end && '._-'.includes(name[start])) { start++ }
+  while (end > start && name[end - 1] === '-') { end-- }
+
+  return end > start ? name.slice(start, end) : undefined
 }
 
 /**

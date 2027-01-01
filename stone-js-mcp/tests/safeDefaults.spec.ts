@@ -206,6 +206,16 @@ describe('a page on another origin cannot call the endpoint', () => {
     expect((await send(ping, { origin: 'http://app.example' })).statusCode).toBe(403)
   })
 
+  it('compares a very long run of slashes after an origin as fast as a short one', async () => {
+    const send = await boot({ allowedOrigins: 'https://app.example' })
+    const startedAt = Date.now()
+
+    const response = await send(ping, { origin: `https://app.example${'/'.repeat(200_000)}x` })
+
+    expect(response.statusCode).toBe(403)
+    expect(Date.now() - startedAt).toBeLessThan(1000)
+  })
+
   it('accepts one origin written as a string', async () => {
     const send = await boot({ allowedOrigins: 'https://app.example' })
 

@@ -501,8 +501,9 @@ export class Kernel<
    */
   private async validateAndResolveResponse (
     returnedValue: unknown,
-    scope: EventScope = { routedErrors: new Set(), resolvedResponses: new WeakSet() }
+    scope?: EventScope
   ): Promise<OutgoingResponseType> {
+    const reached: EventScope = scope ?? { routedErrors: new Set(), resolvedResponses: new WeakSet() }
     const resolver = this.blueprint.get<ResponseResolver<OutgoingResponseType>>('stone.kernel.responseResolver')
     // What the resolver answers is what the platform wants: it is remembered, so the end of the
     // pipeline does not translate it a second time (the default resolver answers with the base
@@ -511,7 +512,7 @@ export class Kernel<
       ? resolver
       : async (options: ResponseResolverOptions): Promise<OutgoingResponseType> => {
         const resolved = await resolver(options)
-        scope.resolvedResponses.add(resolved)
+        reached.resolvedResponses.add(resolved)
         return resolved
       }
 
@@ -547,7 +548,7 @@ export class Kernel<
     // to an adapter fails where it writes, with an error about a chunk that names nothing. Its options
     // go through the platform's resolver instead, which is the same translation a bare value gets.
     // A platform subclass is already what the adapter wants and passes through untouched.
-    if (returnedValue.constructor === OutgoingResponse && !scope.resolvedResponses.has(returnedValue) && !isEmpty(responseResolver)) {
+    if (returnedValue.constructor === OutgoingResponse && !reached.resolvedResponses.has(returnedValue) && !isEmpty(responseResolver)) {
       const options: ResponseResolverOptions = {
         content: returnedValue.content,
         statusCode: returnedValue.statusCode,

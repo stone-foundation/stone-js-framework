@@ -41,7 +41,11 @@ function asText (value: unknown): string | undefined {
  * @returns The comparable form.
  */
 function normalizeOrigin (origin: string): string {
-  return String(origin).trim().toLowerCase().replace(/\/+$/, '')
+  const text = String(origin).trim().toLowerCase()
+  let end = text.length
+  // A scan, not `/\/+$/`: a long run of slashes followed by another character makes that quadratic.
+  while (end > 0 && text[end - 1] === '/') { end-- }
+  return text.slice(0, end)
 }
 
 /**

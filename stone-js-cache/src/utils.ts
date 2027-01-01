@@ -94,6 +94,17 @@ export function resolveDecoratorKey (key: CacheKeyOption | undefined, self: any,
 }
 
 /**
+ * The order the keys of an object are written in: by UTF-16 code unit, as `sort()` does by default,
+ * said out loud. It is not `localeCompare`: a key must come out the same on every machine, and the
+ * order of a locale is not.
+ *
+ * @param a - A key.
+ * @param b - Another key.
+ * @returns A negative number when `a` comes first, a positive one when `b` does, 0 when they are equal.
+ */
+const byCodeUnits = (a: string, b: string): number => Number(a > b) - Number(a < b)
+
+/**
  * A text for a value that is the same for equal values and different for different ones.
  *
  * Every form starts with its own token and strings are always quoted, so no value can be written to
@@ -138,7 +149,7 @@ function canonical (value: unknown, ancestors: object[]): string {
   const custom = (value as { toJSON?: unknown }).toJSON
   if (typeof custom === 'function') { return `${name}(${canonical(custom.call(value), inside)})` }
 
-  const fields = Object.keys(value as object).sort().map((key) => {
+  const fields = Object.keys(value as object).sort(byCodeUnits).map((key) => {
     return `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key], inside)}`
   })
 
@@ -187,15 +198,15 @@ function sha256 (text: string): string {
     for (let i = 16; i < 64; i++) {
       const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3)
       const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10)
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0
     }
 
     let [a, b, c, d, e, f, g, h] = state
     for (let i = 0; i < 64; i++) {
-      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + SHA256_K[i] + w[i]) | 0
-      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0
-      h = g; g = f; f = e; e = (d + t1) | 0
-      d = c; c = b; b = a; a = (t1 + t2) | 0
+      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + SHA256_K[i] + w[i]) >>> 0
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0
+      h = g; g = f; f = e; e = (d + t1) >>> 0
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0
     }
 
     state[0] += a; state[1] += b; state[2] += c; state[3] += d

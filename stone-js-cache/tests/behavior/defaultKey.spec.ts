@@ -71,6 +71,13 @@ describe('the key derived from a method call', () => {
     expect(defaultKey('S.m', [[1, 2]])).not.toBe(defaultKey('S.m', [[2, 1]]))
   })
 
+  it('writes the properties in UTF-16 code unit order, which no locale changes', () => {
+    // Capitals first, then lower case, then what is beyond ASCII: not the order `localeCompare` gives.
+    const key = defaultKey('S.m', [{ b: 1, 'é': 4, a: 3, A: 2 }])
+
+    expect(key).toBe(`S.m:${digest('[{"A":2,"a":3,"b":1,"é":4}]')}`)
+  })
+
   it('does not fold different circular or bigint-bearing arguments together', () => {
     const a: any = { name: 'a' }; a.self = a
     const b: any = { name: 'b' }; b.self = b
