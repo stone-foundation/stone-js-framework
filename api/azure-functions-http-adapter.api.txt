@@ -1,6 +1,5 @@
 [api]      class     AzureFunctionsHttpAdapterError
 [api]      class     RawResponseWrapper
-[api]      class     ServerResponseMiddleware
 [api]      const     AzureFunctionsHttp
 [api]      const     azureFunctionsHttpAdapterBlueprint
 [api]      interface AzureFunctionsHttpAdapterBlueprint
@@ -8,14 +7,12 @@
 [api]      interface AzureFunctionsHttpAdapterEntryConfig
 [api]      interface AzureFunctionsHttpOptions
 [api]      interface AzureFunctionsHttpRawResponseOptions
-[spi]      interface AzureHttpRequest
 [spi]      interface AzureHttpResponseInit
-[spi]      type      AzureFunctionsHttpAdapterContext
-[spi]      type      AzureFunctionsHttpAdapterResponseBuilder
 [spi]      type      AzureFunctionsHttpExecutionContext
 [internal] class     AzureFunctionsHttpAdapter
 [internal] class     AzureFunctionsHttpErrorHandler
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] const     AZURE_FUNCTIONS_HTTP_PLATFORM
 [internal] const     azureFunctionsHttpAdapterResolver
 [internal] const     IP_HEADERS
@@ -23,4 +20,7 @@
 [internal] const     MetaIncomingEventMiddleware
 [internal] const     MetaServerResponseMiddleware
 [internal] const     SetAzureFunctionsHttpResponseResolverMiddleware
+[internal] interface AzureHttpRequest
+[internal] type      AzureFunctionsHttpAdapterContext
+[internal] type      AzureFunctionsHttpAdapterResponseBuilder
 [internal] type      AzureFunctionsHttpEventHandlerFunction

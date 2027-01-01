@@ -39,7 +39,6 @@
 [api]      function  renderWithTransition
 [api]      function  runServerLoader
 [api]      function  setupScrollRestoration
-[api]      function  useBlueprint
 [api]      function  useConfig
 [api]      function  useContainer
 [api]      function  useData
@@ -197,6 +196,7 @@
 [internal] function  setUseReactAdapterErrorHandler
 [internal] function  SetUseReactEventHandlerMiddleware
 [internal] function  snapshotResponse
+[internal] function  useBlueprint
 [internal] function  useEventEmitter
 [internal] function  useRawEvent
 [internal] function  useRuntime

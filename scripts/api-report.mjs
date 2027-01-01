@@ -51,6 +51,7 @@
  *   - the JSON pages of the site: the identifiers inside `<code>` elements;
  *   - and a name written as one plain lowercase word (`adapters`, `hash`, `only`) is a common
  *     English or JavaScript word, so it counts only when it is imported from a `@stone-js/*` package.
+ * A `CHANGELOG.md` is never read: it lists every name a release touched, which cites nothing.
  * The corpus is `stone-js-website/{content,app}`, the README of every package and the root README,
  * `stone-js-starters`, `stone-js-blog-starters` and `stone-js-lab`. A name is matched by its text, not
  * by the package it came from: a documented `Page` promotes every `Page`. That errs on the side of
@@ -179,6 +180,10 @@ function readCorpus (files) {
   const imported = new Set()
 
   for (const file of files) {
+    // A changelog lists every name a release touched, including the ones it removed: it is written
+    // by the release, not by someone explaining what to use, so it promotes nothing.
+    if (/(?:^|\/)CHANGELOG\.md$/.test(file)) { continue }
+
     const inCorpus = CORPUS_ROOTS.some((root) => file.startsWith(`${root}/`))
     const isReadme = /^(?:stone-js[^/]*\/)?README\.md$/.test(file)
 

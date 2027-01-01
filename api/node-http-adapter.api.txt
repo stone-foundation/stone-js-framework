@@ -1,7 +1,6 @@
 [api]      class     BodyEventMiddleware
 [api]      class     FilesEventMiddleware
 [api]      class     NodeHttpAdapterError
-[api]      class     ServerResponseMiddleware
 [api]      const     MetaBodyEventMiddleware
 [api]      const     MetaFilesEventMiddleware
 [api]      const     NODE_HTTP_PLATFORM
@@ -24,6 +23,7 @@
 [internal] class     IncomingEventMiddleware
 [internal] class     NodeHttpAdapter
 [internal] class     NodeHttpErrorHandler
+[internal] class     ServerResponseMiddleware
 [internal] const     metaAdapterBlueprintMiddleware
 [internal] const     MetaIncomingEventMiddleware
 [internal] const     MetaServerResponseMiddleware

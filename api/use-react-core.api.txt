@@ -28,7 +28,6 @@
 [api]      function  executeHooks
 [api]      function  isViewProvider
 [api]      function  runServerLoader
-[api]      function  useBlueprint
 [api]      function  useConfig
 [api]      function  useContainer
 [api]      function  useData
@@ -149,6 +148,7 @@
 [internal] function  applyStyle
 [internal] function  executeHandler
 [internal] function  isServerLoader
+[internal] function  useBlueprint
 [internal] function  useEventEmitter
 [internal] function  useRawEvent
 [internal] interface AdapterPageLayoutRenderContext

@@ -1,7 +1,6 @@
 [api]      class     BodyEventMiddleware
 [api]      class     FilesEventMiddleware
 [api]      class     GcpCloudFunctionsHttpAdapterError
-[api]      class     ServerResponseMiddleware
 [api]      const     GcpCloudFunctionsHttp
 [api]      const     gcpCloudFunctionsHttpAdapterBlueprint
 [api]      const     MetaBodyEventMiddleware
@@ -19,6 +18,7 @@
 [internal] class     GcpCloudFunctionsHttpAdapter
 [internal] class     GcpCloudFunctionsHttpErrorHandler
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] const     GCP_CLOUD_FUNCTIONS_HTTP_PLATFORM
 [internal] const     gcpCloudFunctionsHttpAdapterResolver
 [internal] const     metaAdapterBlueprintMiddleware

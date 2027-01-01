@@ -35,7 +35,6 @@
 [api]      function  onPreparingResponse
 [api]      function  runServerLoader
 [api]      function  StoneNativeApp
-[api]      function  useBlueprint
 [api]      function  useConfig
 [api]      function  useContainer
 [api]      function  useData
@@ -184,6 +183,7 @@
 [internal] function  preparePage
 [internal] function  preparePageParts
 [internal] function  SetUseReactEventHandlerMiddleware
+[internal] function  useBlueprint
 [internal] function  useEventEmitter
 [internal] function  useRawEvent
 [internal] function  useRuntime

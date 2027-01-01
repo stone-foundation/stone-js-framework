@@ -1,6 +1,5 @@
 [api]      class     FetchAdapterError
 [api]      class     RawResponseWrapper
-[api]      class     ServerResponseMiddleware
 [api]      const     Fetch
 [api]      const     FETCH_PLATFORM
 [api]      const     fetchAdapterBlueprint
@@ -9,16 +8,17 @@
 [api]      interface FetchAdapterEntryConfig
 [api]      interface FetchOptions
 [api]      interface FetchRawResponseOptions
-[spi]      type      FetchAdapterContext
-[spi]      type      FetchAdapterResponseBuilder
 [spi]      type      FetchExecutionContext
 [internal] class     FetchAdapter
 [internal] class     FetchErrorHandler
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] const     fetchAdapterResolver
 [internal] const     IP_HEADERS
 [internal] const     metaAdapterBlueprintMiddleware
 [internal] const     MetaIncomingEventMiddleware
 [internal] const     MetaServerResponseMiddleware
 [internal] const     SetFetchResponseResolverMiddleware
+[internal] type      FetchAdapterContext
+[internal] type      FetchAdapterResponseBuilder
 [internal] type      FetchEventHandlerFunction

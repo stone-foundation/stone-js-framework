@@ -56,6 +56,7 @@ export declare class BrokenError extends Error {}
 export declare class UsedByBeta {}
 export declare class OnlyInTests {}
 export declare class Plain {}
+export declare class OnlyInChangelog {}
 export declare const Deco: () => ClassDecorator
 export declare const adapters: string[]
 export declare const hash: (value: string) => string
@@ -92,6 +93,8 @@ describe('api-report', () => {
     put('stone-js-website/content/docs/snippets/x.txt', "=== c01 ===\nimport { Documented, hash, documentedHelper } from '@stone-js/alpha'\n")
     put('stone-js-alpha/README.md', 'A Service is a word here.\n\nThe Service class and the adapters list are described in prose only.\n\n```ts\nconst use = `Promised`\n```\n')
     put('stone-js-starters/one/app.ts', 'export const adapters = 1\n')
+    // A changelog names everything a release touched, and cites nothing: it is outside the corpus.
+    put('stone-js-starters/CHANGELOG.md', '- fix: `OnlyInChangelog`\n')
     // The TypeDoc output of a package is tracked and cites everything, and is outside the corpus.
     put('stone-js-alpha/docs/api.ts', "import { Unrelated } from '@stone-js/alpha'\n")
 
@@ -121,6 +124,7 @@ describe('api-report', () => {
     assert.equal(alpha.Promised, 'api', 'cited in a code span of a README')
     assert.equal(alpha.Service, 'internal', 'a word in a sentence of a README is not a citation')
     assert.equal(alpha.Unrelated, 'internal', 'the TypeDoc output of a package is not read')
+    assert.equal(alpha.OnlyInChangelog, 'internal', 'a changelog lists what changed, it does not cite what to use')
   })
 
   it('counts a plain lowercase word only when it is imported from a @stone-js package', () => {

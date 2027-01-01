@@ -1,6 +1,5 @@
 [api]      class     BodyEventMiddleware
 [api]      class     FilesEventMiddleware
-[api]      class     ServerResponseMiddleware
 [api]      class     TencentScfHttpAdapterError
 [api]      const     MetaBodyEventMiddleware
 [api]      const     MetaFilesEventMiddleware
@@ -19,6 +18,7 @@
 [spi]      type      TencentScfContext
 [spi]      type      TencentScfHttpAdapterResponseBuilder
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] class     TencentScfHttpAdapter
 [internal] class     TencentScfHttpErrorHandler
 [internal] const     metaAdapterBlueprintMiddleware

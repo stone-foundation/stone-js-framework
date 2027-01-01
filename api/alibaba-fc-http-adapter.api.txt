@@ -1,6 +1,5 @@
 [api]      class     AlibabaFcHttpAdapterError
 [api]      class     RawResponseWrapper
-[api]      class     ServerResponseMiddleware
 [api]      const     AlibabaFcHttp
 [api]      const     alibabaFcHttpAdapterBlueprint
 [api]      interface AlibabaFcHttpAdapterBlueprint
@@ -8,14 +7,12 @@
 [api]      interface AlibabaFcHttpAdapterEntryConfig
 [api]      interface AlibabaFcHttpOptions
 [api]      interface AlibabaFcHttpRawResponseOptions
-[spi]      interface AlibabaFcHttpAdapterContext
-[spi]      interface AlibabaFcHttpRequest
 [spi]      interface AlibabaFcHttpResponse
-[spi]      type      AlibabaFcHttpAdapterResponseBuilder
 [spi]      type      AlibabaFcHttpExecutionContext
 [internal] class     AlibabaFcHttpAdapter
 [internal] class     AlibabaFcHttpErrorHandler
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] const     ALIBABA_FC_HTTP_PLATFORM
 [internal] const     alibabaFcHttpAdapterResolver
 [internal] const     metaAdapterBlueprintMiddleware
@@ -27,5 +24,8 @@
 [internal] function  readRawBody
 [internal] function  resolveIp
 [internal] function  resolveUrl
+[internal] interface AlibabaFcHttpAdapterContext
+[internal] interface AlibabaFcHttpRequest
+[internal] type      AlibabaFcHttpAdapterResponseBuilder
 [internal] type      AlibabaFcHttpEventHandlerFunction
 [internal] type      NormalizedRequest

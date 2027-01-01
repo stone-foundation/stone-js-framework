@@ -27,7 +27,8 @@ export async function buildSite (version) {
       for (const source of SOURCES) fs.cpSync(path.join(SOURCE, source), path.join(copy, source), { recursive: true })
       fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(copy, 'node_modules'), 'dir')
       if (version !== undefined) fs.writeFileSync(path.join(copy, 'app/version.ts'), `export const APP_VERSION = '${version}'\n`)
-      await run(path.join(copy, 'node_modules/.bin/stone'), ['build', '--ssg'], { cwd: copy, maxBuffer: 64 * 1024 * 1024 })
+      // The real binary, not the one seen through the copy: pnpm writes shims that find the CLI relative to their own location.
+      await run(path.join(ROOT, 'node_modules/.bin/stone'), ['build', '--ssg'], { cwd: copy, maxBuffer: 64 * 1024 * 1024 })
       const dist = path.join(copy, 'dist')
       return { copy, dist, html: (file) => fs.readFileSync(path.join(dist, file), 'utf8') }
     })())

@@ -4,7 +4,6 @@
 [api]      class     CookieCollection
 [api]      class     CookieError
 [api]      class     ForbiddenError
-[api]      class     HandleCorsMiddleware
 [api]      class     HttpError
 [api]      class     IncomingHttpEvent
 [api]      class     InternalServerError
@@ -20,7 +19,6 @@
 [api]      const     Cors
 [api]      const     corsBlueprint
 [api]      const     DELETE
-[api]      const     EnsureCorsHeadersHook
 [api]      const     fileHttpResponse
 [api]      const     FileHttpResponse
 [api]      const     forbiddenHttpResponse
@@ -101,7 +99,6 @@
 [spi]      interface NormalizedWebRequest
 [spi]      interface RefusalNotice
 [spi]      interface WebRequestLike
-[spi]      type      AdapterContextType
 [spi]      type      HeadersType
 [spi]      type      HttpMethod
 [spi]      type      NegotiationResult
@@ -109,12 +106,14 @@
 [spi]      type      StreamContent
 [spi]      type      UploadLimitName
 [internal] class     CompressionMiddleware
+[internal] class     HandleCorsMiddleware
 [internal] class     HttpErrorHandler
 [internal] class     JsonpResponse
 [internal] class     RouteResponseMiddleware
 [internal] const     createHttpResponse
 [internal] const     DEFAULT_IP_HEADERS
 [internal] const     emptyHttpResponse
+[internal] const     EnsureCorsHeadersHook
 [internal] const     htmlHttpResponse
 [internal] const     HTTP_ACCEPTED
 [internal] const     HTTP_ALREADY_REPORTED
@@ -198,5 +197,6 @@
 [internal] function  readRawBody
 [internal] interface DeclaredResponse
 [internal] interface HttpErrorBody
+[internal] type      AdapterContextType
 [internal] type      DeclaredResponseType
 [internal] type      IIncomingHttpEvent

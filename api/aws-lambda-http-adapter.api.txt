@@ -1,7 +1,6 @@
 [api]      class     AwsLambdaHttpAdapterError
 [api]      class     BodyEventMiddleware
 [api]      class     FilesEventMiddleware
-[api]      class     ServerResponseMiddleware
 [api]      const     AWS_LAMBDA_HTTP_PLATFORM
 [api]      const     AwsLambdaHttp
 [api]      const     awsLambdaHttpAdapterBlueprint
@@ -22,6 +21,7 @@
 [internal] class     AwsLambdaHttpAdapter
 [internal] class     AwsLambdaHttpErrorHandler
 [internal] class     IncomingEventMiddleware
+[internal] class     ServerResponseMiddleware
 [internal] const     awsLambdaHttpAdapterResolver
 [internal] const     metaAdapterBlueprintMiddleware
 [internal] const     MetaIncomingEventMiddleware
