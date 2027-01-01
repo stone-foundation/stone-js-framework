@@ -6,6 +6,10 @@ This release freezes the public API. Until 1.0.0, only bug fixes, security fixes
 
 ### Patch Changes
 
+- fix(cli): `stone init` no longer reports a failure for a project it created
+
+  The last step runs `git init`, `git add` and the first commit. On a machine where git has no identity to sign with (a new laptop, a container, a CI runner), that commit is refused, and the command ended with status 1 after the whole project was on disk. The project is now kept, the command ends with 0, and a warning says why the first commit is missing and how to make it.
+
 - b42d056: fix(cli): `stone build` evaluates a lazily imported package before the application boots
 
   The server artefact is one file, so a lazy `import('ws')` is inlined. Rollup places the inlined code after the entry, and the generated `server.mjs` awaits the application at the top level (`await stoneApp(...).run()`). An adapter or a driver that loads its package while the application boots (`ws` for `@stone-js/node-ws-adapter`, `ioredis` for the Redis drivers) therefore imported a module that had not been evaluated yet, and the application died with `TypeError: WebSocketServer is not a constructor` or `IORedis is not a constructor`. The only way out was to list the package in `rollup.bundle.external`.

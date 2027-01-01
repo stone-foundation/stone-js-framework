@@ -293,6 +293,7 @@ describe('FinalizeMiddleware', () => {
     mockContext.commandOutput.breakLine = vi.fn()
     mockContext.commandOutput.succeed = vi.fn()
     mockContext.commandOutput.show = vi.fn()
+    mockContext.commandOutput.warn = vi.fn()
 
     mockContext.blueprint.get.mockReturnValue({
       packageJson: { name: 'my-app' },
@@ -301,6 +302,36 @@ describe('FinalizeMiddleware', () => {
       packageManager: 'npm',
       initGit: true
     })
+  })
+
+  it('still finishes, with a warning, when git cannot make the first commit', async () => {
+    const mockGit = {
+      init: vi.fn().mockResolvedValue(undefined),
+      add: vi.fn().mockResolvedValue(undefined),
+      commit: vi.fn().mockRejectedValue(new Error('Author identity unknown\n\n*** Please tell me who you are.'))
+    }
+
+    vi.mocked(simpleGit).mockReturnValue(mockGit as any)
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(mockContext.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('(Author identity unknown)'))
+    expect(mockContext.commandOutput.succeed).toHaveBeenCalledWith('Successfully created Stone\'s project "my-app"')
+    expect(next).toHaveBeenCalledWith(mockContext)
+  })
+
+  it('names a commit failure that is not an Error too', async () => {
+    const mockGit = {
+      init: vi.fn().mockResolvedValue(undefined),
+      add: vi.fn().mockResolvedValue(undefined),
+      commit: vi.fn().mockRejectedValue('denied')
+    }
+
+    vi.mocked(simpleGit).mockReturnValue(mockGit as any)
+
+    await FinalizeMiddleware(mockContext, next)
+
+    expect(mockContext.commandOutput.warn).toHaveBeenCalledWith(expect.stringContaining('(denied)'))
   })
 
   it('writes package.json and initializes git repo if requested', async () => {

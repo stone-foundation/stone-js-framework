@@ -248,7 +248,18 @@ export const FinalizeMiddleware = async (
     const git = simpleGit(destDir)
     await git.init()
     await git.add('.')
-    await git.commit('Initial commit')
+
+    // The project is complete here. A machine with no git identity (a new laptop, a container, a CI
+    // runner) cannot commit, and that is no reason to report a failure for a project that was created.
+    await git.commit('Initial commit').catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message.split('\n')[0] : String(error)
+
+      context.commandOutput.warn(
+        `The project is created, but git could not make its first commit (${reason}). ` +
+        'If git has no identity on this machine, set one with `git config --global user.name "Your Name"` ' +
+        'and `git config --global user.email "you@example.com"`, then run `git commit -m "Initial commit"` in the project.'
+      )
+    })
   }
 
   context.commandOutput.breakLine(1)

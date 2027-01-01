@@ -45,17 +45,26 @@ const standInPackageManager = (): string => {
   return bin
 }
 
-const init = async (name: string): Promise<{ output: string, manifest: Record<string, unknown>, code: number | null }> => {
+/**
+ * A home directory for git, with or without an identity in it. git is run by simple-git, which removes
+ * every `GIT_*` variable from the environment it hands to git (`GIT_AUTHOR_NAME` included), so an identity
+ * can only reach it through a config file. `useConfigOnly` turns off the guess git makes from the user
+ * name of the machine, which is what lets a laptop commit and a CI runner not.
+ */
+const gitHome = (identity: boolean): string => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'stone-cli-home-'))
+  put(home, '.gitconfig', `[user]\n\tuseConfigOnly = true\n${identity ? '\tname = Test\n\temail = test@example.com\n' : ''}`)
+  return home
+}
+
+const init = async (name: string, identity = true): Promise<{ output: string, manifest: Record<string, unknown>, code: number | null }> => {
   const cwd = createEmptyDirectory()
   const saved = { ...process.env }
 
   process.env.PATH = `${standInPackageManager()}${path.delimiter}${process.env.PATH ?? ''}`
-  Object.assign(process.env, {
-    GIT_AUTHOR_NAME: 'Test',
-    GIT_AUTHOR_EMAIL: 'test@example.com',
-    GIT_COMMITTER_NAME: 'Test',
-    GIT_COMMITTER_EMAIL: 'test@example.com'
-  })
+  process.env.HOME = gitHome(identity)
+  process.env.XDG_CONFIG_HOME = process.env.HOME
+  process.env.GIT_CONFIG_NOSYSTEM = '1'
 
   try {
     const outcome = await runCli(cwd, ['init', name, '--yes', '--from', starterPack(), '--starter', 'acme-starter'])
@@ -74,6 +83,15 @@ describe('stone init, the name of the project it creates', () => {
 
     expect(code, output).toBe(0)
     expect(manifest.name).toBe('my-shop')
+  })
+
+  it('creates the project, and says so, when git has no identity to make the first commit with', async () => {
+    const { manifest, output, code } = await init('my-shop', false)
+
+    expect(code, output).toBe(0)
+    expect(manifest.name).toBe('my-shop')
+    expect(output).toContain('git could not make its first commit')
+    expect(output).toContain('Successfully created')
   })
 
   it('keeps a scoped name as it is', async () => {
