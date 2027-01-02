@@ -39,7 +39,7 @@ const KNOWN_FAILURES = new Map([
   // its own, as `stone-js-auth` does, or leaves them here. The other three are a `getBlueprint()`
   // result read as `{}` (fix: `getBlueprint<any, any>(...)`), an option a test passes that the type
   // does not declare, and a mock that does not fit the type it stands in for.
-  ['stone-js-authz', { errors: 18, reason: '5 decorator uses (10 errors, #266), `{ strict }` not declared by `AuthzDecoratorOptions` (3), a `getBlueprint()` result read as `{}` (4), a `Post` that is not a `Subject` (1)' }],
+  ['stone-js-authz', { errors: 17, reason: '5 decorator uses (10 errors, #266), `{ strict }` not declared by `AuthzDecoratorOptions` (3), a `getBlueprint()` result read as `{}` (4)' }],
   ['stone-js-rate-limit', { errors: 22, reason: '7 decorator uses (14 errors, #266), a `getBlueprint()` result read as `{}` (8)' }],
   ['stone-js-resources', { errors: 22, reason: '5 decorator uses (10 errors, #266), `getBlueprint()` results read as `{}` or `undefined` (5), `ResourceDefinition` mocks that do not fit (3), untyped `ctx` (2), `unknown` where a `BindingValue` is expected (2)' }],
   ['stone-js-validation', { errors: 18, reason: '5 decorator uses (10 errors, #266), `{ abortEarly }` not declared by `ValidationDecoratorOptions` (3), and results read as `unknown`, `undefined` or as a `SchemaInput` that has no `validate` (5). Those need a decision on the test, not a cast' }],

@@ -104,6 +104,17 @@ export const AppConfig = defineConfig({
 })
 ```
 
+A command that needs services is a factory, a `FactoryCommandHandler`: the adapter calls it with the container, and it
+reads what it needs by name, so it can destructure the bindings it uses (`isFactory: true` says it is one):
+
+```js
+import { defineCommand } from '@stone-js/node-cli-adapter'
+
+const prune = ({ tasks, commandOutput }) => () => commandOutput.info(`${tasks.list().length} tasks`)
+
+export const pruneCommand = defineCommand(prune, { name: 'tasks:prune', isFactory: true })
+```
+
 > You can also register commands using metadata decorators. See the main Stone.js documentation on [Command Handlers](https://stonejs.dev/docs/deeper/commands) for more.
 
 ## Naming

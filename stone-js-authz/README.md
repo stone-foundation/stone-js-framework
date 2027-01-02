@@ -73,6 +73,25 @@ export class PostController {
 // The same ability rules run on the backend and in the frontend (isomorphic).
 ```
 
+The ability of a caller is built by the `AbilityResolver` you set under `stone.authz.resolveAbility`: a function of
+your own user that returns an `AppAbility`.
+
+```ts
+import { Authz, defineAbility } from '@stone-js/authz'
+import { StoneApp } from '@stone-js/core'
+
+interface User { id: string, role: string }
+
+export const abilityFor = (user?: User) => defineAbility((can) => {
+  can('read', 'Post')
+  can('update', 'Post', { authorId: user?.id })
+})
+
+@Authz({ resolveAbility: abilityFor })
+@StoneApp({ name: 'my-app' })
+export class Application {}
+```
+
 ## Documentation
 
 Full documentation: **[stonejs.dev/docs/extensions/authorization](https://stonejs.dev/docs/extensions/authorization)**.
