@@ -43,7 +43,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^15.2.10",
     "ts-standard": "^12.0.2",
-    "turbo": "^2.11.17",
+    "turbo": "^2.11.18",
     "typescript": "^5.9.3"
   },
   "pnpm": {
