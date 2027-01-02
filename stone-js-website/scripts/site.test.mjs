@@ -64,7 +64,7 @@ test('the dialog says sponsorship is not open, gives the address with a subject,
   const contact = await loadComponent(path.join(ROOT, 'app/components/landing/SponsorContact.tsx'))
   try {
     const { dialog: words } = sponsors
-    const email = 'sponsoring.stonejs@stone-foundation.org'
+    const email = 'sponsors@stonejs.dev'
     const markup = renderToStaticMarkup(createElement(dialog.module.Dialog, { label: words.title, closeLabel: words.close, onClose: () => {} },
       createElement(contact.module.SponsorContact, {
         title: words.title,

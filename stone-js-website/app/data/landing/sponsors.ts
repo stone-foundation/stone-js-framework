@@ -13,7 +13,7 @@ export const WALL_SLOTS = 4
 export const WALL_AVATARS = 12
 
 /** Where a sponsor writes to, until sponsorship opens online. */
-export const SPONSOR_EMAIL = 'sponsoring.stonejs@stone-foundation.org'
+export const SPONSOR_EMAIL = 'sponsors@stonejs.dev'
 
 /** The ways to help that cost nothing, each with the destination it leads to. */
 export const HELP_WAYS: ReadonlyArray<{ id: string, href: string }> = [
