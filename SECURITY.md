@@ -22,7 +22,7 @@ Please upgrade to the latest release before reporting an issue when possible.
 **Report privately. Never open a public issue for a security problem.**
 
 - GitHub: **Security > Report a vulnerability** on this repository ([open a private report](https://github.com/stone-foundation/stone-js-framework/security/advisories/new)).
-- Email: **security.stonejs@stone-foundation.org**
+- Email: **security@stonejs.dev**
 - Subject: `Security Issue: [short description]`
 - Include: a description, reproduction steps, affected packages/versions, and (optionally) a
   suggested fix.

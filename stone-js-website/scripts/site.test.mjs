@@ -64,7 +64,7 @@ test('the dialog says sponsorship is not open, gives the address with a subject,
   const contact = await loadComponent(path.join(ROOT, 'app/components/landing/SponsorContact.tsx'))
   try {
     const { dialog: words } = sponsors
-    const email = 'sponsoring.stonejs@stone-foundation.org'
+    const email = 'sponsors@stonejs.dev'
     const markup = renderToStaticMarkup(createElement(dialog.module.Dialog, { label: words.title, closeLabel: words.close, onClose: () => {} },
       createElement(contact.module.SponsorContact, {
         title: words.title,
@@ -89,7 +89,7 @@ test('the dialog says sponsorship is not open, gives the address with a subject,
 
 test('the address and the ways to help the page uses are the ones the data holds', () => {
   const data = fs.readFileSync(path.join(ROOT, 'app/data/landing/sponsors.ts'), 'utf8')
-  assert.match(data, /SPONSOR_EMAIL = 'sponsoring\.stonejs@stone-foundation\.org'/)
+  assert.match(data, /SPONSOR_EMAIL = 'sponsors@stonejs\.dev'/)
   for (const id of Object.keys(sponsors.dialog.help.ways)) assert.ok(data.includes(`id: '${id}'`), `no destination for the way to help "${id}"`)
 })
 
