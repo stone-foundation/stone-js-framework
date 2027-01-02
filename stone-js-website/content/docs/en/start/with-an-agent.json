@@ -1,0 +1,276 @@
+{
+  "head": {
+    "title": "Start with an AI agent",
+    "description": "Start a Stone.js project with a coding assistant, in order: scaffold, give it the framework, ask for one thing and verify the result. A second path for contributors to the framework."
+  },
+  "eyebrow": "Start here",
+  "title": "Start with an AI agent",
+  "lead": "A coding assistant that has never seen Stone.js writes the Stone.js it half remembers. This page gives the order that avoids it: start from a starter, give the assistant the framework and your project, ask for one thing, and judge the result with commands instead of its own summary. Every command here is one you can type yourself.",
+  "blocks": [
+    {
+      "type": "h2",
+      "id": "two-paths",
+      "text": "Pick your path"
+    },
+    {
+      "type": "p",
+      "text": "Which one you want depends on what you are building."
+    },
+    {
+      "type": "list",
+      "items": [
+        "<strong>An application built with Stone.js.</strong> Follow <link to=\"/docs/start/with-an-agent#build-an-application\">Build an application with an agent</link>: from the scaffold to the checks that tell you the result is right.",
+        "<strong>The framework itself.</strong> Go to <link to=\"/docs/start/with-an-agent#contribute\">Contribute to the framework with an agent</link>: the repository tells your assistant how to work in it.",
+        "<strong>Nothing to install.</strong> <link to=\"/docs/start/with-an-agent#nothing-to-install\">Any assistant that can read a web page</link> can read these docs as they are."
+      ]
+    },
+    {
+      "type": "h2",
+      "id": "build-an-application",
+      "text": "Build an application with an agent"
+    },
+    {
+      "type": "p",
+      "text": "You need Node.js 22.24.0 or newer (see <link to=\"/docs/start/install\">Install &amp; create</link>) and an assistant that can edit files and run commands in your project folder. The steps are the same for every assistant, except for one flag."
+    },
+    {
+      "type": "h3",
+      "id": "scaffold",
+      "text": "1. Scaffold from a starter"
+    },
+    {
+      "type": "p",
+      "text": "Start from a starter rather than from an empty folder. A starter is a working application with its tests, and it shows the assistant the structure to keep. Its test boots the real application in memory and sends it a real event, so <code>npm test</code> is the first proof that everything works on your machine."
+    },
+    {
+      "type": "code",
+      "snippet": "c01",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "<code>-y</code> accepts the defaults. <code>basic-service-declarative</code> is written with decorators. Use <code>basic-service-imperative</code> for the <code>define*</code> helpers without decorators, or <code>basic-react-declarative</code> and <code>basic-react-imperative</code> for a React application. The other starters are on the <link to=\"/starters\">starters page</link>."
+    },
+    {
+      "type": "h3",
+      "id": "give-it-the-framework",
+      "text": "2. Give the assistant the framework"
+    },
+    {
+      "type": "p",
+      "text": "<code>@stone-js/mcp-dev</code> is a development dependency: nothing is added to <code>app/</code>. Run <code>stone mcp --init</code> with the flag of your assistant and it does three things in your project. It registers the <code>stone</code> server for the assistant, it copies the Stone.js skills, and it writes a context file with the rules of this project."
+    },
+    {
+      "type": "code",
+      "snippet": "c02",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The flags are <code>--claude</code>, <code>--cursor</code>, <code>--codex</code>, <code>--copilot</code>, <code>--gemini</code> and <code>--antigravity</code>. <code>--agents</code> writes <code>AGENTS.md</code> and <code>.agents/skills/</code>, which several assistants read, so it is the choice when yours has no flag. Flags combine. What each one writes is in the table of <link to=\"/docs/extensions/mcp#set-up-your-assistant\">Set up your assistant in one command</link>."
+    },
+    {
+      "type": "p",
+      "text": "The starter carries no <code>AGENTS.md</code> of its own. The context file is the one this command writes (<code>CLAUDE.md</code> for <code>--claude</code>, <code>AGENTS.md</code> for <code>--agents</code>). It states the project (its adapters, modules and scripts), the mistakes a model makes with Stone.js written as \"never this, always that\", and the tools of the next steps. The command owns the block between its two markers and leaves what you write outside them alone. Run it again after you upgrade <code>@stone-js/mcp-dev</code> to refresh the block and the skills, and restart your assistant session after the first run so that it finds the new files."
+    },
+    {
+      "type": "h3",
+      "id": "let-it-see-the-app",
+      "text": "3. Let it see the running application"
+    },
+    {
+      "type": "p",
+      "text": "Run the development server once, then stop it."
+    },
+    {
+      "type": "code",
+      "snippet": "c03",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The development build writes what the application resolved to <code>.stone/app-context.json</code>. Until that file exists the server answers from a console boot: <code>stone_app</code> reports the <code>node_console</code> platform and no routes, and <code>stone_check</code> answers that it could not run. Once it exists, the tools describe the application you actually run: its platform, its routes, its providers and its configuration. <code>.stone/</code> is generated, and the context file tells the assistant never to edit it."
+    },
+    {
+      "type": "h3",
+      "id": "ask-for-one-thing",
+      "text": "4. Ask for one thing"
+    },
+    {
+      "type": "p",
+      "text": "Say what the application should do as a behaviour, not as files to create, and ask for the proof in the same message: a test that boots the real application and sends it a real event, then the commands of the next step and what they printed. The assistant can ask the server instead of guessing from memory:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Tool",
+        "What it answers"
+      ],
+      "rows": [
+        [
+          "<code>stone_search</code>, <code>stone_concept</code>",
+          "A search of the framework's knowledge base, or the explanation of one concept by id."
+        ],
+        [
+          "<code>stone_modules</code>",
+          "The modules of the ecosystem and what each one does."
+        ],
+        [
+          "<code>stone_best_practices</code>",
+          "The mistakes a model makes with Stone.js, each with the rule that fixes it."
+        ],
+        [
+          "<code>stone_app</code>, <code>stone_routes</code>",
+          "What your application is, and every route it answers."
+        ],
+        [
+          "<code>stone_check</code>",
+          "The findings of <code>stone check</code>, as JSON."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The whole list is on the <link to=\"/docs/extensions/mcp\">MCP dev server</link> page."
+    },
+    {
+      "type": "h3",
+      "id": "verify",
+      "text": "5. Verify the result yourself"
+    },
+    {
+      "type": "p",
+      "text": "Three commands, cheapest first. Run them yourself rather than taking the assistant's word for them."
+    },
+    {
+      "type": "code",
+      "snippet": "c04",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "table",
+      "head": [
+        "Command",
+        "What it tells you"
+      ],
+      "rows": [
+        [
+          "<code>npm test</code>",
+          "The project's tests, run by <code>stone test</code>."
+        ],
+        [
+          "<code>npx stone check</code>",
+          "Whether the Blueprint and the project hold together: an adapter and an event handler exist, no two routes collide, a configuration key is not misspelled, the decorator tooling is set up. It starts nothing. The exit code is <code>0</code> when it passes, <code>1</code> on an error and <code>2</code> when it could not run."
+        ],
+        [
+          "<code>npm run build</code>",
+          "That the production bundle builds."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "A green test proves something only when it exercises the real application. Read the tests the assistant wrote. A test that calls a handler method by hand, or mocks the framework, can pass while the application answers 500. The form that cannot is the one of the starter, <code>createTestApp()</code> and a real event, and the <link to=\"/docs/extensions/testing\">Testing</link> page shows it."
+    },
+    {
+      "type": "p",
+      "text": "Ask the assistant to run <code>npx stone check --json</code> after every change and to read <code>findings[].fix</code> before it edits anything: every finding names the exact thing to add or change. In continuous integration, <code>npx stone check --strict</code> also fails on a warning."
+    },
+    {
+      "type": "h3",
+      "id": "as-one-message",
+      "text": "6. Or give it all of this as one message"
+    },
+    {
+      "type": "p",
+      "text": "The message below has the assistant scaffold the project, set itself up, build what you describe and run the tests, then report what it ran. It is the prompt of the <link to=\"/docs/start/install\">install page</link>. Replace the part in brackets with what you want built. Step 3 and the rest of step 5 stay yours: run <code>npm run dev</code> once, then <code>npx stone check</code> and <code>npm run build</code>, yourself."
+    },
+    {
+      "type": "prompt",
+      "slot": "docs:start/with-an-agent"
+    },
+    {
+      "type": "h3",
+      "id": "spec-first",
+      "text": "When the feature matters: the spec first"
+    },
+    {
+      "type": "p",
+      "text": "For a feature you must be able to trust, write the intent first, as criteria a test can check, and let the assistant work against them. The <code>spec-driven</code> starter is made for it. It carries an <code>AGENTS.md</code> with the loop and the shortcuts that are forbidden, a <code>specs/</code> folder, and <code>npm run spec:check</code>, which fails when a criterion has no test or a test cites no criterion."
+    },
+    {
+      "type": "code",
+      "snippet": "c05",
+      "file": "terminal",
+      "lang": "bash"
+    },
+    {
+      "type": "p",
+      "text": "The loop and its checks are on the <link to=\"/docs/frontier/spec-driven\">Spec-driven development</link> page, and <link to=\"/blog/spec-driven-development\">the article</link> follows one feature from its spec to its tests."
+    },
+    {
+      "type": "h2",
+      "id": "nothing-to-install",
+      "text": "Nothing to install"
+    },
+    {
+      "type": "p",
+      "text": "An assistant that can read a web page needs no setup to read the documentation. <code>https://stonejs.dev/llms.txt</code> is the map of the site: every documentation page and every article, each with a one-line description. Each page also has a Markdown twin at its address followed by <code>.md</code>, for instance <code>https://stonejs.dev/docs/start/install.md</code>, and <code>https://stonejs.dev/llms-full.txt</code> holds the whole documentation in one file, with the version it describes. Give the assistant the first address and tell it not to answer from memory."
+    },
+    {
+      "type": "h2",
+      "id": "contribute",
+      "text": "Contribute to the framework with an agent"
+    },
+    {
+      "type": "p",
+      "text": "The framework is one repository, a workspace of the <code>@stone-js/*</code> packages. Two files at its root are written for you and for your assistant:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "<a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/AGENTS.md\"><code>AGENTS.md</code></a>: the rules for a coding assistant working in the repository.",
+        "<a href=\"https://github.com/stone-foundation/stone-js-framework/blob/main/CONTRIBUTING.md\"><code>CONTRIBUTING.md</code></a>: the setup, the development loop, the standards, the commit and branch names and the changesets, for everyone who contributes, with an assistant or without one."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Have the assistant read both before it changes anything, then hold its change to the bar you would hold yours to: a behavioural test for every bug it fixes, and the tests and the lint of the package it touched (<code>pnpm --filter @stone-js/&lt;package&gt; test</code>). An idea for the public API starts as a discussion, before any code: <code>CONTRIBUTING.md</code> says where."
+    },
+    {
+      "type": "callout",
+      "kind": "note",
+      "title": "The assistant is not the authority",
+      "body": "The tools and the context file reduce what an assistant gets wrong about Stone.js. They do not remove it. What tells you the result is right is what you ran: the tests, <code>stone check</code> and the build."
+    },
+    {
+      "type": "seealso",
+      "links": [
+        {
+          "title": "MCP dev server",
+          "path": "/docs/extensions/mcp"
+        },
+        {
+          "title": "Spec-driven development",
+          "path": "/docs/frontier/spec-driven"
+        },
+        {
+          "title": "Testing",
+          "path": "/docs/extensions/testing"
+        },
+        {
+          "title": "Agents",
+          "path": "/docs/contexts/agents"
+        },
+        {
+          "title": "Install & create",
+          "path": "/docs/start/install"
+        }
+      ]
+    }
+  ]
+}

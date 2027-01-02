@@ -204,6 +204,10 @@
       "slot": "docs:start/install"
     },
     {
+      "type": "p",
+      "text": "Working with a coding assistant? <link to=\"/docs/start/with-an-agent\">Start with an AI agent</link> gives the order step by step: the scaffold, the framework for your assistant, one request, and the checks that tell you the result is right."
+    },
+    {
       "type": "h2",
       "id": "run-it",
       "text": "Run it"
@@ -216,7 +220,7 @@
     },
     {
       "type": "p",
-      "text": "<code>build</code> emits a single, self-contained artifact in <code>dist/</code>, no <code>node_modules</code> to ship, ready to drop onto any JavaScript runtime. Where it goes is the deploy step, which the next page is about."
+      "text": "<code>build</code> emits a single, self-contained artifact in <code>dist/</code>, no <code>node_modules</code> to ship, ready to drop onto any JavaScript runtime. Where it goes is the deploy step, which <link to=\"/docs/start/collapse\">Collapse it</link> is about."
     },
     {
       "type": "h3",

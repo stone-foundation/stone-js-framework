@@ -8,7 +8,7 @@ import { MarkedText } from '../../components/landing/MarkedText'
 import { ActionRow, Button } from '../../components/landing/Button'
 import { CommandChip } from '../../components/landing/CommandChip'
 import { DoorwayScene } from '../../components/landing/DoorwayScene'
-import { Eyebrow, Kicker, Statement } from '../../components/landing/SectionText'
+import { Eyebrow, Kicker, Note, Statement, TextLink } from '../../components/landing/SectionText'
 import { IconCard, IconCardRow } from '../../components/landing/IconCard'
 import { DocumentIcon, GlobeIcon, HeartIcon, IconProps, ShieldIcon } from '../../components/landing/LineIcons'
 import { Motes } from '../../components/landing/Motes'
@@ -78,7 +78,10 @@ export function FinaleView (): JSX.Element {
                 />
                 <div id='finale-door' role='tabpanel' aria-labelledby={tabDomId('finale-door-', door)}>
                   <div hidden={door !== 'yourself'}>{command}</div>
-                  <div className='door-prompt' hidden={door !== 'assistant'}><PromptView slot='landing:finale' /></div>
+                  <div className='door-prompt' hidden={door !== 'assistant'}>
+                    <PromptView slot='landing:finale' />
+                    <Note gap={18}><TextLink href={LANDING_LINKS.withAgent}>{t('doors.guide')}</TextLink></Note>
+                  </div>
                 </div>
               </>
               )

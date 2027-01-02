@@ -15,6 +15,7 @@
     "intro": "A development tool. Install it as a dev dependency and nothing goes in your app: <cmd>stone mcp</cmd> serves your coding agent the framework's knowledge and a live, read-only map of your project.",
     "setup": "Set up",
     "tools": "What the agent can ask",
+    "guide": "Start a project with an AI agent, step by step →",
     "wire": {
       "from": "coding agent",
       "to": "stone mcp"

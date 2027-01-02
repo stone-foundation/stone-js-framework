@@ -15,6 +15,7 @@
   "doors": {
     "label": "How do you want to start?",
     "yourself": "Start yourself",
-    "assistant": "Start with your assistant"
+    "assistant": "Start with your assistant",
+    "guide": "The steps, one by one: start with an AI agent →"
   }
 }

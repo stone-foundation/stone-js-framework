@@ -1,5 +1,6 @@
 // Tests of what the built site serves: the landing page that says the right thing for the release that is out, the sponsor calls to
-// action that no longer lead to a page that does not exist, and the folder that is deployed holding no server bundle. They build the
+// action that no longer lead to a page that does not exist, the guide to starting with an agent that the install page and the landing
+// lead to, and the folder that is deployed holding no server bundle. They build the
 // site (`stone build --ssg`) in a temporary copy and read the HTML a visitor receives, so they need the workspace packages built
 // (`pnpm run build:ci` at the root), like `pnpm check`.
 //   node --test scripts/site.test.mjs
@@ -91,6 +92,23 @@ test('the address and the ways to help the page uses are the ones the data holds
   const data = fs.readFileSync(path.join(ROOT, 'app/data/landing/sponsors.ts'), 'utf8')
   assert.match(data, /SPONSOR_EMAIL = 'sponsoring\.stonejs@stone-foundation\.org'/)
   for (const id of Object.keys(sponsors.dialog.help.ways)) assert.ok(data.includes(`id: '${id}'`), `no destination for the way to help "${id}"`)
+})
+
+// ---- the guide to starting with an agent
+
+test('the install page and the landing both lead to the guide to starting with an agent', async () => {
+  const site = await buildSite(RELEASES.frozen)
+  const link = 'href="/docs/start/with-an-agent"'
+  assert.ok(site.html('docs/start/install/index.html').includes(link), 'the install page does not link to the guide')
+  assert.ok(site.html('index.html').split(link).length - 1 >= 2, 'the landing must lead to the guide from the agents section and from the assistant door of the finale')
+})
+
+test('the guide shows its prompt once the release that provides it is out, and not before', async () => {
+  const showing = (await buildSite(RELEASES.frozen)).html('docs/start/with-an-agent/index.html')
+  const waiting = (await buildSite(RELEASES.unfrozen)).html('docs/start/with-an-agent/index.html')
+  assert.ok(showing.includes('Copy prompt'), `the prompt is not on the guide at ${RELEASES.frozen}`)
+  assert.ok(!waiting.includes('Copy prompt'), `the prompt shows on the guide at ${RELEASES.unfrozen}, before the command it names exists`)
+  assert.ok(showing.includes('npx stone mcp --init') && waiting.includes('npx stone mcp --init'), 'the guide does not name the command that sets the assistant up')
 })
 
 // ---- the folder that is deployed

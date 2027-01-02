@@ -68,6 +68,7 @@
   "pages": {
     "index": "Why Stone.js",
     "start/install": "Install & create",
+    "start/with-an-agent": "Start with an AI agent",
     "start/first-domain": "Your first domain",
     "start/collapse": "Collapse it",
     "start/anatomy": "Project anatomy",

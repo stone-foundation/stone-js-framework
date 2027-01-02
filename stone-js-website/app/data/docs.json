@@ -12,6 +12,10 @@
           "path": "/docs/start/install"
         },
         {
+          "id": "start/with-an-agent",
+          "path": "/docs/start/with-an-agent"
+        },
+        {
           "id": "start/first-domain",
           "path": "/docs/start/first-domain"
         },

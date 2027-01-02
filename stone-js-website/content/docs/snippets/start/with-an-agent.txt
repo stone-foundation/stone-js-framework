@@ -1,0 +1,15 @@
+=== c01 ===
+npm create @stone-js@latest my-app -- --starter basic-service-declarative -y
+cd my-app
+npm test
+=== c02 ===
+npm install -D @stone-js/mcp-dev
+npx stone mcp --init --claude
+=== c03 ===
+npm run dev      # wait until it prints its address, then stop it with Ctrl+C
+=== c04 ===
+npm test
+npx stone check
+npm run build
+=== c05 ===
+npm create @stone-js@latest my-app -- --from @stone-js/blog-starters --starter spec-driven -y

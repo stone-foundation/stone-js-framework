@@ -2,7 +2,7 @@
   "moduleTiers": ["adapters", "extensions"],
   "prompts": [
     { "id": "start", "since": "0.8.21", "uses": ["npm create @stone-js", "npm test"], "placements": ["docs:start/install"] },
-    { "id": "start-with-context", "since": "0.8.22", "uses": ["npm create @stone-js", "@stone-js/mcp-dev", "stone mcp", "npm test"], "placements": ["landing:finale", "docs:start/install"] },
+    { "id": "start-with-context", "since": "0.8.22", "uses": ["npm create @stone-js", "@stone-js/mcp-dev", "stone mcp", "npm test"], "placements": ["landing:finale", "docs:start/install", "docs:start/with-an-agent"] },
     { "id": "first-domain", "since": "0.8.20", "uses": ["npm test"], "placements": ["docs:start/first-domain"] },
     { "id": "test", "since": "0.8.20", "uses": ["@stone-js/testing", "stone test", "npm test"], "placements": ["docs:extensions/testing"] },
     { "id": "troubleshoot", "since": "0.8.20", "uses": ["npm test"], "placements": ["docs:start/troubleshooting"] },

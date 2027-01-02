@@ -5,6 +5,7 @@
 export const LANDING_LINKS = {
   docs: '/docs',
   install: '/docs/start/install',
+  withAgent: '/docs/start/with-an-agent',
   continuumDocs: '/docs/foundations/continuum',
   ecosystem: '/ecosystem',
   starters: '/starters',

@@ -1,6 +1,7 @@
 import { JSX, useState } from 'react'
 import { useT } from '../../hooks/useT'
 import { useLineLoop } from '../../hooks/useLineLoop'
+import { LANDING_LINKS } from '../../data/landing/links'
 import { AGENT_TABS, AgentTabId, APP_LISTING, CONSOLE_LENGTH, DEV_SETUP, DEV_TOOLS, LINE_DELAY_MS, SPEAKERS } from '../../data/landing/agents'
 import { Console, ConsoleLine, Wire } from '../../components/landing/AgentConsole'
 import { CodeBlock } from '../../components/landing/CodeBlock'
@@ -10,7 +11,7 @@ import { MarkedText } from '../../components/landing/MarkedText'
 import { NameList, PanelText, SnippetLabel } from '../../components/landing/PanelCopy'
 import { Pullquote } from '../../components/landing/Pullquote'
 import { Container, Section } from '../../components/landing/Section'
-import { Eyebrow, SectionTitle } from '../../components/landing/SectionText'
+import { Eyebrow, Note, SectionTitle, TextLink } from '../../components/landing/SectionText'
 import { TabbedPanel } from '../../components/landing/TabbedPanel'
 
 /**
@@ -62,6 +63,7 @@ export function AgentsView (): JSX.Element {
                 <CodeBlock source={DEV_SETUP} className='snip' highlight={false} />
                 <SnippetLabel>{t('dev.tools')}</SnippetLabel>
                 <NameList names={DEV_TOOLS} />
+                <Note gap={18}><TextLink href={LANDING_LINKS.withAgent}>{t('dev.guide')}</TextLink></Note>
               </>
               )
             : (
