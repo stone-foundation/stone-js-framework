@@ -47,16 +47,6 @@ function hasStringForm (value: object): value is WithStringForm {
 }
 
 /**
- * An object that has a string form of its own, written as that string.
- *
- * @param value - The object, which `hasStringForm` accepted.
- * @returns Its string form.
- */
-function writtenAs (value: WithStringForm): string {
-  return String(value)
-}
-
-/**
  * Whether the application is running outside production, where a value the page left out is worth saying.
  *
  * Read from `process.env.NODE_ENV`, which a bundler replaces by its literal in a browser build. Where
@@ -110,7 +100,7 @@ export function stringFormOf (value: unknown): string | undefined {
   }
   if (typeof value === 'object') {
     if (value === null) { return undefined }
-    if (hasStringForm(value)) { return writtenAs(value) }
+    if (hasStringForm(value)) { return String(value) }
     warnLeftOut('an object with no string form of its own')
     return undefined
   }
