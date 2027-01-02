@@ -145,8 +145,10 @@
 [internal] function  parseSource
 [internal] function  parseStarterLink
 [internal] function  PrintBannerHook
+[internal] function  privateFetchDirectory
 [internal] function  readSourceDeclarations
 [internal] function  readStarterEntries
+[internal] function  removeFetchedDirectories
 [internal] function  renderSummary
 [internal] function  resolveFirstPartyPlugin
 [internal] function  resolveStarterLinks

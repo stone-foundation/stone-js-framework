@@ -43,20 +43,20 @@ importers:
         specifier: workspace:*
         version: link:../../packages/domain
       '@stone-js/browser-core':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/core@0.8.20)
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/core@0.9.0)
       '@stone-js/core':
-        specifier: ^0.8.20
-        version: 0.8.20
+        specifier: ^0.9.0
+        version: 0.9.0
       '@stone-js/react-native-adapter':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))
       '@stone-js/router':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
       '@stone-js/use-react-native':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/cli@0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/react-native-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(react@19.2.3)
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/cli@0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/react-native-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(react@19.2.3)
       expo:
         specifier: ~57.0.14
         version: 57.0.15(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)
@@ -80,11 +80,11 @@ importers:
         specifier: ^7.28.0
         version: 7.29.7(@babel/core@7.29.7)
       '@stone-js/cli':
-        specifier: ^0.8.20
-        version: 0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5)
+        specifier: ^0.9.0
+        version: 0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)
       '@stone-js/testing':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))
       '@types/react':
         specifier: ~19.2.2
         version: 19.2.18
@@ -110,17 +110,17 @@ importers:
         specifier: workspace:*
         version: link:../../packages/domain
       '@stone-js/browser-adapter':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)
       '@stone-js/core':
-        specifier: ^0.8.20
-        version: 0.8.20
+        specifier: ^0.9.0
+        version: 0.9.0
       '@stone-js/router':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
       '@stone-js/use-react':
-        specifier: ^0.8.20
-        version: 0.8.20(@babel/core@7.29.7)(@stone-js/browser-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20))(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/cli@0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/node-cli-adapter@0.8.20(@stone-js/core@0.8.20))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(@types/node@24.13.3)(lightningcss@1.33.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(terser@5.51.4)(yaml@2.9.0)
+        specifier: ^0.9.0
+        version: 0.9.0(@babel/core@7.29.7)(@stone-js/browser-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0))(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/cli@0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/node-cli-adapter@0.9.0(@stone-js/core@0.9.0))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(@stone-js/testing@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))))(@types/node@24.13.3)(lightningcss@1.33.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(terser@5.51.4)(yaml@2.9.0)
       react:
         specifier: 19.2.3
         version: 19.2.3
@@ -138,14 +138,14 @@ importers:
         specifier: ^7.27.0
         version: 7.29.7(@babel/core@7.29.7)
       '@stone-js/cli':
-        specifier: ^0.8.20
-        version: 0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5)
+        specifier: ^0.9.0
+        version: 0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)
       '@stone-js/http-core':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20))
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))
       '@stone-js/testing':
-        specifier: ^0.8.20
-        version: 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))
+        specifier: ^0.9.0
+        version: 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))
       '@types/node':
         specifier: ^24.0.7
         version: 24.13.3
@@ -165,8 +165,8 @@ importers:
   packages/domain:
     dependencies:
       '@stone-js/core':
-        specifier: ^0.8.20
-        version: 0.8.20
+        specifier: ^0.9.0
+        version: 0.9.0
     devDependencies:
       '@vitest/coverage-v8':
         specifier: ^4.1.12
@@ -1412,131 +1412,133 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stone-js/browser-adapter@0.8.20':
-    resolution: {integrity: sha512-K5f19HPLAqv1EdEinzybpOXAAXwjR8nnA2/oYB4zeuxz1FVQ8gMtNSSlPxNknqfH2Y5vnJNEuPo71xOG+S6kWw==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/browser-adapter@0.9.0':
+    resolution: {integrity: sha512-lc6MsfT6fC2n9Svl3at7Eu4/86paTr18DZnbZZ3vnfm0//7ZOKi/+q41oL4jPf4FnKo+9FCCIpekeJba7JcKNA==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/core': 0.8.20
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/core': ^0.9.0
 
-  '@stone-js/browser-core@0.8.20':
-    resolution: {integrity: sha512-go9SUCb0Gx/KbbZ5WizBzcy0vtr86yNFpEeF7pXqa34hHEO+EMT+S5OPblmEQXmXeGG6vDYbu3BC6Syo5gOn2g==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/browser-core@0.9.0':
+    resolution: {integrity: sha512-qEL9kGXmVREZMsj5PrJca4Ych01Ajyrr2INEPX3T85ST4t1JGg21uBuz7GMrlxE/Gypk0b7IG0HpXR+JgRXrpg==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
+      '@stone-js/core': ^0.9.0
 
-  '@stone-js/cli@0.8.20':
-    resolution: {integrity: sha512-4tKi95ZZl07T2O1LR6iwQlNQsFBiws693DV40ZbauOlPF0dhja+4Ouut+bp/OPxmU5LImOdkoM+SHL2uVmLpIg==}
-    engines: {node: '>=20.11.0'}
+  '@stone-js/cli@0.9.0':
+    resolution: {integrity: sha512-EUF6DUvVimcVDGhHfkoZmV2yzufM0Y9Ml13budyOsfOLU7CGwfsALUaJxt3w3peUszjvKCJUUdIvIymyEvo0MQ==}
+    engines: {node: '>=22.24.0'}
     hasBin: true
 
-  '@stone-js/config@0.8.20':
-    resolution: {integrity: sha512-jY6Zokq16W2n6kzVGzDpVrnlQRRzqII5RKNrxpPW1W85ZifSZWzgS7uYQoC8ucXohMeDKSP4V8mmFOhdl5+xgw==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/config@0.9.0':
+    resolution: {integrity: sha512-WsUcfMCFROGzxhxrOX0gNbi1ehlua0gal1vnMav4H4BW68seBjyMhHdF2lTRj7PfS8Pnms/5G+6jHuWJKcnm6A==}
+    engines: {node: '>=22.24.0'}
 
-  '@stone-js/core@0.8.20':
-    resolution: {integrity: sha512-Yqrp0ulea2BztoFO8C0LYSv41qNNV8tBSPya1g69U7biYeUvtAotrFhmvYQSIGsSI5dKwszLyAifv6rXjS/2Fw==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/core@0.9.0':
+    resolution: {integrity: sha512-R6VfnvJaEqi+8k4wjgDXc0gUJpDglZiA17CWALa75zMAJCqjSVLFNpVxDDmPyVlUlTROasyEwptLsSj9LW8usA==}
+    engines: {node: '>=22.24.0'}
 
-  '@stone-js/filesystem@0.8.20':
-    resolution: {integrity: sha512-FeleFrulWMw38yZ7ymXygnUslZlTgZa7F+ccnjcXgox0lJtg22SZO0FrffvjFsl2zoLTF6JI43UJ4IPJRnbZTQ==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/filesystem@0.9.0':
+    resolution: {integrity: sha512-iaHyq4zK71+ylH0pJ6YYSE31+ZXXE0FGUMWVdn662CypSFBkRh8ebViyD8cR9TYv3ScEKnW5G2n+Nyi8GyWZSg==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
+      '@stone-js/core': ^0.9.0
 
-  '@stone-js/http-core@0.8.20':
-    resolution: {integrity: sha512-/t2sDUu08fFIfIrUj7VJV2korY7Jub6g+dD17lz2rcx/YApwlExvvfEZ00DQZFlU+CWuvcBVplot7A/ZyJQ0ug==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/http-core@0.9.0':
+    resolution: {integrity: sha512-hZOcIDMOkdkzJj/9dsZecxsG9V66iIHnBaT8q+aiOJJ4KMXSaOlh+vpMmgomFdWT9nc/sprshICphNR5NKl18w==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/filesystem': 0.8.20
+      '@stone-js/core': ^0.9.0
+      '@stone-js/filesystem': ^0.9.0
 
-  '@stone-js/node-cli-adapter@0.8.20':
-    resolution: {integrity: sha512-n+fj3NCKwtOBBs55HI/xgSJIi8KVv1s7swxnwjn2UVCPeVgFkOL9Xp9oe7AeP80pYTm61zOrWi6IvnHDXhQI4w==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/node-cli-adapter@0.9.0':
+    resolution: {integrity: sha512-e0oA7wXFoYE/yoOkJlsKjq5VqkPdB38Ad9GliCoisuRPo4yl0dsOlDo+DIByLMOzs6vazQ7fWf2wtsIg9/Fwjg==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
+      '@stone-js/core': ^0.9.0
 
-  '@stone-js/pipeline@0.8.20':
-    resolution: {integrity: sha512-1vR+HbHYB3JF2UMuSp6HX/19JJljhaV0An1is6gEET4ilwWxB6uLr6l6qF/qS0eQCcs/JKIEI9SHdnPOdREc/Q==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/pipeline@0.9.0':
+    resolution: {integrity: sha512-MOEsJpcMCmyeevuYEWS922RhFVaClwczFIB56eR3KAeKMugz6FZANX8PbEpXvfYNg1pqcet7MwZmVjS3yFgE7A==}
+    engines: {node: '>=22.24.0'}
 
-  '@stone-js/react-native-adapter@0.8.20':
-    resolution: {integrity: sha512-peMyunUKd8kG6twr1ZvfvkV42rvr9a4ELkjmmtFYL1rA0SSxIh6e28WQ1rjoKNWTnQgxTmHtna6CYRU6xU6v2A==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/react-native-adapter@0.9.0':
+    resolution: {integrity: sha512-mAi6Ws99ihyAr/oIZuOqxL625BAzMgvbkUP2pF1Rac9xteYYYYNrRY7amDkWPWwm7ovrc39fa1bQ6mFa5U0LHg==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/router': 0.8.20
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/core': ^0.9.0
+      '@stone-js/router': ^0.9.0
     peerDependenciesMeta:
       '@stone-js/router':
         optional: true
 
-  '@stone-js/router@0.8.20':
-    resolution: {integrity: sha512-VdcSOyZ22LWGzB/6uQtqYiLSm0DtlgOBKheCnDcX6hzMtAdvTuk7tKst/ArugLhJnK7sfLhcTGb0c5fed0LUew==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/router@0.9.0':
+    resolution: {integrity: sha512-WBvrmlHzTkSE4IWQAxUjpRn+namJyMtcPDqv4D1Oek/tXa9bk/OnmeTetaAzKvmhyeMAgavPokielv8a2c510A==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/pipeline': 0.8.20
+      '@stone-js/core': ^0.9.0
+      '@stone-js/pipeline': ^0.9.0
 
-  '@stone-js/service-container@0.8.20':
-    resolution: {integrity: sha512-4uPfIdsC6mBL2fWIDpnhikW5JgtcbIoVEoYsuxEFl8Aa48P2Q5hpIKlYL7MpJvQWzLcQbEsRNuxdR2CwG8Ti4Q==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/service-container@0.9.0':
+    resolution: {integrity: sha512-ig7AsEKva2OcAI1/kh252Z/Mpm8Lk0rAChJOtwW77BDfpYyp1EFPh3GtNI+Ja942GJuD/b1nmduggtvaR6tFfw==}
+    engines: {node: '>=22.24.0'}
 
-  '@stone-js/testing@0.8.20':
-    resolution: {integrity: sha512-kBCoYT/dvCkbzyDkdj+tNhI//GvFfAILAd5Jh8hwKrYWFBGUkQMqLvm+L9laquIE3HAyqr773ZHXI3sqHtWoiw==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/testing@0.9.0':
+    resolution: {integrity: sha512-SGH1qx8Qq+cgki2DJ+9F3ViMFPFaSocDw6do8i+ElLIZ5fnY70ACDLQqwRzVszlBhhFg9uN782fE6t+hyLqwyg==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/http-core': 0.8.20
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/core': ^0.9.0
+      '@stone-js/http-core': ^0.9.0
     peerDependenciesMeta:
       '@stone-js/browser-core':
         optional: true
       '@stone-js/http-core':
         optional: true
 
-  '@stone-js/use-react-core@0.8.20':
-    resolution: {integrity: sha512-D01t9mV3qry8Wt2Uhuw7EnbrRfCv8JGoIGmovkm4L1WcWXd++hq3GtVXNbOthSH2FvEg86lVTPJziisrfJV7EQ==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/use-react-core@0.9.0':
+    resolution: {integrity: sha512-kgy1gjnZn1LAxndNA5/E+BvMhtbsT1ie9fWiZiKHpMNgFbOTwr4a0agfzHG3KAmXEKhAMB3w0Ce85Bz82mV5PA==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/http-core': 0.8.20
-      '@stone-js/router': 0.8.20
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/config': ^0.9.0
+      '@stone-js/core': ^0.9.0
+      '@stone-js/http-core': ^0.9.0
+      '@stone-js/router': ^0.9.0
       react: 19.2.3
     peerDependenciesMeta:
       '@stone-js/http-core':
         optional: true
 
-  '@stone-js/use-react-native@0.8.20':
-    resolution: {integrity: sha512-7Yvg/AOYylsozo7UZkG4yWBb6DXoHRZm48hmDou2AFHOmixDEyGp+EPcelLhuGEhhSLCID7z6PYMGx5hMOz0ng==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/use-react-native@0.9.0':
+    resolution: {integrity: sha512-dCE2i43tNQRVP95hAk6EIKt59n6+KVnk8BtXVNEuoqWeKih2tAWdcSuybDGnEWEZovNkveRz1g+2K7qoT3f8Mw==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/cli': 0.8.20
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/react-native-adapter': 0.8.20
-      '@stone-js/router': 0.8.20
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/cli': ^0.9.0
+      '@stone-js/config': ^0.9.0
+      '@stone-js/core': ^0.9.0
+      '@stone-js/react-native-adapter': ^0.9.0
+      '@stone-js/router': ^0.9.0
       react: 19.2.3
     peerDependenciesMeta:
       '@stone-js/cli':
         optional: true
 
-  '@stone-js/use-react@0.8.20':
-    resolution: {integrity: sha512-ASGBQZri6cqM6YG/xoVsWD7c6vkTczBau7PRygPUWleEgLab1Vj/aKjHIH25XdPrMDhtZF0GCCfUCRASyTxIvQ==}
-    engines: {node: '>=18.17.0'}
+  '@stone-js/use-react@0.9.0':
+    resolution: {integrity: sha512-lQGTuSJXxlias38M5IQS3ZlZjO9xnhghKPGLecqa8+A818tBGc1Bpn8K7LMFRhO42ktt15TLNEeQh/toAnF+4A==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/browser-adapter': 0.8.20
-      '@stone-js/browser-core': 0.8.20
-      '@stone-js/cli': 0.8.20
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/http-core': 0.8.20
-      '@stone-js/node-cli-adapter': 0.8.20
-      '@stone-js/router': 0.8.20
+      '@stone-js/browser-adapter': ^0.9.0
+      '@stone-js/browser-core': ^0.9.0
+      '@stone-js/cli': ^0.9.0
+      '@stone-js/config': ^0.9.0
+      '@stone-js/core': ^0.9.0
+      '@stone-js/http-core': ^0.9.0
+      '@stone-js/node-cli-adapter': ^0.9.0
+      '@stone-js/router': ^0.9.0
+      '@stone-js/testing': ^0.9.0
+      '@testing-library/react': ^16.3.0
       react: 19.2.3
       react-dom: 19.2.3
     peerDependenciesMeta:
@@ -1544,13 +1546,17 @@ packages:
         optional: true
       '@stone-js/node-cli-adapter':
         optional: true
+      '@stone-js/testing':
+        optional: true
+      '@testing-library/react':
+        optional: true
 
-  '@stone-js/use-view@0.8.20':
-    resolution: {integrity: sha512-VGzdXDyrODtPssWUxyff+T2v2XH+ZG7zR7hP8d7wfqSkPCZb47Q9qmSRzl6LwaX1CxdNuPhW495fi6ULJj0GOg==}
-    engines: {node: '>=20.11.0'}
+  '@stone-js/use-view@0.9.0':
+    resolution: {integrity: sha512-90QvRKocnOT531P1ccYc4HgPgIjJR/+FzmxN1lZdo9yZsJlcrqUJXjha0jEjZt7ak5E1cX9aXgBVsArNvubCNA==}
+    engines: {node: '>=22.24.0'}
     peerDependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/router': 0.8.20
+      '@stone-js/core': ^0.9.0
+      '@stone-js/router': ^0.9.0
     peerDependenciesMeta:
       '@stone-js/core':
         optional: true
@@ -4985,18 +4991,18 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stone-js/browser-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)':
+  '@stone-js/browser-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)':
     dependencies:
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
 
-  '@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20)':
+  '@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0)':
     dependencies:
-      '@stone-js/core': 0.8.20
+      '@stone-js/core': 0.9.0
       cookie: 1.1.1
 
-  '@stone-js/cli@0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5)':
+  '@stone-js/cli@0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)':
     dependencies:
       '@babel/plugin-proposal-decorators': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-transform-class-properties': 7.29.7(@babel/core@7.29.7)
@@ -5008,12 +5014,12 @@ snapshots:
       '@rollup/plugin-commonjs': 28.0.9(rollup@4.62.5)
       '@rollup/plugin-json': 6.1.0(rollup@4.62.5)
       '@rollup/plugin-node-resolve': 16.0.3(rollup@4.62.5)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/filesystem': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/node-cli-adapter': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/pipeline': 0.8.20
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
+      '@stone-js/filesystem': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/node-cli-adapter': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/pipeline': 0.9.0
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
       chalk: 5.6.2
       chokidar: 3.6.0
       cross-spawn: 7.1.2
@@ -5033,26 +5039,26 @@ snapshots:
       - '@types/babel__core'
       - supports-color
 
-  '@stone-js/config@0.8.20': {}
+  '@stone-js/config@0.9.0': {}
 
-  '@stone-js/core@0.8.20':
+  '@stone-js/core@0.9.0':
     dependencies:
-      '@stone-js/config': 0.8.20
-      '@stone-js/pipeline': 0.8.20
-      '@stone-js/service-container': 0.8.20
+      '@stone-js/config': 0.9.0
+      '@stone-js/pipeline': 0.9.0
+      '@stone-js/service-container': 0.9.0
 
-  '@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)':
+  '@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)':
     dependencies:
-      '@stone-js/core': 0.8.20
+      '@stone-js/core': 0.9.0
       filesize: 10.1.6
       glob: 15.0.20
       mime: 4.1.0
 
-  '@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20))':
+  '@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))':
     dependencies:
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/filesystem': 0.8.20(@stone-js/core@0.8.20)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
+      '@stone-js/filesystem': 0.9.0(@stone-js/core@0.9.0)
       '@types/accepts': 1.3.7
       '@types/range-parser': 1.2.7
       '@types/send': 0.17.6
@@ -5074,10 +5080,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@stone-js/node-cli-adapter@0.8.20(@stone-js/core@0.8.20)':
+  '@stone-js/node-cli-adapter@0.9.0(@stone-js/core@0.9.0)':
     dependencies:
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
       chalk: 5.6.2
       deepmerge: 4.3.1
       ora: 8.2.0
@@ -5085,60 +5091,61 @@ snapshots:
       prompts: 2.4.2
       yargs: 17.7.3
 
-  '@stone-js/pipeline@0.8.20': {}
+  '@stone-js/pipeline@0.9.0': {}
 
-  '@stone-js/react-native-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))':
+  '@stone-js/react-native-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))':
     dependencies:
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
     optionalDependencies:
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
 
-  '@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)':
+  '@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)':
     dependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/pipeline': 0.8.20
+      '@stone-js/core': 0.9.0
+      '@stone-js/pipeline': 0.9.0
 
-  '@stone-js/service-container@0.8.20': {}
+  '@stone-js/service-container@0.9.0': {}
 
-  '@stone-js/testing@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))':
+  '@stone-js/testing@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))':
     dependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/filesystem': 0.8.20(@stone-js/core@0.8.20)
+      '@stone-js/core': 0.9.0
+      '@stone-js/filesystem': 0.9.0(@stone-js/core@0.9.0)
       dotenv: 16.6.1
+      esbuild: 0.25.12
     optionalDependencies:
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/http-core': 0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20))
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/http-core': 0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))
 
-  '@stone-js/use-react-core@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(react@19.2.3)':
+  '@stone-js/use-react-core@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(react@19.2.3)':
     dependencies:
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
-      '@stone-js/use-view': 0.8.20(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
+      '@stone-js/use-view': 0.9.0(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))
       react: 19.2.3
     optionalDependencies:
-      '@stone-js/http-core': 0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20))
+      '@stone-js/http-core': 0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))
 
-  '@stone-js/use-react-native@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/cli@0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/react-native-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(react@19.2.3)':
+  '@stone-js/use-react-native@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/cli@0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/react-native-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(react@19.2.3)':
     dependencies:
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/react-native-adapter': 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
-      '@stone-js/use-react-core': 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(react@19.2.3)
-      '@stone-js/use-view': 0.8.20(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
+      '@stone-js/react-native-adapter': 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
+      '@stone-js/use-react-core': 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(react@19.2.3)
+      '@stone-js/use-view': 0.9.0(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))
       cross-spawn: 7.1.2
       react: 19.2.3
     optionalDependencies:
-      '@stone-js/cli': 0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5)
+      '@stone-js/cli': 0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)
     transitivePeerDependencies:
       - '@stone-js/http-core'
 
-  '@stone-js/use-react@0.8.20(@babel/core@7.29.7)(@stone-js/browser-adapter@0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20))(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/cli@0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/node-cli-adapter@0.8.20(@stone-js/core@0.8.20))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(@types/node@24.13.3)(lightningcss@1.33.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(terser@5.51.4)(yaml@2.9.0)':
+  '@stone-js/use-react@0.9.0(@babel/core@7.29.7)(@stone-js/browser-adapter@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0))(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/cli@0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/node-cli-adapter@0.9.0(@stone-js/core@0.9.0))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(@stone-js/testing@0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))))(@types/node@24.13.3)(lightningcss@1.33.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(terser@5.51.4)(yaml@2.9.0)':
     dependencies:
       '@babel/plugin-proposal-decorators': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-transform-class-properties': 7.29.7(@babel/core@7.29.7)
@@ -5146,16 +5153,16 @@ snapshots:
       '@babel/plugin-transform-private-methods': 7.29.7(@babel/core@7.29.7)
       '@babel/preset-env': 7.29.7(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7)
-      '@stone-js/browser-adapter': 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/core@0.8.20)
-      '@stone-js/browser-core': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/config': 0.8.20
-      '@stone-js/core': 0.8.20
-      '@stone-js/filesystem': 0.8.20(@stone-js/core@0.8.20)
-      '@stone-js/http-core': 0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20))
-      '@stone-js/pipeline': 0.8.20
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
-      '@stone-js/use-react-core': 0.8.20(@stone-js/browser-core@0.8.20(@stone-js/core@0.8.20))(@stone-js/config@0.8.20)(@stone-js/core@0.8.20)(@stone-js/http-core@0.8.20(@stone-js/core@0.8.20)(@stone-js/filesystem@0.8.20(@stone-js/core@0.8.20)))(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))(react@19.2.3)
-      '@stone-js/use-view': 0.8.20(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))
+      '@stone-js/browser-adapter': 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)
+      '@stone-js/browser-core': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/config': 0.9.0
+      '@stone-js/core': 0.9.0
+      '@stone-js/filesystem': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/http-core': 0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0))
+      '@stone-js/pipeline': 0.9.0
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
+      '@stone-js/use-react-core': 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/config@0.9.0)(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))(react@19.2.3)
+      '@stone-js/use-view': 0.9.0(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))
       '@vitejs/plugin-react': 4.7.0(vite@6.4.6(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))
       browserslist: 4.30.0
       fs-extra: 11.4.0
@@ -5165,8 +5172,9 @@ snapshots:
       vite: 6.4.6(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0)
       vite-plugin-babel: 1.7.3(@babel/core@7.29.7)(vite@6.4.6(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))
     optionalDependencies:
-      '@stone-js/cli': 0.8.20(@babel/core@7.29.7)(@types/babel__core@7.20.5)
-      '@stone-js/node-cli-adapter': 0.8.20(@stone-js/core@0.8.20)
+      '@stone-js/cli': 0.9.0(@babel/core@7.29.7)(@types/babel__core@7.20.5)
+      '@stone-js/node-cli-adapter': 0.9.0(@stone-js/core@0.9.0)
+      '@stone-js/testing': 0.9.0(@stone-js/browser-core@0.9.0(@stone-js/core@0.9.0))(@stone-js/core@0.9.0)(@stone-js/http-core@0.9.0(@stone-js/core@0.9.0)(@stone-js/filesystem@0.9.0(@stone-js/core@0.9.0)))
     transitivePeerDependencies:
       - '@babel/core'
       - '@types/node'
@@ -5182,10 +5190,10 @@ snapshots:
       - tsx
       - yaml
 
-  '@stone-js/use-view@0.8.20(@stone-js/core@0.8.20)(@stone-js/router@0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20))':
+  '@stone-js/use-view@0.9.0(@stone-js/core@0.9.0)(@stone-js/router@0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0))':
     optionalDependencies:
-      '@stone-js/core': 0.8.20
-      '@stone-js/router': 0.8.20(@stone-js/core@0.8.20)(@stone-js/pipeline@0.8.20)
+      '@stone-js/core': 0.9.0
+      '@stone-js/router': 0.9.0(@stone-js/core@0.9.0)(@stone-js/pipeline@0.9.0)
 
   '@types/accepts@1.3.7':
     dependencies:

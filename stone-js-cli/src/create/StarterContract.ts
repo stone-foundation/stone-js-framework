@@ -1,5 +1,6 @@
 import fsExtra from 'fs-extra'
 import { simpleGit } from 'simple-git'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { CliError } from '../errors/CliError'
 import { tmpPath } from '@stone-js/filesystem'
@@ -146,18 +147,16 @@ export async function fetchStarter (link: string, context: StarterFetchContext):
   }
 
   if (parsed.kind === 'git') {
-    const name = `starter-${slug(link)}`
-    const dir = tmpPath(name)
-    existsSync(dir) && removeSync(dir)
+    const root = privateFetchDirectory('starter-git-')
     context.output.info(`Fetching starter from ${parsed.target}`)
     const options = parsed.ref !== undefined ? ['--depth', '1', '--branch', parsed.ref] : ['--depth', '1']
-    await simpleGit(tmpPath()).clone(parsed.target, name, options)
+    await simpleGit(root).clone(parsed.target, 'starter', options)
+    const dir = join(root, 'starter')
     return { dir, packageJson: readPackageJson(dir) }
   }
 
   // npm
-  const prefix = tmpPath(`starter-npm-${slug(link)}`)
-  existsSync(prefix) && removeSync(prefix)
+  const prefix = privateFetchDirectory('starter-npm-')
   context.output.info(`Installing starter ${parsed.target}`)
   try {
     execFileSync('npm', ['install', parsed.target, '--prefix', prefix, '--no-save', '--no-audit', '--no-fund'], { stdio: 'inherit', shell: false })
@@ -341,10 +340,35 @@ function readPackageJson (dir: string, optional = false): any {
 }
 
 /**
- * Builds a filesystem-safe slug from a link.
+ * The folders this process fetched starters into, removed when it exits.
  */
-function slug (link: string): string {
-  return link.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase()
+const fetchedRoots: string[] = []
+
+/**
+ * Creates the folder a starter is fetched into, and remembers it so it is removed at exit.
+ *
+ * The name is random and the mode is `0700`. Two scaffolds running at the same moment never share
+ * a folder (a shared name made the second `npm install` fail half way), and on a machine other
+ * people log in to, nobody can put a starter in the place the next scaffold reads from.
+ *
+ * @param prefix - What the folder name starts with.
+ * @returns The path of the new folder.
+ */
+export function privateFetchDirectory (prefix: string): string {
+  const root = mkdtempSync(tmpPath(prefix))
+  if (fetchedRoots.length === 0) { process.once('exit', removeFetchedDirectories) }
+  fetchedRoots.push(root)
+  return root
+}
+
+/**
+ * Removes every folder `privateFetchDirectory` created. Runs when the process exits; a folder that
+ * is already gone is not an error.
+ */
+export function removeFetchedDirectories (): void {
+  for (const root of fetchedRoots.splice(0)) {
+    rmSync(root, { recursive: true, force: true })
+  }
 }
 
 /**

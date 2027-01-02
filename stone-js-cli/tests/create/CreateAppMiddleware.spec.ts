@@ -135,6 +135,8 @@ describe('CloneStarterMiddleware', () => {
 describe('InstallDependenciesMiddleware', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // An ordinary project: no `pnpm-workspace.yaml` in the folder (`pnpm-workspace-starter.spec.ts` has the workspace).
+    vi.mocked(fsExtra.existsSync).mockReturnValue(false)
     vi.mocked(mockContext.blueprint.get).mockReturnValue({
       testing: 'vitest',
       destDir: '/dest/my-app',
