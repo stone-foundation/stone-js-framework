@@ -99,12 +99,14 @@ All of them run **from the root** of the monorepo.
 # 1. Install and link everything (once, and after each pull that changes a lockfile)
 pnpm install
 
-# 2. Build everything, in dependency order
-pnpm build
-#   ...only the published packages (what CI builds, and what the API report reads):
+# 2. Build, in dependency order
 pnpm run build:ci
-#   ...or one package and its dependencies:
+#   ...the published packages (what CI builds, what tests need, what the API report reads)
+pnpm build
+#   ...everything, the website, the lab and the starters included. It also rewrites the tracked file
+#   stone-js-website/app/version.ts (the site's version label): do not commit that change.
 pnpm --filter @stone-js/router... build
+#   ...or one package and its dependencies
 
 # 3. Test
 pnpm test

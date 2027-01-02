@@ -22,19 +22,23 @@ git clone https://github.com/<your-account>/stone-js-framework.git
 cd stone-js-framework
 corepack enable       # once: gives you the pnpm version this repository pins
 pnpm install          # installs everything and links the internal packages
-pnpm build            # first full build of every package
+pnpm run build:ci     # builds every published package, in dependency order
 ```
 
-Then check that your setup works by testing and linting one package:
+Corepack may say it is about to download pnpm the first time: let it. On a recent laptop the install takes under a
+minute and the build one to three minutes. Then check that your setup works by testing and linting one package:
 
 ```bash
 pnpm --filter @stone-js/router test
 pnpm --filter @stone-js/router lint
 ```
 
-A package's tests read the built output of the packages it depends on, so run `pnpm build` once before the first
-test (and again after pulling changes to another package). To rebuild one package and what it depends on:
-`pnpm --filter @stone-js/<pkg>... build`.
+A package's tests read the built output of the packages it depends on, so build once before the first test, and
+again after pulling changes to another package (without it, most of a package's test files fail at import). To
+rebuild one package and what it depends on: `pnpm --filter @stone-js/<pkg>... build`.
+
+`pnpm build` builds everything, the website, the lab applications and the starters included. You rarely need it,
+and it rewrites one tracked file of the website (`stone-js-website/app/version.ts`), which you should not commit.
 
 ## Two ways to work
 
@@ -69,17 +73,18 @@ release, dismiss a security alert, or run a command that discards other people's
 ## Your first change
 
 1. **Pick or open an issue**, and say you are taking it, so that nobody duplicates the work.
-2. **Branch from the current `main`.** The name is `<type>/<short-slug>`, with the same types as commits (`feat`,
-   `fix`, `docs`, `chore`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`):
+2. **Branch from the current `main`.** If you work from a fork, bring its `main` up to date with the upstream one
+   first (GitHub's "Sync fork" button). The branch name is `<type>/<short-slug>`, with the same types as commits
+   (`feat`, `fix`, `docs`, `chore`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`):
 
    ```bash
    git fetch origin
    git switch -c fix/router-redos origin/main
    ```
 
-   To work on several tasks at once, give each its own folder: `git worktree add ../<slug> -b <type>/<slug> origin/main`,
-   then `pnpm install` in it.
-3. **Write the change, and its test.** Each bug fix comes with a behavioral regression test: it fails before the fix
+   To work on several tasks at once, give each its own folder: `git worktree add ../<slug> -b <type>/<slug> origin/main`.
+   It has no `node_modules` and no build output yet, so run `pnpm install` and `pnpm run build:ci` in it first.
+3. **Write the change, and its test.** Each bug fix comes with a behavioural regression test: it fails before the fix
    and passes after, and uses real objects, not mocks of the thing under test. Docs-only changes need no test.
 4. **Run the loop** from the root:
 
@@ -90,7 +95,8 @@ release, dismiss a security alert, or run a command that discards other people's
 
    If you touched what one package exports, or a name that a README or a page of the site shows, also run
    `pnpm run build:ci`, then `pnpm run api:check` (see [The public API](#the-public-api)).
-5. **Record the change** if it is user-facing (see [Changesets](#changesets-required-for-anything-user-facing)).
+5. **Record the change** with `pnpm changeset` if it is user-facing (see
+   [Changesets](#changesets-required-for-anything-user-facing)).
 6. **Commit**, with the hooks on. The header is a Conventional Commit of at most 100 characters, and every line of
    the body at most 100 characters:
 
@@ -117,7 +123,7 @@ Before you click "Create pull request":
 - [ ] A changeset, when the change is user-facing (`patch` while the version is 0.x).
 - [ ] The API gate: `pnpm run api:check` passes after a fresh `pnpm run build:ci`, and `api/` is regenerated when
       an export changed.
-- [ ] A behavioral test for every fix, and `pnpm --filter @stone-js/<pkg> test` and `lint` pass.
+- [ ] A behavioural test for every fix, and `pnpm --filter @stone-js/<pkg> test` and `lint` pass.
 - [ ] Docs and README updated if the public API changed.
 
 CI then runs the full gate (build, lint, typecheck, tests with coverage, API check, audit, website checks, smoke
@@ -154,8 +160,19 @@ If your change affects a published package, record it:
 pnpm changeset
 ```
 
-Pick the impacted packages and write a clear summary. Commit the generated
-`.changeset/*.md` file **with your code**. Releases are lockstep (`fixed`): all `@stone-js/*`
+The command asks which packages are impacted (type to filter, Space selects, Enter confirms), then which of them
+get a major bump and which a minor bump (answer neither: press Enter twice, so the bump is `patch`), then for a
+one-line summary, which lands in the changelogs. It writes a small file such as `.changeset/lovely-wolves-dress.md`:
+
+```md
+---
+"@stone-js/router": patch
+---
+
+Describe what changed for a user, in one sentence.
+```
+
+Commit that `.changeset/*.md` file **with your code**. Releases are lockstep (`fixed`): all `@stone-js/*`
 packages move to the same version together. CI does not check that a changeset exists, so the review does.
 
 > **While the version is 0.x, always pick `patch` as the bump type**, including for new features. CI refuses

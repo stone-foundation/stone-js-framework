@@ -76,7 +76,7 @@ the frontend layers and the modules that plug into it.
 | `stone-js-alibaba-fc-http-adapter` | Adapter. `@stone-js/alibaba-fc-http-adapter`: Alibaba Function Compute HTTP |
 | `stone-js-tencent-scf-adapter` | Adapter. `@stone-js/tencent-scf-adapter`: generic Tencent Cloud SCF |
 | `stone-js-tencent-scf-http-adapter` | Adapter. `@stone-js/tencent-scf-http-adapter`: Tencent SCF HTTP |
-| `stone-js-use-view` | Frontend. `@stone-js/use-view`: the view-engine layer, agnostic of any view library |
+| `stone-js-use-view` | Frontend. `@stone-js/use-view`: the view-engine layer, agnostic of any view library and reusable by other ones |
 | `stone-js-use-react-core` | Frontend. `@stone-js/use-react-core`: the platform-independent half of the React integration |
 | `stone-js-use-react` | Frontend. `@stone-js/use-react`: React on the web (SSR, SSG, CSR) |
 | `stone-js-use-react-native` | Frontend. `@stone-js/use-react-native`: React Native renderer |
@@ -101,7 +101,7 @@ the frontend layers and the modules that plug into it.
 | `stone-js` | Tooling. `@stone-js/create`: the scaffolder behind `npm create @stone-js` |
 | `stone-js-starters` | Tooling. `@stone-js/starters`: the project templates copied into new applications |
 | `stone-js-blog-starters` | Tooling. `@stone-js/blog-starters`: the opt-in templates of the blog recipes |
-| `stone-js-website` | Private. `@stone-js/website`: stonejs.dev, a Stone.js SSG app that holds the docs and the blog; its `ARCHITECTURE.md` is its contract |
+| `stone-js-website` | Private. `@stone-js/website`: stonejs.dev, a Stone.js SSG app that holds the docs and the blog (there is no separate docs project); its `ARCHITECTURE.md` is its contract |
 | `stone-js-lab` | Private. `@stone-js/lab`: runnable applications (`apps/`) and the agent benchmark (`agent-bench/`) |
 | `api` | The checked-in public API surface: one `.api.txt` per entry point, with a tier per name |
 | `scripts` | Repository scripts (API report, audits, checks) and their tests |
@@ -114,8 +114,10 @@ Run from the repository root, with the Node version pinned in .nvmrc (22.24.0, t
 version of pnpm pinned by the packageManager field of the root package.json (run corepack enable once).
 
 - `pnpm install`: install everything and link the internal packages.
-- `pnpm build`: build every package, in dependency order (it runs `pnpm -r`, not turbo).
-- `pnpm run build:ci`: build only the published packages. This is the CI build and what the API report reads.
+- `pnpm run build:ci`: build the published packages, in dependency order. This is the CI build, what tests need and
+  what the API report reads.
+- `pnpm build`: build every package, the website, the lab and the starters included (it runs `pnpm -r`, not turbo).
+  It rewrites the tracked file stone-js-website/app/version.ts: do not commit that change.
 - `pnpm --filter @stone-js/<pkg>... build`: build one package and the packages it depends on.
 - `pnpm --filter @stone-js/<pkg> test`, `pnpm --filter @stone-js/<pkg> test:cvg` (with coverage),
   `pnpm --filter @stone-js/<pkg> lint`, `pnpm --filter @stone-js/<pkg> lint:fix`.
@@ -166,7 +168,8 @@ A rule is held when CI or a script fails as soon as it is broken. The check is n
 - The branch is named `<type>/<slug>` and the pull request has at least one label (`pr-checks.yml`).
 - On a 0.x version every changeset declares `patch` only (`pr-checks.yml`, waivable by a maintainer label).
 - Every published package is in the `fixed` group of `.changeset/config.json` (`pr-checks.yml`).
-- Lint passes in every published package (`pnpm run lint:ci`); sources and tests typecheck (`pnpm run typecheck:ci`).
+- Lint passes in every library package (`pnpm run lint:ci`); sources and tests typecheck (`pnpm run typecheck:ci`).
+  The website, the lab and the starters are outside `lint:ci` and `test:ci`; they have their own checks below.
 - Tests pass and coverage stays at or above the package's threshold, 90 % by default (`pnpm run test:ci`).
 - The exported names and their tiers match `api/` (`pnpm run api:check`); declarations and `exports` targets are sound
   (`pnpm run check:dts`, `pnpm run check:exports`).
