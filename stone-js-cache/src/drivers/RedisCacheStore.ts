@@ -238,5 +238,5 @@ export class RedisCacheStore implements CacheStore {
  * @returns The text, safe to put in a pattern.
  */
 function escapeGlob (text: string): string {
-  return text.replace(/[\\*?[\]]/g, '\\$&')
+  return text.replace(/[\\*?[\]]/g, String.raw`\$&`)
 }

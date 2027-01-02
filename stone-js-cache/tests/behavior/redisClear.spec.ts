@@ -78,6 +78,32 @@ describe('a Redis cache store shares its database with other applications', () =
     expect(redis.keys()).toContain('sess:42')
   })
 
+  it('takes every glob character of the prefix for itself, so clear() removes only what it wrote', async () => {
+    // Each prefix would match the neighbour's key if its character were read as glob syntax instead of text.
+    const cases: Array<[prefix: string, neighbour: string]> = [
+      ['ap?', 'apx'],
+      ['ap[xy]', 'apx'],
+      ['ap[^z]', 'apx'],
+      ['ap\\', 'ap\\x'],
+      ['a]p', 'a]p2'],
+      ['ap*', 'apple']
+    ]
+
+    for (const [prefix, neighbour] of cases) {
+      const redis = sharedRedis()
+      redis.seed(`${neighbour}:keep`, '1')
+      const store = RedisCacheStore.create({ name: 'redis', driver: 'redis', prefix, client: redis })
+
+      await store.set('a', 1)
+      await store.clear()
+
+      expect(redis.keys(), prefix).toContain(`${neighbour}:keep`)
+      expect(redis.keys(), prefix).toContain('sess:42')
+      expect(await store.get('a'), prefix).toBeUndefined()
+      expect(redis.keys().filter((key) => key.startsWith(`${prefix}:`) && !key.endsWith(':keep')), prefix).toEqual([])
+    }
+  })
+
   it('does not let glob characters in the prefix widen what clear() removes', async () => {
     const redis = sharedRedis()
     redis.seed('apple:keep', '1')
