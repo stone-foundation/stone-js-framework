@@ -150,6 +150,11 @@
       "title": "Spec-driven development",
       "description": "Write the spec first: numbered acceptance criteria, a schema, acceptance tests on the real kernel and a committed contract.",
       "about": "The loop of the article as a project. specs/001-create-task.md states one feature as numbered acceptance criteria, app/schemas holds the shapes as Zod values that the route, the contract and the tests all read, and tests/acceptance boots the real application with createTestApp and cites one criterion per test. npm run spec:check fails when a criterion has no test or a test cites a criterion that does not exist, tests/contract.spec.ts compares the contract the app derives with the committed specs/openapi.json, and AGENTS.md carries the rules for your coding agent. An opt-in blog starter: add the pack with -- --from @stone-js/blog-starters (the card shows the full command)."
+    },
+    "one-domain-three-runtimes": {
+      "title": "One domain, three runtimes",
+      "description": "One task API, unchanged, as a Node server, an AWS Lambda function and an edge fetch handler.",
+      "about": "The controller and the manifest name no platform. app/domain/task.ts is a few plain functions, app/TaskController.ts turns an HTTP event into calls to them, and app/Application.ts lists three adapters, @NodeHttp(), @AwsLambdaHttp() and @Fetch(), of which Stone.js selects one when the app boots. npm run build makes one file, dist/server.mjs, that starts a server on a machine and is the handler on Lambda, and the edge has its own short entry, edge.ts. The tests send each runtime the event its platform really sends (an HTTP request, an API Gateway event, a Web Request) and check that the three answer alike, so a bug fixed in the domain is fixed in all three. It covers the server-side contexts: there is no browser or mobile context in it. An opt-in blog starter: add the pack with -- --from @stone-js/blog-starters (the card shows the full command)."
     }
   }
 }
