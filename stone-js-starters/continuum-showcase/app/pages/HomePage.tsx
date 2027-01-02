@@ -13,7 +13,7 @@ interface HomeData {
 }
 
 /**
- * Home page — demonstrates:
+ * Home page: demonstrates:
  *  - the fluent head/meta API (title template, description, canonical, Open Graph,
  *    Twitter card and JSON-LD structured data), all from `head()`;
  *  - importing a static asset via the `@img` alias (resolved by the CLI's Vite config).
@@ -27,7 +27,7 @@ export class HomePage implements IPage<ReactIncomingEvent> {
   head () {
     return createHead()
       .title('Home')
-      .titleTemplate('%s — Stone.js Showcase')
+      .titleTemplate('%s · Stone.js Showcase')
       .description('A Continuum Architecture showcase: universal pages, SSR head, static assets.')
       .canonical('https://showcase.stonejs.dev/')
       .og({

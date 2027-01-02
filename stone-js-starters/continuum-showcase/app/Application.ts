@@ -5,7 +5,7 @@ import { NodeHttp } from '@stone-js/node-http-adapter'
 import { StoneApp, AdapterHookListenerContext, Hook, LogLevel, Logger } from '@stone-js/core'
 
 /**
- * Application — the single entry point of the showcase.
+ * Application: the single entry point of the showcase.
  *
  * The whole point of the Continuum Architecture is here: you declare the CONTEXT once
  * (the adapters + features below) and the same domain (the `@Page` handlers) runs under it,

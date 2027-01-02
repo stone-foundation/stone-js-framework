@@ -9,7 +9,7 @@ export class HomePage implements IPage<ReactIncomingEvent> {
   head (): HeadContext {
     return {
       title: 'Welcome to Stone.js',
-      description: 'Stone.js Blog Dashboard — write your domain once, Stone.js is the context that runs it anywhere.'
+      description: 'Stone.js Blog Dashboard: write your domain once, Stone.js is the context that runs it anywhere.'
     }
   }
 
@@ -38,7 +38,7 @@ export class HomePage implements IPage<ReactIncomingEvent> {
             <a href='https://github.com/stone-foundation/stone-js-framework' target='_blank' rel='noreferrer noopener'>GitHub</a>
           </nav>
         </section>
-        <footer className='brand'><span className='dot'>●</span> Stone.js — the continuum framework</footer>
+        <footer className='brand'><span className='dot'>●</span> Stone.js · the continuum framework</footer>
       </main>
     )
   }

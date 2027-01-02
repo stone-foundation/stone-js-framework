@@ -8,7 +8,7 @@
     "dev": "stone dev",
     "build": "stone build",
     "build:ssr": "stone build --ssr",
-    "preview": "stone preview",
+    "preview": "stone preview dist/server.mjs",
     "test": "stone test",
     "test:cvg": "stone test --coverage"
   },

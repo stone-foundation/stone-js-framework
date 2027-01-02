@@ -67,7 +67,7 @@ export const SettingsForm: FC = () => {
           {sessions.map((s) => (
             <li key={s.id}>
               <div>
-                <strong>{s.device}</strong> — {s.location}
+                <strong>{s.device}</strong> · {s.location}
               </div>
               <span className={`session-status ${s.active ? 'active' : 'inactive'}`}>
                 {s.active ? 'Active' : 'Logged out'}

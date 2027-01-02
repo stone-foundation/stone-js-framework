@@ -89,7 +89,7 @@ export class WelcomePage implements IPage<ReactIncomingEvent> {
             <span className='edit'>Edit <b>app/pages/welcome/WelcomePage.tsx</b></span>
           </nav>
         </section>
-        <footer className='brand'><span className='dot'>●</span> Stone.js — the continuum framework</footer>
+        <footer className='brand'><span className='dot'>●</span> Stone.js · the continuum framework</footer>
       </main>
     )
   }
