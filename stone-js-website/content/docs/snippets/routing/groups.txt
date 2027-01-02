@@ -9,7 +9,7 @@ export class AdminTaskController {
   @Post('/')      create () { /* POST /admin/tasks   (auth required) */ }
   @Get('/:id')    show ()   { /* GET  /admin/tasks/:id (auth required) */ }
 }
-=== c02 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+=== c02 compile ===
 import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { requireAuth } from '@stone-js/auth'
 

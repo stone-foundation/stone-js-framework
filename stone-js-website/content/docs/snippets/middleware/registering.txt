@@ -57,7 +57,7 @@ import { defineAdapterMiddleware } from '@stone-js/core'
 // Runs on the raw platform context, outside the kernel. For platform-level
 // concerns only (raw timing, low-level headers); use kernel middleware otherwise.
 export const rawTiming = defineAdapterMiddleware((context, next) => next(context))
-=== c07 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+=== c07 compile ===
 import { z } from 'zod'
 import { requireAuth } from '@stone-js/auth'
 import { validate } from '@stone-js/validation'
@@ -78,7 +78,7 @@ export const routes = defineRoutes([{
       handler: defineRouteHandler(TaskController, { isClass: true, action: 'create' }) }
   ]
 }])
-=== c08 skip: framework: TS2769 requireAuth() is a FunctionalMiddleware<IncomingEvent, OutgoingResponse>, not assignable to the MixedPipe<IIncomingEvent, unknown> of defineRoutes middleware (@stone-js/router with @stone-js/auth) ===
+=== c08 compile ===
 import { requireAuth } from '@stone-js/auth'
 import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 

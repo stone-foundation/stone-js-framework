@@ -1,5 +1,5 @@
 import { Controller, defineRoute, defineRoutes, Get, Post, Routing, type RouteDefinition } from '@stone-js/router'
-import type { NativeSchema, StandardSchemaV1, ZodLikeSchema } from '@stone-js/validation'
+import { validate, type NativeSchema, type StandardSchemaV1, type ZodLikeSchema } from '@stone-js/validation'
 
 /**
  * The `validation` key of a route, as an application writes it.
@@ -67,3 +67,10 @@ export const badOnMethod = Get('/notes', { validation: 42 })
 export const badOnPost = Post('/notes', { validation: { body: 'createTask' } })
 // @ts-expect-error and on the controller that groups the routes
 export const badOnController = Controller('/notes', { validation: 42 })
+
+// The guard of this package is route middleware: on a route written with `defineRoutes` or `defineRoute`,
+// as on a decorator. The route's middleware used to be typed for the route's own event and for `unknown`,
+// which refuses a `FunctionalMiddleware<IncomingEvent, OutgoingResponse>`.
+export const guardedMany = defineRoutes([{ path: '/tasks', method: 'POST', handler, middleware: [validate({ body: zodLike })] }])
+export const guardedOne = defineRoute(handler, { path: '/tasks', method: 'POST', middleware: [validate({ body: native })] })
+export const guardedDecorator = Post('/tasks', { middleware: [validate({ body: standard })] })

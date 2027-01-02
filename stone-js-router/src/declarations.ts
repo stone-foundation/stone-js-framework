@@ -528,9 +528,19 @@ export interface RouteDefinition<
   rules?: Record<string, RegExp | string>
   bindings?: Record<string, IBoundModel | BindingResolver | string>
   handler?: MixedEventHandler<IncomingEventType, OutgoingResponseType>
-  middleware?: Array<MixedPipe<IncomingEventType, OutgoingResponseType>>
+  /**
+   * The middleware of this route, and of its children.
+   *
+   * Typed for any event and any response, as a decorator's options are (`DecoratorRouteDefinition`):
+   * a middleware names the event and the response it was written for (`IncomingEvent` and
+   * `OutgoingResponse` for the guards of `@stone-js/auth` and `@stone-js/authz`, an HTTP event for one
+   * of your own), and a route that says which event it takes would refuse it, since a function is
+   * contravariant in its parameters, `next` included.
+   */
+  middleware?: Array<MixedPipe<any, any>>
   children?: Array<RouteDefinition<IncomingEventType, OutgoingResponseType>>
-  excludeMiddleware?: Array<PipeType<IncomingEventType, OutgoingResponseType>>
+  /** The middleware this route drops, by reference, from those it inherits. Typed like `middleware`. */
+  excludeMiddleware?: Array<PipeType<any, any>>
   redirect?: string | Record<string, unknown> | RouteDefinitionRedirect<IncomingEventType>
 
   /**

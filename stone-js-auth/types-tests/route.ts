@@ -1,5 +1,5 @@
 import { Controller, defineRoute, defineRoutes, Get, Post, Routing, type RouteDefinition } from '@stone-js/router'
-import type { ProtectInput } from '@stone-js/auth'
+import { requireAuth, requireScopes, type ProtectInput } from '@stone-js/auth'
 
 /**
  * The `auth` key of a route, as an application writes it.
@@ -60,3 +60,15 @@ export const badOnMethod = Get('/notes', { auth: false })
 export const badOnPost = Post('/notes', { auth: 42 })
 // @ts-expect-error and on the controller that groups the routes
 export const badOnController = Controller('/notes', { auth: false })
+
+// The guards of this package are route middleware: on a route written with `defineRoutes` or `defineRoute`,
+// as on a decorator. The route's middleware used to be typed for the route's own event and for `unknown`,
+// which refused a `FunctionalMiddleware<IncomingEvent, OutgoingResponse>`.
+const signedIn = requireAuth()
+export const guardedMany = defineRoutes([
+  { path: '/me', method: 'GET', handler, middleware: [signedIn] },
+  { path: '/tasks', middleware: [signedIn], children: [{ path: '/', method: 'POST', handler, middleware: [requireScopes('tasks:write')] }, { path: '/public', handler, excludeMiddleware: [signedIn] }] }
+])
+export const guardedOne = defineRoute(handler, { path: '/me', method: 'GET', middleware: [requireAuth(), requireScopes('me:read')] })
+export const guardedPair = defineRoutes([[handler, { path: '/me', method: 'GET', middleware: [signedIn] }]])
+export const guardedDecorator = Get('/me', { middleware: [signedIn] })
