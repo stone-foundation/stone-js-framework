@@ -178,8 +178,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "Keep Vite below 8 for the test runner",
-      "body": "A fresh install of Vitest resolves Vite 8 (Vitest 5.1.2 with Vite 8.4.6), which compiles with oxc and ignores the <code>esbuild</code> option that <code>stone test</code> and <code>decoratorSemantics</code> set. The first decorated class a test imports then fails to boot with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>. Pin Vite in <code>devDependencies</code>: the starter uses <code>vite@^6.4.6</code>, and 7.3.8 works too. Checked on Stone.js 0.8.20."
+      "title": "Vite 8 and the test runner",
+      "body": "A fresh install of Vitest resolves Vite 8 (Vitest 5.1.2 with Vite 8.4.6), which compiles with oxc and ignores the <code>esbuild</code> option that <code>decoratorSemantics</code> sets. In a Vitest config of your own, the first decorated class a test imports then fails to boot with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code>. <code>stone test</code> does not have this problem: from 0.9.0 it covers Vite 8 itself. The starter keeps <code>vite@^6.4.6</code> in <code>devDependencies</code>, and 7.3.8 works too."
     },
     {
       "type": "p",

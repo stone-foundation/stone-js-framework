@@ -214,7 +214,7 @@
         ],
         [
           "@stone-js/i18n",
-          "I18n, t, I18nManager."
+          "I18n, translatorFor, I18nManager."
         ],
         [
           "@stone-js/store",

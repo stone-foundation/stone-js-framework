@@ -78,7 +78,7 @@
     },
     {
       "type": "p",
-      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;hash&gt;</code>, the hash being a 32-bit fingerprint (eight hexadecimal characters) of the arguments as JSON, so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value. Eight characters are a fingerprint, not an identity: two different argument lists can in principle share a key, so give an explicit <code>key</code> to anything whose correctness depends on never mixing two entries. <code>@CacheEvict</code> takes <code>key</code>, <code>tags</code> or <code>all: true</code> (the whole store), and every decorator takes <code>store</code> to name the store it uses."
+      "text": "Each decorator names its entry with <code>key</code>: a string, or a function that receives the arguments of the method. Without one, the key is <code>Class.method:&lt;fingerprint&gt;</code>, the fingerprint being the first 128 bits of the SHA-256 of the arguments (32 hexadecimal characters), so <code>find('1')</code> and <code>find('2')</code> are two entries. Two methods therefore never share a default key: a <code>@CachePut</code> or a <code>@CacheEvict</code> that has to reach what <code>@Cacheable</code> stored gives both the same <code>key</code>, as <code>find</code> and <code>update</code> do above. Left to its default, <code>update</code> would write an entry nobody reads, and <code>find</code> would keep serving the old value. Two different argument lists never share a key; give an explicit <code>key</code> when you want to choose it. <code>@CacheEvict</code> takes <code>key</code>, <code>tags</code> or <code>all: true</code> (the whole store), and every decorator takes <code>store</code> to name the store it uses."
     },
     {
       "type": "props",
@@ -153,8 +153,8 @@
     {
       "type": "callout",
       "kind": "important",
-      "title": "Give a Redis store a prefix",
-      "body": "<code>clear()</code> removes every key of the store that matches its prefix, and a store with no <code>prefix</code> matches every key of the Redis database. <code>@CacheEvict({ all: true })</code> and <code>clear()</code> on a Redis store without a prefix therefore empty the whole database, whatever else lives in it. Always set <code>prefix</code> on a Redis store, as the example above does with <code>prefix: 'app'</code>, and never share a database between the cache and data that must not go."
+      "title": "Give each application its own Redis prefix",
+      "body": "A Redis store writes every key under a prefix: <code>cache</code> unless you set <code>prefix</code> (<code>cache:&lt;key&gt;</code>, and an empty <code>prefix</code> counts as none). <code>clear()</code> and <code>@CacheEvict({ all: true })</code> remove that prefix and nothing else, so a Redis shared with sessions, a queue or another application keeps its own keys. Give each application its own <code>prefix</code>, as the example above does with <code>prefix: 'app'</code>."
     },
     {
       "type": "h2",

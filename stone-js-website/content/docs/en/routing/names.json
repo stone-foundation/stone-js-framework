@@ -54,7 +54,7 @@
     },
     {
       "type": "p",
-      "text": "On the frontend, generate the URL by name and hand it to <code>StoneLink</code>, so navigation and server links share one source of truth."
+      "text": "On the frontend, give <code>StoneLink</code> the name and the parameters, and it generates the URL the way <code>router.generate</code> does, so navigation and server links share one source of truth."
     },
     {
       "type": "code",

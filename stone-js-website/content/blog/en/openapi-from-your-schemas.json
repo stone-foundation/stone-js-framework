@@ -64,7 +64,7 @@
     },
     {
       "type": "p",
-      "text": "A failed check throws a <code>ValidationError</code>, and the validation module says nothing about HTTP: the status is your application's call. An HTTP application with no handler of its own answers <code>422</code> with the message only. This handler adds the issues, in the shape the contract above advertises (see <link to=\"/docs/extensions/validation\">Validation</link>)."
+      "text": "A failed check throws a <code>ValidationError</code>, and the validation module says nothing about HTTP: the status is your application's call. An HTTP application with no handler of its own answers <code>422</code> with the message and the code <code>VALIDATION_FAILED</code>, and no issues. This handler adds the issues, in the shape the contract above advertises (see <link to=\"/docs/extensions/validation\">Validation</link>)."
     },
     {
       "type": "code",

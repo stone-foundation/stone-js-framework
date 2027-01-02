@@ -80,7 +80,8 @@ A request that carries a field named like a validated value is refused with a `V
 
 `ValidationError` carries `statusCode = 422`, the way `AuthorizationError` carries `403`. An HTTP
 application therefore answers `422 Unprocessable Entity` with no error handler of its own. The default
-body is the error message only; the field errors are on `error.issues` and `error.toIssuesRecord()`.
+body is the error message and its code, `{ "error": "The given data failed validation.", "code": "VALIDATION_FAILED" }`;
+the field errors are on `error.issues` and `error.toIssuesRecord()`.
 To change the format (for instance a problem+json body that lists the fields), register an error
 handler for `ValidationError`: a handler of the application always wins over the default.
 
