@@ -24,7 +24,7 @@ If you discover a security vulnerability in Stone.js or any of its official pack
 ### How to report
 
 - GitHub: **Security > Report a vulnerability** on the [Stone.js repository](https://github.com/stone-foundation/stone-js-framework/security/advisories/new) (private).
-- Email: **security.stonejs@stone-foundation.org**
+- Email: **security@stonejs.dev**
 - Subject: `Security Issue: [Your short description]`
 - Include:
   - A detailed description of the vulnerability
@@ -57,7 +57,7 @@ We follow a **coordinated disclosure** policy:
 
 We deeply appreciate the responsible security researchers and users who help keep Stone.js secure.
 
-If you’d like to contribute to security audits, penetration testing, or analysis of Stone.js internals, feel free to reach out via [security.stonejs@stone-foundation.org](mailto:security.stonejs@stone-foundation.org).
+If you’d like to contribute to security audits, penetration testing, or analysis of Stone.js internals, feel free to reach out via [security@stonejs.dev](mailto:security@stonejs.dev).
 
 ## Thank You
 
