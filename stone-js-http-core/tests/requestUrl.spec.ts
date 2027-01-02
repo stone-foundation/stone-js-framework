@@ -107,6 +107,33 @@ describe('resolveHttpMethodOverride', () => {
     expect(ask({ headers: { 'x-http-method-override': 'PUT' }, bodyOverride: 'DELETE' })).toBe('PUT')
   })
 
+  it('reads the first value of a header that comes more than once, and the body when that is empty', () => {
+    expect(ask({ headers: { 'x-http-method-override': ['delete'] } })).toBe('DELETE')
+    expect(ask({ headers: { 'x-http-method-override': ['GET', 'DELETE'] }, bodyOverride: 'PUT' })).toBeUndefined()
+    expect(ask({ headers: { 'x-http-method-override': [] }, bodyOverride: 'PATCH' })).toBe('PATCH')
+    expect(ask({ headers: { 'x-http-method-override': undefined }, bodyOverride: 'put' })).toBe('PUT')
+  })
+
+  it('does not fall back to the body when the header is present but not a target', () => {
+    expect(ask({ headers: { 'x-http-method-override': '' }, bodyOverride: 'DELETE' })).toBeUndefined()
+    expect(ask({ headers: { 'x-http-method-override': 'GET' }, bodyOverride: 'DELETE' })).toBeUndefined()
+  })
+
+  it('never takes anything but text for a method', () => {
+    for (const bodyOverride of [{ nested: true }, 42, true, 0n, Symbol('DELETE'), null, undefined]) {
+      expect(ask({ bodyOverride }), String(typeof bodyOverride)).toBeUndefined()
+    }
+    // Several `$method$` fields in a form make an array: there is no one method to read.
+    expect(ask({ bodyOverride: ['PUT', 'DELETE'] })).toBeUndefined()
+  })
+
+  it('does not read a list of one, nor an object that can write itself as text, as the method it holds', () => {
+    // A `$method$` that is not text is not a method. It used to be turned into text first, so a JSON
+    // body of `{ "$method$": ["DELETE"] }` was read as DELETE by accident of the conversion.
+    expect(ask({ bodyOverride: ['DELETE'] })).toBeUndefined()
+    expect(ask({ bodyOverride: { toString: () => 'DELETE' } })).toBeUndefined()
+  })
+
   it('keeps the method of the request when nothing is asked, or what is asked is not a target', () => {
     expect(ask({})).toBeUndefined()
     expect(ask({ bodyOverride: '' })).toBeUndefined()

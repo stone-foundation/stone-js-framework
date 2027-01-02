@@ -360,7 +360,10 @@ export function resolveHttpMethodOverride (
   if (!allowed || String(method ?? '').toUpperCase() !== 'POST') { return undefined }
 
   const headerOverride = headers['x-http-method-override']
-  const candidate = String((Array.isArray(headerOverride) ? headerOverride[0] : headerOverride) ?? bodyOverride ?? '').toUpperCase()
+  // The header, or its first value when it came more than once, wins over the field. Only text names a
+  // method: a number, an object or a list from a parsed body is not one, and is never written as one.
+  const asked = (Array.isArray(headerOverride) ? headerOverride[0] : headerOverride) ?? bodyOverride
+  const candidate = (typeof asked === 'string' ? asked : '').toUpperCase()
 
   return OVERRIDABLE_METHODS.has(candidate) ? candidate : undefined
 }
