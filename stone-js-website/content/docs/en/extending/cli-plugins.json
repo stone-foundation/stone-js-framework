@@ -100,7 +100,7 @@
         {
           "name": "command",
           "type": "string",
-          "desc": "Which command is driving the lifecycle: build, dev, preview, ..."
+          "desc": "Which command is driving the lifecycle, under the name it is registered with: <code>build</code>, <code>serve</code> (what <code>stone dev</code> runs), <code>preview</code>, ... Never an alias."
         },
         {
           "name": "event",

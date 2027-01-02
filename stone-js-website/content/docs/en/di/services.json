@@ -40,7 +40,7 @@
           "name": "singleton",
           "type": "boolean",
           "default": "true",
-          "desc": "Build once per container (per event) and cache. Set it to false on a class to build a new instance on each resolution. A factory is always built once."
+          "desc": "Build once per container (per event) and cache. Set it to false, on a class or on a factory, to build a new instance on each resolution."
         }
       ]
     },

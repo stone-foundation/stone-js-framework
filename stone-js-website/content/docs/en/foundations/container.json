@@ -44,7 +44,7 @@
     },
     {
       "type": "p",
-      "text": "A service is a singleton by default: <code>@Service</code> and <code>defineService</code> build it once per container, which means once per event, not once per process. Because the container is discarded after the event, singletons cannot leak between requests. Pass <code>singleton: false</code> on a class to build a new instance each time something asks for it. A factory is always built once per container: <code>singleton: false</code> does not apply to it."
+      "text": "A service is a singleton by default: <code>@Service</code> and <code>defineService</code> build it once per container, which means once per event, not once per process. Because the container is discarded after the event, singletons cannot leak between requests. Pass <code>singleton: false</code>, on a class or on a factory, to build a new instance each time something asks for it."
     },
     {
       "type": "h2",

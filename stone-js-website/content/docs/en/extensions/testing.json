@@ -199,7 +199,7 @@
       "type": "callout",
       "kind": "important",
       "title": "Vite 6 or 7, not 8",
-      "body": "The <code>esbuild</code> option is read by Vite 6 and 7. Vite 8 compiles with oxc instead and ignores it, so the run fails with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code> whatever <code>decoratorSemantics</code> says, and <code>stone test</code> writes the same option, so it fails the same way. A plain install of Vitest can resolve Vite 8: pin <code>vite</code> to 6 or 7 in your <code>devDependencies</code>."
+      "body": "The <code>esbuild</code> option is read by Vite 6 and 7. Vite 8 compiles with oxc instead and ignores it, so the run fails with <code>SetupError: Class decorators must be used with the 2023-11 decorators proposal</code> whatever <code>decoratorSemantics</code> says. <code>stone test</code> does not have this problem: from 0.9.0 it covers Vite 8 itself. A plain install of Vitest can resolve Vite 8, so a config of your own needs <code>vite</code> pinned to 6 or 7 in your <code>devDependencies</code>."
     },
     {
       "type": "p",

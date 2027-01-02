@@ -87,9 +87,8 @@ export default defineConfig({
 })
 ```
 
-Both need a Vite that reads the `esbuild` option. Checked with the published 0.8.20 packages on Vite
-6.4.6 and 7.3.8; **Vite 8** (Oxc) ignores that option, so both fail there with the same `SetupError`
-until the packages handle it: use Vite 6 or 7 for now.
+`stone test` covers Vite 6, 7 and 8 from 0.9.0. A config of your own needs a Vite that reads the `esbuild`
+option: **Vite 8** (Oxc) ignores it, so it fails there with the same `SetupError`: use Vite 6 or 7.
 
 ## Workflow
 

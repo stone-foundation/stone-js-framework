@@ -135,7 +135,7 @@
     },
     {
       "type": "p",
-      "text": "Three things signing does not do. A cookie that arrives <em>without</em> the signature is read as an ordinary cookie: a client can send <code>sid=abc</code> and the handler sees <code>abc</code>, secret or not. So never take a cookie for trusted because a secret exists: keep what must not be forged in a signed token, and treat a cookie value as input unless you checked it against your own record. Signing does not hide the value, which anyone can read. And a cookie carries no attribute you did not give it: no <code>httpOnly</code>, no <code>secure</code>, no <code>sameSite</code>. Say them once for every cookie in <code>stone.http.cookie.options</code>, as <link to=\"/docs/essentials/cookies#options-for-every-cookie\">Cookies</link> shows."
+      "text": "A cookie that arrives <em>without</em> the signature reads as absent once a secret is set: a client can send <code>sid=abc</code> and the handler sees nothing, and so it does for a cookie your own client-side code set, as <link to=\"/docs/essentials/cookies#signing-cookies\">Cookies</link> explains. Two things signing does not do. It does not hide the value, which anyone can read. And a cookie carries no attribute you did not give it: no <code>httpOnly</code>, no <code>secure</code>, no <code>sameSite</code>. Say them once for every cookie in <code>stone.http.cookie.options</code>, as <link to=\"/docs/essentials/cookies#options-for-every-cookie\">Cookies</link> shows."
     },
     {
       "type": "h3",
@@ -178,7 +178,7 @@
       "type": "callout",
       "kind": "note",
       "title": "Not set for you",
-      "body": "The <code>401</code> of the auth module carries no <code>WWW-Authenticate</code> header, and the health and version routes of <code>@stone-js/telemetry</code> are public. Both are choices to make, not defects: add the header from an error handler if your clients expect it, and put the telemetry routes behind your gateway or turn them off (<link to=\"/docs/extensions/telemetry\">Telemetry</link>)."
+      "body": "The health and version routes of <code>@stone-js/telemetry</code> are public. That is a choice to make, not a defect: put the telemetry routes behind your gateway or turn them off (<link to=\"/docs/extensions/telemetry\">Telemetry</link>)."
     },
     {
       "type": "h2",

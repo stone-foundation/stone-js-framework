@@ -112,7 +112,7 @@
     },
     {
       "type": "p",
-      "text": "A failed check throws a <code>ValidationError</code> that lists every issue at once, not just the first. The error knows nothing about HTTP, so the application decides what it means. An HTTP application with no handler of its own already answers <code>422</code>, with the message only (<code>{ \"error\": \"The given data failed validation.\" }</code>). One error handler adds the issues, keyed by field:"
+      "text": "A failed check throws a <code>ValidationError</code> that lists every issue at once, not just the first. The error knows nothing about HTTP, so the application decides what it means. An HTTP application with no handler of its own already answers <code>422</code>, with the message and a stable code, and no issues (<code>{ \"error\": \"The given data failed validation.\", \"code\": \"VALIDATION_FAILED\" }</code>). One error handler adds the issues, keyed by field:"
     },
     {
       "type": "code",

@@ -281,7 +281,7 @@
       "type": "callout",
       "kind": "note",
       "title": "The status comes with the error, the issues do not",
-      "body": "<code>ValidationError</code> declares <code>422</code> itself, the way <code>AuthorizationError</code> declares <code>403</code>, so an HTTP application answers <code>422 Unprocessable Entity</code> with nothing to write. The default body is the message alone: the issues are on the error, not in the answer. To send them to the client, say once what a validation failure looks like in your API, with an error handler for <code>ValidationError</code> (it wins over the default). <code>error.toIssuesRecord()</code> gives the issues keyed by path."
+      "body": "<code>ValidationError</code> declares <code>422</code> itself, the way <code>AuthorizationError</code> declares <code>403</code>, so an HTTP application answers <code>422 Unprocessable Entity</code> with nothing to write. The default body is the message and the code <code>VALIDATION_FAILED</code>: the issues are on the error, not in the answer. To send them to the client, say once what a validation failure looks like in your API, with an error handler for <code>ValidationError</code> (it wins over the default). <code>error.toIssuesRecord()</code> gives the issues keyed by path."
     },
     {
       "type": "codetabs",

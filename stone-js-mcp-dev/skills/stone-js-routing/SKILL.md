@@ -13,8 +13,9 @@ same routes answer over any HTTP adapter.
 
 Enable the router on the app with `@Routing()`. Routes are declared on a class decorated with
 `@Controller('/prefix')` (or `@EventHandler()`, its twin): put `@Get`, `@Post`, `@Put`, `@Patch`,
-`@Delete`, `@Options`, `@Any`, or `@Match` on its methods. `@Page` declares a view/component route.
-A method decorator on any other class, the `@StoneApp` class included, registers nothing.
+`@Delete`, `@Options`, `@Any`, or `@Match` on its methods. In a React application, `@Page` from
+`@stone-js/use-react` declares a view route; the router has no `@Page`. A method decorator on any
+other class, the `@StoneApp` class included, registers nothing.
 
 ```ts
 import { StoneApp } from '@stone-js/core'
