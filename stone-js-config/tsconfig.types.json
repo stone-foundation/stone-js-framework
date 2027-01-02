@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    /* Checked against the BUILT declarations, the way a consumer sees them, and under what a strict
+       application turns on. A value written with `set` is what an application WRITES, and a runtime
+       test cannot see a type that refuses what the runtime accepts. */
+    "strict": true,
+    "strictFunctionTypes": true,
+    "exactOptionalPropertyTypes": true,
+    /* Off, on purpose: what this test guards is a function whose parameters carry no annotation, which
+       is what a JavaScript file checked by the editor writes (`(event) => ...`). A function whose
+       parameters are all annotated never had the problem, and under `noImplicitAny` the unannotated one
+       is an error of its own, so the case could not be written. */
+    "noImplicitAny": false,
+    "paths": { "@stone-js/config": ["./dist/index.d.ts"] }
+  },
+  "include": ["types-tests/**/*.ts"]
+}

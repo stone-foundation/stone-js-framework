@@ -25,7 +25,7 @@ const accounts = {
 })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c03 skip: framework: TS2345 blueprint.set(key, value): argument not assignable to parameter of type 'string' when value holds an arrow function with an untyped parameter (recipients) ===
+=== c03 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { notificationsBlueprint } from '@stone-js/notifications'
 

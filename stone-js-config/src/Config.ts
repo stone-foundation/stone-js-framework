@@ -168,10 +168,26 @@ export class Config<TObject extends object = Record<PropertyKey, unknown>> exten
    * instances and special objects such as Date or Map stay as they are). What is stored is the
    * Config's own, so a later write into the Config never reaches the object the value came from.
    *
+   * This overload is the first one tried, and it is the one a key and a value match: the type of the
+   * value is the value's own. The overload below also takes a key, and a string is read as an object
+   * with an index signature, which gives the value type the type `string` before the value has been
+   * looked at: a function, or an object holding one, was then refused as "not assignable to string".
+   *
+   * @param key - The key, or the path of keys, to set in the configuration.
+   * @param value - The value to set.
+   * @returns The current Config instance.
+   */
+  public set<TValue>(key: PropertyKey | PropertyKey[], value?: TValue): this
+
+  /**
+   * Set several configuration values, each under the key it has in the given object.
+   *
    * @param key - The key or keys to set in the configuration.
    * @param value - The value to set.
    * @returns The current Config instance.
    */
+  public set<TValue>(key: PropertyKey | PropertyKey[] | Record<string, TValue> | Record<PropertyKey, TValue>, value?: TValue): this
+
   public set<TValue>(key: PropertyKey | PropertyKey[] | Record<string, TValue> | Record<PropertyKey, TValue>, value?: TValue): this {
     if (!Array.isArray(key) && typeof key === 'object') {
       Object.entries(key).forEach(([name, val]) => {

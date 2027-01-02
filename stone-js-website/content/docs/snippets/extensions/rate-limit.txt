@@ -126,7 +126,7 @@ import { RateLimit } from '@stone-js/rate-limit'
 @RateLimit({ principal: (event: IncomingHttpEvent) => event.getUser<{ userId: string }>()?.userId })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c17 skip: framework: Config.set infers its value type from the key, so a function value is flagged under checkJs (it runs) ===
+=== c17 compile ===
 import { defineConfig } from '@stone-js/core'
 
 export const AppConfig = defineConfig((blueprint) => {
@@ -149,7 +149,7 @@ declare function countInMyTable (key: string, limit: number, windowMs: number): 
 })
 @StoneApp({ name: 'app' })
 export class Application {}
-=== c19 skip: framework: Config.set infers its value type from the key, so a function value is flagged under checkJs (it runs) ===
+=== c19 compile ===
 import { defineConfig } from '@stone-js/core'
 
 // Your own store: whatever the deployment already runs on.
