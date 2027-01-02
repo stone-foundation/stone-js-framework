@@ -119,6 +119,10 @@
       "text": "The factory receives <code>{ blueprint }</code>, not the container: the logger is resolved before any container exists, so it reads its settings from the Blueprint."
     },
     {
+      "type": "p",
+      "text": "When the framework reports an error it calls <code>logger.error(error.message, { error })</code>: the <code>Error</code> sits under the <code>error</code> key of the context, in every adapter. An <code>Error</code> has no enumerable fields, so a backend that turns the context into JSON loses its name and stack unless it has a serializer for that key. Some logging libraries register theirs under another key (<code>err</code> is common): register it under <code>error</code> as well."
+    },
+    {
       "type": "callout",
       "kind": "note",
       "title": "Log facts, not noise",
