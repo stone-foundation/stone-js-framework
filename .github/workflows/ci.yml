@@ -59,6 +59,10 @@ jobs:
       # agent-bench manifest with the version (a manifest it forgets ships a stale `@stone-js/*` range).
       - name: Test the repository scripts
         run: pnpm run test:scripts
+      # The files that brief an agent (AGENTS.md, CLAUDE.md, .claude/) are prose that rots silently: a
+      # renamed script, a package with no row in the map, a skill nobody lists. This fails on each.
+      - name: Check the agent files
+        run: pnpm run check:agents
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

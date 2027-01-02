@@ -1,46 +1,43 @@
-# CLAUDE.md — Stone Foundation (monorepo de dépôts Stone.js)
+@AGENTS.md
 
-Ce dossier regroupe tous les dépôts du framework **Stone.js**, créé par Evens Pierre (« Mr. Stone »), implémentation de référence de la **Continuum Architecture** (https://evens-stone.github.io/continuum-manifesto/manifesto). Chaque sous-dossier est un dépôt git indépendant publié sous le scope npm `@stone-js/*`.
+# Claude Code notes
 
-## La vision (compréhension validée par le mainteneur, 2026-07-17)
+`AGENTS.md` above is the reference: principles, repository map, commands, and which rules are held by a check
+and which are conventions. This file only adds what is specific to Claude Code. The two must not contradict
+each other; when they seem to, `AGENTS.md` wins and this file is the one to fix.
 
-Une application n'est pas un objet mais un **acte** : `Application = Domaine × Contexte → Résolution`. Stone.js se positionne comme **étant le contexte lui-même** : le développeur écrit son domaine une fois, et c'est le contexte qui s'applique au domaine à l'exécution — pas l'inverse. Ambitions : un seul framework pour backend **et** frontend, cloud-native à la base (« build once, deploy anywhere » : Node, FaaS, navigateur, CLI, edge).
+## One worktree per task
 
-### Les quatre dimensions et leur incarnation
+Several sessions can work at once, and a `git switch` in a shared clone swaps the files under the others. So each
+task gets its own worktree and its own branch, created from the current `main` of the remote:
 
-| Dimension | Incarnation | Rôle |
-|---|---|---|
-| **Setup** | Blueprint (`@stone-js/config` + BlueprintBuilder du core) | Manifeste de configuration unique, construit par introspection des décorateurs ou par meta-modules impératifs, une fois avant tout événement |
-| **Integration** | Adapters (un paquet par plateforme) | Capturent les *causes* brutes, les normalisent en *intentions* (`IncomingEvent`), retransforment les réponses en *effets* natifs |
-| **Initialization** | Kernel (core) | Applique le conteneur (contexte d'exécution éphémère par événement) + le domaine à l'intention ; middleware, hooks, error handlers |
-| **Functional** | Code utilisateur | Handlers et services — aucune structure imposée |
+```bash
+git fetch origin
+git worktree add ../<slug> -b <type>/<slug> origin/main
+cd ../<slug> && pnpm install
+```
 
-### Principes non négociables
+`<type>` is one of the Conventional Commit types (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`, ...), and CI
+rejects any other branch name. `node_modules` is per worktree, so each one needs its own `pnpm install`, and
+its own build before its tests (`pnpm --filter @stone-js/<pkg>... build`). Commit by named paths
+(`git add <paths>`, then `git commit`). Do not push or open a pull request unless the person asked you to.
 
-- **Noyau agnostique de la plateforme** : aucun vocabulaire HTTP/CLI/browser dans le core (les écarts actuels sont des bugs à corriger, pas des choix).
-- **Double paradigme à parité** : déclaratif (décorateurs TC39 stage-3 2023-11, `Symbol.metadata`, **jamais** reflect-metadata ni experimentalDecorators) et impératif (helpers `define*` → meta-modules `{ module, isClass?, isFactory? }`).
-- **Trois formes partout** : classe, factory, fonction (la forme fonction ne reçoit jamais le conteneur ; les providers interdisent la forme fonction).
-- **Toute la config par clés pointées `stone.*`** sur le Blueprint.
-- **Micro-kernel** : le core ne dépend que de pipeline, service-container et config ; tout le reste se greffe par blueprints/providers/adapters, sans dépendance inverse.
+## Commits and hooks
 
-## Carte de l'écosystème
+Commit with the hooks on. The `pre-commit` hook runs lint-staged, which takes a transient stash of your
+unstaged changes while it lints the packages you touched, then restores it: that is normal, do not "fix" it.
+`commit-msg` runs commitlint: a header of at most 100 characters and every body line at most 100 characters.
 
-- **Primitives** : `stone-js-pipeline` (chaîne de responsabilité), `stone-js-service-container` (DI), `stone-js-config` (store du Blueprint).
-- **Noyau** : `stone-js-core`.
-- **Couches transverses** : `stone-js-http-core` (HTTP agnostique du runtime), `stone-js-router` (routage universel node/navigateur), `stone-js-env`, `stone-js-filesystem`, `stone-js-browser-core`.
-- **Adaptateurs (Integration)** : `stone-js-node-http-adapter`, `stone-js-aws-lambda-adapter` (générique), `stone-js-aws-lambda-http-adapter`, `stone-js-browser-adapter` (SPA), `stone-js-node-cli-adapter`.
-- **Frontend** : `stone-js-use-react` (React, SSR/CSR) et `stone-js-use-view` (couche « view engine » agnostique, réutilisable par d'autres frameworks de vue).
-- **Outillage** : `stone-js-cli` (builds de tous les projets : Rollup+Babel backend, Vite+Babel frontend, codegen `.stone/`), `stone-js` (`@stone-js/create`, scaffolder), `stone-js-starters` (templates).
-- **Docs** : `stone-js-website` (le site est lui-même une app Stone.js SSG ; il porte la documentation, le blog et les starters). Le projet VuePress `stone-js-docs` n'existe plus.
+## Skills and the reviewer
 
-## Conventions communes à tous les modules
+- The six `contrib-*` skills live in `.claude/skills/`, one folder each (the list, with when to use each, is in
+  `AGENTS.md`). Claude Code loads them by name when a task matches; you can also name one yourself.
+- The `reviewer` agent (`.claude/agents/reviewer.md`) reviews a change it did not write. Give it a commit range
+  and the claim the change makes, never your own verdict, and let it try to break what the change says it holds.
+- A session that was open before `.claude/` existed does not see these files: restart it.
 
-- ESM only (`"type": "module"`), TypeScript strict, lint `ts-standard`, tests Vitest (jauge 100 %), build Rollup, conventional commits (commitlint + husky), SonarCloud.
-- Constructeurs privés/protégés + `static create()`.
-- ⚠️ **`docs/` dans chaque module est la sortie TypeDoc, détruite par `rimraf docs` à chaque build** — ne jamais y stocker de contenu durable.
+## Memory
 
-## Méthode de travail
-
-- Chaque bug corrigé doit gagner un test **comportemental** (pas un test de mocks).
-- Toute dépendance interne `@stone-js/*` se déclare en `workspace:*`.
-- Voir [`MONOREPO.md`](./MONOREPO.md) pour piloter le monorepo (pnpm/turbo/changesets).
+Claude Code's automatic memory is personal and per machine, and it is not part of this repository. What the
+next contributor needs must be written in the repository, in the commit that causes it: a procedure in a skill, a
+rule in `AGENTS.md`, a decision in the pull request that makes it. Do not rely on a note only you can read.
