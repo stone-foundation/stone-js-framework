@@ -401,7 +401,7 @@ export async function executeHandler (
 }
 
 /** The keys of a handler result that are the envelope around the data, not the data. */
-const ENVELOPE_KEYS: readonly string[] = ['content', 'data', 'statusCode', 'headers']
+const ENVELOPE_KEYS: ReadonlySet<string> = new Set(['content', 'data', 'statusCode', 'headers'])
 
 /**
  * Say, in development, which keys of a handler result the unwrapping leaves out.
@@ -422,13 +422,17 @@ function warnAboutDroppedKeys (result: unknown): void {
 
   if (wrapper === undefined || wrapper === null) { return }
 
-  const dropped = Object.keys(result).filter((key) => !ENVELOPE_KEYS.includes(key) || (key === 'data' && content !== undefined && content !== null))
+  const dropped = Object.keys(result).filter((key) => !ENVELOPE_KEYS.has(key) || (key === 'data' && content !== undefined && content !== null))
 
   if (dropped.length > 0) {
+    const wrapperKey = content !== undefined && content !== null ? 'content' : 'data'
+    const names = dropped.map((key) => `\`${key}\``).join(', ')
+    const verb = dropped.length > 1 ? 'are' : 'is'
+
     console.warn(
-      `[@stone-js/use-react-core] The page's \`handle\` returned an object with a \`${content !== undefined && content !== null ? 'content' : 'data'}\` ` +
-      `key, so the page receives only that value, and ${dropped.map((key) => `\`${key}\``).join(', ')} ` +
-      `${dropped.length > 1 ? 'are' : 'is'} left out. Return the object under another name, or wrap it in \`content\`.`
+      `[@stone-js/use-react-core] The page's \`handle\` returned an object with a \`${wrapperKey}\` ` +
+      `key, so the page receives only that value, and ${names} ` +
+      `${verb} left out. Return the object under another name, or wrap it in \`content\`.`
     )
   }
 }
