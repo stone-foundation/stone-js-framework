@@ -26,7 +26,7 @@ export class Tasks {
     return this.store.add({ title })
   }
 }
-=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ store }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ store: any; }'), @stone-js/router ===
+=== c04 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 const create = ({ store }) => (event) => {

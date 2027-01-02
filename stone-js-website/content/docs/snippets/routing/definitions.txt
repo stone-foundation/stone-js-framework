@@ -59,7 +59,7 @@ export class TasksController {
   @Delete('/tasks/:id', { response: { type: 'no-content' } })
   remove (event: IncomingHttpEvent): void { this.tasks.remove(event.getParam<string>('id', '')) }
 }
-=== c04 skip: framework: TS2769 a factory handler destructuring the container, ({ tasks }) =>, is not assignable to FactoryEventHandler (resolver?: DependencyResolver | IContainer, so undefined is not assignable to { tasks }) in @stone-js/router ===
+=== c04 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 // A factory: it receives the container and returns the handler.

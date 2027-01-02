@@ -86,7 +86,7 @@ export class TenantController {
   @Get('/dashboard')
   dashboard (event: IncomingHttpEvent) { return this.tenants.dashboard(event.getParam<string>('tenant', '')) }
 }
-=== c07 skip: framework: TS2769 a factory pair, dashboard = ({ tenants }) => ..., is not assignable to the route pairs of defineRoutes (FactoryEventHandler types its resolver as optional, and a factory pair cannot sit in the same list as a function pair), @stone-js/router ===
+=== c07 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 const admin = () => 'admin'

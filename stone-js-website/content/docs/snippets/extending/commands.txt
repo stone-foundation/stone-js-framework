@@ -27,7 +27,7 @@ export class ImportCommand {
     return OutgoingResponse.create({ statusCode: titles.length > 0 ? 0 : 2 })
   }
 }
-=== c02 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Property 'tasks' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+=== c02 compile ===
 import { readFileSync } from 'node:fs'
 import { OutgoingResponse } from '@stone-js/core'
 import { defineCommand } from '@stone-js/node-cli-adapter'

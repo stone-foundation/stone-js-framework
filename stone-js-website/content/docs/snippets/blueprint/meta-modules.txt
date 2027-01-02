@@ -5,7 +5,7 @@ interface MetaModule {
   isFactory?: boolean  // treat module as a factory (receives the container)
   // ...plus the options specific to each kind (alias, path, event, ...)
 }
-=== c02 skip: framework: TS2769 defineStoneApp wants a whole StoneBlueprint but defineService returns Partial<StoneBlueprint>, and defineRoutes rejects a ({ tasks }) factory because router FactoryEventHandler takes (resolver?: DependencyResolver | IContainer) ===
+=== c02 compile ===
 import { defineStoneApp, defineService } from '@stone-js/core'
 import { defineRoutes, routerBlueprint } from '@stone-js/router'
 import { nodeHttpAdapterBlueprint } from '@stone-js/node-http-adapter'

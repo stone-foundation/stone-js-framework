@@ -230,6 +230,13 @@ export interface IEventHandler<
 /**
  * Represents a factory event handler.
  *
+ * The router calls the factory with its container, and a factory reads what it needs by name, most
+ * often by destructuring: `({ tasks }) => (event) => tasks.list()`. The names are the aliases the
+ * application registered, which no type of the router can list, so the parameter is `any`: any
+ * function that takes the container, or one binding of it, is a factory. A parameter typed as the
+ * container (`DependencyResolver | IContainer`) refused every factory that destructures, because the
+ * container has no `tasks` member and the parameter was optional, so `undefined` had to fit too.
+ *
  * @template IncomingEventType - The type representing the incoming event.
  * @template OutgoingResponseType - The type representing the outgoing response.
  * @param resolver - The route resolver.
@@ -238,7 +245,7 @@ export interface IEventHandler<
 export type FactoryEventHandler<
   IncomingEventType extends IIncomingEvent,
   OutgoingResponseType = unknown
-> = (resolver?: DependencyResolver | IContainer) => FunctionalEventHandler<IncomingEventType, OutgoingResponseType>
+> = (resolver?: any) => FunctionalEventHandler<IncomingEventType, OutgoingResponseType>
 
 /**
  * Represents a functional event handler.

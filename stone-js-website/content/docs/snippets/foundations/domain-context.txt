@@ -45,7 +45,7 @@ export class TaskController {
     this.tasks.remove(event.getParam<string>('id', ''))
   }
 }
-=== c02 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c02 compile ===
 import { RuntimeError } from '@stone-js/core'
 import { defineRoutes } from '@stone-js/router'
 
