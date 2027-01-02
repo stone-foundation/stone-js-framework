@@ -115,7 +115,7 @@ pnpm --filter @stone-js/router test:cvg       # with coverage
 
 # 4. Lint
 pnpm lint
-pnpm --filter @stone-js/cli lint:fix          # fix automatically
+pnpm --filter @stone-js/cli lint:fix          # fix automatically (also rewrites tests/, which lint does not check)
 
 # 5. Run a script in one package
 pnpm --filter @stone-js/core <script>

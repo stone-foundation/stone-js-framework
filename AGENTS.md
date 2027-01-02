@@ -120,7 +120,9 @@ version of pnpm pinned by the packageManager field of the root package.json (run
   It rewrites the tracked file stone-js-website/app/version.ts: do not commit that change.
 - `pnpm --filter @stone-js/<pkg>... build`: build one package and the packages it depends on.
 - `pnpm --filter @stone-js/<pkg> test`, `pnpm --filter @stone-js/<pkg> test:cvg` (with coverage),
-  `pnpm --filter @stone-js/<pkg> lint`, `pnpm --filter @stone-js/<pkg> lint:fix`.
+  `pnpm --filter @stone-js/<pkg> lint`, `pnpm --filter @stone-js/<pkg> lint:fix`. Lint checks src only, but lint:fix
+  also rewrites the tests folder, so it can touch lines you did not write: read its diff, or fix src alone with
+  `pnpm --filter @stone-js/<pkg> exec ts-standard --fix src`.
 - `pnpm run lint:ci`, `pnpm run typecheck:ci`, `pnpm run test:ci`, `pnpm run test:lab`: the gates of CI, all packages.
 - `pnpm run api:check`: the build matches the checked-in API surface. `pnpm run api:report` regenerates it (see the
   forbidden shortcuts below).

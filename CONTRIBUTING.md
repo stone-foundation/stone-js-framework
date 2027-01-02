@@ -90,8 +90,12 @@ release, dismiss a security alert, or run a command that discards other people's
 
    ```bash
    pnpm --filter @stone-js/router test       # the tests of the package you touched
-   pnpm --filter @stone-js/router lint       # lint; lint:fix repairs most findings
+   pnpm --filter @stone-js/router lint       # lint, on src
    ```
+
+   To repair lint findings in what you wrote, run `pnpm --filter @stone-js/router exec ts-standard --fix src`. The
+   `lint:fix` script also rewrites the `tests/` folder, which lint and CI do not check, so it can change test files
+   you never touched: if you use it, read its diff before you commit.
 
    If you touched what one package exports, or a name that a README or a page of the site shows, also run
    `pnpm run build:ci`, then `pnpm run api:check` (see [The public API](#the-public-api)).
