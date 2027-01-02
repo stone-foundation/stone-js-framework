@@ -174,7 +174,9 @@ export class IncomingEventMiddleware {
     // A dual-stack socket reports an IPv4 peer as `::ffff:127.0.0.1`: the address is the IPv4 one.
     const address = localAddress.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, '$1')
 
-    return `${address.includes(':') ? `[${address}]` : address}:${String(localPort)}`
+    const host = address.includes(':') ? `[${address}]` : address
+
+    return `${host}:${String(localPort)}`
   }
 
   /**
