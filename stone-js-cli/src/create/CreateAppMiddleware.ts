@@ -89,16 +89,29 @@ export const InstallDependenciesMiddleware = async (
     testing,
     destDir,
     modules = [],
-    packageManager
+    packageManager: chosenManager
   } = context.blueprint.get<CreateAppConfig>('stone.createApp', {} as any)
 
   const allowedManagers = ['npm', 'yarn', 'pnpm']
 
-  if (!allowedManagers.includes(packageManager)) {
-    throw new CliError(`Unsupported package manager: ${packageManager}`)
+  if (!allowedManagers.includes(chosenManager)) {
+    throw new CliError(`Unsupported package manager: ${chosenManager}`)
   }
 
-  const installCmd = packageManager === 'yarn' ? 'add' : 'install'
+  // A starter that is a pnpm workspace only works installed with pnpm: `npm install` does not read
+  // `pnpm-workspace.yaml`, so no package of the workspace gets its dependencies. And pnpm refuses to
+  // add a dependency to the root of a workspace unless it is told that is what is meant.
+  const workspace = destDir !== undefined && existsSync(join(destDir, 'pnpm-workspace.yaml'))
+  const packageManager = workspace ? 'pnpm' : chosenManager
+  const rootFlag = workspace ? ['--workspace-root'] : []
+
+  if (packageManager !== chosenManager) {
+    context.commandOutput.warn(`This starter is a pnpm workspace, so it is installed with pnpm and not with ${chosenManager}.`)
+    // The next steps print the commands to run: they must name the manager that was really used.
+    context.blueprint.add('stone.createApp', { packageManager })
+  }
+
+  const installCmd = packageManager === 'yarn' || workspace ? 'add' : 'install'
   const devFlag = packageManager === 'yarn' ? '--dev' : '--save-dev'
   // Whatever runner was named, plus the coverage provider Vitest needs. `''` means none.
   const testingDeps = isNotEmpty<string>(testing)
@@ -108,18 +121,37 @@ export const InstallDependenciesMiddleware = async (
   context.commandOutput.info('Installing packages. This might take a while...')
 
   const run = (args: string[]): void => {
-    execFileSync(packageManager, args, { cwd: destDir, shell: false, stdio: 'inherit' })
+    try {
+      execFileSync(packageManager, args, { cwd: destDir, shell: false, stdio: 'inherit' })
+    } catch (error: any) {
+      // The user did not pick pnpm for a workspace starter, so "pnpm" not found needs saying.
+      if (workspace && error?.code === 'ENOENT') {
+        throw new CliError('This starter is a pnpm workspace and pnpm is not installed. Install it (https://pnpm.io/installation), then run the command again.', { cause: error })
+      }
+      throw error
+    }
   }
 
+  let installed = false
+
   if (modules.length > 0) {
-    run([installCmd, ...modules])
+    run([installCmd, ...rootFlag, ...modules])
+    installed = true
   }
 
   // A test runner is a development dependency, and it was being installed as a runtime one: a
   // deployed application shipped Vitest, and the starter that already declared it in
   // `devDependencies` had it moved. Installed separately so the flag applies only to these.
   if (testingDeps.length > 0) {
-    run([installCmd, devFlag, ...testingDeps])
+    run([installCmd, ...rootFlag, devFlag, ...testingDeps])
+    installed = true
+  }
+
+  // Adding a package installs the project and nothing else: in a workspace that is its root, so the
+  // applications and packages under it still have none of their dependencies. And a project with no
+  // module and no test runner to add had nothing installed at all.
+  if (workspace || !installed) {
+    run(['install'])
   }
 
   // The package manager just rewrote package.json on disk with the chosen modules in
