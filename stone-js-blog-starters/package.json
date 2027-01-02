@@ -116,6 +116,18 @@
           "agents"
         ],
         "path": "spec-driven"
+      },
+      {
+        "value": "one-domain-three-runtimes",
+        "title": "One domain, three runtimes",
+        "description": "One task API, unchanged, as a Node server, an AWS Lambda function and a Web-standard fetch handler: the runtime is chosen by an adapter and nothing else.",
+        "tags": [
+          "adapters",
+          "node",
+          "aws-lambda",
+          "edge"
+        ],
+        "path": "one-domain-three-runtimes"
       }
     ]
   },
@@ -138,6 +150,7 @@
     "agent-superpowers",
     "isomorphic-validation",
     "multi-tenant",
+    "one-domain-three-runtimes",
     "openapi-contract",
     "realtime-chat",
     "signed-url-uploads",

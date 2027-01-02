@@ -119,5 +119,6 @@ export const STARTERS: StarterFact[] = [
   blogStarter('openapi-contract', 'openapi-from-your-schemas'),
   blogStarter('signed-url-uploads', 'signed-url-file-uploads'),
   blogStarter('spec-driven', 'spec-driven-development'),
+  blogStarter('one-domain-three-runtimes', 'one-domain-three-runtimes'),
   ...officialMatrix()
 ]
