@@ -37,7 +37,7 @@ export class TaskController {
   @Post('/', { name: 'tasks.create' })  // POST /tasks, a named route
   create (event: IncomingHttpEvent) { return this.tasks.add(event.getBody<NewTask>({ title: 'Untitled' })) }
 }
-=== c05 skip: framework: TS2769 a factory handler destructuring the container, ({ tasks }) =>, is not assignable to FactoryEventHandler (resolver?: DependencyResolver | IContainer, so undefined is not assignable to { tasks }) in @stone-js/router ===
+=== c05 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 // A factory handler per route: the container hands it the services it asks for.

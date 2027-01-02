@@ -66,6 +66,25 @@ export const routes = defineRoutes([
 ])
 ```
 
+## Handlers and middleware written with `defineRoutes`
+
+A handler is a function of the event (an `IIncomingEvent`), a class, or a factory. A factory receives the container
+and reads what it needs by name, so it can destructure the bindings it uses (`isFactory: true` says it is one):
+
+```js
+import { defineRoutes } from '@stone-js/router'
+
+const listTasks = ({ tasks }) => () => tasks.list()
+
+export const routes = defineRoutes([
+  [listTasks, { path: '/tasks', method: 'GET', isFactory: true }]
+])
+```
+
+The `middleware` of a route takes any `MixedPipe` (a function, a class, or an object with a `module`), written for
+any event and any response. The guards of `@stone-js/auth`, `@stone-js/authz` and `@stone-js/validation` are accepted
+on a route written with `defineRoutes` as they are on a decorator.
+
 ## Route options that a module enforces
 
 A route may declare `auth`, `authz`, `validation`, `rateLimit` or `resource`, and a handler may carry `@Protect`,

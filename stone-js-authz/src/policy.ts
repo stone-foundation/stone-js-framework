@@ -69,14 +69,20 @@ export function isPolicy (value: unknown): value is IPolicy {
  * builds where a policy registered by hand goes, `stone.authz.policies`: the container builds it
  * like a class, from its services, the first time a request needs it.
  *
+ * The event type is a parameter, as it is for {@link IPolicy}, because a policy reads its event: the
+ * agnostic `IncomingEvent` has no `getUser`, an HTTP event does. Say which event the policy takes with
+ * a type argument, `definePolicy<IncomingHttpEvent>(...)`, or by annotating the parameter, and the
+ * event is that one. Left alone, it is the agnostic `IncomingEvent`, as before.
+ *
+ * @typeParam EventType - The event the policy reads.
  * @param authorize - Decides whether the caller may proceed.
  * @returns A factory producing a policy.
  *
  * @example
  * ```typescript
- * export const updatePostPolicy = definePolicy(({ posts, router }) => async (event) => {
+ * export const updatePostPolicy = definePolicy<IncomingHttpEvent>(({ posts, router }) => async (event) => {
  *   const post = await posts.find(await router.findParam(event, 'id'))
- *   return post.authorId === event.getMetadataValue('auth')?.sub
+ *   return post.authorId === event.getUser<Actor>()?.id
  * })
  *
  * export const AppConfig = defineConfig((blueprint) => {
@@ -84,8 +90,8 @@ export function isPolicy (value: unknown): value is IPolicy {
  * })
  * ```
  */
-export function definePolicy (
-  authorize: (dependencies: any) => (event: IncomingEvent) => boolean | Promise<boolean>
-): (dependencies: any) => IPolicy {
+export function definePolicy<EventType extends IncomingEvent = IncomingEvent> (
+  authorize: (dependencies: any) => (event: EventType) => boolean | Promise<boolean>
+): (dependencies: any) => IPolicy<EventType> {
   return (dependencies: any) => ({ authorize: authorize(dependencies) })
 }

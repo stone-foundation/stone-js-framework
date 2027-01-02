@@ -180,7 +180,7 @@ export class TasksController {
 
 // PUT /tasks/1                 { "fields": { "name": "Chant" }, "title": "Renamed" }  ->  the whole task
 // PUT /tasks/1?fields=title    { "fields": "id", "title": "Renamed" }                 ->  { "title": "Renamed" }
-=== c18 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+=== c18 compile ===
 import { defineRoutes } from '@stone-js/router'
 import { taskResource } from './resources/TaskResource'
 
@@ -210,7 +210,7 @@ export class TasksController {
     return this.tasks.list()        // the model, whole; the route decides what leaves
   }
 }
-=== c20 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+=== c20 compile ===
 import { defineRoutes } from '@stone-js/router'
 import { taskResource } from './resources/TaskResource'
 
@@ -245,7 +245,7 @@ export class TasksController {
     return this.tasks.list()
   }
 }
-=== c22 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+=== c22 compile ===
 import { defineConfig } from '@stone-js/core'
 import { defineRoutes } from '@stone-js/router'
 import { taskResource } from './resources/TaskResource'

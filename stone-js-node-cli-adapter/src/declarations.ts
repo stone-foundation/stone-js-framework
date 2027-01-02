@@ -1,5 +1,4 @@
 import {
-  IContainer,
   Promiseable,
   IncomingEvent,
   AdapterContext,
@@ -53,11 +52,18 @@ export interface ICommandHandler<
 
 /**
  * Represents FactoryCommandHandler.
+ *
+ * The adapter calls the factory with its container, and a factory reads what it needs by name, most
+ * often by destructuring: `({ commandOutput }) => (event) => ...`. The names are the aliases the
+ * application registered, which no type of the adapter can list, so the parameter is `any`: any
+ * function that takes the container, or one binding of it, is a factory. A parameter typed as the
+ * container refused every factory that destructures, because `IContainer` has no `commandOutput`
+ * member.
  */
 export type FactoryCommandHandler<
   W extends IncomingEvent = IncomingEvent,
   X = unknown
-> = (container: IContainer) => ICommandHandler<W, X> | FunctionalCommandHandler<W, X>
+> = (container: any) => ICommandHandler<W, X> | FunctionalCommandHandler<W, X>
 
 /**
  * Represents FunctionalCommandHandler.

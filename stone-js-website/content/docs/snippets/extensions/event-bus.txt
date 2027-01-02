@@ -126,7 +126,7 @@ export const AppConfig = defineConfig((blueprint) => {
     defineKeyRoute('order.cancelled', Orders, { isClass: true, action: 'onCancelled' })
   ])
 })
-=== c11 skip: framework: Config.set infers its value type from the key, so a function value is flagged under checkJs (it runs) ===
+=== c11 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { keyRoutingBlueprint } from '@stone-js/router'
 import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'

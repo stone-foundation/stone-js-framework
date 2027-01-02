@@ -81,7 +81,7 @@ import { AwsLambdaHttp } from '@stone-js/aws-lambda-http-adapter'
 @AwsLambdaHttp()
 @StoneApp({ name: 'quotes' })
 export class Application {}
-=== c08 skip: framework: TS2339 defineRoutes types the first parameter of a handler as the event, so a factory that destructures its bindings, ({ quotes }) => ..., has no quotes (Property 'quotes' does not exist on type 'IIncomingEvent'), @stone-js/router ===
+=== c08 compile ===
 import { QuoteService } from './QuoteService'
 import { defineStoneApp, defineService } from '@stone-js/core'
 import { routerBlueprint, defineRoutes, POST } from '@stone-js/router'

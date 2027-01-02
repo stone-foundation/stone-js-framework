@@ -69,7 +69,7 @@ import { KeyRouting } from '@stone-js/router'
 @AwsLambda()
 @StoneApp({ name: 'consumer' })
 export class Application {}
-=== c07 skip: framework: TS2345 blueprint.set(key, value): argument not assignable to parameter of type 'string' when value holds an arrow function with an untyped parameter (event) ===
+=== c07 compile ===
 import { defineConfig, defineStoneApp } from '@stone-js/core'
 import { keyRoutingBlueprint } from '@stone-js/router'
 import { awsLambdaAdapterBlueprint } from '@stone-js/aws-lambda-adapter'

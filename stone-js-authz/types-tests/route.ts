@@ -1,5 +1,5 @@
 import { Controller, defineRoute, defineRoutes, Get, Post, Routing, type RouteDefinition } from '@stone-js/router'
-import type { CanInput } from '@stone-js/authz'
+import { authorize, type CanInput } from '@stone-js/authz'
 
 /**
  * The `authz` key of a route, as an application writes it.
@@ -62,3 +62,10 @@ export const badOnMethod = Get('/notes', { authz: { action: 'create' } })
 export const badOnPost = Post('/notes', { authz: 42 })
 // @ts-expect-error and on the controller that groups the routes
 export const badOnController = Controller('/notes', { authz: { action: 'create' } })
+
+// The guard of this package is route middleware: on a route written with `defineRoutes` or `defineRoute`,
+// as on a decorator. The route's middleware used to be typed for the route's own event and for `unknown`,
+// which refused a `FunctionalMiddleware<IncomingEvent, OutgoingResponse>`.
+export const guardedMany = defineRoutes([{ path: '/tasks/:id', method: 'DELETE', handler, middleware: [authorize('delete', 'Task')] }])
+export const guardedOne = defineRoute(handler, { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')] })
+export const guardedDecorator = Get('/tasks/:id', { middleware: [authorize('read', 'Task')] })

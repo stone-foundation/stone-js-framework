@@ -137,6 +137,22 @@ export function defineRoute<U extends IIncomingEvent = IIncomingEvent> (
 }
 
 /**
+ * Utility function to define multiple routes with factory-based handlers.
+ *
+ * This overload is the first one tried, because the first overload that fits is the one that types
+ * the handler's parameter. A pair whose options say `isFactory: true` also fits the function
+ * overload below (a route definition accepts any key), so a factory written in place,
+ * `[({ tasks }) => () => tasks.list(), { isFactory: true, ... }]`, would be given the event as its
+ * parameter. A pair without `isFactory: true` does not fit here, and falls to the next overload.
+ *
+ * @param routes - An array of route definitions, each containing path, module, and options.
+ * @returns The RouterBlueprint.
+ */
+export function defineRoutes<U extends IIncomingEvent = IIncomingEvent> (
+  routes: Array<[FactoryEventHandler<U>, RouteDefinition<U> & { isFactory: true }] | RouteDefinition<U>>
+): RouterBlueprint<StoneIncomingEvent>
+
+/**
  * Utility function to define multiple routes with function-based handlers.
  *
  * @param routes - An array of route definitions, each containing path, module, and options.
@@ -147,13 +163,21 @@ export function defineRoutes<U extends IIncomingEvent = IIncomingEvent> (
 ): RouterBlueprint<StoneIncomingEvent>
 
 /**
- * Utility function to define multiple routes with factory-based handlers.
+ * Utility function to define multiple routes, function-based and factory-based handlers in one list.
+ *
+ * The last overload tried: each of the two above takes a list of one kind of pair, and a list that
+ * holds both (`[admin, { ... }]` next to `[dashboard, { isFactory: true, ... }]`) fits neither.
+ * Tried last, it changes nothing for a list that fits one of them.
  *
  * @param routes - An array of route definitions, each containing path, module, and options.
  * @returns The RouterBlueprint.
  */
 export function defineRoutes<U extends IIncomingEvent = IIncomingEvent> (
-  routes: Array<[FactoryEventHandler<U>, RouteDefinition<U> & { isFactory: true }] | RouteDefinition<U>>
+  routes: Array<
+  | [FunctionalEventHandler<U>, RouteDefinition<U>]
+  | [FactoryEventHandler<U>, RouteDefinition<U> & { isFactory: true }]
+  | RouteDefinition<U>
+  >
 ): RouterBlueprint<StoneIncomingEvent>
 
 /**

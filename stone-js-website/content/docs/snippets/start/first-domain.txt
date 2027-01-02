@@ -49,7 +49,7 @@ export class TaskController {
     return this.tasks.add(event.get<string>('title', 'Untitled'))
   }
 }
-=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c04 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 // A factory returns one handler function: one factory per route.

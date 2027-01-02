@@ -38,7 +38,7 @@ export class TaskController {
   @Delete('/:id', { middleware: [authorize('delete', 'Task')] })
   remove (event: IncomingHttpEvent) { return this.tasks.remove(event.getParam('id')) }
 }
-=== c06 skip: framework: TS2769 defineRoutes types a route middleware as MixedPipe<IIncomingEvent, unknown>, so authorize(...) (FunctionalMiddleware<IncomingEvent, OutgoingResponse>) is not assignable (IncomingEvent is missing url, host, pathname, method), @stone-js/router ===
+=== c06 compile ===
 import { defineRouteHandler, defineRoutes } from '@stone-js/router'
 import { authorize } from '@stone-js/authz'
 
@@ -51,7 +51,7 @@ export const routes = defineRoutes([
   { path: '/tasks/:id', method: 'DELETE', middleware: [authorize('delete', 'Task')],
     handler: defineRouteHandler(TaskController, { isClass: true, action: 'remove' }) }
 ])
-=== c07 skip: framework: TS2345 subject('Task', task) is Task & ForcedSubject<'Task'>, not assignable to Authorizer.authorize's Subject (string | Record<PropertyKey, unknown>, index signature missing), @stone-js/authz ===
+=== c07 skip: fragment: a method shown outside its class (subject('Task', task) is accepted by Authorizer.authorize since Subject takes any object, see the types-tests of @stone-js/authz) ===
 update (event: IncomingHttpEvent) {
   const task = this.tasks.find(event.getParam('id'))
   // Check against a concrete instance (ABAC) with subject() typing.
@@ -105,7 +105,7 @@ export function TaskRow ({ ability, task, remove }: { ability: MongoAbility, tas
     </>
   )
 }
-=== c11 skip: framework: TS2322 AbilityResolver is (user: unknown) => AppAbility and is not generic, so a resolver typed on your own user is not assignable under strict function types, @stone-js/authz ===
+=== c11 compile ===
 import { Authz } from '@stone-js/authz'
 import { StoneApp } from '@stone-js/core'
 import { abilityFor } from './abilities'
@@ -136,7 +136,7 @@ export const routes = defineRoutes([{
     { path: '/name', method: 'GET', authz: 'platform.operate', handler: defineRouteHandler(name) }
   ]
 }])
-=== c14 skip: framework: TS2339 definePolicy types the event as the agnostic IncomingEvent, which has no getUser (an HTTP event does), @stone-js/authz ===
+=== c14 skip: javascript: the event of definePolicy is typed by a type argument, definePolicy<IncomingHttpEvent>(...), which plain JavaScript cannot give, so the checker reads the agnostic IncomingEvent, which has no getUser (an HTTP event does) ===
 import { defineConfig } from '@stone-js/core'
 import { definePolicy } from '@stone-js/authz'
 

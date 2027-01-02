@@ -134,7 +134,7 @@ export class TaskParser {
     return this.validator.validate(NewTask, input)   // { success: true, value } or { success: false, issues }
   }
 }
-=== c13 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+=== c13 compile ===
 import { z } from 'zod'
 import { defineRoutes } from '@stone-js/router'
 
@@ -171,7 +171,7 @@ export class TasksController {
     return this.tasks.page(event.getMetadataValue<{ page: number }>('validatedQuery')?.page ?? 1)
   }
 }
-=== c15 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable, @stone-js/router ===
+=== c15 compile ===
 import { z } from 'zod'
 import { defineRoutes } from '@stone-js/router'
 

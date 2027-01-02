@@ -5,6 +5,24 @@ import { BlueprintContext, ClassType, IBlueprint, IncomingEvent, NextMiddleware 
 import { CommandHandlerClass, CommandHandlerType, FactoryCommandHandler, FunctionalCommandHandler } from '../declarations'
 
 /**
+ * Utility function to define a factory-based command handler for the Node Console Adapter.
+ *
+ * This overload is the first one tried, because the first overload that fits is the one that types
+ * the handler's parameter. Options that say `isFactory: true` also fit the function overload below
+ * (a key the options type does not name is refused only after the handler has been typed), so a
+ * factory written in place, `({ commandOutput }) => ...`, would be given the event as its parameter.
+ * Options without `isFactory: true` do not fit here, and fall to the next overload.
+ *
+ * @param module - The CommandHandler module.
+ * @param options - The metadata options for the handler.
+ * @returns The NodeConsoleAdapterBlueprint.
+ */
+export function defineCommand<U extends IncomingEvent = IncomingEvent, V = unknown> (
+  module: FactoryCommandHandler<U, V>,
+  options: CommandOptions & { isFactory: true }
+): Partial<NodeConsoleAdapterBlueprint>
+
+/**
  * Utility function to define a function-based command handler for the Node Console Adapter.
  *
  * @param module - The CommandHandler module.
@@ -14,18 +32,6 @@ import { CommandHandlerClass, CommandHandlerType, FactoryCommandHandler, Functio
 export function defineCommand<U extends IncomingEvent = IncomingEvent, V = unknown> (
   module: FunctionalCommandHandler<U, V>,
   options: CommandOptions
-): Partial<NodeConsoleAdapterBlueprint>
-
-/**
- * Utility function to define a factory-based command handler for the Node Console Adapter.
- *
- * @param module - The CommandHandler module.
- * @param options - The metadata options for the handler.
- * @returns The NodeConsoleAdapterBlueprint.
- */
-export function defineCommand<U extends IncomingEvent = IncomingEvent, V = unknown> (
-  module: FactoryCommandHandler<U, V>,
-  options: CommandOptions & { isFactory: true }
 ): Partial<NodeConsoleAdapterBlueprint>
 
 /**

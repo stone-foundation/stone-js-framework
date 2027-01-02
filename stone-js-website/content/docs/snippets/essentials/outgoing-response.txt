@@ -78,7 +78,7 @@ export const sendReport = (report: Report) => jsonHttpResponse(report)
   .setHeader('Cache-Control', 'public, max-age=60')
   .setEtag(report.hash)            // enables 304 on re-request
   .setLastModified(report.updatedAt)
-=== c05 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c05 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 const show = ({ tasks }) => (event) =>
@@ -87,7 +87,7 @@ const show = ({ tasks }) => (event) =>
 export const routes = defineRoutes([
   [show, { path: '/tasks/:id', method: 'GET', isFactory: true }]
 ])
-=== c06 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c06 compile ===
 import { jsonHttpResponse } from '@stone-js/http-core'
 import { defineRoutes } from '@stone-js/router'
 
@@ -102,7 +102,7 @@ const create = ({ tasks }) => (event) => {
 export const routes = defineRoutes([
   [create, { path: '/tasks', method: 'POST', isFactory: true }]
 ])
-=== c07 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c07 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 const create = ({ tasks }) => (event) =>

@@ -58,7 +58,7 @@ export class TaskController {
     return redirectHttpResponse(`/tasks/${task.id}`)
   }
 }
-=== c04 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c04 compile ===
 import { defineRoutes } from '@stone-js/router'
 
 const showTask = ({ tasks }) => (event) => tasks.find(event.getParam('id', ''))   // -> serialised by the context
@@ -66,7 +66,7 @@ const showTask = ({ tasks }) => (event) => tasks.find(event.getParam('id', '')) 
 export const routes = defineRoutes([
   [showTask, { isFactory: true, path: '/tasks/:id', method: 'GET' }]
 ])
-=== c05 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c05 compile ===
 import { defineRoutes } from '@stone-js/router'
 import { jsonHttpResponse } from '@stone-js/http-core'
 
@@ -78,7 +78,7 @@ const createTask = ({ tasks }) => (event) => {
 export const routes = defineRoutes([
   [createTask, { isFactory: true, path: '/tasks', method: 'POST' }]
 ])
-=== c06 skip: framework: TS2769 FactoryEventHandler types its resolver as optional, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Type 'undefined' is not assignable to type '{ tasks: any; }'), @stone-js/router ===
+=== c06 compile ===
 import { defineRoutes } from '@stone-js/router'
 import { redirectHttpResponse } from '@stone-js/http-core'
 

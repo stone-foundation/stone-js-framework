@@ -38,7 +38,7 @@ export class PruneCommand implements ICommandHandler<IncomingEvent> {
     this.commandOutput.info(`Pruned ${this.tasks.prune(days)} tasks`)
   }
 }
-=== c05 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ tasks }) => ..., is not assignable (Property 'tasks' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+=== c05 compile ===
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
 const PruneCommand = ({ tasks, commandOutput }) => ({
