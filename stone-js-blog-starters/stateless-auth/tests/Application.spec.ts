@@ -18,7 +18,7 @@ describe('stateless auth', () => {
       const response = await app.send(request('GET', '/me'))
 
       expect(response.statusCode).toBe(401)
-      expect(response.json()).toEqual({ error: 'Authentication required.' })
+      expect(response.json()).toEqual({ error: 'Authentication required.', code: 'AUTHENTICATION_FAILED' })
     })
 
     it('answers a valid token with the principal, as JSON', async () => {
@@ -68,7 +68,7 @@ describe('stateless auth', () => {
       const response = await app.send(request('POST', '/tasks', { bearer: await token({ scope: 'tasks:read' }), body: { title: 'x' } }))
 
       expect(response.statusCode).toBe(403)
-      expect(response.json()).toEqual({ error: 'Missing required scope(s): tasks:write.' })
+      expect(response.json()).toEqual({ error: 'Missing required scope(s): tasks:write.', code: 'INSUFFICIENT_SCOPE' })
     })
 
     it('creates with tasks:write, whether the scope is a string or an array', async () => {
