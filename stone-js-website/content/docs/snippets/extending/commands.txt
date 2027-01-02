@@ -84,7 +84,7 @@ export class WatchCommand {
     })
   }
 }
-=== c06 skip: framework: TS2769 FactoryCommandHandler types its container as IContainer, which has no index signature, so a factory that destructures its bindings, ({ commandOutput }) => ..., is not assignable (Property 'commandOutput' is missing in type 'IContainer'), @stone-js/node-cli-adapter ===
+=== c06 skip: checker: `new Promise((resolve) => ...)` called as `resolve()` is TS2810 in checked JavaScript, which wants a JSDoc hint for a promise of nothing (the factory itself, ({ commandOutput }) => ..., is accepted) ===
 import { defineCommand } from '@stone-js/node-cli-adapter'
 
 const WatchCommand = ({ commandOutput }) => ({

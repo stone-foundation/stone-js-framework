@@ -11,13 +11,24 @@ export type AppAbility = MongoAbility
 /** An action, e.g. `'read'`, `'update'`, `'manage'` (CASL's wildcard). */
 export type Action = string
 
-/** A subject: a type name (`'Post'`) or a concrete instance for ABAC checks. */
-export type Subject = string | Record<PropertyKey, unknown>
+/**
+ * A subject: a type name (`'Post'`) or a concrete instance for ABAC checks.
+ *
+ * An instance is any object, the value of an interface as much as a literal: `Record<PropertyKey, unknown>`
+ * refused an instance typed by an `interface` (an interface has no index signature, so it is not
+ * assignable to an index signature of `unknown`), which is what `subject('Task', task)` returns. An
+ * index signature of `any` takes every object, as CASL's own subject type does.
+ */
+export type Subject = string | Record<PropertyKey, any>
 
 /**
  * Builds the ability for a principal. Provide this via `stone.authz.resolveAbility`.
+ *
+ * The principal is the one your authentication produced, and no type of this package can name it, so the
+ * parameter is `any`: a resolver typed on your own user, `(user?: User) => ...`, is a resolver. Typed
+ * `unknown`, it refused one, since a function is contravariant in its parameters.
  */
-export type AbilityResolver = (user: unknown) => AppAbility
+export type AbilityResolver = (user: any) => AppAbility
 
 /**
  * Authorization configuration (`stone.authz.*`).
