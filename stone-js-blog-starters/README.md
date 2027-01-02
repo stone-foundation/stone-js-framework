@@ -36,6 +36,7 @@ Any package (first- or third-party) that declares `stone.starters` works the sam
 | `openapi-contract` | [A public API contract, generated from your schemas](https://stonejs.dev/blog/openapi-from-your-schemas): OpenAPI from Zod, served with Swagger UI. |
 | `signed-url-uploads` | [Direct-to-cloud file uploads with signed URLs](https://stonejs.dev/blog/signed-url-file-uploads): upload straight to the bucket, store only metadata. |
 | `spec-driven` | [Spec-driven development](https://stonejs.dev/blog/spec-driven-development): a spec with numbered acceptance criteria, a schema, acceptance tests on the real kernel, a committed OpenAPI contract and a traceability check, with rules for your coding agent. |
+| `one-domain-three-runtimes` | [One domain, three runtimes](https://stonejs.dev/blog/one-domain-three-runtimes): one task API, unchanged, as a Node server, an AWS Lambda function and a fetch handler for the edge, tested with the event each platform really sends. |
 
 The set grows with the blog.
 
