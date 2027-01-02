@@ -33,7 +33,7 @@ pnpm test         # the tests of the generators (`scripts/*.test.mjs`)
 
 `stone build --ssg` starts the site's own server to pre-render the pages, and its bundle (`server.mjs`, `assets/server-*.mjs`) stays in the output. A static host serves every file it is given, so `pnpm build` runs `scripts/prune-server-bundle.mjs` right after it, and the deploy runs `scripts/verify-artifact.mjs` before the upload: nothing of the server, and no source map, is ever published.
 
-`public/` is copied as it is to the build root: the `CNAME` of the custom domain, `.nojekyll`, the fonts, the icons, the social cards (`og/`) and the vendored DocSearch stylesheet.
+`public/` is copied as it is to the build root: the `CNAME` of the custom domain, `.nojekyll`, `robots.txt` (everything may be read, and it points at `llms.txt`; a test reads the built file), the fonts, the icons, the social cards (`og/`) and the vendored DocSearch stylesheet.
 
 ## Content
 

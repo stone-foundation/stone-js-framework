@@ -1,5 +1,5 @@
-// Tests of what the built site serves: the landing page that says the right thing for the release that is out, the sponsor calls to
-// action that no longer lead to a page that does not exist, the guide to starting with an agent that the install page and the landing
+// Tests of what the built site serves: the landing page that says the right thing for the release that is out, the robots file, the sponsor
+// calls to action that no longer lead to a page that does not exist, the guide to starting with an agent that the install page and the landing
 // lead to, and the folder that is deployed holding no server bundle. They build the
 // site (`stone build --ssg`) in a temporary copy and read the HTML a visitor receives, so they need the workspace packages built
 // (`pnpm run build:ci` at the root), like `pnpm check`.
@@ -92,6 +92,17 @@ test('the address and the ways to help the page uses are the ones the data holds
   const data = fs.readFileSync(path.join(ROOT, 'app/data/landing/sponsors.ts'), 'utf8')
   assert.match(data, /SPONSOR_EMAIL = 'sponsoring\.stonejs@stone-foundation\.org'/)
   for (const id of Object.keys(sponsors.dialog.help.ways)) assert.ok(data.includes(`id: '${id}'`), `no destination for the way to help "${id}"`)
+})
+
+// ---- what a crawler is offered
+
+test('robots.txt is served at the root, closes nothing to any crawler and says where the map of the documentation is', async () => {
+  const site = await buildSite(RELEASES.frozen)
+  const served = fs.readFileSync(path.join(site.dist, 'robots.txt'), 'utf8')
+  assert.equal(served, fs.readFileSync(path.join(ROOT, 'public/robots.txt'), 'utf8'), 'the file served is not the one in public/')
+  const rules = served.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'))
+  assert.deepEqual(rules, ['User-agent: *', 'Allow: /'], 'robots.txt says something other than "everyone may read everything"')
+  assert.ok(served.includes('https://stonejs.dev/llms.txt'), 'robots.txt does not name llms.txt')
 })
 
 // ---- the guide to starting with an agent

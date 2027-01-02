@@ -1,0 +1,7 @@
+# The documentation is public, and it is written to be read by people and by assistants alike.
+# Nothing here is closed to a crawler.
+#
+# The map of the documentation is https://stonejs.dev/llms.txt. Every documentation page and
+# every article also has a Markdown twin at its address followed by .md.
+User-agent: *
+Allow: /
