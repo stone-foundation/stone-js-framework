@@ -89,7 +89,7 @@ test('the dialog says sponsorship is not open, gives the address with a subject,
 
 test('the address and the ways to help the page uses are the ones the data holds', () => {
   const data = fs.readFileSync(path.join(ROOT, 'app/data/landing/sponsors.ts'), 'utf8')
-  assert.match(data, /SPONSOR_EMAIL = 'sponsoring\.stonejs@stone-foundation\.org'/)
+  assert.match(data, /SPONSOR_EMAIL = 'sponsors@stonejs\.dev'/)
   for (const id of Object.keys(sponsors.dialog.help.ways)) assert.ok(data.includes(`id: '${id}'`), `no destination for the way to help "${id}"`)
 })
 
