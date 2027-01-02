@@ -118,7 +118,7 @@
     },
     {
       "type": "p",
-      "text": "Three things set a live configuration apart. It is built from the container, so its constructor can ask for services (<code>constructor ({ flags })</code>). Only <code>configure</code> is called: a live configuration has no <code>afterConfigure</code>, and no <code>priority</code> orders it among the others. And it writes onto the same Blueprint the process keeps, not onto a copy made for the event: a key it set at one event is still there at the next. Set the keys at every event, as above, and never count on one disappearing."
+      "text": "Three things set a live configuration apart. It is built from the container, so its constructor can ask for services (<code>constructor ({ flags })</code>). Only <code>configure</code> is called: a live configuration has no <code>afterConfigure</code>, and no <code>priority</code> orders it among the others. And it writes onto a copy of the Blueprint made for that event, not onto the one the process keeps: a key it sets is read by that event alone and is gone at the next. Set the keys at every event, as above, and never count on one staying."
     },
     {
       "type": "h2",

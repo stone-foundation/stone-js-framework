@@ -88,7 +88,7 @@ Name your assistant and one command sets up everything it needs, inside your pro
 npx stone mcp --init --claude
 ```
 
-> Needs a version of `@stone-js/mcp-dev` newer than 0.8.20. On 0.8.20, `--init` only writes `.mcp.json`.
+> Needs `@stone-js/mcp-dev` 0.9.0 or later. On 0.8.20, `--init` only writes `.mcp.json`.
 
 For each assistant it does three things:
 
@@ -328,7 +328,7 @@ The knowledge base and `llms.txt` helpers are also exported directly (`stoneMcpT
 
 ## Check the application: `stone check`
 
-> New after 0.8.20: it is not in the published version yet.
+> Available from 0.9.0.
 
 `stone check` validates the application's Blueprint and its project, and tells you, or your coding
 assistant, exactly what is wrong and what to do about it. It starts nothing: the application is
@@ -408,7 +408,7 @@ Let the command put them where your assistant reads them (see
 npx stone mcp --init --claude
 ```
 
-That needs a version newer than 0.8.20. By hand, copy the folders you want into your assistant's
+That needs 0.9.0 or later. By hand, copy the folders you want into your assistant's
 skills directory, for example `cp -R node_modules/@stone-js/mcp-dev/skills/stone-js* .claude/skills/`.
 
 ## Documentation

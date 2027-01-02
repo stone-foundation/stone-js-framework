@@ -30,7 +30,7 @@ npx stone mcp --init --agents   # .agents/skills/ and AGENTS.md
 
 `--codex`, `--copilot`, `--gemini`, `--antigravity` and `--all` are there too: the
 [package README](../README.md#install-for-your-assistant-in-one-command) lists the folder each one
-uses and what the command will and will not touch. The command needs a version newer than 0.8.20.
+uses and what the command will and will not touch. The command needs 0.9.0 or later.
 
 By hand, each skill is a self-contained folder, so copying the folder is all that is needed:
 
