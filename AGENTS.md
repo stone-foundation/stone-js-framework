@@ -139,7 +139,8 @@ Read the output, not only the exit code. Build the dependencies before testing a
 1. The package you touched: `pnpm --filter @stone-js/<pkg> test` and `pnpm --filter @stone-js/<pkg> lint`.
 2. You touched an export, a decorator, a `define*` helper or a name cited by a README or the site:
    `pnpm run build:ci`, then `pnpm run api:check`.
-3. You touched `scripts/`: `pnpm run test:scripts`. Website content: the two website commands above.
+3. You touched `scripts/`: `pnpm run test:scripts`. Website content: the two website commands above. An agent file
+   (`AGENTS.md`, `CLAUDE.md`, anything under `.claude/`): `pnpm run check:agents`.
 4. Before a pull request: `pnpm run verify`. It runs lint, build, typecheck, API check, tests with coverage,
    audit, declaration check, script tests and smoke. It does not run `check:exports`, `test:lab` or the website
    checks: CI does.
@@ -149,7 +150,7 @@ with `XDG_CACHE_HOME=$(mktemp -d)` in front of it.
 
 ## Skills and agents
 
-Procedures live in `.claude/`, in plain Markdown any agent can read.
+Procedures are plain Markdown files in the .claude folder, so any agent can read them.
 
 - `.claude/skills/contrib-fix-a-bug/SKILL.md`: a bug is reported or found; failing behavioural test first, then the fix.
 - `.claude/skills/contrib-change-public-api/SKILL.md`: an export, decorator, `define*` helper or `stone.*` key is added, moved or removed.
