@@ -18,7 +18,7 @@ export const HomePage = ({ postService }: HomePageOptions): IPage<ReactIncomingE
   head (): HeadContext {
     return {
       title: 'Welcome to Stone.js',
-      description: 'Stone.js timeline — write your domain once, Stone.js is the context that runs it anywhere.'
+      description: 'Stone.js timeline: write your domain once, Stone.js is the context that runs it anywhere.'
     }
   },
 
@@ -44,7 +44,7 @@ export const HomePage = ({ postService }: HomePageOptions): IPage<ReactIncomingE
    */
   render ({ data = [] }: PageRenderContext<Post[]>): JSX.Element {
     const count = data.length
-    const lead = `Your timeline is live — ${count} ${count === 1 ? 'post' : 'posts'} published.`
+    const lead = `Your timeline is live: ${count} ${count === 1 ? 'post' : 'posts'} published.`
     return (
       <main className='stone-welcome'>
         <div className='glow' aria-hidden='true' />
@@ -63,7 +63,7 @@ export const HomePage = ({ postService }: HomePageOptions): IPage<ReactIncomingE
             <a href='https://github.com/stone-foundation/stone-js-framework' target='_blank' rel='noreferrer noopener'>GitHub</a>
           </nav>
         </section>
-        <footer className='brand'><span className='dot'>●</span> Stone.js — the continuum framework</footer>
+        <footer className='brand'><span className='dot'>●</span> Stone.js · the continuum framework</footer>
       </main>
     )
   }

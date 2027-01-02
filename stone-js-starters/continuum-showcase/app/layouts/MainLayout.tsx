@@ -18,7 +18,7 @@ export class MainLayout implements IPageLayout {
           </nav>
         </header>
         <StoneOutlet>{children}</StoneOutlet>
-        <footer className='cx-foot'>Built with Stone.js — the continuum framework</footer>
+        <footer className='cx-foot'>Built with Stone.js · the continuum framework</footer>
       </div>
     )
   }

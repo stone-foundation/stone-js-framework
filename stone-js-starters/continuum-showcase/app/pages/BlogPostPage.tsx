@@ -17,7 +17,7 @@ interface Post {
 }
 
 /**
- * Blog post page — demonstrates a fully dynamic, data-driven head built from the
+ * Blog post page: demonstrates a fully dynamic, data-driven head built from the
  * loader (`handle`) output, including an `article` Open Graph type and per-post JSON-LD.
  */
 @Page('/blog/:slug')
@@ -37,7 +37,7 @@ export class BlogPostPage implements IPage<ReactIncomingEvent> {
     const post = data as Post
     return createHead()
       .title(post.title)
-      .titleTemplate('%s — Stone.js Blog')
+      .titleTemplate('%s · Stone.js Blog')
       .description(post.excerpt)
       .canonical(`https://showcase.stonejs.dev/blog/${post.slug}`)
       .og({ type: 'article', image: post.cover, siteName: 'Stone.js Blog' })

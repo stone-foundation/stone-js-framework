@@ -94,7 +94,7 @@ export class Application implements IPage<ReactIncomingEvent> {
             <span className='edit'>Edit <b>app/Application.tsx</b></span>
           </nav>
         </section>
-        <footer className='brand'><span className='dot'>●</span> Stone.js — the continuum framework</footer>
+        <footer className='brand'><span className='dot'>●</span> Stone.js · the continuum framework</footer>
       </main>
     )
   }
