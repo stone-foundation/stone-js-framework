@@ -188,7 +188,7 @@ const REGEX_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g
  * @returns The regex source matching that text.
  */
 const literal = (text: string): string => {
-  return text.replace(REGEX_SPECIAL_CHARACTERS, '\\$&')
+  return text.replace(REGEX_SPECIAL_CHARACTERS, String.raw`\$&`)
 }
 
 /**
