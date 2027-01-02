@@ -75,6 +75,24 @@ describe('the adapter a run selects', () => {
     ])
   })
 
+  it('says that the default won over an alias no adapter carries', async () => {
+    const { chosen, lines } = await run([adapter('node_http', { default: true }), adapter('cli', { alias: 'console' })], { alias: 'web' })
+
+    expect(chosen).toBe('node_http')
+    expect(lines).toEqual([
+      'Adapter selected: node_http, it is marked `default: true` and the requested alias "web" matches no adapter.'
+    ])
+  })
+
+  it('names the alias, not the platform, when both were asked for and neither matched', async () => {
+    const { chosen, lines } = await run([adapter('node_http', { default: true }), adapter('cli')], { alias: 'web', platform: 'aws_lambda' })
+
+    expect(chosen).toBe('node_http')
+    expect(lines).toEqual([
+      'Adapter selected: node_http, it is marked `default: true` and the requested alias "web" matches no adapter.'
+    ])
+  })
+
   it('is named with the platform that matched, over the default', async () => {
     const { chosen, lines } = await run([adapter('node_http', { default: true }), adapter('aws_lambda')], { platform: 'aws_lambda' })
 
