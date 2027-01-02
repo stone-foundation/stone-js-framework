@@ -1,225 +1,235 @@
-# Piloter le monorepo Stone.js
+# Driving the Stone.js monorepo
 
-> Guide pratique pour comprendre et **piloter toi-même** le monorepo, sans être expert.
-> Public : mainteneur du projet. Langue : français. Tout est illustré en ligne de commande.
+> A practical guide to understand and drive the monorepo yourself, without being an expert.
+> Audience: contributors and maintainers. Language: English. Everything is shown on the command line.
+> The map of the packages and the rules agents follow are in [`AGENTS.md`](./AGENTS.md); the contributor checklist
+> is in [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ---
 
-## Version de Node
+## Node version
 
-L'**outillage** de ce monorepo exige Node **>= 22.24.0**, épinglé dans `.nvmrc` et utilisé par tous les
-jobs de CI, donc un pipeline vert signifie que le plancher déclaré est bien celui qui a été testé :
+The **tooling** of this monorepo requires Node **>= 22.24.0**. The version is pinned in `.nvmrc` and installed by
+every CI job, so a green pipeline means the declared floor is the one that was tested. Use any Node version manager
+that reads `.nvmrc` (nvm or fnm, for example).
 
-```bash
-nvm use     # lit .nvmrc
-```
+It is also the floor of the framework: **every `package.json` (the published packages, the root, the CLI, the
+starters and the lab applications) declares `engines.node >= 22.24.0`**, and the badge in the root `README.md` shows
+it. `pnpm run test:scripts` fails when one of them disagrees with `.nvmrc`. What CI tests is therefore exactly what is
+promised to users, and older Node versions are out of support.
 
-Ce plancher est aussi celui du framework : **tous les `package.json` (les paquets publiés, la racine,
-le CLI, les starters, les applications du lab) déclarent `engines.node >= 22.24.0`**, et le badge du
-README racine l'affiche. Ce qui est testé en CI (`.nvmrc`) est donc exactement ce qui est promis à
-l'utilisateur, et pas plus ancien : les versions de Node antérieures sont hors support.
+The floor is 22.24.0 because earlier Node versions carry vulnerabilities published in the security bulletins of
+October, November and December 2026 (HTTP/2, TLS, crypto). 22.24.0 is the release of the 22 line that fixes them all
+as of 21 December 2026. A workstation or a CI container below that floor runs tooling code on a vulnerable Node:
+update it.
 
-Le plancher a bougé parce que les outils l'exigent (`@changesets/cli@3` déclare `^22.11`,
-`lint-staged@17` déclare `>= 22.22.1`, et sous Node 20.11 la commande `changeset` échoue déjà), puis
-il est monté à **22.24.0** parce que les versions de Node antérieures portent des failles publiées
-dans les bulletins de sécurité d'octobre, de novembre et de décembre 2026 (HTTP/2, TLS, crypto).
-22.24.0 est la version de la ligne 22 qui les corrige toutes au 21 décembre 2026. Un poste ou un
-conteneur de CI en dessous de ce plancher exécute du code d'outillage sur un Node vulnérable : mettez-le
-à jour (`nvm install`).
+## 1. What is a monorepo, here?
 
-## 1. C'est quoi un monorepo, ici ?
+Before: about 18 separate git repositories, one per module (`@stone-js/core`, `@stone-js/router`, ...).
 
-Avant : ~18 dépôts git séparés, un par module (`@stone-js/core`, `@stone-js/router`…).
+Now: **one git repository** (`stone-foundation/stone-js-framework`) that holds every module as a **plain folder**
+(`stone-js-core/`, `stone-js-router/`, ...). They are not git submodules: they are ordinary folders versioned in the
+same repository. 54 of them are published to npm; the website and the lab are private.
 
-Maintenant : **un seul dépôt git** (`stone-foundation/stone-js-framework`) qui contient tous les
-modules comme de **simples dossiers** (`stone-js-core/`, `stone-js-router/`…). Ce ne sont pas des
-sous-modules git : ce sont des dossiers normaux versionnés dans le même dépôt.
+Why it is better:
 
-Pourquoi c'est mieux :
+- **One version for everything** (lockstep): when we publish, every package moves to the same version (for example
+  0.9.0). No more `core@0.2` against `router@0.8` incompatibilities.
+- **Atomic changes**: a change touching `core`, `router` and `cli` is **one pull request**, tested together.
+- **One CI, one SonarCloud project, one lint setup**: less to maintain.
+- **Automatic internal links**: `router` uses `core` straight from disk, without publishing to npm to try a change.
 
-- **Une seule version pour tout** (lockstep) : quand on publie, tous les paquets passent à la même
-  version (ex. 0.8.0). Fini les incompatibilités entre `core@0.2` et `router@0.8`.
-- **Modifications atomiques** : un changement qui touche `core` + `router` + `cli` = **une seule PR**,
-  testée ensemble.
-- **Un seul CI, un seul Sonar, un seul lint** : moins de maintenance.
-- **Liens internes automatiques** : `router` utilise `core` directement depuis le disque, sans
-  publier sur npm à chaque essai.
+## 2. The tools that make the monorepo work
 
-## 2. Les 3 outils qui rendent le monorepo possible
-
-| Outil | Rôle en une phrase | Fichier de config |
+| Tool | Role in one sentence | Config file |
 |---|---|---|
-| **pnpm** (workspaces) | Installe les dépendances **une fois** pour tout le monorepo et **relie les paquets internes entre eux** sans les publier. | `pnpm-workspace.yaml`, `.npmrc` |
-| **Turborepo** (turbo) | Lance `build`/`test`/`lint` sur tous les paquets, **dans le bon ordre** et **avec cache** (ne refait pas ce qui n'a pas changé). | `turbo.json` |
-| **Changesets** | Gère les **versions** et la **publication** : tu décris tes changements, il calcule la version et publie sur npm. | `.changeset/config.json` |
+| **pnpm** (workspaces) | Installs the dependencies **once** for the whole monorepo and **links the internal packages to each other** without publishing them. | `pnpm-workspace.yaml`, `.npmrc` |
+| **Changesets** | Manages **versions** and **publishing**: you describe your change, it computes the version and publishes to npm. | `.changeset/config.json` |
+| **Turborepo** (turbo) | Declared, but **not used** by the scripts or by CI (see 2.2). | `turbo.json` |
 
-### 2.1 pnpm — le liant
+### 2.1 pnpm: the glue
 
-`pnpm-workspace.yaml` déclare quels dossiers sont des paquets :
+`pnpm-workspace.yaml` declares which folders are packages:
 
 ```yaml
 packages:
-  - 'stone-js-*'        # tous les modules
-  - '!stone-js-docs'    # sauf la doc
-  - '!stone-js-starters'# sauf les starters (publiés à part)
+  - 'stone-js'          # @stone-js/create, the scaffolder
+  - 'stone-js-*'        # every module, the starters and the website
+  - '!stone-js-docs'    # a leftover: there is no such folder any more
+  - '!stone-js-lab'     # the lab folder itself is not a package...
+  - 'stone-js-lab/apps/*'   # ...but each of its applications is
 ```
 
-Grâce à `.npmrc` (`link-workspace-packages=true`, `dedupe-peer-dependents=true`), quand `router`
-déclare `"@stone-js/core": "workspace:*"`, pnpm **branche le dossier local** au lieu de télécharger
-depuis npm. Le `workspace:*` est réécrit en vraie version au moment de la publication.
+The lab applications are workspace members so that they resolve the framework packages through `workspace:*`, which
+makes them the place where the packages are used the way an application uses them.
 
-> ⚠️ Règle d'or : **toute dépendance interne** (`@stone-js/*`) se déclare en `workspace:*`
-> (en `dependencies`, `peerDependencies` ou `devDependencies` selon le cas). Jamais un numéro figé.
+`.npmrc` sets `link-workspace-packages=true` and `prefer-workspace-packages=true`, so when `router` declares
+`"@stone-js/core": "workspace:*"`, pnpm **links the local folder** instead of downloading from npm. The `workspace:`
+protocol is rewritten into a real version when the package is published. `dedupe-peer-dependents=true` keeps a single
+resolved instance of `@stone-js/core`: two instances break `Symbol.metadata` lookups.
 
-### 2.2 Turborepo — l'orchestrateur
+> ⚠️ Golden rule: **every internal dependency** (`@stone-js/*`) is declared as `workspace:*` (in `dependencies` or
+> `devDependencies`), or `workspace:^` in `peerDependencies`, which is published as `^x.y.z`. Never a fixed number.
 
-`turbo.json` décrit les tâches et leurs dépendances :
+### 2.2 Turborepo: declared, not used
 
-```json
-{
-  "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "test":  { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
-    "lint":  {},
-    "doc":   { "outputs": ["docs/**"] }
-  }
-}
-```
+`turbo.json` describes `build`, `test`, `lint` and `doc` tasks and their dependencies, but no root script and no CI
+job calls turbo. Builds run with `pnpm -r` (recursive, topological order) because turbo raced the emit of the per-file
+declarations: a dependent package could build before `@stone-js/core` had its `dist`, and failed with "Cannot find
+module '@stone-js/core'". Do not move the scripts to turbo without solving that first.
 
-`"dependsOn": ["^build"]` = « avant de builder un paquet, builde d'abord ses dépendances internes ».
-Le `^` veut dire « les dépendances ». Turbo calcule l'ordre tout seul (core → http-core → router → …).
+With pnpm, `--filter` does what turbo's `^build` did: `pnpm --filter @stone-js/router... build` builds `router` after
+its internal dependencies.
 
-### 2.3 Changesets — le releaser
+### 2.3 Changesets: the releaser
 
-Un « changeset » est un petit fichier Markdown qui dit : « j'ai changé ces paquets, en `patch`/`minor`/`major`, voici pourquoi ». Au moment de la release, changesets additionne tous les changesets, calcule la nouvelle version, met à jour les `CHANGELOG.md` et publie.
+A "changeset" is a small Markdown file that says: "I changed these packages, as `patch`, `minor` or `major`, and here
+is why". At release time changesets adds them all up, computes the new version, updates the `CHANGELOG.md` files and
+publishes.
 
-Ici on est en mode **`fixed`** (lockstep) : tous les `@stone-js/*` bougent **ensemble** à la même
-version. C'est déclaré dans `.changeset/config.json` (bloc `"fixed"`).
+Here the mode is **`fixed`** (lockstep): every `@stone-js/*` package moves **together** to the same version. It is
+declared in `.changeset/config.json` (the `"fixed"` block, which lists the 54 published packages). The website and
+the `@stone-js/lab-*` applications are in its `"ignore"` list.
 
-## 3. Les commandes du quotidien
+## 3. Daily commands
 
-Toutes se lancent **depuis la racine** du monorepo.
+All of them run **from the root** of the monorepo.
 
 ```bash
-# 1. Installer / relier tout (à faire une fois, et après chaque pull)
+# 1. Install and link everything (once, and after each pull that changes a lockfile)
 pnpm install
 
-# 2. Builder tout (avec cache turbo)
+# 2. Build everything, in dependency order
 pnpm build
-#   … ou un seul paquet et ses dépendances :
+#   ...only the published packages (what CI builds, and what the API report reads):
+pnpm run build:ci
+#   ...or one package and its dependencies:
 pnpm --filter @stone-js/router... build
 
-# 3. Tester
+# 3. Test
 pnpm test
-pnpm --filter @stone-js/router test           # un seul paquet
-pnpm --filter @stone-js/router test:cvg       # avec couverture
+pnpm --filter @stone-js/router test           # one package
+pnpm --filter @stone-js/router test:cvg       # with coverage
 
-# 4. Linter
+# 4. Lint
 pnpm lint
-pnpm --filter @stone-js/cli lint:fix          # corriger automatiquement
+pnpm --filter @stone-js/cli lint:fix          # fix automatically
 
-# 5. Lancer une commande dans un paquet précis
+# 5. Run a script in one package
 pnpm --filter @stone-js/core <script>
+
+# 6. The whole local gate, before a pull request
+pnpm run verify
 ```
 
-> `--filter @stone-js/router...` (avec les `...`) = le paquet **et** tout ce dont il dépend.
-> `--filter ...@stone-js/core` (les `...` devant) = `core` **et** tout ce qui dépend de lui.
+> `--filter @stone-js/router...` (dots **after**) selects the package **and** everything it depends on.
+> `--filter ...@stone-js/core` (dots **before**) selects `core` **and** everything that depends on it.
 
-## 4. Ajouter un changement et préparer une release
+`pnpm run verify` chains lint, build, typecheck, the API check, the tests with coverage, the security audit, the
+declaration check, the tests of `scripts/` and the smoke test of the lab applications. The root scripts are all
+listed in `package.json`; the checks of CI are named in [`AGENTS.md`](./AGENTS.md).
+
+## 4. Record a change and prepare a release
 
 ```bash
-# 1. Tu as codé quelque chose. Tu décris le changement :
+# 1. You wrote something. Describe the change:
 pnpm changeset
-#   → choisis les paquets impactés, le type (patch/minor/major), écris un résumé.
-#   → crée un fichier dans .changeset/ (à committer avec ton code).
+#   -> choose the impacted packages and the bump type, write a summary.
+#   -> this creates a file in .changeset/ (commit it with your code).
 
-# 2. Quand on veut sortir la version (fait par le CI, ou à la main) :
-pnpm version-packages
-#   → applique tous les changesets : bump des versions + mise à jour des CHANGELOG.
+# 2. When the version is cut (done by CI, or by hand):
+pnpm run version-packages
+#   -> applies every changeset: version bumps, CHANGELOG updates, and the version of the
+#      @stone-js/* ranges pinned in the starters (the sync-external-versions script).
 
-# 3. Publier sur npm (normalement via le CI) :
+# 3. Publish to npm (normally through CI):
 pnpm release
-#   → build tout puis `changeset publish`.
+#   -> cleans, builds the published packages (build:ci), then runs `changeset publish`.
 
-# 4. Après la publication : le starter de monorepo a son propre lockfile.
+# 4. After publishing: the monorepo starter has its own lockfile.
 cd stone-js-starters/monorepo-declarative && pnpm install --lockfile-only
-#   → `pnpm version-packages` réécrit les `package.json` des starters (script `sync-external-versions`),
-#     mais pas ce lockfile : les nouvelles versions n'existent sur npm qu'une fois publiées.
-#     Committer le lockfile régénéré. Le script lui-même est testé par `pnpm run test:scripts` (CI).
+#   -> `pnpm run version-packages` rewrites the package.json files of the starters, but not this
+#      lockfile: the new versions only exist on npm once published. Commit the regenerated lockfile.
+#      The version-sync script itself is tested by `pnpm run test:scripts` (CI).
 ```
 
-En mode `fixed`, **un seul changeset suffit** pour faire monter tout le monde à la version suivante.
+In `fixed` mode **one changeset is enough** to move everything to the next version.
 
-Les `peerDependencies` internes sont en `workspace:^` (publiés `^x.y.z`) et `.changeset/config.json` porte `onlyUpdatePeerDependentsWhenOutOfRange`: sans cela, un changeset `minor` sur un paquet faisait monter tous ses dépendants par pair en `major`, et le groupe `fixed` propageait ce `major` aux 54 paquets (la 1.0.0 en une release). La 0.9.0 a été coupée à la main, une fois: les changesets de tous les lots ont été consommés dans la même PR, puis les 54 versions ont été posées à `0.9.0`.
+Internal `peerDependencies` are `workspace:^` (published as `^x.y.z`), and `.changeset/config.json` carries
+`onlyUpdatePeerDependentsWhenOutOfRange`. Without it, a `minor` changeset on one package made all of its peer
+dependents go up by a `major`, and the `fixed` group spread that `major` to all 54 packages (1.0.0 in one release).
+That is also why CI refuses any changeset that is not `patch` on a 0.x version, and why the 0.9.0 version was cut by
+hand, once: the changesets of every batch were consumed in the same pull request, then the 54 versions were set to
+`0.9.0`.
 
-## 5. Ajouter un nouveau paquet au monorepo
+## 5. Add a new package to the monorepo
+
+1. Create a folder named `stone-js-<name>` and give it the scaffolding of a small existing package (for example
+   `stone-js-rate-limit`): `package.json`, `rollup.config.mjs`, `tsconfig.json`, `tsconfig.build.json`,
+   `typedoc.json`, `vitest.config.ts`, `LICENSE` and `.gitignore`, with `src/` and `tests/` of your own. In
+   `package.json` set `name` (`@stone-js/<name>`), `description`, `keywords` and `repository.directory`, keep
+   `"type": "module"`, `"sideEffects": false` and `engines.node`, and declare internal dependencies as `workspace:*`
+   (`workspace:^` for peers). `CHANGELOG.md` is written by changesets: do not create it.
+2. Go back to the root and install, so pnpm links the package (commit the updated `pnpm-lock.yaml`):
 
 ```bash
-# 1. Créer le dossier (préfixe stone-js-*)
-mkdir stone-js-telemetry && cd stone-js-telemetry
-
-# 2. package.json : nom @stone-js/telemetry, "type": "module", "sideEffects": false,
-#    deps internes en "workspace:*". Reprendre la structure d'un module existant.
-
-# 3. Revenir à la racine et réinstaller pour que pnpm le prenne :
-cd .. && pnpm install
+pnpm install
 ```
 
-Le glob `stone-js-*` de `pnpm-workspace.yaml` le détecte automatiquement.
-Si le paquet doit sortir dans la release lockstep, l'ajouter au bloc `"fixed"` de `.changeset/config.json`.
+The `stone-js-*` glob of `pnpm-workspace.yaml` picks the folder up automatically, and lint-staged, `build:ci`,
+`lint:ci` and the SonarCloud coverage glob follow the folder name. Three more things are required:
 
-## 6. Conventions communes à tous les modules
+- Add the package to the `"fixed"` block of `.changeset/config.json`. CI fails the pull request when a published
+  package is missing from it, because it would version on its own.
+- Build it, then run `pnpm run api:report` and commit the new `api/` files: `pnpm run api:check` fails on a package
+  whose surface is not checked in.
+- Add it to the package tables of the root `README.md` (a convention, nothing checks it).
 
-- **ESM only** (`"type": "module"`), **`"sideEffects": false"`** (tree-shaking).
-- TypeScript strict, lint **ts-standard**, tests **Vitest** (jauge 100 %), build **Rollup**.
-- Deps internes en **`workspace:*`**.
-- **Constructeurs privés/protégés + `static create()`**.
-- Commits **conventionnels** (commitlint).
-- ⚠️ `docs/` dans chaque module = sortie TypeDoc, **détruite à chaque build** (`rimraf docs`).
-  Ne jamais y stocker de contenu durable.
-- ⚠️ Garde stale-dts dans `rollup.config.mjs` : `input: ['dist/**/*.d.ts', '!dist/index.d.ts']`.
-- ⚠️ `npm pack` **ne livre jamais un `.gitignore`**. Les paquets de starters (`stone-js-starters`,
-  `stone-js-blog-starters`) le font passer sous le nom `_gitignore` : `prepack` le copie à côté
-  (`scripts/stage-starter-gitignore.mjs stage`), `postpack` retire la copie, et `materializeStarter`
-  (`@stone-js/cli`) lui rend son nom à la création du projet. Le `.gitignore` racine ignore `_gitignore` :
-  un pack interrompu ne laisse rien de visible pour git. Ne jamais committer de `_gitignore`.
+## 6. Conventions shared by every module
 
-## 7. CI / Sonar
+- **ESM only** (`"type": "module"`), **`"sideEffects": false`** (tree-shaking).
+- Strict TypeScript, lint with **ts-standard**, tests with **Vitest**, build with **Rollup**. The coverage gate is in
+  `vitest.config.base.mjs` (90 % by default); a few packages set their own thresholds in their `vitest.config.ts`, and
+  most sit near 100 %.
+- Internal dependencies are **`workspace:*`**.
+- **Private or protected constructors plus `static create()`**.
+- **Conventional** commits (commitlint).
+- ⚠️ `docs/` in each module is the TypeDoc output, **deleted by each build** (`rimraf docs`). Never keep durable
+  content there.
+- ⚠️ Stale declarations: `rollup.config.base.mjs` writes `dist/index.d.ts` as a barrel of the per-file declarations
+  and keeps off it any declaration whose source was deleted, with a warning. If you see that warning, remove the
+  package's `dist` (`pnpm --filter @stone-js/<pkg> clean`) and build again.
+- ⚠️ `npm pack` **never ships a `.gitignore`**. The starter packages (`stone-js-starters`, `stone-js-blog-starters`)
+  ship it under the name `_gitignore`: `prepack` copies it next to the original
+  (`scripts/stage-starter-gitignore.mjs stage`), `postpack` removes the copy, and `materializeStarter`
+  (`@stone-js/cli`) gives it its name back when the project is created. The root `.gitignore` ignores `_gitignore`,
+  so an interrupted pack leaves nothing visible to git. Never commit a `_gitignore`.
 
-- **`.github/workflows/ci.yml`** : sur chaque PR et push → `pnpm install` + `turbo lint test build` + scan Sonar.
-- **`.github/workflows/release.yml`** : sur `main` → l'action Changesets ouvre/maj une PR « Version Packages » ;
-  quand tu la merges, elle publie sur npm.
-- **SonarCloud** : **un seul projet** (`stone-foundation_stone-js-framework`), config dans
-  `sonar-project.properties`. La couverture de tous les modules est agrégée via les `lcov.info`.
+## 7. CI and Sonar
 
-Secrets GitHub nécessaires : `NPM_TOKEN` (publication), `SONAR_TOKEN` (analyse).
+- **`.github/workflows/ci.yml`**: on every pull request and every push to `main`, one Build job, then in parallel
+  Lint, Typecheck, Test (with coverage, plus the lab application tests), Website (checks and code samples) and Smoke
+  (built applications), then SonarCloud. The Build job also runs the security audit, the declaration and `exports`
+  checks, the API check and the tests of `scripts/`. Each gate is named in [`AGENTS.md`](./AGENTS.md).
+- **`.github/workflows/pr-checks.yml`**: the governance of a pull request: branch name, at least one label, a
+  Conventional Commit title, `patch`-only changesets on a 0.x version, and every published package in the `fixed`
+  group.
+- **`.github/workflows/release.yml`**: on `main`, the Changesets action opens or updates a "chore(release): version
+  packages" pull request; when it is merged, the packages are built and published to npm with provenance.
+- **`.github/workflows/deploy-website.yml`**: builds the site against the built packages and deploys it to GitHub
+  Pages.
+- **SonarCloud**: **a single project** (`stone-foundation_stone-js-framework`), configured in
+  `sonar-project.properties`. The coverage of every module is aggregated from the `lcov.info` files.
 
-## 8. Consolidation git (Phase 2, à faire une fois)
+Publishing and the SonarCloud analysis use secrets that the maintainers hold. A contributor never needs them, and a
+pull request from a fork runs without them.
 
-Aujourd'hui, chaque `stone-js-*/` a peut-être encore son propre `.git` (ancien dépôt indépendant),
-et le `.gitignore` racine les ignore. La **consolidation** fusionne tout dans le dépôt unique, avec
-un **historique propre** (décision retenue : *départ propre + archivage* des anciens dépôts).
+## 8. Where to find what
 
-Un script guidé est fourni : **`scripts/consolidate-monorepo.sh`** (à lire avant de lancer).
-Marche à suivre recommandée :
-
-```bash
-# 1. AVANT TOUT : archiver les anciens dépôts sur GitHub (Settings → Archive) — lecture seule.
-#    (Étape manuelle côté GitHub. Elle préserve l'historique publié pour référence.)
-
-# 2. Vérifier que le travail est bien dans les dossiers (working tree à jour) :
-bash scripts/consolidate-monorepo.sh --check
-
-# 3. Lancer la consolidation (supprime les .git internes, intègre les dossiers au dépôt racine) :
-bash scripts/consolidate-monorepo.sh --run
-```
-
-> Cette étape est **irréversible** localement (elle retire les `.git` internes). C'est pourquoi
-> on archive d'abord côté GitHub, et pourquoi le script tourne en `--check` par défaut.
-
-## 9. Où trouver quoi
-
-- **Vue d'ensemble publique** : [`README.md`](./README.md).
-- **Contribuer** : [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- **Sécurité** : [`SECURITY.md`](./SECURITY.md).
-- **Instructions agent** : [`CLAUDE.md`](./CLAUDE.md).
+- **Public overview**: [`README.md`](./README.md).
+- **Contributing, with or without an agent**: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+- **Map, commands and rules for agents**: [`AGENTS.md`](./AGENTS.md) (Claude Code reads [`CLAUDE.md`](./CLAUDE.md),
+  which imports it).
+- **What is public API and how semver applies**: [`STABILITY.md`](./STABILITY.md) and [`api/`](./api/README.md).
+- **Security**: [`SECURITY.md`](./SECURITY.md).
+- **Where the project is going**: [`ROADMAP.md`](./ROADMAP.md).
