@@ -344,26 +344,10 @@ function keep (value: unknown, schema: unknown, failed: Set<string>, path: Array
   // What kind of schema this is decides what the value must be: a list under an object schema, or the
   // reverse, is not what was promised and does not go out, whatever its elements hold.
   const item = itemOf(schema)
-  if (item !== undefined) {
-    return Array.isArray(value)
-      ? value.map((entry, index) => keep(entry, item, failed, [...path, index])).filter((entry) => entry !== OMIT)
-      : OMIT
-  }
+  if (item !== undefined) { return keepItems(value, item, failed, path) }
 
   const fields = fieldsOf(schema)
-  if (fields !== undefined) {
-    if (Array.isArray(value)) { return OMIT }
-
-    const out: Record<string, unknown> = {}
-
-    for (const key of Object.keys(fields)) {
-      if (!(key in (value as object))) { continue }
-      const kept = keep((value as Record<string, unknown>)[key], fields[key], failed, [...path, key])
-      if (kept !== OMIT) { out[key] = kept }
-    }
-
-    return out
-  }
+  if (fields !== undefined) { return keepFields(value, fields, failed, path) }
 
   const inner = unwrapped(schema)
   if (inner !== undefined) { return keep(value, inner, failed, path) }
@@ -371,6 +355,44 @@ function keep (value: unknown, schema: unknown, failed: Set<string>, path: Array
   // An object or a list under a schema that cannot be read for its fields (a union, a record, a
   // dialect this does not know): nothing says which of its fields were declared, so none go out.
   return OMIT
+}
+
+/**
+ * Keep of a list what its item schema declares, entry by entry.
+ *
+ * @param value - The value at this place, which is a list when the contract is.
+ * @param item - The schema of one entry.
+ * @param failed - The places the checker reported as broken, as text.
+ * @param path - Where the list is.
+ * @returns The entries that may go out, or {@link OMIT} when the value is not a list.
+ */
+function keepItems (value: unknown, item: unknown, failed: Set<string>, path: Array<string | number>): unknown {
+  if (!Array.isArray(value)) { return OMIT }
+
+  return value.map((entry, index) => keep(entry, item, failed, [...path, index])).filter((entry) => entry !== OMIT)
+}
+
+/**
+ * Keep of an object only the fields its schema declares, each one decided where it is.
+ *
+ * @param value - The value at this place, which is an object when the contract is.
+ * @param fields - The field schemas by name.
+ * @param failed - The places the checker reported as broken, as text.
+ * @param path - Where the object is.
+ * @returns The fields that may go out, or {@link OMIT} when the value is a list.
+ */
+function keepFields (value: unknown, fields: Record<string, unknown>, failed: Set<string>, path: Array<string | number>): unknown {
+  if (Array.isArray(value)) { return OMIT }
+
+  const out: Record<string, unknown> = {}
+
+  for (const key of Object.keys(fields)) {
+    if (!(key in (value as object))) { continue }
+    const kept = keep((value as Record<string, unknown>)[key], fields[key], failed, [...path, key])
+    if (kept !== OMIT) { out[key] = kept }
+  }
+
+  return out
 }
 
 /**
