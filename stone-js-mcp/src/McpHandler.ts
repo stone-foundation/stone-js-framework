@@ -356,9 +356,9 @@ export class McpHandler {
 
     if (origin === undefined || origin === '') { return undefined }
 
-    const allowed = [this.options().allowedOrigins ?? []].flat().map(normalizeOrigin)
+    const allowed = new Set([this.options().allowedOrigins ?? []].flat().map(normalizeOrigin))
 
-    if (allowed.includes('*') || allowed.includes(normalizeOrigin(origin))) { return undefined }
+    if (allowed.has('*') || allowed.has(normalizeOrigin(origin))) { return undefined }
     if (hostOfOrigin(origin) === event.host) { return undefined }
 
     this.logger()?.info?.(
