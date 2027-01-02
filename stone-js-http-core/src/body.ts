@@ -125,13 +125,14 @@ function parseJson (text: string): unknown {
   } catch (error) {
     // V8 quotes the text around the mistake in its message: only the position is kept.
     const position = /at position \d+(?: \(line \d+ column \d+\))?/.exec((error as Error).message)?.[0]
+    const where = position === undefined ? '' : ` ${position}`
 
-    throw new BadRequestError(`The request body is not valid JSON${position === undefined ? '' : ` ${position}`}.`)
+    throw new BadRequestError(`The request body is not valid JSON${where}.`)
   }
 
   // A key that can only be written to reach a prototype is written with `__proto__` (or its escaped
   // forms) or `constructor.prototype`: the walk is only worth doing when the text could hold one.
-  if (text.includes('__proto__') || text.includes('\\u') || text.includes('constructor')) {
+  if (text.includes('__proto__') || text.includes(String.raw`\u`) || text.includes('constructor')) {
     assertNoPoison(value)
   }
 
@@ -150,10 +151,9 @@ function parseJson (text: string): unknown {
 function assertNoPoison (value: unknown): void {
   if (typeof value !== 'object' || value === null) { return }
 
-  const has = (target: object, key: string): boolean => Object.prototype.hasOwnProperty.call(target, key)
-  const constructorKey: unknown = has(value, 'constructor') ? (value as Record<string, unknown>).constructor : undefined
+  const constructorKey: unknown = Object.hasOwn(value, 'constructor') ? (value as Record<string, unknown>).constructor : undefined
 
-  if (has(value, '__proto__') || (typeof constructorKey === 'object' && constructorKey !== null && has(constructorKey, 'prototype'))) {
+  if (Object.hasOwn(value, '__proto__') || (typeof constructorKey === 'object' && constructorKey !== null && Object.hasOwn(constructorKey, 'prototype'))) {
     throw new BadRequestError('The request body carries a forbidden key.')
   }
 
@@ -175,7 +175,7 @@ function parseForm (text: string): Record<string, string | string[]> {
   for (const [name, value] of new URLSearchParams(text)) {
     if (name === '__proto__') { continue }
 
-    if (!Object.prototype.hasOwnProperty.call(fields, name)) {
+    if (!Object.hasOwn(fields, name)) {
       fields[name] = value
       continue
     }

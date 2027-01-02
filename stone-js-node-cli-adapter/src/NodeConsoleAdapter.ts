@@ -165,9 +165,9 @@ NodeConsoleAdapterContext
    */
   private isDelegatedToWildcard (args: string[]): boolean {
     const [task] = Parser(args)._
-    const names = this.commands.flatMap(({ options }) => [options.name, ...[options.alias ?? []].flat()])
+    const names = new Set(this.commands.flatMap(({ options }) => [options.name, ...[options.alias ?? []].flat()]))
 
-    return task !== undefined && names.includes('*') && !names.includes(String(task))
+    return task !== undefined && names.has('*') && !names.has(String(task))
   }
 
   /**

@@ -615,6 +615,24 @@ describe('executeHandler, what the unwrapping leaves out', () => {
     expect(String(warn.mock.calls[0][0])).toContain('`data`, `extra` are left out')
   })
 
+  it('writes the whole notice, word for word, for one key and for several', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    await run({ data: ['a'], total: 1 })
+    await run({ content: 'c', data: 'd', extra: 1 })
+    // `statusCode` and `headers` belong to the envelope: they are never reported as left out.
+    await run({ data: 'd', statusCode: 404, headers: { a: 'b' }, total: 1 })
+
+    expect(warn.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      '[@stone-js/use-react-core] The page\'s `handle` returned an object with a `data` key, so the page receives only ' +
+      'that value, and `total` is left out. Return the object under another name, or wrap it in `content`.',
+      '[@stone-js/use-react-core] The page\'s `handle` returned an object with a `content` key, so the page receives only ' +
+      'that value, and `data`, `extra` are left out. Return the object under another name, or wrap it in `content`.',
+      '[@stone-js/use-react-core] The page\'s `handle` returned an object with a `data` key, so the page receives only ' +
+      'that value, and `total` is left out. Return the object under another name, or wrap it in `content`.'
+    ])
+  })
+
   it('falls back to `data` when `content` is null, and says nothing when both are', async () => {
     vi.stubEnv('NODE_ENV', 'development')
 

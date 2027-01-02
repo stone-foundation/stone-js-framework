@@ -78,6 +78,30 @@ describe('what a refused body says', () => {
     expect(failure('application/json', '{"a": 1,}').message).toMatch(/not valid JSON( at position \d+( \(line \d+ column \d+\))?)?\./)
   })
 
+  it('names the position only when the engine gives one, and nothing else', () => {
+    // The engine gave no position: the notice is the bare sentence.
+    expect(failure('application/json', '{"a":').message).toBe('The request body is not valid JSON.')
+    expect(failure('application/json', '[1,').message).toBe('The request body is not valid JSON.')
+
+    // The engine gave one: only `at position N` (and its line and column) is kept, never the text around it.
+    expect(failure('application/json', '{"a": 1,}').message).toMatch(/^The request body is not valid JSON at position 8( \(line 1 column 9\))?\.$/)
+    expect(failure('application/json', '{"a" 1}').message).toMatch(/^The request body is not valid JSON at position 5( \(line 1 column 6\))?\.$/)
+  })
+
+  it('keeps a body that holds an escape, and only refuses it when the escape spells a poisoning key', () => {
+    expect(parseRequestBody('application/json', '{"note":"caf\\u00e9","list":[{"a":"\\u0041"}]}')).toEqual({ note: 'café', list: [{ a: 'A' }] })
+    expect(() => parseRequestBody('application/json', '{"note":{"\\u005f_proto__":1}}')).toThrow(BadRequestError)
+  })
+
+  it('looks at a key of the body itself, never at what it inherits', () => {
+    // `constructor`, `toString` and `hasOwnProperty` exist on every object: they are poison only when written in the body.
+    expect(parseRequestBody('application/json', '{"a":{"b":1},"c":[]}')).toEqual({ a: { b: 1 }, c: [] })
+    expect(parseRequestBody('application/json', '{"constructor":{},"hasOwnProperty":1,"toString":null}'))
+      .toEqual({ constructor: {}, hasOwnProperty: 1, toString: null })
+    expect(parseRequestBody('application/json', '{"constructor":null}')).toEqual({ constructor: null })
+    expect(() => parseRequestBody('application/json', '{"a":{"constructor":{"prototype":null}}}')).toThrow(BadRequestError)
+  })
+
   it('refuses a constructor.prototype key as it refuses __proto__', () => {
     expect(() => parseRequestBody('application/json', '{"constructor":{"prototype":{"admin":true}}}')).toThrow(BadRequestError)
   })
@@ -95,6 +119,24 @@ describe('what a refused body says', () => {
   it('answers 415 for a charset it cannot decode', () => {
     expect(() => parseRequestBody('application/json', Buffer.from('{}'), 'klingon')).toThrow(HttpError)
     expect(() => parseRequestBody('application/json', Buffer.from('{}'), 'klingon')).toThrow(expect.objectContaining({ statusCode: 415 }))
+  })
+})
+
+describe('a form', () => {
+  it('reads a name once as a string and a name that repeats as an array, in order', () => {
+    expect(parseRequestBody('application/x-www-form-urlencoded', 'a=1&b=2&a=3&a=4')).toEqual({ a: ['1', '3', '4'], b: '2' })
+  })
+
+  it('takes a name that exists on every object for an ordinary field', () => {
+    expect(parseRequestBody('application/x-www-form-urlencoded', 'toString=a&constructor=x&toString=b&hasOwnProperty=1'))
+      .toEqual({ toString: ['a', 'b'], constructor: 'x', hasOwnProperty: '1' })
+  })
+
+  it('drops a field called __proto__ and keeps the others', () => {
+    const fields = parseRequestBody('application/x-www-form-urlencoded', '__proto__=x&a=1&__proto__=y') as Record<string, unknown>
+
+    expect(fields).toEqual({ a: '1' })
+    expect(Object.getPrototypeOf(fields)).toBe(Object.prototype)
   })
 })
 

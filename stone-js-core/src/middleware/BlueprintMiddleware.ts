@@ -121,9 +121,14 @@ const selectAdapter = (adapters: AdapterConfig[], requested?: AdapterConfig): { 
   if (byPlatform !== undefined) return { adapter: byPlatform, reason: 'its platform matches the requested one' }
   if (byDefault === undefined) return { adapter: {} as unknown as AdapterConfig, reason: '' }
 
-  const unmatched = isNotEmpty<string>(alias)
-    ? `the requested alias "${alias}"`
-    : isNotEmpty<string>(platform) ? `the requested platform "${platform}"` : undefined
+  // What was asked for and found nothing: the alias when there is one, otherwise the platform.
+  let unmatched: string | undefined
+
+  if (isNotEmpty<string>(alias)) {
+    unmatched = `the requested alias "${alias}"`
+  } else if (isNotEmpty<string>(platform)) {
+    unmatched = `the requested platform "${platform}"`
+  }
 
   return {
     adapter: byDefault,
